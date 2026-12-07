@@ -1,0 +1,93 @@
+using UnityEngine;
+
+namespace SpaceCleaner.Gameplay
+{
+    /// <summary>One frame of player intent, independent of devices. Tests can fabricate it.</summary>
+    public struct PlayerInputFrame
+    {
+        /// <summary>A/D in x, W/S in y, each in [-1, 1].</summary>
+        public Vector2 Move;
+
+        /// <summary>Space = +1, Ctrl = -1.</summary>
+        public float Vertical;
+
+        /// <summary>Mouse delta in pixels this frame.</summary>
+        public Vector2 LookDelta;
+
+        public bool Boost;
+        public bool InteractPressed;
+        public bool PrimaryPressed;
+        public bool SecondaryPressed;
+        public bool FlashlightPressed;
+        public bool InventoryPressed;
+        public bool PausePressed;
+        public bool DebugPressed;
+
+        /// <summary>1–5 when a tool key was pressed this frame, otherwise 0.</summary>
+        public int ToolSlotPressed;
+    }
+
+    /// <summary>Anything that can produce player input: the Input System reader or a test script.</summary>
+    public interface IPlayerInputSource
+    {
+        PlayerInputFrame ReadFrame();
+
+        /// <summary>Gameplay actions (movement, look, interaction) are ignored while disabled; pause still works.</summary>
+        void SetGameplayEnabled(bool enabled);
+
+        void Dispose();
+    }
+
+    /// <summary>Input source driven from code; used by PlayMode tests.</summary>
+    public sealed class ScriptedInputSource : IPlayerInputSource
+    {
+        private PlayerInputFrame _held;
+        private PlayerInputFrame _oneShot;
+        private bool _gameplayEnabled = true;
+
+        /// <summary>Continuous state (movement, boost) that stays until changed.</summary>
+        public PlayerInputFrame Held
+        {
+            get => _held;
+            set => _held = value;
+        }
+
+        /// <summary>Queues button presses / look delta for exactly one frame.</summary>
+        public void Press(PlayerInputFrame oneShot) => _oneShot = oneShot;
+
+        public PlayerInputFrame ReadFrame()
+        {
+            var f = _held;
+            f.LookDelta += _oneShot.LookDelta;
+            f.InteractPressed |= _oneShot.InteractPressed;
+            f.PrimaryPressed |= _oneShot.PrimaryPressed;
+            f.SecondaryPressed |= _oneShot.SecondaryPressed;
+            f.FlashlightPressed |= _oneShot.FlashlightPressed;
+            f.InventoryPressed |= _oneShot.InventoryPressed;
+            f.PausePressed |= _oneShot.PausePressed;
+            f.DebugPressed |= _oneShot.DebugPressed;
+            if (_oneShot.ToolSlotPressed != 0)
+            {
+                f.ToolSlotPressed = _oneShot.ToolSlotPressed;
+            }
+
+            _oneShot = default;
+            if (!_gameplayEnabled)
+            {
+                bool pause = f.PausePressed;
+                bool debug = f.DebugPressed;
+                f = default;
+                f.PausePressed = pause;
+                f.DebugPressed = debug;
+            }
+
+            return f;
+        }
+
+        public void SetGameplayEnabled(bool enabled) => _gameplayEnabled = enabled;
+
+        public void Dispose()
+        {
+        }
+    }
+}

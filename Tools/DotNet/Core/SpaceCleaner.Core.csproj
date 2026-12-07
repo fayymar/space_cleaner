@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Compiles the pure game logic (Assets/SpaceCleaner/Scripts/Core) outside Unity.
+    netstandard2.1 + C# 9 mirror what Unity 6.3 allows, so code that builds here
+    uses no API or language feature Unity lacks.
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <AssemblyName>SpaceCleaner.Core</AssemblyName>
+    <RootNamespace>SpaceCleaner.Core</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../../Assets/SpaceCleaner/Scripts/Core/**/*.cs" />
+  </ItemGroup>
+</Project>
