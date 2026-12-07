@@ -1,0 +1,190 @@
+# SPACE CLEANER: manual checks and Windows x64 build.
+#
+# Only runs when started by hand: GitHub -> Actions -> "Unity CI (manual)" -> Run workflow.
+# Unity jobs need repository secrets (Settings -> Secrets and variables -> Actions):
+#   UNITY_LICENSE  - contents of the activated .ulf file (Personal license), or
+#   UNITY_SERIAL   - serial key (Plus/Pro license) instead of UNITY_LICENSE,
+#   UNITY_EMAIL, UNITY_PASSWORD - the Unity account.
+# Never put these values into files or chats. See docs/CLOUD_SETUP.md and docs/PROGRESS.md.
+#
+# Versions were checked on 2026-12-07:
+#   Unity 6000.3.30f1 (ProjectSettings/ProjectVersion.txt), image unityci/editor:ubuntu-6000.3.30f1-*-4
+#   game-ci/unity-test-runner v4.4.0, game-ci/unity-builder v6.0.0, game-ci CLI v0.1.77
+name: Unity CI (manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_unity_tests:
+        description: 'Run Unity EditMode + PlayMode tests (needs Unity secrets)'
+        type: boolean
+        default: true
+      build_windows:
+        description: 'Build Windows x64 (needs Unity secrets)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: unity-ci-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  GAMECI_CLI_VERSION: v0.1.77
+  GAMECI_IMAGE_VERSION: '4'
+
+jobs:
+  structure-and-logic:
+    name: Project structure + logic tests (no Unity)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check project structure
+        shell: bash
+        run: |
+          set -euo pipefail
+          missing=0
+          for path in \
+            ProjectSettings/ProjectVersion.txt \
+            ProjectSettings/ProjectSettings.asset \
+            ProjectSettings/GraphicsSettings.asset \
+            Packages/manifest.json \
+            Assets/Settings/PC_RPAsset.asset \
+            Assets/SpaceCleaner/Scripts/Core/SpaceCleaner.Core.asmdef \
+            Assets/SpaceCleaner/Scripts/Runtime/SpaceCleaner.Runtime.asmdef \
+            Assets/SpaceCleaner/Scripts/Editor/SpaceCleaner.Editor.asmdef \
+            Assets/SpaceCleaner/Scripts/Editor/BuildScript.cs \
+            Assets/SpaceCleaner/Tests/EditMode/SpaceCleaner.Tests.EditMode.asmdef \
+            Assets/SpaceCleaner/Tests/PlayMode/SpaceCleaner.Tests.PlayMode.asmdef; do
+            if [ ! -e "$path" ]; then echo "::error::Missing $path"; missing=1; fi
+          done
+          grep -q '^m_EditorVersion: 6000\.3\.' ProjectSettings/ProjectVersion.txt || { echo "::error::Project is not on Unity 6.3"; missing=1; }
+          python3 -c "import json; json.load(open('Packages/manifest.json'))" || { echo "::error::Packages/manifest.json is not valid JSON"; missing=1; }
+          if git ls-files | grep -Ei '\.(ulf|alf)$|(^|/)\.env$|(^|/)(Library|Temp|Logs|Builds?)/' ; then
+            echo "::error::Secrets, licenses or generated folders are tracked by git"; missing=1
+          fi
+          exit $missing
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Logic tests (pure C# core, .NET)
+        run: dotnet test Tools/DotNet/Tests/SpaceCleaner.Core.Tests.csproj --logger "trx;LogFileName=core-tests.trx" --results-directory artifacts/dotnet
+
+      - name: Upload logic test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: logic-test-results
+          path: artifacts/dotnet
+          if-no-files-found: ignore
+
+  check-secrets:
+    name: Check Unity secrets
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: ${{ inputs.run_unity_tests || inputs.build_windows }}
+    steps:
+      - name: Verify that Unity license secrets exist (values are never printed)
+        shell: bash
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          ok=1
+          if [ -z "$UNITY_LICENSE" ] && [ -z "$UNITY_SERIAL" ]; then
+            echo "::error::Нет секрета UNITY_LICENSE (или UNITY_SERIAL). См. docs/PROGRESS.md, раздел про GitHub Actions."; ok=0
+          fi
+          if [ -z "$UNITY_EMAIL" ] || [ -z "$UNITY_PASSWORD" ]; then
+            echo "::error::Нет секретов UNITY_EMAIL / UNITY_PASSWORD."; ok=0
+          fi
+          [ "$ok" = 1 ]
+
+  unity-tests:
+    name: Unity EditMode + PlayMode tests
+    needs: [structure-and-logic, check-secrets]
+    if: ${{ inputs.run_unity_tests }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: Library
+          key: Library-test-${{ hashFiles('Packages/manifest.json', 'ProjectSettings/ProjectVersion.txt') }}-${{ hashFiles('Assets/**/*.cs', 'Assets/**/*.asmdef') }}
+          restore-keys: |
+            Library-test-${{ hashFiles('Packages/manifest.json', 'ProjectSettings/ProjectVersion.txt') }}-
+
+      - name: Run Unity tests
+        id: tests
+        uses: game-ci/unity-test-runner@32e57712352b500e17974b245a6dce9e11a73213 # v4.4.0
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          cliVersion: ${{ env.GAMECI_CLI_VERSION }}
+          containerRegistryImageVersion: ${{ env.GAMECI_IMAGE_VERSION }}
+          testMode: all
+          artifactsPath: artifacts/unity-tests
+          coverageEnabled: false
+          githubToken: ''
+
+      - name: Upload Unity test results and logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unity-test-results
+          path: artifacts/unity-tests
+          if-no-files-found: warn
+
+  build-windows:
+    name: Build Windows x64
+    needs: [structure-and-logic, check-secrets, unity-tests]
+    # Builds even when Unity tests were switched off in the form, but never after a failed test run.
+    if: ${{ always() && inputs.build_windows && needs.structure-and-logic.result == 'success' && needs.check-secrets.result == 'success' && (needs.unity-tests.result == 'success' || needs.unity-tests.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: Library
+          key: Library-win64-${{ hashFiles('Packages/manifest.json', 'ProjectSettings/ProjectVersion.txt') }}-${{ hashFiles('Assets/**/*.cs', 'Assets/**/*.asmdef') }}
+          restore-keys: |
+            Library-win64-${{ hashFiles('Packages/manifest.json', 'ProjectSettings/ProjectVersion.txt') }}-
+
+      - name: Build (runs the prototype scene generator first)
+        uses: game-ci/unity-builder@eb1b9fba120c6e62c9fb7a7a81d6c107ce004c45 # v6.0.0
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          cliVersion: ${{ env.GAMECI_CLI_VERSION }}
+          containerRegistryImageVersion: ${{ env.GAMECI_IMAGE_VERSION }}
+          targetPlatform: StandaloneWindows64
+          buildMethod: SpaceCleaner.EditorTools.BuildScript.BuildWindows64
+          manualExit: true
+          buildName: SpaceCleaner
+          buildsPath: build
+          versioning: None
+
+      - name: "Upload Windows build (whole folder: .exe, _Data, DLLs)"
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: SpaceCleaner-Windows64
+          path: build/StandaloneWindows64
+          if-no-files-found: error
+          retention-days: 14
