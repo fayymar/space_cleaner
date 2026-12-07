@@ -4,3 +4,11 @@ EditMode: сохранение количества world + carried + recycled; 
 PlayMode: загрузка сцены, движение W вверх/вниз вслед за мышью, стабилизация при отпускании, Shift, E и F, кислород иссякает и пополняется, подбор до лимита, сдача, HUD, покупка, смерть, перезапуск и загрузка.
 Ручной тест: запустить сцену или Windows build, 5–10 минут летать, собрать до лимита, сдать, купить апгрейд, умереть без сдачи, проверить восстановление, закрыть и открыть игру. Записать ощущения от движения, сбора, читаемости UI и FPS.
 Фактические команды/exit codes, логи и отчёты сохранять в CI artifacts, не коммитить огромные логи. Статическая проверка не равна компиляции. Нельзя заявлять, что игра запускается, пока она не запущена.
+
+## Где тесты (M0/M1)
+- EditMode, логика: `Assets/SpaceCleaner/Tests/EditMode/Core`. Те же файлы запускаются без Unity: `dotnet test Tools/DotNet/Tests/SpaceCleaner.Core.Tests.csproj`.
+- EditMode, генератор и настройки проекта: `Assets/SpaceCleaner/Tests/EditMode/EditorTools`.
+- PlayMode: `Assets/SpaceCleaner/Tests/PlayMode`.
+  - `PrototypeSmokeTests`: мир строится в памяти, ввод подаётся скриптом.
+  - `InputBindingTests`: проверка настоящих клавиш через виртуальные устройства Input System.
+- CI: `.github/workflows/unity-ci.yml`, только ручной запуск. Статус фактических прогонов — в docs/PROGRESS.md.
