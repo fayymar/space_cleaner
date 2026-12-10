@@ -101,6 +101,37 @@ MonoBehaviour:
       Effect: 0
       EffectValue: 45
       RequiresUpgradeId: capacity_2
+    - Id: capacity_4
+      DisplayName: "\u0413\u0440\u0443\u0437\u043E\u0432\u043E\u0439 \u043C\u043E\u0434\u0443\u043B\u044C"
+      CostCredits: 300
+      Effect: 0
+      EffectValue: 300
+      RequiresUpgradeId: capacity_3
+    - Id: capacity_5
+      DisplayName: "\u0413\u0440\u0443\u0437\u043E\u0432\u043E\u0439 \u043E\u0442\u0441\u0435\u043A
+        \xAB\u0411\u0430\u0440\u0436\u0430\xBB"
+      CostCredits: 1500
+      Effect: 0
+      EffectValue: 1200
+      RequiresUpgradeId: capacity_4
+    - Id: capacity_6
+      DisplayName: "\u0422\u0440\u044E\u043C \xAB\u041A\u0438\u0442\xBB"
+      CostCredits: 6000
+      Effect: 0
+      EffectValue: 4000
+      RequiresUpgradeId: capacity_5
+    - Id: capacity_7
+      DisplayName: "\u0422\u0440\u044E\u043C \xAB\u041B\u0435\u0432\u0438\u0430\u0444\u0430\u043D\xBB"
+      CostCredits: 30000
+      Effect: 0
+      EffectValue: 15000
+      RequiresUpgradeId: capacity_6
+    - Id: capacity_8
+      DisplayName: "\u0422\u0440\u044E\u043C \xAB\u0413\u0440\u0430\u0432\u0438\u0442\u043E\u043D\xBB"
+      CostCredits: 120000
+      Effect: 0
+      EffectValue: 50000
+      RequiresUpgradeId: capacity_7
     - Id: oxygen_1
       DisplayName: "\u0411\u043E\u043B\u044C\u0448\u043E\u0439 \u0431\u0430\u043B\u043B\u043E\u043D
         \u043A\u0438\u0441\u043B\u043E\u0440\u043E\u0434\u0430"
@@ -221,6 +252,67 @@ MonoBehaviour:
       - 1
       - 1.6
       - 2.5
+    LandingSectorName: "\u0417\u043E\u043D\u0430 \u0432\u044B\u0441\u0430\u0434\u043A\u0438"
+    Sectors:
+    - Id: rocket_graveyard
+      DisplayName: "\u0420\u0430\u043A\u0435\u0442\u043D\u043E\u0435 \u043A\u043B\u0430\u0434\u0431\u0438\u0449\u0435"
+      CenterX: -1100
+      CenterY: 60
+      CenterZ: 900
+      RadiusMeters: 140
+      HalfHeightMeters: 35
+      ChunkSizeMeters: 28
+      SafeRadiusMeters: 15
+      PiecesPerChunk: 12
+      UnitMultiplier: 10
+      UnlockCleanFraction: 0.6
+      Debris:
+      - TypeId: bolt
+        Weight: 3
+      - TypeId: wire
+        Weight: 2
+      - TypeId: board
+        Weight: 1
+      - TypeId: panel
+        Weight: 3
+      - TypeId: tank
+        Weight: 3
+      WreckCount: 18
+      WreckTypeIds:
+      - rocket_stage
+      - fuel_tank
+      WreckMinSpacingMeters: 16
+      TintR: 1
+      TintG: 0.55
+      TintB: 0.25
+    - Id: satellite_belt
+      DisplayName: "\u041F\u043E\u044F\u0441 \u0441\u043F\u0443\u0442\u043D\u0438\u043A\u043E\u0432"
+      CenterX: 1300
+      CenterY: -80
+      CenterZ: 1500
+      RadiusMeters: 170
+      HalfHeightMeters: 45
+      ChunkSizeMeters: 30
+      SafeRadiusMeters: 15
+      PiecesPerChunk: 20
+      UnitMultiplier: 100
+      UnlockCleanFraction: 0.6
+      Debris:
+      - TypeId: bolt
+        Weight: 6
+      - TypeId: wire
+        Weight: 4
+      - TypeId: board
+        Weight: 5
+      - TypeId: panel
+        Weight: 5
+      WreckCount: 24
+      WreckTypeIds:
+      - satellite
+      WreckMinSpacingMeters: 14
+      TintR: 0.35
+      TintG: 0.8
+      TintB: 1
   flight:
     MaxSpeed: 6
     BoostMultiplier: 2.2
@@ -235,9 +327,10 @@ MonoBehaviour:
     JumpSpeed: 4.5
     MaxFallSpeed: 25
   autopilotSeconds: 12
+  autopilotSecondsPerKm: 4
   mouseSensitivity: 0.12
   interactRange: 5
   interactAimRadius: 0.3
   collectFlightSeconds: 0.3
   autosaveIntervalSeconds: 60
-  dataVersion: 3
+  dataVersion: 4
