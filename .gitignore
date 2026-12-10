@@ -29,3 +29,19 @@
 .DS_Store
 Thumbs.db
 .claude/settings.local.json
+
+# .NET logic-test projects (Tools/DotNet) and local check outputs
+Tools/**/bin/
+Tools/**/obj/
+/artifacts/
+/[Bb]uild/
+TestResults/
+*.trx
+*.log
+__pycache__/
+
+# Unity test-generator temp folder (created and deleted by EditMode tests)
+/Assets/SpaceCleanerGeneratorTest_Temp/
+/Assets/SpaceCleanerGeneratorTest_Temp.meta
+# Hand-written projects for the logic tests are source files (Unity's own *.csproj stay ignored)
+!Tools/DotNet/**/*.csproj

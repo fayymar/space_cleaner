@@ -1,0 +1,124 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace SpaceCleaner.Gameplay
+{
+    /// <summary>
+    /// Keyboard and mouse bindings from docs/GDD.md, built in code with the Input System package
+    /// (no .inputactions asset to keep in sync). Rebinding is planned for a later milestone.
+    ///
+    /// Two maps: "Player" (gameplay, disabled while paused) and "System" (Esc, debug key; always on).
+    /// </summary>
+    public sealed class InputSystemPlayerInput : IPlayerInputSource
+    {
+        public const string PlayerMapName = "Player";
+        public const string SystemMapName = "System";
+
+        private readonly InputActionMap _player;
+        private readonly InputActionMap _system;
+
+        private readonly InputAction _move;
+        private readonly InputAction _vertical;
+        private readonly InputAction _look;
+        private readonly InputAction _boost;
+        private readonly InputAction _interact;
+        private readonly InputAction _primary;
+        private readonly InputAction _secondary;
+        private readonly InputAction _flashlight;
+        private readonly InputAction _inventory;
+        private readonly InputAction[] _tools = new InputAction[5];
+        private readonly InputAction _pause;
+        private readonly InputAction _debug;
+
+        public InputSystemPlayerInput()
+        {
+            _player = new InputActionMap(PlayerMapName);
+            _move = _player.AddAction("Move", InputActionType.Value, expectedControlLayout: "Vector2");
+            _move.AddCompositeBinding("2DVector")
+                .With("Up", "<Keyboard>/w")
+                .With("Down", "<Keyboard>/s")
+                .With("Left", "<Keyboard>/a")
+                .With("Right", "<Keyboard>/d");
+
+            _vertical = _player.AddAction("Vertical", InputActionType.Value, expectedControlLayout: "Axis");
+            _vertical.AddCompositeBinding("1DAxis")
+                .With("Negative", "<Keyboard>/leftCtrl")
+                .With("Positive", "<Keyboard>/space");
+
+            _look = _player.AddAction("Look", InputActionType.Value, "<Mouse>/delta", expectedControlLayout: "Vector2");
+            _boost = _player.AddAction("Boost", InputActionType.Button, "<Keyboard>/leftShift");
+            _interact = _player.AddAction("Interact", InputActionType.Button, "<Keyboard>/e");
+            _primary = _player.AddAction("Primary", InputActionType.Button, "<Mouse>/leftButton");
+            _secondary = _player.AddAction("Secondary", InputActionType.Button, "<Mouse>/rightButton");
+            _flashlight = _player.AddAction("Flashlight", InputActionType.Button, "<Keyboard>/f");
+            _inventory = _player.AddAction("Inventory", InputActionType.Button, "<Keyboard>/tab");
+            for (int i = 0; i < _tools.Length; i++)
+            {
+                _tools[i] = _player.AddAction("Tool" + (i + 1), InputActionType.Button, "<Keyboard>/" + (i + 1));
+            }
+
+            _system = new InputActionMap(SystemMapName);
+            _pause = _system.AddAction("Pause", InputActionType.Button, "<Keyboard>/escape");
+            _debug = _system.AddAction("Debug", InputActionType.Button, "<Keyboard>/f1");
+
+            _player.Enable();
+            _system.Enable();
+        }
+
+        public InputActionMap PlayerMap => _player;
+        public InputActionMap SystemMap => _system;
+
+        public PlayerInputFrame ReadFrame()
+        {
+            var f = new PlayerInputFrame
+            {
+                PausePressed = _pause.WasPressedThisFrame(),
+                DebugPressed = _debug.WasPressedThisFrame(),
+            };
+
+            if (!_player.enabled)
+            {
+                return f;
+            }
+
+            f.Move = Vector2.ClampMagnitude(_move.ReadValue<Vector2>(), 1f);
+            f.Vertical = Mathf.Clamp(_vertical.ReadValue<float>(), -1f, 1f);
+            f.LookDelta = _look.ReadValue<Vector2>();
+            f.Boost = _boost.IsPressed();
+            f.InteractPressed = _interact.WasPressedThisFrame();
+            f.PrimaryPressed = _primary.WasPressedThisFrame();
+            f.SecondaryPressed = _secondary.WasPressedThisFrame();
+            f.FlashlightPressed = _flashlight.WasPressedThisFrame();
+            f.InventoryPressed = _inventory.WasPressedThisFrame();
+            for (int i = 0; i < _tools.Length; i++)
+            {
+                if (_tools[i].WasPressedThisFrame())
+                {
+                    f.ToolSlotPressed = i + 1;
+                }
+            }
+
+            return f;
+        }
+
+        public void SetGameplayEnabled(bool enabled)
+        {
+            if (enabled)
+            {
+                _player.Enable();
+            }
+            else
+            {
+                _player.Disable();
+            }
+        }
+
+        public void Dispose()
+        {
+            _player.Disable();
+            _system.Disable();
+            _player.Dispose();
+            _system.Dispose();
+        }
+    }
+}

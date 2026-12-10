@@ -1,0 +1,82 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9fab5dcf1a3b7fa4880f5e1e7e59d043, type: 3}
+  m_Name: SpaceCleanerConfig
+  m_EditorClassIdentifier: SpaceCleaner.Runtime::SpaceCleaner.Gameplay.SpaceCleanerConfig
+  balance:
+    OxygenCapacitySeconds: 120
+    OxygenDrainPerSecond: 1
+    OxygenRefillPerSecond: 30
+    OxygenWarningFraction: 0.3
+    OxygenCriticalFraction: 0.1
+    InventoryBaseCapacityUnits: 10
+    CreditsPerUnit: 1
+    FuelPerUnit: 1
+    FuelReturnTarget: 1000000
+    DebrisCount: 300
+    WorldSeed: 20261207
+    Field:
+      SafeRadius: 7
+      OuterRadius: 70
+      VerticalSquash: 0.45
+      ClusterCount: 14
+      ClusterRadius: 6
+      ClusteredFraction: 0.7
+    DebrisTypes:
+    - Id: bolt
+      DisplayName: "\u0411\u043E\u043B\u0442"
+      Units: 1
+      SpawnWeight: 3
+      MinScale: 0.25
+      MaxScale: 0.4
+    - Id: wire
+      DisplayName: "\u041F\u0440\u043E\u0432\u043E\u0434"
+      Units: 1
+      SpawnWeight: 2
+      MinScale: 0.35
+      MaxScale: 0.6
+    - Id: board
+      DisplayName: "\u041F\u043B\u0430\u0442\u0430"
+      Units: 1
+      SpawnWeight: 2
+      MinScale: 0.35
+      MaxScale: 0.55
+    - Id: panel
+      DisplayName: "\u041E\u0431\u0448\u0438\u0432\u043A\u0430"
+      Units: 1
+      SpawnWeight: 1.5
+      MinScale: 0.5
+      MaxScale: 0.9
+    - Id: tank
+      DisplayName: "\u041E\u0431\u043B\u043E\u043C\u043E\u043A \u0431\u0430\u043A\u0430"
+      Units: 1
+      SpawnWeight: 1
+      MinScale: 0.5
+      MaxScale: 0.8
+    Upgrades:
+    - Id: capacity_1
+      DisplayName: "\u0413\u0440\u0443\u0437\u043E\u0432\u0430\u044F \u0441\u0435\u0442\u043A\u0430
+        Mk II"
+      CostCredits: 20
+      Effect: 0
+      EffectValue: 20
+      RequiresUpgradeId: 
+  flight:
+    MaxSpeed: 6
+    BoostMultiplier: 2.2
+    Acceleration: 9
+    BrakeDeceleration: 5
+  mouseSensitivity: 0.12
+  interactRange: 5
+  interactAimRadius: 0.3
+  collectFlightSeconds: 0.3
+  autosaveIntervalSeconds: 60
