@@ -30,8 +30,15 @@ namespace SpaceCleaner.Gameplay
         /// <summary>Position the piece was generated at (and returns to after a death).</summary>
         public Vector3 HomeWorldPosition => transform.parent != null ? transform.parent.TransformPoint(_homePosition) : _homePosition;
 
+        /// <summary>
+        /// (Re)initialises the piece at its current transform, which becomes its home. Pooled pieces of
+        /// streamed sectors call this every time they are reused, so any leftover flight is cancelled.
+        /// </summary>
         public void Setup(int id, Vector3 spinDegreesPerSecond)
         {
+            StopAllCoroutines();
+            _flight = null;
+            IsDrifting = false;
             debrisId = id;
             _spin = spinDegreesPerSecond;
             var t = transform;
@@ -39,6 +46,10 @@ namespace SpaceCleaner.Gameplay
             _homeRotation = t.localRotation;
             _homeScale = t.localScale;
             _collider = GetComponent<Collider>();
+            if (_collider != null)
+            {
+                _collider.enabled = true;
+            }
         }
 
         public bool CanInteract(GameRoot root)

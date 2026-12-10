@@ -64,7 +64,7 @@ namespace SpaceCleaner.EditorTools
     }
 
     /// <summary>
-    /// Idempotent generator for the prototype (M3): config, meshes, materials and the scene, all inside
+    /// Idempotent generator for the prototype (M4): config, meshes, materials and the scene, all inside
     /// <see cref="GeneratorOptions.RootFolder"/>. Running it again never overwrites assets you edited:
     /// existing assets are kept; the scene is only rewritten when explicitly requested. A config
     /// saved by an older version is migrated in place: values you changed are kept, new upgrades
@@ -77,13 +77,13 @@ namespace SpaceCleaner.EditorTools
     public static class PrototypeSceneGenerator
     {
         public const string DefaultRootFolder = "Assets/SpaceCleaner/Generated";
-        public const string SceneName = "M3_Prototype";
+        public const string SceneName = "M4_Prototype";
 
         /// <summary>
         /// Scenes of earlier milestones; removed from the build list when the current scene is added.
         /// Their files are not deleted (you may have edited them); delete them by hand when no longer needed.
         /// </summary>
-        public static readonly string[] LegacySceneNames = { "M1_Prototype", "M2_Prototype" };
+        public static readonly string[] LegacySceneNames = { "M1_Prototype", "M2_Prototype", "M3_Prototype" };
         public const string UrpAssetPath = "Assets/Settings/PC_RPAsset.asset";
 
         public static string ScenePathFor(string rootFolder) => rootFolder + "/Scenes/" + SceneName + ".unity";

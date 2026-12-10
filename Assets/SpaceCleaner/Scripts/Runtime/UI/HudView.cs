@@ -66,13 +66,13 @@ namespace SpaceCleaner.Gameplay
             DrawCrosshairAndPrompt(width);
             DrawMessages(width);
             DrawAutopilot(width);
-            if (!root.ShopOpen && !root.IsPaused && !root.IsTraveling)
+            if (!root.ShopOpen && !root.NavigationOpen && !root.IsPaused && !root.IsTraveling)
             {
                 DrawHotbar(s, width);
                 DrawToolStatus(s, width);
             }
 
-            if (Time.unscaledTime - _startTime < controlsHintSeconds && !root.IsPaused && !root.ShopOpen)
+            if (Time.unscaledTime - _startTime < controlsHintSeconds && !root.IsPaused && !root.ShopOpen && !root.NavigationOpen)
             {
                 GUI.Label(new Rect(20, RefHeight - 100, width - 40, 90), UiText.Controls, _label);
             }
@@ -80,6 +80,11 @@ namespace SpaceCleaner.Gameplay
             if (root.ShopOpen)
             {
                 DrawShop(s, width);
+            }
+
+            if (root.NavigationOpen)
+            {
+                DrawNavigation(s, width);
             }
 
             if (root.InventoryOpen)
@@ -127,8 +132,11 @@ namespace SpaceCleaner.Gameplay
 
             GUI.Label(new Rect(35, 110, 440, 28), UiText.Credits(s.Wallet.Credits), _label);
             GUI.Label(new Rect(35, 140, 440, 28), UiText.Fuel(s.Wallet.Fuel, s.Balance.FuelReturnTarget), _label);
-            GUI.Label(new Rect(35, 170, 440, 28), UiText.Cleaned(s.CleanedFraction), _label);
-            GUI.Label(new Rect(35, 200, 440, 28), UiText.Wrecks(s.DestroyedWreckCount, s.Wrecks.Count), _label);
+            // M4: cleaning and wrecks of the sector the player is in (or where the capsule is parked).
+            int sector = root.CurrentSector >= 0 ? root.CurrentSector : root.CapsulePlace >= 0 ? root.CapsulePlace : 0;
+            var (_, wreckCount) = s.GetSectorWrecks(sector);
+            GUI.Label(new Rect(35, 170, 440, 28), UiText.SectorCleaned(s.GetSectorName(sector), s.GetSectorCleanedFraction(sector)), _label);
+            GUI.Label(new Rect(35, 200, 440, 28), UiText.Wrecks(s.DestroyedWreckCountIn(sector), wreckCount), _label);
             var zone = root.CurrentOxygenZone;
             if (zone != null)
             {
@@ -301,7 +309,7 @@ namespace SpaceCleaner.Gameplay
             }
 
             var r = new Rect(width * 0.5f - 330, RefHeight - 190, 660, 34);
-            Bar(r, root.TravelProgress, new Color(0.3f, 0.75f, 1f), UiText.AutopilotStatus(root.TravelDestination, root.TravelSecondsLeft));
+            Bar(r, root.TravelProgress, new Color(0.3f, 0.75f, 1f), UiText.AutopilotStatus(root.PlaceName(root.TravelTarget), root.TravelSecondsLeft));
         }
 
         private void DrawShop(GameSession s, float width)
@@ -387,6 +395,72 @@ namespace SpaceCleaner.Gameplay
             GUILayout.EndArea();
         }
 
+        /// <summary>Flight map of the pilot console: the ship and every sector, open or with its requirement.</summary>
+        private void DrawNavigation(GameSession s, float width)
+        {
+            GUI.color = new Color(0f, 0f, 0f, 0.55f);
+            GUI.DrawTexture(new Rect(0, 0, width, RefHeight), _white);
+            GUI.color = Color.white;
+
+            float height = Mathf.Min(RefHeight - 120f, 250f + 118f * (s.SectorCount + 1));
+            var rect = new Rect(width * 0.5f - 520, (RefHeight - height) * 0.5f, 1040, height);
+            GUI.Box(rect, GUIContent.none, _box);
+            GUILayout.BeginArea(new Rect(rect.x + 30, rect.y + 20, rect.width - 60, rect.height - 40));
+            GUILayout.Label(UiText.NavigationTitle, _labelBig);
+            GUILayout.Space(8);
+
+            NavigationRow(GameRoot.ShipDestination, UiText.ShipName, UiText.NavigationShipNote, null, new Color(0.75f, 0.85f, 1f));
+            for (int k = 0; k < s.SectorCount; k++)
+            {
+                string info = UiText.NavigationSector(s.GetSectorName(k), s.GetSectorCleanedFraction(k), s.GetSectorTotalUnits(k));
+                string locked = s.IsSectorUnlocked(k)
+                    ? null
+                    : UiText.NavigationLocked(s.GetSectorName(k - 1), s.GetUnlockFraction(k), s.GetSectorCleanedFraction(k - 1));
+                var layout = s.GetSectorLayout(k);
+                var tint = layout != null ? new Color(layout.Definition.TintR, layout.Definition.TintG, layout.Definition.TintB) : new Color(1f, 0.8f, 0.5f);
+                NavigationRow(k, s.GetSectorName(k), info, locked, tint);
+            }
+
+            GUILayout.FlexibleSpace();
+            GUILayout.Label(UiText.NavigationTotal(s.CleanedFraction), _label);
+            if (GUILayout.Button(UiText.NavigationClose, _button, GUILayout.Height(52)))
+            {
+                root.SetNavigationOpen(false);
+            }
+
+            GUILayout.EndArea();
+        }
+
+        private void NavigationRow(int target, string name, string info, string locked, Color tint)
+        {
+            GUILayout.BeginVertical(_box);
+            GUILayout.BeginHorizontal();
+            GUI.color = locked == null ? tint : new Color(0.6f, 0.6f, 0.65f);
+            GUILayout.Label("● " + name, _labelBig);
+            GUI.color = Color.white;
+            GUILayout.FlexibleSpace();
+            if (root.CapsulePlace == target)
+            {
+                GUILayout.Label(UiText.NavigationHere, _label, GUILayout.Width(300));
+            }
+            else
+            {
+                GUILayout.Label(UiText.NavigationDistance(root.DistanceTo(target)), _label, GUILayout.Width(110));
+                GUI.enabled = root.CanFlyTo(target);
+                if (GUILayout.Button(UiText.NavigationFly(root.EstimateTravelSeconds(target)), _button, GUILayout.Width(260), GUILayout.Height(46)))
+                {
+                    root.StartAutopilotTo(target);
+                }
+
+                GUI.enabled = true;
+            }
+
+            GUILayout.EndHorizontal();
+            GUILayout.Label(locked ?? info, _label);
+            GUILayout.EndVertical();
+            GUILayout.Space(6);
+        }
+
         private static int CurrentTier(GameSession s, UpgradeEffectKind branch)
             => branch == UpgradeEffectKind.MagnetTier ? s.MagnetTier : branch == UpgradeEffectKind.CutterTier ? s.CutterTier : 0;
 
@@ -448,7 +522,7 @@ namespace SpaceCleaner.Gameplay
 
         private void DrawDebug(GameSession s)
         {
-            var rect = new Rect(20, 300, 470, 560);
+            var rect = new Rect(20, 300, 470, 720);
             GUI.Box(rect, GUIContent.none, _box);
             GUILayout.BeginArea(new Rect(rect.x + 20, rect.y + 15, rect.width - 40, rect.height - 30));
             GUILayout.Label("ОТЛАДКА (только редактор / dev-сборка)", _label);
@@ -457,7 +531,13 @@ namespace SpaceCleaner.Gameplay
             GUILayout.Label("Инварианты: " + (ok ? "OK" : "ОШИБКА: " + problem), _label);
             GUILayout.Label("Мир/груз/сожжено/на обломках: " + s.Ledger.WorldUnits + " / " + s.Ledger.CarriedUnits + " / " + s.Ledger.RecycledUnits + " / " + s.Ledger.AttachedUnits, _label);
             GUILayout.Label("Обломков на месте: " + (root.Wrecks != null ? root.Wrecks.VisibleCount : 0) + "   Инструмент: " + UiText.ToolName(s.SelectedTool), _label);
-            GUILayout.Label("Капсула: " + UiText.LocationName(s.CapsuleLocation) + "   Режим: " + (root.Player != null ? root.Player.Mode.ToString() : "-"), _label);
+            GUILayout.Label("Капсула: " + root.PlaceName(root.CapsulePlace) + "   Режим: " + (root.Player != null ? root.Player.Mode.ToString() : "-"), _label);
+            var st = root.Streamer;
+            if (st != null)
+            {
+                GUILayout.Label("Стриминг: чанков " + st.LoadedChunkCount + ", объектов " + st.ActivePieceCount + ", в пуле " + st.PooledCount
+                    + ", дальних " + st.FarInstanceCount + ", страниц учёта " + s.Ledger.TouchedPageCount, _label);
+            }
             if (GUILayout.Button("Кислород: полный", _button))
             {
                 s.Oxygen.FillToMax();
@@ -476,6 +556,16 @@ namespace SpaceCleaner.Gameplay
             if (GUILayout.Button("+500 кредитов (отладка)", _button))
             {
                 s.Wallet.TryAdd(ResourceKind.Credits, 500);
+            }
+
+            if (GUILayout.Button("+50 000 кредитов (отладка)", _button))
+            {
+                s.Wallet.TryAdd(ResourceKind.Credits, 50_000);
+            }
+
+            if (GUILayout.Button("Открыть все сектора (до перезапуска)", _button))
+            {
+                root.DebugUnlockAllSectors();
             }
 
             if (GUILayout.Button("Сохранить сейчас", _button))

@@ -48,8 +48,9 @@ namespace SpaceCleaner.Tests.PlayMode
         {
             yield return BuildWorld();
             var s = Root.Session;
-            Assert.That(Root.Wrecks.Count, Is.EqualTo(10));
-            Assert.That(Root.Wrecks.VisibleCount, Is.EqualTo(10));
+            Assert.That(s.GetSectorWrecks(0).count, Is.EqualTo(10), "Ten wrecks in the landing zone.");
+            Assert.That(Root.Wrecks.Count, Is.EqualTo(s.Wrecks.Count), "M4: the wrecks of the far sectors are built too.");
+            Assert.That(Root.Wrecks.VisibleCount, Is.EqualTo(s.Wrecks.Count));
             for (int w = 0; w < s.Wrecks.Count; w++)
             {
                 var wreck = s.Wrecks[w];
@@ -204,7 +205,8 @@ namespace SpaceCleaner.Tests.PlayMode
             }
 
             yield return null;
-            Assert.That(Root.Wrecks.VisibleCount, Is.EqualTo(9));
+            int allWrecks = s.Wrecks.Count;
+            Assert.That(Root.Wrecks.VisibleCount, Is.EqualTo(allWrecks - 1));
             Assert.That(Root.Field.Get(wreck.CoreChunkId).gameObject.activeSelf, Is.True, "The core floats free.");
             Assert.That(Root.Messages, Has.Some.Matches<GameRoot.Message>(m => m.Text.Contains("разобран")));
             int visibleDebris = Root.Field.VisibleCount;
@@ -216,7 +218,7 @@ namespace SpaceCleaner.Tests.PlayMode
             yield return BuildWorld();
             Assert.That(Root.Session.IsWreckDestroyed(1), Is.True);
             Assert.That(Root.Session.SelectedTool, Is.EqualTo(ToolKind.Cutter));
-            Assert.That(Root.Wrecks.VisibleCount, Is.EqualTo(9));
+            Assert.That(Root.Wrecks.VisibleCount, Is.EqualTo(allWrecks - 1));
             Assert.That(Root.Field.VisibleCount, Is.EqualTo(visibleDebris));
             Assert.That(Root.Session.CheckInvariants(out string problem), Is.True, problem);
         }

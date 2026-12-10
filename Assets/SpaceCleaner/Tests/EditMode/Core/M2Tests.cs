@@ -312,7 +312,7 @@ namespace SpaceCleaner.Tests.Core
         [Test]
         public void CurrentVersion_IsLeftAlone()
         {
-            var mine = GameBalance.CreatePrototypeDefaults();
+            var mine = TestBalances.Prototype();
             mine.FindUpgrade("jetpack_1").CostCredits = 99;
             var migrated = BalanceMigration.Migrate(mine, BalanceMigration.CurrentVersion, new List<string>());
             Assert.That(migrated.FindUpgrade("jetpack_1").CostCredits, Is.EqualTo(99));
@@ -325,7 +325,7 @@ namespace SpaceCleaner.Tests.Core
         [Test]
         public void PrerequisiteLoop_IsReported()
         {
-            var b = GameBalance.CreatePrototypeDefaults();
+            var b = TestBalances.Prototype();
             b.FindUpgrade("capacity_1").RequiresUpgradeId = "capacity_3";
             Assert.That(b.Validate(), Has.Some.Contains("loop"));
         }
@@ -333,7 +333,7 @@ namespace SpaceCleaner.Tests.Core
         [Test]
         public void JetpackPercent_MustBeSensible()
         {
-            var b = GameBalance.CreatePrototypeDefaults();
+            var b = TestBalances.Prototype();
             b.FindUpgrade("jetpack_1").EffectValue = 50;
             Assert.That(b.Validate(), Has.Some.Contains("jetpack"));
         }
@@ -341,7 +341,7 @@ namespace SpaceCleaner.Tests.Core
         [Test]
         public void DeadEnd_UsesTheExactValueOfTheField()
         {
-            var b = GameBalance.CreatePrototypeDefaults();
+            var b = TestBalances.Prototype();
             long field = b.ComputeFieldUnits();
             long others = 0;
             foreach (var u in b.Upgrades)

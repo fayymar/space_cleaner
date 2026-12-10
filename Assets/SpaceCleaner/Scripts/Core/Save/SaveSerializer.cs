@@ -17,6 +17,7 @@ namespace SpaceCleaner.Core
     public static class SaveSerializer
     {
         public const string Header = "SPACE_CLEANER_SAVE";
+        private const string SectorPrefix = "sector.";
         private const string ChecksumKey = "checksum";
 
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
@@ -53,6 +54,20 @@ namespace SpaceCleaner.Core
             Line(sb, "wrecks", JoinInts(data.WreckCutMasks));
             Line(sb, "wreckParts", data.WreckChunkCount.ToString(Inv));
             Line(sb, "tool", data.SelectedTool.ToString(Inv));
+            Line(sb, "capsuleSector", data.CapsuleSectorId ?? string.Empty);
+            foreach (var sector in data.Sectors ?? new List<SectorSaveData>())
+            {
+                if (sector == null || !IsSafeId(sector.Id))
+                {
+                    continue;
+                }
+
+                Line(sb, SectorPrefix + sector.Id, string.Join(";",
+                    sector.Fingerprint.ToString(Inv),
+                    JoinRanges(sector.RecycledRanges),
+                    JoinInts(sector.CarriedIds),
+                    JoinInts(sector.WreckCutMasks)));
+            }
 
             string body = sb.ToString();
             return body + ChecksumKey + "=" + Checksum(body) + "\n";
@@ -160,6 +175,45 @@ namespace SpaceCleaner.Core
                 d.WreckCutMasks = values.TryGetValue("wrecks", out var wrecks) ? ParseInts(wrecks) : new List<int>();
                 d.WreckChunkCount = values.TryGetValue("wreckParts", out var parts) ? int.Parse(parts, NumberStyles.Integer, Inv) : 0;
                 d.SelectedTool = values.TryGetValue("tool", out var tool) ? int.Parse(tool, NumberStyles.Integer, Inv) : 0;
+                d.CapsuleSectorId = values.TryGetValue("capsuleSector", out var capsuleSector) ? capsuleSector : string.Empty;
+                if (d.CapsuleSectorId.Length > 0 && !IsSafeId(d.CapsuleSectorId))
+                {
+                    error = "Save has an invalid capsule sector.";
+                    return false;
+                }
+
+                foreach (var pair in values)
+                {
+                    if (!pair.Key.StartsWith(SectorPrefix, StringComparison.Ordinal))
+                    {
+                        continue;
+                    }
+
+                    string sectorId = pair.Key.Substring(SectorPrefix.Length);
+                    if (!IsSafeId(sectorId))
+                    {
+                        error = $"Sector line '{pair.Key}' has an invalid id.";
+                        return false;
+                    }
+
+                    string[] fields = pair.Value.Split(';');
+                    if (fields.Length != 4)
+                    {
+                        error = $"Sector line '{pair.Key}' must have 4 fields.";
+                        return false;
+                    }
+
+                    d.Sectors.Add(new SectorSaveData
+                    {
+                        Id = sectorId,
+                        Fingerprint = ulong.Parse(fields[0], NumberStyles.Integer, Inv),
+                        RecycledRanges = ParseRanges(fields[1]),
+                        CarriedIds = ParseInts(fields[2]),
+                        WreckCutMasks = ParseInts(fields[3]),
+                    });
+                }
+
+                d.Sectors.Sort((a, b) => string.CompareOrdinal(a.Id, b.Id));
                 data = d;
                 return true;
             }
@@ -287,6 +341,25 @@ namespace SpaceCleaner.Core
             }
 
             return result;
+        }
+
+        /// <summary>Sector ids are written into keys: only lowercase latin letters, digits and '_'.</summary>
+        public static bool IsSafeId(string id)
+        {
+            if (string.IsNullOrEmpty(id) || id.Length > 64)
+            {
+                return false;
+            }
+
+            foreach (char c in id)
+            {
+                if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_'))
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         private static string Escape(string s) => s.Replace("\\", "\\\\").Replace("\n", "\\n").Replace("\r", string.Empty);

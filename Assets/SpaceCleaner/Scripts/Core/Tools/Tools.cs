@@ -31,6 +31,9 @@ namespace SpaceCleaner.Core
         ToolNotSelected = 4,
         AlreadyCut = 5,
         InvalidTarget = 6,
+
+        /// <summary>The wreck lies in a sector that is not open yet (M4).</summary>
+        SectorLocked = 7,
     }
 
     /// <summary>What one finished cut released.</summary>

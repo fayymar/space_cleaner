@@ -6,8 +6,20 @@ namespace SpaceCleaner.Tests.Core
     /// <summary>Balance presets shared by the logic tests.</summary>
     internal static class TestBalances
     {
-        /// <summary>The real prototype defaults from docs/BALANCE.md.</summary>
-        public static GameBalance Prototype() => GameBalance.CreatePrototypeDefaults();
+        /// <summary>
+        /// The prototype defaults restricted to the landing zone, as they were in M3: no sectors and no
+        /// cargo levels beyond the third (those only make sense with the heavy debris of the sectors).
+        /// The M1–M3 tests check the landing zone with this; the M4 tests use the full defaults.
+        /// </summary>
+        public static GameBalance Prototype() => Landing(GameBalance.CreatePrototypeDefaults());
+
+        /// <summary>Removes the M4 sectors and the cargo levels made for them.</summary>
+        public static GameBalance Landing(GameBalance b)
+        {
+            b.Sectors.Clear();
+            b.Upgrades.RemoveAll(u => u.Effect == UpgradeEffectKind.InventoryCapacity && u.EffectValue > 45);
+            return b;
+        }
 
         /// <summary>
         /// Prototype defaults (same seed, 300 pieces) but every piece worth 1 unit, so tests can
@@ -17,7 +29,7 @@ namespace SpaceCleaner.Tests.Core
         /// </summary>
         public static GameBalance PrototypeOneUnit()
         {
-            var b = GameBalance.CreatePrototypeDefaults();
+            var b = Prototype();
             foreach (var t in b.DebrisTypes)
             {
                 t.Units = 1;
@@ -31,7 +43,7 @@ namespace SpaceCleaner.Tests.Core
         /// <summary>A tiny world that is easy to reason about: 12 pieces of 1 unit, capacity 3, no wrecks.</summary>
         public static GameBalance Tiny()
         {
-            var b = GameBalance.CreatePrototypeDefaults();
+            var b = Prototype();
             b.DebrisCount = 12;
             foreach (var t in b.DebrisTypes)
             {
@@ -56,7 +68,7 @@ namespace SpaceCleaner.Tests.Core
         /// </summary>
         public static GameBalance TinyWithWrecks()
         {
-            var b = GameBalance.CreatePrototypeDefaults();
+            var b = Prototype();
             b.DebrisCount = 12;
             foreach (var t in b.DebrisTypes)
             {
@@ -72,6 +84,59 @@ namespace SpaceCleaner.Tests.Core
             b.Upgrades.Add(new UpgradeDefinition { Id = "cutter_1", DisplayName = "Cutter", CostCredits = 1, Effect = UpgradeEffectKind.CutterTier, EffectValue = 1 });
             b.Upgrades.Add(new UpgradeDefinition { Id = "cutter_2", DisplayName = "Cutter 2", CostCredits = 1, Effect = UpgradeEffectKind.CutterTier, EffectValue = 2, RequiresUpgradeId = "cutter_1" });
             b.Wrecks.Count = 2;
+            return b;
+        }
+        /// <summary>
+        /// The tiny landing zone plus two small sectors without wrecks: "alpha" (pieces of 1 unit) and
+        /// "beta" (pieces of 2 units). Each opens at 50 % of the one before it.
+        /// </summary>
+        public static GameBalance TinySectors()
+        {
+            var b = Tiny();
+            b.Sectors.Add(SmallSector("alpha", "Альфа", 500f, 3, 1));
+            b.Sectors.Add(SmallSector("beta", "Бета", -500f, 4, 2));
+            return b;
+        }
+
+        public static SectorDefinition SmallSector(string id, string name, float z, int piecesPerChunk, long multiplier)
+        {
+            return new SectorDefinition
+            {
+                Id = id,
+                DisplayName = name,
+                CenterX = 0f,
+                CenterY = 0f,
+                CenterZ = z,
+                RadiusMeters = 20f,
+                HalfHeightMeters = 10f,
+                ChunkSizeMeters = 8f,
+                SafeRadiusMeters = 4f,
+                PiecesPerChunk = piecesPerChunk,
+                UnitMultiplier = multiplier,
+                UnlockCleanFraction = 0.5,
+                Debris = new System.Collections.Generic.List<SectorDebrisEntry>
+                {
+                    new SectorDebrisEntry { TypeId = "bolt", Weight = 1 },
+                    new SectorDebrisEntry { TypeId = "wire", Weight = 1 },
+                },
+                WreckCount = 0,
+            };
+        }
+
+        /// <summary>
+        /// The tiny landing zone plus one huge sector of more than a billion pieces of 1 unit
+        /// (about 536 000 chunks of 2 000 pieces). Logic only: nothing of it exists as objects.
+        /// </summary>
+        public static GameBalance BillionSector()
+        {
+            var b = Tiny();
+            var s = SmallSector("deep", "Глубина", 2000f, 2000, 1);
+            s.RadiusMeters = 1600f;
+            s.HalfHeightMeters = 400f;
+            s.ChunkSizeMeters = 20f;
+            s.SafeRadiusMeters = 30f;
+            s.UnlockCleanFraction = 0.01;
+            b.Sectors.Add(s);
             return b;
         }
     }

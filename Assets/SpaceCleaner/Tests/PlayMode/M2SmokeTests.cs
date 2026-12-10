@@ -65,7 +65,7 @@ namespace SpaceCleaner.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator PilotConsole_E_StartsTheAutopilot()
+        public IEnumerator PilotConsole_E_OpensTheFlightMap_WhichStartsTheAutopilot()
         {
             yield return BuildWorld(autopilotSeconds: ShortFlight);
             var console = Object.FindAnyObjectByType<PilotConsole>();
@@ -78,6 +78,10 @@ namespace SpaceCleaner.Tests.PlayMode
             Press(new PlayerInputFrame { InteractPressed = true });
             yield return null;
             yield return null;
+            Assert.That(Root.NavigationOpen, Is.True, "E on the console opens the flight map (M4).");
+            Assert.That(Root.IsTraveling, Is.False);
+            Assert.That(Root.StartAutopilotTo(GameRoot.ShipDestination), Is.True);
+            Assert.That(Root.NavigationOpen, Is.False, "Choosing a destination closes the map.");
             Assert.That(Root.IsTraveling, Is.True);
             Assert.That(Root.TravelDestination, Is.EqualTo(CapsuleLocation.MotherShip));
         }

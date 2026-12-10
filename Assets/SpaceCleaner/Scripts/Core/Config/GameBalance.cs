@@ -129,6 +129,92 @@ namespace SpaceCleaner.Core
         }
     }
 
+    /// <summary>One kind of small debris in a sector and how often it appears there.</summary>
+    [Serializable]
+    public sealed class SectorDebrisEntry
+    {
+        /// <summary>Id of a type in <see cref="GameBalance.DebrisTypes"/>.</summary>
+        public string TypeId = "bolt";
+
+        /// <summary>Relative share of the pieces of each chunk.</summary>
+        public double Weight = 1.0;
+
+        public SectorDebrisEntry Clone() => (SectorDebrisEntry)MemberwiseClone();
+    }
+
+    /// <summary>
+    /// A sector beyond the landing zone (M4). Its small debris is generated chunk by chunk: the
+    /// sector is an ellipsoid cut into cubic chunks, every chunk holds the same mix of
+    /// <see cref="PiecesPerChunk"/> pieces at its own random positions. Each piece is worth
+    /// <see cref="UnitMultiplier"/> times the units of its type ("heavier" debris further out).
+    /// Large wrecks are scattered through the volume. The sector opens once the previous sector
+    /// is cleaned to <see cref="UnlockCleanFraction"/>.
+    /// </summary>
+    [Serializable]
+    public sealed class SectorDefinition
+    {
+        public const int MaxPiecesPerChunk = 4096;
+
+        /// <summary>Stable id, used by saves: lowercase latin letters, digits and '_'.</summary>
+        public string Id = "sector";
+        public string DisplayName = "Сектор";
+
+        /// <summary>Centre of the sector in world space, metres. The capsule docks here.</summary>
+        public float CenterX;
+        public float CenterY;
+        public float CenterZ = 1000f;
+
+        /// <summary>Horizontal radius of the sector ellipsoid, metres.</summary>
+        public float RadiusMeters = 140f;
+
+        /// <summary>Vertical half-height of the ellipsoid, metres.</summary>
+        public float HalfHeightMeters = 35f;
+
+        /// <summary>Edge of one cubic chunk, metres.</summary>
+        public float ChunkSizeMeters = 28f;
+
+        /// <summary>No debris closer than this to the centre: room for the docked capsule.</summary>
+        public float SafeRadiusMeters = 15f;
+
+        public int PiecesPerChunk = 12;
+
+        /// <summary>Units of a piece = units of its type × this.</summary>
+        public long UnitMultiplier = 10;
+
+        /// <summary>Share of the previous sector (by units) that must be recycled to open this one.</summary>
+        public double UnlockCleanFraction = 0.6;
+
+        public List<SectorDebrisEntry> Debris = new List<SectorDebrisEntry>();
+
+        public int WreckCount = 10;
+
+        /// <summary>Wreck type ids placed in turn.</summary>
+        public List<string> WreckTypeIds = new List<string>();
+
+        /// <summary>Minimum distance between two wrecks, metres.</summary>
+        public float WreckMinSpacingMeters = 14f;
+
+        /// <summary>Colour of the sector beacon (0–1).</summary>
+        public float TintR = 1f;
+        public float TintG = 0.6f;
+        public float TintB = 0.3f;
+
+        public Float3 Center => new Float3(CenterX, CenterY, CenterZ);
+
+        public SectorDefinition Clone()
+        {
+            var copy = (SectorDefinition)MemberwiseClone();
+            copy.Debris = new List<SectorDebrisEntry>();
+            foreach (var d in Debris ?? new List<SectorDebrisEntry>())
+            {
+                copy.Debris.Add(d?.Clone());
+            }
+
+            copy.WreckTypeIds = new List<string>(WreckTypeIds ?? new List<string>());
+            return copy;
+        }
+    }
+
     [Serializable]
     public sealed class UpgradeDefinition
     {
@@ -210,6 +296,12 @@ namespace SpaceCleaner.Core
         /// <summary>Magnet and cutter numbers per tier (M3).</summary>
         public ToolSettings Tools = new ToolSettings();
 
+        /// <summary>Name of sector 0: the original debris field around the start (M4).</summary>
+        public string LandingSectorName = "Зона высадки";
+
+        /// <summary>Sectors beyond the landing zone, in the order they open (M4). Empty = only the landing zone.</summary>
+        public List<SectorDefinition> Sectors = new List<SectorDefinition>();
+
         /// <summary>
         /// Prototype defaults from docs/BALANCE.md (M3): bigger debris is worth more units; the shop
         /// on the mother ship sells three suit branches and two tools (magnet, cutter) of three levels
@@ -234,10 +326,16 @@ namespace SpaceCleaner.Core
             b.WreckTypes.Add(new WreckTypeDefinition { Id = "rocket_stage", DisplayName = "Ступень ракеты", AttachmentPoints = 5, PartTypeId = "hull_section", CoreTypeId = "engine_block", CutSeconds = 3.0, Radius = 1.9f });
 
             // Cargo hold (units). "capacity_1" keeps its M1 id so existing saves stay valid.
+            // Levels 4+ (M4) grow tenfold with the sectors: debris out there is ten and a hundred times heavier.
             AddChain(b, UpgradeEffectKind.InventoryCapacity,
                 ("capacity_1", "Грузовая сетка Mk II", 20, 20),
                 ("capacity_2", "Грузовая сетка Mk III", 40, 30),
-                ("capacity_3", "Грузовой контейнер", 70, 45));
+                ("capacity_3", "Грузовой контейнер", 70, 45),
+                ("capacity_4", "Грузовой модуль", 300, 300),
+                ("capacity_5", "Грузовой отсек «Баржа»", 1500, 1200),
+                ("capacity_6", "Трюм «Кит»", 6000, 4000),
+                ("capacity_7", "Трюм «Левиафан»", 30000, 15000),
+                ("capacity_8", "Трюм «Гравитон»", 120000, 50000));
 
             // Oxygen tank (seconds).
             AddChain(b, UpgradeEffectKind.OxygenCapacity,
@@ -260,7 +358,42 @@ namespace SpaceCleaner.Core
                 ("cutter_1", "Плазменный резак", 45, 1),
                 ("cutter_2", "Резак Mk II", 70, 2),
                 ("cutter_3", "Резак «Сверхновая»", 95, 3));
+
+            // M4: two sectors beyond the landing zone. Each opens at 60 % of the previous one.
+            b.Sectors.Add(new SectorDefinition
+            {
+                Id = "rocket_graveyard",
+                DisplayName = "Ракетное кладбище",
+                CenterX = -1100f, CenterY = 60f, CenterZ = 900f,
+                RadiusMeters = 140f, HalfHeightMeters = 35f, ChunkSizeMeters = 28f, SafeRadiusMeters = 15f,
+                PiecesPerChunk = 12, UnitMultiplier = 10, UnlockCleanFraction = 0.6,
+                Debris = Mix(("bolt", 3), ("wire", 2), ("board", 1), ("panel", 3), ("tank", 3)),
+                WreckCount = 18, WreckTypeIds = new List<string> { "rocket_stage", "fuel_tank" }, WreckMinSpacingMeters = 16f,
+                TintR = 1f, TintG = 0.55f, TintB = 0.25f,
+            });
+            b.Sectors.Add(new SectorDefinition
+            {
+                Id = "satellite_belt",
+                DisplayName = "Пояс спутников",
+                CenterX = 1300f, CenterY = -80f, CenterZ = 1500f,
+                RadiusMeters = 170f, HalfHeightMeters = 45f, ChunkSizeMeters = 30f, SafeRadiusMeters = 15f,
+                PiecesPerChunk = 20, UnitMultiplier = 100, UnlockCleanFraction = 0.6,
+                Debris = Mix(("bolt", 6), ("wire", 4), ("board", 5), ("panel", 5)),
+                WreckCount = 24, WreckTypeIds = new List<string> { "satellite" }, WreckMinSpacingMeters = 14f,
+                TintR = 0.35f, TintG = 0.8f, TintB = 1f,
+            });
             return b;
+        }
+
+        private static List<SectorDebrisEntry> Mix(params (string id, double weight)[] entries)
+        {
+            var list = new List<SectorDebrisEntry>();
+            foreach (var (id, weight) in entries)
+            {
+                list.Add(new SectorDebrisEntry { TypeId = id, Weight = weight });
+            }
+
+            return list;
         }
 
         private static void AddChain(GameBalance b, UpgradeEffectKind effect, params (string id, string name, long cost, long value)[] levels)
@@ -305,6 +438,12 @@ namespace SpaceCleaner.Core
             }
 
             copy.Tools = Tools?.Clone();
+            copy.Sectors = new List<SectorDefinition>();
+            foreach (var sector in Sectors ?? new List<SectorDefinition>())
+            {
+                copy.Sectors.Add(sector?.Clone());
+            }
+
             return copy;
         }
 
@@ -587,6 +726,19 @@ namespace SpaceCleaner.Core
             }
 
             ValidateWrecksAndTools(errors);
+            ProgressionCheck.ValidateSectors(this, errors);
+
+            // M4: with sectors, the dead-end check is a simulation of the whole progression
+            // (cargo size, cutter and sector unlocks all gate what can be collected).
+            if (Sectors != null && Sectors.Count > 0)
+            {
+                if (errors.Count == 0)
+                {
+                    ProgressionCheck.Simulate(this, errors);
+                }
+
+                return errors;
+            }
 
             // Progression dead-end check: the finite field must pay for every upgrade, and the small
             // debris alone must pay for the cutter (the wrecks cannot be opened without it).

@@ -14,9 +14,9 @@ namespace SpaceCleaner.Core
     {
         /// <summary>
         /// Version 0/1 = M1 (one upgrade, all debris worth 1 unit). Version 2 = M2 (3×3 suit shop).
-        /// Version 3 = M3 (tools, wreck parts, large wrecks).
+        /// Version 3 = M3 (tools, wreck parts, large wrecks). Version 4 = M4 (sectors, bigger cargo levels).
         /// </summary>
-        public const int CurrentVersion = 3;
+        public const int CurrentVersion = 4;
 
         /// <summary>The M1 defaults exactly as they shipped, frozen for comparison.</summary>
         public static GameBalance M1Defaults()
@@ -62,8 +62,30 @@ namespace SpaceCleaner.Core
             return b;
         }
 
+        /// <summary>The M3 defaults exactly as they shipped (data version 3), frozen for comparison.</summary>
+        public static GameBalance M3Defaults()
+        {
+            var b = M2Defaults();
+            b.DebrisTypes.Add(new DebrisTypeDefinition { Id = "solar_panel", DisplayName = "Солнечная панель", Units = 5, SpawnWeight = 0, MinScale = 1.1f, MaxScale = 1.3f });
+            b.DebrisTypes.Add(new DebrisTypeDefinition { Id = "hull_section", DisplayName = "Секция корпуса", Units = 7, SpawnWeight = 0, MinScale = 1.1f, MaxScale = 1.3f });
+            b.DebrisTypes.Add(new DebrisTypeDefinition { Id = "engine_block", DisplayName = "Блок двигателя", Units = 10, SpawnWeight = 0, MinScale = 1.2f, MaxScale = 1.4f });
+            b.WreckTypes.Add(new WreckTypeDefinition { Id = "satellite", DisplayName = "Спутник", AttachmentPoints = 4, PartTypeId = "solar_panel", CoreTypeId = "hull_section", CutSeconds = 2.5, Radius = 1.3f });
+            b.WreckTypes.Add(new WreckTypeDefinition { Id = "fuel_tank", DisplayName = "Топливный бак", AttachmentPoints = 3, PartTypeId = "hull_section", CoreTypeId = "hull_section", CutSeconds = 3.0, Radius = 1.7f });
+            b.WreckTypes.Add(new WreckTypeDefinition { Id = "rocket_stage", DisplayName = "Ступень ракеты", AttachmentPoints = 5, PartTypeId = "hull_section", CoreTypeId = "engine_block", CutSeconds = 3.0, Radius = 1.9f });
+            Chain(b, UpgradeEffectKind.MagnetTier,
+                ("magnet_1", "Магнит", 20, 1),
+                ("magnet_2", "Магнит Mk II", 35, 2),
+                ("magnet_3", "Магнитная ловушка", 55, 3));
+            Chain(b, UpgradeEffectKind.CutterTier,
+                ("cutter_1", "Плазменный резак", 45, 1),
+                ("cutter_2", "Резак Mk II", 70, 2),
+                ("cutter_3", "Резак «Сверхновая»", 95, 3));
+            return b;
+        }
+
         /// <summary>The defaults a config of <paramref name="version"/> was created from.</summary>
-        public static GameBalance DefaultsOfVersion(int version) => version <= 1 ? M1Defaults() : M2Defaults();
+        public static GameBalance DefaultsOfVersion(int version)
+            => version <= 1 ? M1Defaults() : version == 2 ? M2Defaults() : M3Defaults();
 
         private static void Chain(GameBalance b, UpgradeEffectKind effect, params (string id, string name, long cost, long value)[] levels)
         {
@@ -131,6 +153,11 @@ namespace SpaceCleaner.Core
             {
                 result.Tools.CutterSpeedByTier = (float[])current.Tools.CutterSpeedByTier.Clone();
             }
+
+            // M4 additions: sectors are matched by id like upgrades.
+            result.Sectors = MergeById(
+                result.Sectors, oldDefaults.Sectors, current.Sectors,
+                x => x.Id, x => x.Clone(), "Sector", notes);
 
             return result;
         }
