@@ -8,6 +8,8 @@ namespace SpaceCleaner.Gameplay
     /// Spawns the visual pieces of debris from the deterministic spawn plan when the game starts,
     /// and keeps their visibility in sync with the ledger (collected → hidden, returned → shown).
     /// The scene file only stores this component and the shared meshes/materials, not 300 objects.
+    /// M4: holds the explicit pieces only (landing zone and the parts of every large wreck); the
+    /// small debris of the far sectors is streamed by <see cref="SectorStreamer"/>.
     /// </summary>
     public sealed class DebrisField : MonoBehaviour
     {
@@ -16,6 +18,7 @@ namespace SpaceCleaner.Gameplay
         [SerializeField] private SpaceCleanerConfig previewConfig;
 
         private readonly List<DebrisPiece> _pieces = new List<DebrisPiece>();
+        private readonly Dictionary<int, DebrisPiece> _byId = new Dictionary<int, DebrisPiece>();
 
         public IReadOnlyList<DebrisPiece> Pieces => _pieces;
 
@@ -47,11 +50,11 @@ namespace SpaceCleaner.Gameplay
         public void Spawn(GameSession session)
         {
             Clear();
-            var spawns = session.Spawns;
+            var spawns = session.ExplicitSpawns;
             for (int i = 0; i < spawns.Count; i++)
             {
                 var s = spawns[i];
-                var go = new GameObject("Debris_" + s.Id.ToString("D4"));
+                var go = new GameObject("Debris_" + s.Id.ToString("D5"));
                 go.layer = gameObject.layer;
                 var t = go.transform;
                 t.SetParent(transform, false);
@@ -71,12 +74,14 @@ namespace SpaceCleaner.Gameplay
                 var piece = go.AddComponent<DebrisPiece>();
                 piece.Setup(s.Id, s.SpinDegreesPerSecond.ToVector3());
                 _pieces.Add(piece);
+                _byId[s.Id] = piece;
 
                 go.SetActive(session.Ledger.GetLocation(s.Id) == DebrisLocation.World);
             }
         }
 
-        public DebrisPiece Get(int id) => id >= 0 && id < _pieces.Count ? _pieces[id] : null;
+        /// <summary>The explicit piece with this debris id, or null (streamed or unknown ids).</summary>
+        public DebrisPiece Get(int id) => _byId.TryGetValue(id, out var piece) ? piece : null;
 
         public void Clear()
         {
@@ -89,6 +94,7 @@ namespace SpaceCleaner.Gameplay
             }
 
             _pieces.Clear();
+            _byId.Clear();
         }
 
         public Mesh MeshFor(int typeIndex)

@@ -97,10 +97,10 @@ namespace SpaceCleaner.Gameplay
     }
 
     /// <summary>
-    /// Builds the whole prototype world (M3) from code: the enterable capsule (hatch, window, pilot
+    /// Builds the whole prototype world (M4) from code: the enterable capsule (hatch, window, pilot
     /// seat with autopilot console, incinerator, oxygen), the mother ship (airlock corridor and hall
     /// with artificial gravity, air and the upgrade shop), Earth and stars, the debris field and the
-    /// large wrecks, the player with camera, flashlight and tools, HUD and systems. The editor generator calls this in edit
+    /// large wrecks, the sector streamer of the far sectors, the player with camera, flashlight and tools, HUD and systems. The editor generator calls this in edit
     /// mode and saves the result as a scene; PlayMode tests call it at runtime. One code path means
     /// the tests exercise the same construction the scene uses.
     /// </summary>
@@ -190,6 +190,10 @@ namespace SpaceCleaner.Gameplay
             var wrecks = wrecksGo.AddComponent<WreckField>();
             wrecks.Setup(assets.WreckBodyMeshes, assets.WreckHull, assets.WreckGlow, assets.Sparks, field);
 
+            // ---- M4: far sectors, streamed around the player at runtime (nothing of them is saved in the scene)
+            var streamerGo = Child("SectorStreamer", rootT);
+            var streamer = streamerGo.AddComponent<SectorStreamer>();
+
             // ---- player
             var playerGo = Child("Player", rootT);
             playerGo.layer = IgnoreRaycastLayer;
@@ -235,7 +239,8 @@ namespace SpaceCleaner.Gameplay
             var tools = playerGo.AddComponent<ToolController>();
             tools.Setup(head.transform, inputHub, gameRoot, assets.CutterBeam, assets.MagnetBeam, assets.Sparks);
 
-            gameRoot.Setup(assets.Config, controller, inputHub, interactor, flashlight, field, capsule, ship, fieldDock, sfx, wrecks, tools);
+            streamer.Setup(field, head.transform);
+            gameRoot.Setup(assets.Config, controller, inputHub, interactor, flashlight, field, capsule, ship, fieldDock, sfx, wrecks, tools, streamer);
 
             root.SetActive(true);
             return gameRoot;

@@ -97,8 +97,7 @@ namespace SpaceCleaner.Tests.PlayMode
         /// <summary>Volume units of one piece of debris (bigger debris is worth more).</summary>
         protected long UnitsOf(int debrisId)
         {
-            var s = Root.Session;
-            return s.Balance.DebrisTypes[s.Spawns[debrisId].TypeIndex].Units;
+            return Root.Session.Ledger.GetUnits(debrisId);
         }
 
         /// <summary>Collects pieces from <paramref name="nextId"/> on until one does not fit, then recycles. Returns credits earned.</summary>

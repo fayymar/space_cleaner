@@ -192,7 +192,7 @@ namespace SpaceCleaner.Gameplay
 
             for (int p = 0; p < wreck.PointCount; p++)
             {
-                var chunk = session.Spawns[wreck.PartChunkId(p)];
+                var chunk = session.GetSpawn(wreck.PartChunkId(p));
                 float angle = WreckFieldGenerator.PointAngle(p, wreck.PointCount);
 
                 var part = new GameObject("Part_" + p);

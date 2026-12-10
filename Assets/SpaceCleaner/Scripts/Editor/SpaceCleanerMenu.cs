@@ -11,7 +11,7 @@ namespace SpaceCleaner.EditorTools
     {
         private const string Menu = "Space Cleaner/";
 
-        [MenuItem(Menu + "1. Generate Prototype (M3)", priority = 1)]
+        [MenuItem(Menu + "1. Generate Prototype (M4)", priority = 1)]
         public static void GenerateAndOpen()
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
@@ -71,7 +71,7 @@ namespace SpaceCleaner.EditorTools
             var config = AssetDatabase.LoadAssetAtPath<SpaceCleanerConfig>(PrototypeSceneGenerator.ConfigPathFor(PrototypeSceneGenerator.DefaultRootFolder));
             if (config == null)
             {
-                EditorUtility.DisplayDialog("Space Cleaner", "Сначала выполните «Generate Prototype (M3)».", "OK");
+                EditorUtility.DisplayDialog("Space Cleaner", "Сначала выполните «Generate Prototype (M4)».", "OK");
                 return;
             }
 

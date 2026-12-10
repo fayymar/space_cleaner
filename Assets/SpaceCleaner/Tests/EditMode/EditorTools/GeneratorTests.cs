@@ -42,7 +42,7 @@ namespace SpaceCleaner.Tests.EditorTools
             Assert.That(AssetDatabase.FindAssets("t:Mesh", new[] { TempRoot + "/Meshes" }).Length, Is.EqualTo(13));
             // 18 from M2 + 3 wreck-part debris + wreck hull, attachment glow, cutter beam, magnet beam, sparks.
             Assert.That(AssetDatabase.FindAssets("t:Material", new[] { TempRoot + "/Materials" }).Length, Is.EqualTo(26));
-            Assert.That(report.ScenePath, Does.EndWith("M3_Prototype.unity"));
+            Assert.That(report.ScenePath, Does.EndWith("M4_Prototype.unity"));
         }
 
         [Test]
@@ -171,7 +171,8 @@ namespace SpaceCleaner.Tests.EditorTools
             Assert.That(report.Updated, Has.Some.StartsWith(configPath));
             Assert.That(config.DataVersion, Is.EqualTo(SpaceCleaner.Core.BalanceMigration.CurrentVersion));
             Assert.That(config.Balance.OxygenCapacitySeconds, Is.EqualTo(77), "The designer's value is kept.");
-            Assert.That(config.Balance.Upgrades.Count, Is.EqualTo(15), "The M2 shop and the M3 tools are added.");
+            Assert.That(config.Balance.Upgrades.Count, Is.EqualTo(SpaceCleaner.Core.GameBalance.CreatePrototypeDefaults().Upgrades.Count), "The M2 shop, the M3 tools and the M4 cargo levels are added.");
+            Assert.That(config.Balance.Sectors.Count, Is.EqualTo(2), "The M4 sectors are added.");
             Assert.That(config.Balance.WreckTypes.Count, Is.EqualTo(3));
             Assert.That(config.Balance.Validate(), Is.Empty);
 
@@ -198,10 +199,35 @@ namespace SpaceCleaner.Tests.EditorTools
             var report = PrototypeSceneGenerator.Generate(TempOptions());
             var config = AssetDatabase.LoadAssetAtPath<SpaceCleanerConfig>(configPath);
             Assert.That(report.Updated, Has.Some.StartsWith(configPath));
-            Assert.That(config.DataVersion, Is.EqualTo(3));
+            Assert.That(config.DataVersion, Is.EqualTo(SpaceCleaner.Core.BalanceMigration.CurrentVersion));
             Assert.That(config.Balance.FindUpgrade("jetpack_1").CostCredits, Is.EqualTo(18), "The designer's value is kept.");
             Assert.That(config.Balance.FindUpgrade("cutter_1"), Is.Not.Null, "The tools are added.");
             Assert.That(config.Balance.WreckTypes.Count, Is.EqualTo(3), "The wrecks are added.");
+            Assert.That(config.Balance.Validate(), Is.Empty);
+        }
+
+        [Test]
+        public void OldM3Config_GetsTheSectors_KeepingDesignerEdits()
+        {
+            string configPath = PrototypeSceneGenerator.ConfigPathFor(TempRoot);
+            PrototypeSceneGenerator.EnsureFolder(TempRoot + "/Config");
+            var old = ScriptableObject.CreateInstance<SpaceCleanerConfig>();
+            var m3 = SpaceCleaner.Core.BalanceMigration.M3Defaults();
+            m3.FindUpgrade("cutter_1").CostCredits = 120; // a designer edit made in M3
+            old.SetBalance(m3);
+            AssetDatabase.CreateAsset(old, configPath);
+            var so = new SerializedObject(old);
+            so.FindProperty("dataVersion").intValue = 3;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            AssetDatabase.SaveAssets();
+
+            var report = PrototypeSceneGenerator.Generate(TempOptions());
+            var config = AssetDatabase.LoadAssetAtPath<SpaceCleanerConfig>(configPath);
+            Assert.That(report.Updated, Has.Some.StartsWith(configPath));
+            Assert.That(config.DataVersion, Is.EqualTo(4));
+            Assert.That(config.Balance.FindUpgrade("cutter_1").CostCredits, Is.EqualTo(120), "The designer's value is kept.");
+            Assert.That(config.Balance.Sectors.Count, Is.EqualTo(2));
+            Assert.That(config.Balance.FindUpgrade("capacity_8"), Is.Not.Null);
             Assert.That(config.Balance.Validate(), Is.Empty);
         }
 

@@ -9,7 +9,8 @@ namespace SpaceCleaner.Gameplay
     /// <summary>
     /// Composition root of the prototype scene. Creates (or loads) the <see cref="GameSession"/>,
     /// connects its events to visuals, sound and HUD, and forwards player actions to it. It also
-    /// flies the capsule on autopilot, opens the shop window and switches tools (keys 1–3).
+    /// flies the capsule on autopilot (M4: to the ship or any open sector, chosen on the console's
+    /// flight map), opens the shop window and switches tools (keys 1–3).
     /// Game rules live in the session; this class only orchestrates.
     /// </summary>
     [DefaultExecutionOrder(-50)]
@@ -29,6 +30,10 @@ namespace SpaceCleaner.Gameplay
         [SerializeField] private ProceduralSfx sfx;
         [SerializeField] private WreckField wreckField;
         [SerializeField] private ToolController tools;
+        [SerializeField] private SectorStreamer streamer;
+
+        /// <summary>Autopilot destination code for the mother ship; sectors are 0 (landing zone), 1, 2…</summary>
+        public const int ShipDestination = -1;
 
         private readonly List<Message> _messages = new List<Message>();
         private GameBalance _balance;
@@ -41,6 +46,8 @@ namespace SpaceCleaner.Gameplay
         private float _travelTime;
         private float _travelDuration;
         private CapsuleLocation _travelTo;
+        private int _travelTarget = ShipDestination;
+        private float _lockedMessageTimer;
         private Vector3 _fromPosition;
         private Vector3 _toPosition;
         private Quaternion _fromRotation;
@@ -61,6 +68,7 @@ namespace SpaceCleaner.Gameplay
         public DebrisField Field => debrisField;
         public WreckField Wrecks => wreckField;
         public ToolController Tools => tools;
+        public SectorStreamer Streamer => streamer;
         public CapsuleVessel Capsule => capsule;
         public MotherShip Ship => motherShip;
         public Transform FieldDock => fieldDock;
@@ -72,6 +80,12 @@ namespace SpaceCleaner.Gameplay
         public bool DebugOpen { get; private set; }
         public bool ShopOpen { get; private set; }
 
+        /// <summary>The flight map of the pilot console (M4) is open.</summary>
+        public bool NavigationOpen { get; private set; }
+
+        /// <summary>Sector the player floats in (0 = landing zone), or -1 in open space / on the ship.</summary>
+        public int CurrentSector { get; private set; }
+
         /// <summary>The oxygen zone the player is in (capsule or ship), or null in open space.</summary>
         public OxygenZone CurrentOxygenZone { get; private set; }
 
@@ -82,6 +96,12 @@ namespace SpaceCleaner.Gameplay
 
         public bool IsTraveling => _traveling;
         public CapsuleLocation TravelDestination => _travelTo;
+
+        /// <summary>Where the autopilot flies: <see cref="ShipDestination"/> or a sector index.</summary>
+        public int TravelTarget => _travelTarget;
+
+        /// <summary>Where the capsule is parked: <see cref="ShipDestination"/> or a sector index.</summary>
+        public int CapsulePlace => Session == null || Session.CapsuleLocation == CapsuleLocation.MotherShip ? ShipDestination : Session.CapsuleSector;
         public float TravelProgress => _traveling && _travelDuration > 0f ? Mathf.Clamp01(_travelTime / _travelDuration) : 0f;
         public float TravelSecondsLeft => _traveling ? Mathf.Max(0f, _travelDuration - _travelTime) : 0f;
 
@@ -105,8 +125,10 @@ namespace SpaceCleaner.Gameplay
 
         public void Setup(SpaceCleanerConfig gameConfig, PlayerController playerController, PlayerInputHub inputHub,
             PlayerInteractor playerInteractor, Flashlight lamp, DebrisField field, CapsuleVessel capsuleVessel,
-            MotherShip ship, Transform debrisFieldDock, ProceduralSfx sound, WreckField wrecks, ToolController toolController)
+            MotherShip ship, Transform debrisFieldDock, ProceduralSfx sound, WreckField wrecks, ToolController toolController,
+            SectorStreamer sectorStreamer = null)
         {
+            streamer = sectorStreamer;
             wreckField = wrecks;
             tools = toolController;
             config = gameConfig;
@@ -135,6 +157,10 @@ namespace SpaceCleaner.Gameplay
             {
                 PostMessage(UiText.InventoryFull, true);
                 Play(SfxKind.Denied);
+            }
+            else if (outcome == CollectOutcome.SectorLocked)
+            {
+                PostLockedMessage(Session.SectorOf(debrisId));
             }
 
             return outcome;
@@ -171,7 +197,18 @@ namespace SpaceCleaner.Gameplay
         /// <summary>Holds the cutter on an attachment point for <paramref name="deltaSeconds"/>.</summary>
         public CutOutcome TickCut(int wreckId, int point, float deltaSeconds)
         {
-            return Session != null ? Session.TickCut(wreckId, point, deltaSeconds) : CutOutcome.InvalidTarget;
+            if (Session == null)
+            {
+                return CutOutcome.InvalidTarget;
+            }
+
+            var outcome = Session.TickCut(wreckId, point, deltaSeconds);
+            if (outcome == CutOutcome.SectorLocked && Session.IsValidWreck(wreckId))
+            {
+                PostLockedMessage(Session.Wrecks[wreckId].SectorIndex);
+            }
+
+            return outcome;
         }
 
         /// <summary>Looping tool sounds (cutter hiss, magnet hum), driven by <see cref="ToolController"/>.</summary>
@@ -219,27 +256,55 @@ namespace SpaceCleaner.Gameplay
         }
 
         /// <summary>
-        /// Starts the capsule autopilot. The player sits down in the pilot seat; the capsule flies
-        /// for <see cref="SpaceCleanerConfig.AutopilotSeconds"/> and docks. Returns false when the
-        /// capsule is already there or already flying.
+        /// Starts the capsule autopilot to the mother ship or to the landing zone (sector 0).
+        /// Kept for the M2/M3 flow and tests; the flight map uses <see cref="StartAutopilotTo"/>.
         /// </summary>
         public bool StartAutopilot(CapsuleLocation destination)
         {
-            if (Session == null || capsule == null || _traveling || IsPaused || destination == Session.CapsuleLocation
-                || !Enum.IsDefined(typeof(CapsuleLocation), destination))
+            if (!Enum.IsDefined(typeof(CapsuleLocation), destination))
             {
                 return false;
             }
 
-            DockPose(destination, out _toPosition, out _toRotation);
+            return StartAutopilotTo(destination == CapsuleLocation.MotherShip ? ShipDestination : 0);
+        }
+
+        /// <summary>
+        /// Starts the capsule autopilot. The player sits down in the pilot seat; the capsule flies for
+        /// <see cref="SpaceCleanerConfig.AutopilotSeconds"/> plus a few seconds per kilometre and docks.
+        /// Returns false when the capsule is already there or flying, or the sector is still closed.
+        /// </summary>
+        public bool StartAutopilotTo(int target)
+        {
+            if (!CanFlyTo(target))
+            {
+                if (Session != null && target > 0 && Session.IsValidSector(target) && !Session.IsSectorUnlocked(target))
+                {
+                    PostLockedMessage(target);
+                }
+
+                return false;
+            }
+
+            DockPose(target, out _toPosition, out _toRotation);
             _fromPosition = capsule.transform.position;
             _fromRotation = capsule.transform.rotation;
-            _travelTo = destination;
-            _travelDuration = Mathf.Max(0.05f, config.AutopilotSeconds);
+            _travelTarget = target;
+            _travelTo = target == ShipDestination ? CapsuleLocation.MotherShip : CapsuleLocation.DebrisField;
+            _travelDuration = TravelSecondsBetween(_fromPosition, _toPosition);
             _travelTime = 0f;
             _traveling = true;
-            Session.SetCapsuleLocation(destination);
+            if (target == ShipDestination)
+            {
+                Session.SetCapsuleLocation(CapsuleLocation.MotherShip);
+            }
+            else
+            {
+                Session.SetCapsuleSector(target);
+            }
+
             SetShopOpen(false);
+            SetNavigationOpen(false);
             SetInventoryOpen(false);
 
             if (player != null)
@@ -247,9 +312,91 @@ namespace SpaceCleaner.Gameplay
                 player.SitDown(capsule.Seat);
             }
 
-            PostMessage(UiText.AutopilotStarted(destination, _travelDuration), true);
+            PostMessage(UiText.AutopilotStarted(PlaceName(target), _travelDuration), true);
             Play(SfxKind.Click);
             return true;
+        }
+
+        /// <summary>True when the autopilot could fly there now.</summary>
+        public bool CanFlyTo(int target)
+        {
+            if (Session == null || capsule == null || _traveling || IsPaused || target == CapsulePlace)
+            {
+                return false;
+            }
+
+            return target == ShipDestination || (Session.IsValidSector(target) && Session.IsSectorUnlocked(target));
+        }
+
+        /// <summary>Flight time from where the capsule is parked to a destination, seconds.</summary>
+        public float EstimateTravelSeconds(int target)
+        {
+            if (capsule == null || Session == null || (target != ShipDestination && !Session.IsValidSector(target)))
+            {
+                return 0f;
+            }
+
+            DockPose(target, out var position, out _);
+            return TravelSecondsBetween(capsule.transform.position, position);
+        }
+
+        /// <summary>Distance in metres from the capsule to a destination.</summary>
+        public float DistanceTo(int target)
+        {
+            if (capsule == null || Session == null || (target != ShipDestination && !Session.IsValidSector(target)))
+            {
+                return 0f;
+            }
+
+            DockPose(target, out var position, out _);
+            return Vector3.Distance(capsule.transform.position, position);
+        }
+
+        /// <summary>Name of the ship or a sector, as shown to the player.</summary>
+        public string PlaceName(int target) => target == ShipDestination ? UiText.ShipName : Session != null ? Session.GetSectorName(target) : string.Empty;
+
+        public void SetNavigationOpen(bool open)
+        {
+            bool was = NavigationOpen;
+            NavigationOpen = open && !IsPaused && Session != null && !_traveling;
+            if (NavigationOpen)
+            {
+                ShopOpen = false;
+                InventoryOpen = false;
+                if (!was)
+                {
+                    Play(SfxKind.Click);
+                }
+            }
+
+            UpdateInputMode();
+        }
+
+        /// <summary>Debug: opens every sector for this run (not saved).</summary>
+        public void DebugUnlockAllSectors()
+        {
+            Session?.ForceUnlockAllSectors();
+            streamer?.MarkFarDirty();
+        }
+
+        private float TravelSecondsBetween(Vector3 from, Vector3 to)
+        {
+            float km = Vector3.Distance(from, to) / 1000f;
+            float extra = Mathf.Max(0f, km - 0.4f) * config.AutopilotSecondsPerKm;
+            return Mathf.Max(0.05f, config.AutopilotSeconds + extra);
+        }
+
+        private void PostLockedMessage(int sector)
+        {
+            if (Session == null || _lockedMessageTimer > 0f || !Session.IsValidSector(sector) || sector == 0)
+            {
+                return;
+            }
+
+            _lockedMessageTimer = 3f;
+            PostMessage(UiText.SectorLocked(Session.GetSectorName(sector), Session.GetSectorName(sector - 1), Session.GetUnlockFraction(sector),
+                Session.GetSectorCleanedFraction(sector - 1)), true, 4f);
+            Play(SfxKind.Denied);
         }
 
         public void SetShopOpen(bool open)
@@ -258,6 +405,7 @@ namespace SpaceCleaner.Gameplay
             if (ShopOpen)
             {
                 InventoryOpen = false;
+                NavigationOpen = false;
                 Play(SfxKind.Click);
             }
 
@@ -266,12 +414,12 @@ namespace SpaceCleaner.Gameplay
 
         public string GetDebrisDisplayName(int debrisId)
         {
-            if (Session == null || debrisId < 0 || debrisId >= Session.Spawns.Count)
+            if (Session == null || !Session.Ledger.IsValidId(debrisId))
             {
                 return string.Empty;
             }
 
-            int type = Session.Spawns[debrisId].TypeIndex;
+            int type = Session.GetDebrisTypeIndex(debrisId);
             var types = Session.Balance.DebrisTypes;
             return type >= 0 && type < types.Count ? types[type].DisplayName : "?";
         }
@@ -315,6 +463,7 @@ namespace SpaceCleaner.Gameplay
             {
                 InventoryOpen = false;
                 ShopOpen = false;
+                NavigationOpen = false;
             }
 
             UpdateInputMode();
@@ -322,7 +471,7 @@ namespace SpaceCleaner.Gameplay
 
         public void SetInventoryOpen(bool open)
         {
-            InventoryOpen = open && !IsPaused && !ShopOpen;
+            InventoryOpen = open && !IsPaused && !ShopOpen && !NavigationOpen;
         }
 
         public void SetDebugOpen(bool open)
@@ -473,6 +622,7 @@ namespace SpaceCleaner.Gameplay
             Unsubscribe();
             _traveling = false;
             ShopOpen = false;
+            NavigationOpen = false;
             Session = session;
             Session.DebrisCollected += OnDebrisCollected;
             Session.DebrisRecycled += OnDebrisRecycled;
@@ -481,10 +631,22 @@ namespace SpaceCleaner.Gameplay
             Session.OxygenStatusChanged += OnOxygenStatusChanged;
             Session.WreckPartCut += OnWreckPartCut;
             Session.ToolSelected += OnToolSelected;
+            Session.SectorUnlocked += OnSectorUnlocked;
 
             if (debrisField != null)
             {
                 debrisField.Spawn(Session);
+            }
+
+            if (streamer != null)
+            {
+                streamer.Bind(Session);
+            }
+
+            foreach (string note in Session.RestoreNotes)
+            {
+                Debug.LogWarning("[SpaceCleaner] " + note);
+                PostMessage(UiText.SectorProgressReset, true, 8f);
             }
 
             if (wreckField != null)
@@ -494,7 +656,7 @@ namespace SpaceCleaner.Gameplay
 
             if (capsule != null)
             {
-                DockPose(Session.CapsuleLocation, out var position, out var rotation);
+                DockPose(CapsulePlace, out var position, out var rotation);
                 capsule.SetPose(position, rotation);
             }
 
@@ -533,6 +695,10 @@ namespace SpaceCleaner.Gameplay
                 {
                     SetShopOpen(false);
                 }
+                else if (NavigationOpen)
+                {
+                    SetNavigationOpen(false);
+                }
                 else
                 {
                     SetPaused(!IsPaused);
@@ -560,15 +726,18 @@ namespace SpaceCleaner.Gameplay
             }
 
             TickTravel(Time.deltaTime);
+            _lockedMessageTimer -= Time.deltaTime;
 
             if (player != null)
             {
                 player.FlightSpeedMultiplier = (float)Session.JetpackSpeedMultiplier;
                 CurrentOxygenZone = OxygenZone.FindContaining(player.transform.position);
+                CurrentSector = FindSector(player.transform.position);
             }
             else
             {
                 CurrentOxygenZone = null;
+                CurrentSector = -1;
             }
 
             Session.Tick(Time.deltaTime, PlayerInOxygenZone);
@@ -644,27 +813,66 @@ namespace SpaceCleaner.Gameplay
                     player.StandUp();
                 }
 
-                PostMessage(UiText.AutopilotArrived(_travelTo), true, 6f);
+                PostMessage(_travelTarget == ShipDestination ? UiText.ArrivedAtShip : UiText.ArrivedAtSector(PlaceName(_travelTarget)), true, 6f);
                 Play(SfxKind.Purchase);
                 SaveNow();
             }
         }
 
-        private void DockPose(CapsuleLocation location, out Vector3 position, out Quaternion rotation)
+        /// <summary>
+        /// Capsule pose at a destination: the ship's dock, the landing-zone dock, or the centre of a sector
+        /// (kept free of debris by its safe radius) with the window facing away from the ship.
+        /// </summary>
+        private void DockPose(int target, out Vector3 position, out Quaternion rotation)
         {
-            Transform dock = location == CapsuleLocation.MotherShip && motherShip != null && motherShip.DockPoint != null
-                ? motherShip.DockPoint
-                : fieldDock;
-            if (dock != null)
+            if (target == ShipDestination && motherShip != null && motherShip.DockPoint != null)
             {
-                position = dock.position;
-                rotation = dock.rotation;
+                position = motherShip.DockPoint.position;
+                rotation = motherShip.DockPoint.rotation;
+                return;
+            }
+
+            if (target > 0 && Session != null && Session.IsValidSector(target))
+            {
+                position = Session.GetSectorCenter(target).ToVector3();
+                Vector3 from = motherShip != null ? motherShip.transform.position : Vector3.zero;
+                Vector3 away = position - from;
+                away.y = 0f;
+                rotation = away.sqrMagnitude > 1f ? Quaternion.LookRotation(away.normalized, Vector3.up) : Quaternion.identity;
+                return;
+            }
+
+            if (fieldDock != null)
+            {
+                position = fieldDock.position;
+                rotation = fieldDock.rotation;
             }
             else
             {
                 position = Vector3.zero;
                 rotation = Quaternion.identity;
             }
+        }
+
+        /// <summary>Sector whose space contains a position: far sectors first, then the landing zone; -1 outside.</summary>
+        private int FindSector(Vector3 position)
+        {
+            if (Session == null)
+            {
+                return -1;
+            }
+
+            var p = position.ToFloat3();
+            for (int k = 1; k < Session.SectorCount; k++)
+            {
+                if (Session.GetSectorLayout(k).DistanceToBounds(p) <= 0f)
+                {
+                    return k;
+                }
+            }
+
+            Vector3 centre = fieldDock != null ? fieldDock.position : Vector3.zero;
+            return Vector3.Distance(position, centre) <= Session.Balance.Field.OuterRadius + 30f ? 0 : -1;
         }
 
         /// <summary>
@@ -686,9 +894,21 @@ namespace SpaceCleaner.Gameplay
 
         // ---------------------------------------------------------------- session events
 
-        private void OnDebrisCollected(int id)
+        /// <summary>The visual of a piece: explicit (landing zone, wreck parts) or streamed near the player.</summary>
+        public DebrisPiece FindPiece(int id)
         {
             var piece = debrisField != null ? debrisField.Get(id) : null;
+            if (piece == null && streamer != null)
+            {
+                piece = streamer.Get(id);
+            }
+
+            return piece;
+        }
+
+        private void OnDebrisCollected(int id)
+        {
+            var piece = FindPiece(id);
             if (piece != null)
             {
                 piece.PlayCollected(player != null ? player.Head : null, config.CollectFlightSeconds);
@@ -716,6 +936,11 @@ namespace SpaceCleaner.Gameplay
                         piece.ResetToHome();
                     }
                 }
+            }
+
+            if (streamer != null)
+            {
+                streamer.OnReturned(returnedIds);
             }
 
             RespawnPlayer();
@@ -778,6 +1003,14 @@ namespace SpaceCleaner.Gameplay
             SaveNow();
         }
 
+        private void OnSectorUnlocked(int sector)
+        {
+            PostMessage(UiText.SectorUnlocked(Session.GetSectorName(sector)), true, 8f);
+            Play(SfxKind.Purchase);
+            streamer?.MarkFarDirty();
+            SaveNow();
+        }
+
         private void OnToolSelected(ToolKind tool)
         {
             PostMessage(UiText.ToolInHand(tool), false, 2f);
@@ -834,7 +1067,7 @@ namespace SpaceCleaner.Gameplay
         {
             if (input != null)
             {
-                input.SetGameplayEnabled(!IsPaused && !DebugOpen && !ShopOpen);
+                input.SetGameplayEnabled(!IsPaused && !DebugOpen && !ShopOpen && !NavigationOpen);
             }
         }
 
@@ -860,6 +1093,7 @@ namespace SpaceCleaner.Gameplay
             Session.OxygenStatusChanged -= OnOxygenStatusChanged;
             Session.WreckPartCut -= OnWreckPartCut;
             Session.ToolSelected -= OnToolSelected;
+            Session.SectorUnlocked -= OnSectorUnlocked;
         }
     }
 }

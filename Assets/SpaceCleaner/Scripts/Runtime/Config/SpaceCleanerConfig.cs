@@ -24,6 +24,9 @@ namespace SpaceCleaner.Gameplay
         [Tooltip("Seconds the capsule autopilot takes between the debris field and the mother ship.")]
         [SerializeField, Range(1f, 60f)] private float autopilotSeconds = 12f;
 
+        [Tooltip("Extra autopilot seconds per kilometre beyond the first 400 m (flights to far sectors take longer).")]
+        [SerializeField, Range(0f, 30f)] private float autopilotSecondsPerKm = 4f;
+
         [Header("Look")]
         [Tooltip("Degrees of rotation per pixel of mouse movement.")]
         [SerializeField, Range(0.01f, 1f)] private float mouseSensitivity = 0.12f;
@@ -50,6 +53,7 @@ namespace SpaceCleaner.Gameplay
         public FlightSettings Flight => flight;
         public WalkSettings Walk => walk;
         public float AutopilotSeconds => autopilotSeconds;
+        public float AutopilotSecondsPerKm => autopilotSecondsPerKm;
         public int DataVersion => dataVersion;
         public float MouseSensitivity => mouseSensitivity;
         public float InteractRange => interactRange;
@@ -71,6 +75,9 @@ namespace SpaceCleaner.Gameplay
 
         /// <summary>Changes the autopilot duration (tests and debug tools).</summary>
         public void SetAutopilotSeconds(float seconds) => autopilotSeconds = Mathf.Max(0.05f, seconds);
+
+        /// <summary>Changes the per-kilometre autopilot time (tests and debug tools).</summary>
+        public void SetAutopilotSecondsPerKm(float seconds) => autopilotSecondsPerKm = Mathf.Max(0f, seconds);
 
         /// <summary>Replaces the balance (tests and debug tools).</summary>
         public void SetBalance(GameBalance newBalance)

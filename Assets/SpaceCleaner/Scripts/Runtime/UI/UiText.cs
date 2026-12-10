@@ -48,7 +48,7 @@ namespace SpaceCleaner.Gameplay
         public const string InventoryFull = "Грузовой отсек заполнен — сдайте мусор в камеру сжигания";
         public const string Controls =
             "Мышь — обзор   W/S — вперёд/назад по взгляду   A/D — вбок   Space/Ctrl — вверх/вниз   Shift — ускорение\n" +
-            "На корабле: WASD — ходьба, Space — прыжок, Shift — бег   Пульт в капсуле — автопилот\n" +
+            "На корабле: WASD — ходьба, Space — прыжок, Shift — бег   Пульт в капсуле — карта полётов\n" +
             "E — подобрать/использовать   1 руки, 2 магнит, 3 резак; ЛКМ — применить (держать)   F — фонарь   Tab — груз   Esc — пауза   F1 — отладка";
 
         public static string ToolName(ToolKind tool)
@@ -89,21 +89,55 @@ namespace SpaceCleaner.Gameplay
         public static string InZone(string zoneLabel) => zoneLabel + ": кислород пополняется";
 
         public static string LocationName(CapsuleLocation location)
-            => location == CapsuleLocation.MotherShip ? "корабль" : "поле мусора";
+            => location == CapsuleLocation.MotherShip ? "корабль" : "сектор";
 
-        public static string AutopilotPrompt(CapsuleLocation destination)
-            => destination == CapsuleLocation.MotherShip ? "[E] Автопилот: лететь к кораблю" : "[E] Автопилот: лететь к полю мусора";
+        public const string ShipName = "Корабль-база";
 
-        public static string AutopilotStarted(CapsuleLocation destination, float seconds)
-            => "Автопилот: курс на " + LocationName(destination) + ", в пути " + Mathf.CeilToInt(seconds).ToString(Ru) + " с";
+        public const string NavigationPrompt = "[E] Автопилот: карта полётов (корабль и сектора)";
 
-        public static string AutopilotArrived(CapsuleLocation destination)
-            => destination == CapsuleLocation.MotherShip
-                ? "Капсула пристыкована к кораблю. Магазин — в зале за шлюзом."
-                : "Капсула у поля мусора. Выход — через люк сзади.";
+        public static string AutopilotStarted(string place, float seconds)
+            => "Автопилот: курс на «" + place + "», в пути " + Mathf.CeilToInt(seconds).ToString(Ru) + " с";
 
-        public static string AutopilotStatus(CapsuleLocation destination, float secondsLeft)
-            => "АВТОПИЛОТ → " + LocationName(destination) + "   осталось " + Mathf.CeilToInt(secondsLeft).ToString(Ru) + " с";
+        public const string ArrivedAtShip = "Капсула пристыкована к кораблю. Магазин — в зале за шлюзом.";
+
+        public static string ArrivedAtSector(string sector) => "Капсула в секторе «" + sector + "». Выход — через люк сзади.";
+
+        public static string AutopilotStatus(string place, float secondsLeft)
+            => "АВТОПИЛОТ → " + place + "   осталось " + Mathf.CeilToInt(secondsLeft).ToString(Ru) + " с";
+
+        // ---- M4: sectors and the flight map
+
+        public const string NavigationTitle = "Карта полётов";
+        public const string NavigationClose = "Закрыть (Esc)";
+        public const string NavigationHere = "Капсула здесь";
+        public const string NavigationShipNote = "магазин, кислород";
+        public const string OpenSpace = "Открытый космос";
+
+        public const string SectorProgressReset =
+            "Сектор изменён в настройках: его прогресс начат заново (остальное сохранение цело).";
+
+        public static string NavigationFly(float seconds) => "Лететь (~" + Mathf.CeilToInt(seconds).ToString(Ru) + " с)";
+
+        public static string NavigationSector(string name, double cleaned, long units)
+            => name + "   очищено " + Percent(cleaned) + "   (мусора на " + Units(units) + ")";
+
+        public static string NavigationLocked(string previous, double need, double now)
+            => "Закрыт: очистите «" + previous + "» на " + Percent(need) + " (сейчас " + Percent(now) + ")";
+
+        public static string NavigationDistance(float metres)
+            => metres >= 1000f ? (metres / 1000f).ToString("0.0", Ru) + " км" : Mathf.RoundToInt(metres).ToString(Ru) + " м";
+
+        public static string NavigationTotal(double fraction) => "Всё пространство очищено на " + Percent(fraction);
+
+        public static string SectorUnlocked(string sector)
+            => "Открыт новый сектор: «" + sector + "». Лететь — через пульт капсулы.";
+
+        public static string SectorLocked(string sector, string previous, double need, double now)
+            => "Сектор «" + sector + "» закрыт: очистите «" + previous + "» на " + Percent(need) + " (сейчас " + Percent(now) + ")";
+
+        public static string SectorCleaned(string sector, double fraction) => sector + ": очищено " + Percent(fraction);
+
+        public static string Percent(double fraction) => (fraction * 100.0).ToString(fraction > 0 && fraction < 0.1 ? "0.0" : "0", Ru) + " %";
 
         public static string BranchName(UpgradeEffectKind branch)
         {
