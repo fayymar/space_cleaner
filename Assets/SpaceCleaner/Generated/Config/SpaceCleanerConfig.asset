@@ -326,8 +326,8 @@ MonoBehaviour:
     Gravity: 9.81
     JumpSpeed: 4.5
     MaxFallSpeed: 25
-  autopilotSeconds: 12
-  autopilotSecondsPerKm: 4
+  autopilotSeconds: 9.6
+  autopilotSecondsPerKm: 3.2
   mouseSensitivity: 0.12
   interactRange: 5
   interactAimRadius: 0.3
