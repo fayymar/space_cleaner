@@ -11,6 +11,19 @@ namespace SpaceCleaner.Gameplay
         Click = 4,
         Death = 5,
         Denied = 6,
+
+        /// <summary>An attachment point is cut through.</summary>
+        CutDone = 7,
+
+        /// <summary>A large wreck falls apart.</summary>
+        WreckBreak = 8,
+    }
+
+    /// <summary>Sounds that play while a tool is working.</summary>
+    public enum SfxLoop
+    {
+        Cutter = 0,
+        Magnet = 1,
     }
 
     /// <summary>
@@ -26,6 +39,7 @@ namespace SpaceCleaner.Gameplay
 
         private AudioSource _source;
         private AudioClip[] _clips;
+        private AudioSource[] _loops;
 
         public void Play(SfxKind kind)
         {
@@ -42,6 +56,45 @@ namespace SpaceCleaner.Gameplay
             }
         }
 
+        /// <summary>Starts or stops a looping tool sound. Cheap to call every frame.</summary>
+        public void SetLoop(SfxLoop loop, bool playing)
+        {
+            EnsureClips();
+            if (_loops == null)
+            {
+                if (!playing)
+                {
+                    return;
+                }
+
+                _loops = new AudioSource[2];
+                for (int i = 0; i < _loops.Length; i++)
+                {
+                    var src = gameObject.AddComponent<AudioSource>();
+                    src.playOnAwake = false;
+                    src.loop = true;
+                    src.spatialBlend = 0f;
+                    src.volume = volume * 0.5f;
+                    _loops[i] = src;
+                }
+
+                _loops[(int)SfxLoop.Cutter].clip = _clips[_clips.Length - 2];
+                _loops[(int)SfxLoop.Magnet].clip = _clips[_clips.Length - 1];
+            }
+
+            var source = _loops[(int)loop];
+            if (playing && !source.isPlaying)
+            {
+                source.Play();
+            }
+            else if (!playing && source.isPlaying)
+            {
+                source.Stop();
+            }
+        }
+
+        public bool IsLoopPlaying(SfxLoop loop) => _loops != null && _loops[(int)loop].isPlaying;
+
         private void Awake()
         {
             _source = GetComponent<AudioSource>();
@@ -57,7 +110,8 @@ namespace SpaceCleaner.Gameplay
                 return;
             }
 
-            _clips = new AudioClip[7];
+            // Seven one-shots from M1/M2, two from M3, then the two loops (cutter, magnet) at the end.
+            _clips = new AudioClip[11];
             _clips[(int)SfxKind.Pickup] = Make("sfx_pickup", 0.14f, t => Tone(t, Mathf.Lerp(520f, 1040f, t / 0.14f)) * Env(t, 0.14f, 0.005f));
             _clips[(int)SfxKind.Recycle] = Make("sfx_recycle", 0.8f, t => (Noise(t) * 0.6f + Tone(t, Mathf.Lerp(180f, 60f, t / 0.8f)) * 0.4f) * Env(t, 0.8f, 0.02f));
             _clips[(int)SfxKind.Purchase] = Make("sfx_purchase", 0.45f, t => (Tone(t, 660f) + Tone(t, t < 0.15f ? 880f : 1320f)) * 0.5f * Env(t, 0.45f, 0.01f));
@@ -65,6 +119,11 @@ namespace SpaceCleaner.Gameplay
             _clips[(int)SfxKind.Click] = Make("sfx_click", 0.05f, t => Noise(t) * Env(t, 0.05f, 0.001f));
             _clips[(int)SfxKind.Death] = Make("sfx_death", 1.2f, t => Tone(t, Mathf.Lerp(300f, 50f, t / 1.2f)) * Env(t, 1.2f, 0.02f));
             _clips[(int)SfxKind.Denied] = Make("sfx_denied", 0.2f, t => Square(t, 140f) * 0.4f * Env(t, 0.2f, 0.005f));
+            _clips[(int)SfxKind.CutDone] = Make("sfx_cut_done", 0.35f, t => (Noise(t) * 0.7f + Tone(t, Mathf.Lerp(900f, 300f, t / 0.35f)) * 0.3f) * Env(t, 0.35f, 0.002f));
+            _clips[(int)SfxKind.WreckBreak] = Make("sfx_wreck_break", 1.4f, t => (Noise(t) * 0.5f + Tone(t, Mathf.Lerp(120f, 35f, t / 1.4f)) * 0.6f) * Env(t, 1.4f, 0.01f));
+            // Loops: whole number of periods so they repeat without clicks.
+            _clips[9] = Make("loop_cutter", 0.5f, t => (Noise(t) * 0.35f + Square(t, 220f) * 0.12f) * (0.8f + 0.2f * Tone(t, 16f)));
+            _clips[10] = Make("loop_magnet", 0.5f, t => (Tone(t, 110f) * 0.4f + Tone(t, 220f) * 0.15f) * (0.75f + 0.25f * Tone(t, 4f)));
         }
 
         private static AudioClip Make(string name, float seconds, System.Func<float, float> wave)

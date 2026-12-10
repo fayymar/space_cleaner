@@ -74,7 +74,12 @@ namespace SpaceCleaner.Tests.Core
                 seen[spawn.TypeIndex] = true;
             }
 
-            Assert.That(seen, Is.All.True);
+            for (int t = 0; t < seen.Length; t++)
+            {
+                bool spawnable = balance.DebrisTypes[t].SpawnWeight > 0;
+                Assert.That(seen[t], Is.EqualTo(spawnable),
+                    spawnable ? balance.DebrisTypes[t].Id + " never appears" : "Wreck part " + balance.DebrisTypes[t].Id + " must not float in the small field");
+            }
         }
     }
 

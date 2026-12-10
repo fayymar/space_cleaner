@@ -90,6 +90,7 @@ namespace SpaceCleaner.Gameplay
             f.JumpPressed = _jump.WasPressedThisFrame();
             f.InteractPressed = _interact.WasPressedThisFrame();
             f.PrimaryPressed = _primary.WasPressedThisFrame();
+            f.PrimaryHeld = _primary.IsPressed();
             f.SecondaryPressed = _secondary.WasPressedThisFrame();
             f.FlashlightPressed = _flashlight.WasPressedThisFrame();
             f.InventoryPressed = _inventory.WasPressedThisFrame();

@@ -91,7 +91,7 @@ namespace SpaceCleaner.Gameplay
             _pieces.Clear();
         }
 
-        private Mesh MeshFor(int typeIndex)
+        public Mesh MeshFor(int typeIndex)
         {
             if (typeMeshes != null && typeMeshes.Length > 0)
             {
@@ -105,7 +105,7 @@ namespace SpaceCleaner.Gameplay
             return ProceduralMeshes.Fallback(typeIndex);
         }
 
-        private Material MaterialFor(int typeIndex)
+        public Material MaterialFor(int typeIndex)
         {
             if (typeMaterials != null && typeMaterials.Length > 0)
             {

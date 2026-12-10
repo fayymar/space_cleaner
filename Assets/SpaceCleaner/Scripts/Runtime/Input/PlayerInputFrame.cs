@@ -20,7 +20,13 @@ namespace SpaceCleaner.Gameplay
         public bool JumpPressed;
 
         public bool InteractPressed;
+
+        /// <summary>Left mouse button went down this frame (hands: pick up).</summary>
         public bool PrimaryPressed;
+
+        /// <summary>Left mouse button is held down (magnet pulls, cutter cuts).</summary>
+        public bool PrimaryHeld;
+
         public bool SecondaryPressed;
         public bool FlashlightPressed;
         public bool InventoryPressed;
@@ -49,7 +55,7 @@ namespace SpaceCleaner.Gameplay
         private PlayerInputFrame _oneShot;
         private bool _gameplayEnabled = true;
 
-        /// <summary>Continuous state (movement, boost) that stays until changed.</summary>
+        /// <summary>Continuous state (movement, boost, held mouse button) that stays until changed.</summary>
         public PlayerInputFrame Held
         {
             get => _held;

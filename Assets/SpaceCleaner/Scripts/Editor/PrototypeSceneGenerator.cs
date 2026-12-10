@@ -64,7 +64,7 @@ namespace SpaceCleaner.EditorTools
     }
 
     /// <summary>
-    /// Idempotent generator for the prototype (M2): config, meshes, materials and the scene, all inside
+    /// Idempotent generator for the prototype (M3): config, meshes, materials and the scene, all inside
     /// <see cref="GeneratorOptions.RootFolder"/>. Running it again never overwrites assets you edited:
     /// existing assets are kept; the scene is only rewritten when explicitly requested. A config
     /// saved by an older version is migrated in place: values you changed are kept, new upgrades
@@ -77,10 +77,13 @@ namespace SpaceCleaner.EditorTools
     public static class PrototypeSceneGenerator
     {
         public const string DefaultRootFolder = "Assets/SpaceCleaner/Generated";
-        public const string SceneName = "M2_Prototype";
+        public const string SceneName = "M3_Prototype";
 
-        /// <summary>Scenes of earlier milestones; removed from the build list when the current scene is added.</summary>
-        public static readonly string[] LegacySceneNames = { "M1_Prototype" };
+        /// <summary>
+        /// Scenes of earlier milestones; removed from the build list when the current scene is added.
+        /// Their files are not deleted (you may have edited them); delete them by hand when no longer needed.
+        /// </summary>
+        public static readonly string[] LegacySceneNames = { "M1_Prototype", "M2_Prototype" };
         public const string UrpAssetPath = "Assets/Settings/PC_RPAsset.asset";
 
         public static string ScenePathFor(string rootFolder) => rootFolder + "/Scenes/" + SceneName + ".unity";
@@ -142,6 +145,20 @@ namespace SpaceCleaner.EditorTools
             assets.ShipHull = GetOrCreateMaterial(root + "/Materials/Ship_Hull.mat", PrototypeAssets.CreateShipHull, report);
             assets.ShipFloor = GetOrCreateMaterial(root + "/Materials/Ship_Floor.mat", PrototypeAssets.CreateShipFloor, report);
             assets.ShipLight = GetOrCreateMaterial(root + "/Materials/Ship_Light.mat", PrototypeAssets.CreateShipLight, report);
+
+            int wreckKinds = ProceduralMeshes.WreckBodyMeshNames.Length;
+            assets.WreckBodyMeshes = new Mesh[wreckKinds];
+            for (int i = 0; i < wreckKinds; i++)
+            {
+                int index = i;
+                assets.WreckBodyMeshes[i] = GetOrCreateMesh(root + "/Meshes/" + ProceduralMeshes.WreckBodyMeshNames[i] + ".asset", () => ProceduralMeshes.CreateWreckBody(index), options.RegenerateMeshes, report);
+            }
+
+            assets.WreckHull = GetOrCreateMaterial(root + "/Materials/Wreck_Hull.mat", PrototypeAssets.CreateWreckHull, report);
+            assets.WreckGlow = GetOrCreateMaterial(root + "/Materials/Wreck_AttachmentGlow.mat", PrototypeAssets.CreateWreckGlow, report);
+            assets.CutterBeam = GetOrCreateMaterial(root + "/Materials/Tool_CutterBeam.mat", PrototypeAssets.CreateCutterBeam, report);
+            assets.MagnetBeam = GetOrCreateMaterial(root + "/Materials/Tool_MagnetBeam.mat", PrototypeAssets.CreateMagnetBeam, report);
+            assets.Sparks = GetOrCreateMaterial(root + "/Materials/Tool_Sparks.mat", PrototypeAssets.CreateSparks, report);
 
             AssetDatabase.SaveAssets();
 

@@ -24,6 +24,7 @@ namespace SpaceCleaner.Gameplay
         private float _startTime;
         private bool _confirmNewGame;
         private float _fps;
+        private int _shopTab;
 
         public void Setup(GameRoot gameRoot) => root = gameRoot;
 
@@ -65,6 +66,11 @@ namespace SpaceCleaner.Gameplay
             DrawCrosshairAndPrompt(width);
             DrawMessages(width);
             DrawAutopilot(width);
+            if (!root.ShopOpen && !root.IsPaused && !root.IsTraveling)
+            {
+                DrawHotbar(s, width);
+                DrawToolStatus(s, width);
+            }
 
             if (Time.unscaledTime - _startTime < controlsHintSeconds && !root.IsPaused && !root.ShopOpen)
             {
@@ -96,7 +102,7 @@ namespace SpaceCleaner.Gameplay
 
         private void DrawStatusPanel(GameSession s)
         {
-            var panel = new Rect(20, 20, 470, 230);
+            var panel = new Rect(20, 20, 470, 262);
             GUI.Box(panel, GUIContent.none, _box);
 
             Color oxygenColor;
@@ -122,11 +128,12 @@ namespace SpaceCleaner.Gameplay
             GUI.Label(new Rect(35, 110, 440, 28), UiText.Credits(s.Wallet.Credits), _label);
             GUI.Label(new Rect(35, 140, 440, 28), UiText.Fuel(s.Wallet.Fuel, s.Balance.FuelReturnTarget), _label);
             GUI.Label(new Rect(35, 170, 440, 28), UiText.Cleaned(s.CleanedFraction), _label);
+            GUI.Label(new Rect(35, 200, 440, 28), UiText.Wrecks(s.DestroyedWreckCount, s.Wrecks.Count), _label);
             var zone = root.CurrentOxygenZone;
             if (zone != null)
             {
                 GUI.color = new Color(0.5f, 0.9f, 1f);
-                GUI.Label(new Rect(35, 205, 440, 28), UiText.InZone(zone.Label), _label);
+                GUI.Label(new Rect(35, 235, 440, 28), UiText.InZone(zone.Label), _label);
                 GUI.color = Color.white;
             }
         }
@@ -143,6 +150,65 @@ namespace SpaceCleaner.Gameplay
             if (target != null)
             {
                 Shadowed(new Rect(cx - 400, cy + 30, 800, 36), target.GetPrompt(root), _labelCenter);
+            }
+        }
+
+        /// <summary>Tool slots 1–3 at the bottom centre; tools not bought yet are greyed out.</summary>
+        private void DrawHotbar(GameSession s, float width)
+        {
+            var bar = GameSession.Hotbar;
+            const float slotW = 170f, slotH = 54f, gap = 10f;
+            float total = bar.Length * slotW + (bar.Length - 1) * gap;
+            float x = width * 0.5f - total * 0.5f, y = RefHeight - 160f;
+            for (int i = 0; i < bar.Length; i++)
+            {
+                var tool = bar[i];
+                var r = new Rect(x + i * (slotW + gap), y, slotW, slotH);
+                bool owned = s.OwnsTool(tool);
+                bool selected = s.SelectedTool == tool;
+                GUI.color = selected ? new Color(1f, 0.8f, 0.3f, 0.9f) : new Color(0f, 0f, 0f, 0.55f);
+                GUI.DrawTexture(r, _white);
+                GUI.color = selected ? Color.black : owned ? Color.white : new Color(1f, 1f, 1f, 0.4f);
+                string text = UiText.HotbarSlot(i + 1, tool) + (owned ? string.Empty : "  (" + UiText.ToolLocked + ")");
+                GUI.Label(new Rect(r.x + 10, r.y, r.width - 12, r.height), text, _labelCenter);
+            }
+
+            GUI.color = Color.white;
+        }
+
+        /// <summary>Cutter: prompt and progress for the aimed attachment point. Magnet: what it is pulling.</summary>
+        private void DrawToolStatus(GameSession s, float width)
+        {
+            var tools = root.Tools;
+            if (tools == null)
+            {
+                return;
+            }
+
+            float cx = width * 0.5f, cy = RefHeight * 0.5f;
+            var point = tools.AimedPoint;
+            if (point != null && !s.IsPointCut(point.WreckId, point.PointIndex))
+            {
+                string prompt = s.SelectedTool == ToolKind.Cutter ? UiText.CutterCutPrompt
+                    : s.OwnsTool(ToolKind.Cutter) ? UiText.CutterTakePrompt : UiText.CutterBuyPrompt;
+                Shadowed(new Rect(cx - 400, cy + 30, 800, 36), prompt, _labelCenter);
+
+                double progress = s.GetCutProgress(point.WreckId, point.PointIndex);
+                if (s.SelectedTool == ToolKind.Cutter && progress > 0)
+                {
+                    double left = (1.0 - progress) * s.CutSecondsFor(point.WreckId);
+                    Bar(new Rect(cx - 220, cy + 72, 440, 28), (float)progress, new Color(1f, 0.55f, 0.15f), UiText.CutProgress(progress, left));
+                }
+            }
+
+            if (tools.IsMagnetActive)
+            {
+                GUI.color = new Color(0.5f, 0.85f, 1f, 0.8f);
+                float ring = 46f + 6f * Mathf.Sin(Time.unscaledTime * 10f);
+                GUI.DrawTexture(new Rect(cx - ring * 0.5f, cy - 1, ring, 2), _white);
+                GUI.DrawTexture(new Rect(cx - 1, cy - ring * 0.5f, 2, ring), _white);
+                GUI.color = Color.white;
+                Shadowed(new Rect(cx - 400, cy + 110, 800, 34), UiText.MagnetStatus(tools.PulledCount), _labelCenter);
             }
         }
 
@@ -179,7 +245,7 @@ namespace SpaceCleaner.Gameplay
 
         private void DrawInventory(GameSession s, float width)
         {
-            var rect = new Rect(width * 0.5f - 300, 260, 600, 440);
+            var rect = new Rect(width * 0.5f - 300, 230, 600, 520);
             GUI.Box(rect, GUIContent.none, _box);
             GUILayout.BeginArea(new Rect(rect.x + 25, rect.y + 20, rect.width - 50, rect.height - 40));
             GUILayout.Label(UiText.InventoryTitle + "   " + UiText.Cargo(s.Inventory.UsedUnits, s.Inventory.CapacityUnits), _labelBig);
@@ -194,7 +260,18 @@ namespace SpaceCleaner.Gameplay
                 GUILayout.Label("• " + kv.Key + " × " + kv.Value, _label);
             }
 
-            GUILayout.Space(16);
+            GUILayout.Space(12);
+            var owned = new System.Collections.Generic.List<string>();
+            foreach (var tool in GameSession.Hotbar)
+            {
+                if (s.OwnsTool(tool))
+                {
+                    owned.Add(UiText.ToolName(tool));
+                }
+            }
+
+            GUILayout.Label(UiText.ToolsTitle + ": " + string.Join(", ", owned), _label);
+            GUILayout.Space(12);
             GUILayout.Label(UiText.UpgradesTitle, _labelBig);
             if (s.Upgrades.Owned.Count == 0)
             {
@@ -241,16 +318,32 @@ namespace SpaceCleaner.Gameplay
             GUILayout.FlexibleSpace();
             GUILayout.Label(UiText.Credits(s.Wallet.Credits), _labelBig);
             GUILayout.EndHorizontal();
-            GUILayout.Space(12);
+            GUILayout.Space(8);
 
-            foreach (var branch in GameSession.ShopBranches)
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Toggle(_shopTab == 0, UiText.ShopTabSuit, _button, GUILayout.Height(44), GUILayout.Width(260)))
+            {
+                _shopTab = 0;
+            }
+
+            if (GUILayout.Toggle(_shopTab == 1, UiText.ShopTabTools, _button, GUILayout.Height(44), GUILayout.Width(260)))
+            {
+                _shopTab = 1;
+            }
+
+            GUILayout.EndHorizontal();
+            GUILayout.Space(10);
+
+            bool toolsTab = _shopTab == 1;
+            foreach (var branch in toolsTab ? GameSession.ToolShopBranches : GameSession.ShopBranches)
             {
                 var offer = s.GetShopOffer(branch);
                 GUILayout.BeginVertical(_box);
                 GUILayout.BeginHorizontal();
                 GUILayout.Label(UiText.BranchName(branch) + "   " + UiText.ShopLevel(offer.OwnedLevels, offer.TotalLevels), _labelBig);
                 GUILayout.FlexibleSpace();
-                GUILayout.Label("сейчас: " + UiText.BranchEffect(branch, CurrentValue(s, branch)), _label, GUILayout.Width(330));
+                string now = toolsTab ? UiText.ToolTierEffect(branch, CurrentTier(s, branch), s.Balance) : UiText.BranchEffect(branch, CurrentValue(s, branch));
+                GUILayout.Label("сейчас: " + now, _label, GUILayout.Width(380));
                 GUILayout.EndHorizontal();
 
                 GUILayout.BeginHorizontal();
@@ -262,7 +355,8 @@ namespace SpaceCleaner.Gameplay
                 {
                     var next = offer.Next;
                     double value = branch == UpgradeEffectKind.JetpackSpeedPercent ? next.EffectValue / 100.0 : next.EffectValue;
-                    string line = next.DisplayName + " → " + UiText.BranchEffect(branch, value);
+                    string effect = toolsTab ? UiText.ToolTierEffect(branch, (int)next.EffectValue, s.Balance) : UiText.BranchEffect(branch, value);
+                    string line = next.DisplayName + " → " + effect;
                     if (!offer.Affordable)
                     {
                         line += "  (" + UiText.ShopNotEnough + ")";
@@ -292,6 +386,9 @@ namespace SpaceCleaner.Gameplay
 
             GUILayout.EndArea();
         }
+
+        private static int CurrentTier(GameSession s, UpgradeEffectKind branch)
+            => branch == UpgradeEffectKind.MagnetTier ? s.MagnetTier : branch == UpgradeEffectKind.CutterTier ? s.CutterTier : 0;
 
         private static double CurrentValue(GameSession s, UpgradeEffectKind branch)
         {
@@ -351,14 +448,15 @@ namespace SpaceCleaner.Gameplay
 
         private void DrawDebug(GameSession s)
         {
-            var rect = new Rect(20, 270, 470, 500);
+            var rect = new Rect(20, 300, 470, 560);
             GUI.Box(rect, GUIContent.none, _box);
             GUILayout.BeginArea(new Rect(rect.x + 20, rect.y + 15, rect.width - 40, rect.height - 30));
             GUILayout.Label("ОТЛАДКА (только редактор / dev-сборка)", _label);
             GUILayout.Label("FPS ≈ " + Mathf.RoundToInt(_fps) + "   Видимого мусора: " + (root.Field != null ? root.Field.VisibleCount : 0), _label);
             bool ok = s.CheckInvariants(out string problem);
             GUILayout.Label("Инварианты: " + (ok ? "OK" : "ОШИБКА: " + problem), _label);
-            GUILayout.Label("Мир/груз/сожжено: " + s.Ledger.WorldUnits + " / " + s.Ledger.CarriedUnits + " / " + s.Ledger.RecycledUnits, _label);
+            GUILayout.Label("Мир/груз/сожжено/на обломках: " + s.Ledger.WorldUnits + " / " + s.Ledger.CarriedUnits + " / " + s.Ledger.RecycledUnits + " / " + s.Ledger.AttachedUnits, _label);
+            GUILayout.Label("Обломков на месте: " + (root.Wrecks != null ? root.Wrecks.VisibleCount : 0) + "   Инструмент: " + UiText.ToolName(s.SelectedTool), _label);
             GUILayout.Label("Капсула: " + UiText.LocationName(s.CapsuleLocation) + "   Режим: " + (root.Player != null ? root.Player.Mode.ToString() : "-"), _label);
             if (GUILayout.Button("Кислород: полный", _button))
             {
@@ -373,6 +471,11 @@ namespace SpaceCleaner.Gameplay
             if (GUILayout.Button("+50 кредитов (отладка)", _button))
             {
                 s.Wallet.TryAdd(ResourceKind.Credits, 50);
+            }
+
+            if (GUILayout.Button("+500 кредитов (отладка)", _button))
+            {
+                s.Wallet.TryAdd(ResourceKind.Credits, 500);
             }
 
             if (GUILayout.Button("Сохранить сейчас", _button))

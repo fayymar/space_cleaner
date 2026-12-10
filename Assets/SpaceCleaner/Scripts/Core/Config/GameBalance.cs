@@ -35,6 +35,98 @@ namespace SpaceCleaner.Core
         /// of the base flight settings (125 = 25 % faster).
         /// </summary>
         JetpackSpeedPercent = 2,
+
+        /// <summary>
+        /// Magnet tool tier: 1 = the magnet itself, 2–3 = more range and pull. <see cref="UpgradeDefinition.EffectValue"/>
+        /// is the tier; the numbers of each tier are in <see cref="ToolSettings"/>.
+        /// </summary>
+        MagnetTier = 3,
+
+        /// <summary>Cutter tool tier: 1 = the cutter itself, 2–3 = faster cutting (see <see cref="ToolSettings"/>).</summary>
+        CutterTier = 4,
+    }
+
+    /// <summary>
+    /// A kind of large wreck (satellite, fuel tank, rocket stage). A wreck is held together by
+    /// attachment points; cutting one releases one part as ordinary debris, and cutting the last one
+    /// also releases the core. Its volume is exactly the sum of its parts, so nothing is created or lost.
+    /// </summary>
+    [Serializable]
+    public sealed class WreckTypeDefinition
+    {
+        public const int MaxAttachmentPoints = 16;
+
+        public string Id = "satellite";
+        public string DisplayName = "Спутник";
+
+        /// <summary>Number of attachment points (the approved range is 3–6).</summary>
+        public int AttachmentPoints = 4;
+
+        /// <summary>Debris type id of the part released by each cut. Must exist in <see cref="GameBalance.DebrisTypes"/>.</summary>
+        public string PartTypeId = "solar_panel";
+
+        /// <summary>Debris type id of the core released together with the last part.</summary>
+        public string CoreTypeId = "hull_section";
+
+        /// <summary>Seconds to cut one point with the tier-1 cutter.</summary>
+        public double CutSeconds = 2.5;
+
+        /// <summary>Body radius in metres; the attachment points sit on it.</summary>
+        public float Radius = 1.5f;
+
+        public WreckTypeDefinition Clone() => (WreckTypeDefinition)MemberwiseClone();
+    }
+
+    /// <summary>Where the large wrecks lie: a ring around the edge of the small-debris field.</summary>
+    [Serializable]
+    public sealed class WreckFieldSettings
+    {
+        /// <summary>Number of wrecks. Kinds take turns (satellite, tank, stage, satellite...).</summary>
+        public int Count = 10;
+
+        /// <summary>Distance range from the capsule (field centre), metres.</summary>
+        public float MinDistance = 80f;
+        public float MaxDistance = 100f;
+
+        /// <summary>Maximum height above or below the field plane, metres.</summary>
+        public float MaxHeight = 15f;
+
+        /// <summary>No wreck within this many degrees of +Z: that is the capsule's route to the mother ship.</summary>
+        public float RouteClearanceDegrees = 30f;
+
+        /// <summary>How far (metres) a cut-off part drifts away from the wreck before it floats in place.</summary>
+        public float PartDriftMeters = 1.2f;
+
+        public WreckFieldSettings Clone() => (WreckFieldSettings)MemberwiseClone();
+    }
+
+    /// <summary>Numbers of the tools per tier (tier 1 = index 0). The shop sells the tiers as upgrades.</summary>
+    [Serializable]
+    public sealed class ToolSettings
+    {
+        /// <summary>Half-angle of the magnet cone, degrees: debris inside it, in front of the player, is pulled.</summary>
+        public float MagnetConeHalfAngleDegrees = 25f;
+
+        /// <summary>Magnet reach per tier, metres.</summary>
+        public float[] MagnetRangeByTier = { 9f, 13f, 18f };
+
+        /// <summary>Speed at which pulled debris flies to the player per tier, metres per second.</summary>
+        public float[] MagnetPullSpeedByTier = { 5f, 8f, 12f };
+
+        /// <summary>Cutter reach, metres.</summary>
+        public float CutterRangeMeters = 7f;
+
+        /// <summary>Cutting speed per tier (1 = the wreck's CutSeconds, 2 = twice as fast).</summary>
+        public float[] CutterSpeedByTier = { 1f, 1.6f, 2.5f };
+
+        public ToolSettings Clone()
+        {
+            var copy = (ToolSettings)MemberwiseClone();
+            copy.MagnetRangeByTier = (float[])MagnetRangeByTier?.Clone();
+            copy.MagnetPullSpeedByTier = (float[])MagnetPullSpeedByTier?.Clone();
+            copy.CutterSpeedByTier = (float[])CutterSpeedByTier?.Clone();
+            return copy;
+        }
     }
 
     [Serializable]
@@ -111,9 +203,17 @@ namespace SpaceCleaner.Core
         public List<DebrisTypeDefinition> DebrisTypes = new List<DebrisTypeDefinition>();
         public List<UpgradeDefinition> Upgrades = new List<UpgradeDefinition>();
 
+        /// <summary>Large wrecks at the edge of the field (M3).</summary>
+        public WreckFieldSettings Wrecks = new WreckFieldSettings();
+        public List<WreckTypeDefinition> WreckTypes = new List<WreckTypeDefinition>();
+
+        /// <summary>Magnet and cutter numbers per tier (M3).</summary>
+        public ToolSettings Tools = new ToolSettings();
+
         /// <summary>
-        /// Prototype defaults from docs/BALANCE.md (M2): bigger debris is worth more units, and the
-        /// shop on the mother ship sells three branches of three levels each.
+        /// Prototype defaults from docs/BALANCE.md (M3): bigger debris is worth more units; the shop
+        /// on the mother ship sells three suit branches and two tools (magnet, cutter) of three levels
+        /// each; ten large wrecks lie at the edge of the field and are cut apart into big parts.
         /// </summary>
         public static GameBalance CreatePrototypeDefaults()
         {
@@ -123,6 +223,15 @@ namespace SpaceCleaner.Core
             b.DebrisTypes.Add(new DebrisTypeDefinition { Id = "board", DisplayName = "Плата", Units = 1, SpawnWeight = 2, MinScale = 0.35f, MaxScale = 0.55f });
             b.DebrisTypes.Add(new DebrisTypeDefinition { Id = "panel", DisplayName = "Обшивка", Units = 2, SpawnWeight = 1.5, MinScale = 0.5f, MaxScale = 0.9f });
             b.DebrisTypes.Add(new DebrisTypeDefinition { Id = "tank", DisplayName = "Обломок бака", Units = 3, SpawnWeight = 1, MinScale = 0.5f, MaxScale = 0.8f });
+
+            // Parts of large wrecks. Spawn weight 0: they never appear in the small field, only from cutting.
+            b.DebrisTypes.Add(new DebrisTypeDefinition { Id = "solar_panel", DisplayName = "Солнечная панель", Units = 5, SpawnWeight = 0, MinScale = 1.1f, MaxScale = 1.3f });
+            b.DebrisTypes.Add(new DebrisTypeDefinition { Id = "hull_section", DisplayName = "Секция корпуса", Units = 7, SpawnWeight = 0, MinScale = 1.1f, MaxScale = 1.3f });
+            b.DebrisTypes.Add(new DebrisTypeDefinition { Id = "engine_block", DisplayName = "Блок двигателя", Units = 10, SpawnWeight = 0, MinScale = 1.2f, MaxScale = 1.4f });
+
+            b.WreckTypes.Add(new WreckTypeDefinition { Id = "satellite", DisplayName = "Спутник", AttachmentPoints = 4, PartTypeId = "solar_panel", CoreTypeId = "hull_section", CutSeconds = 2.5, Radius = 1.3f });
+            b.WreckTypes.Add(new WreckTypeDefinition { Id = "fuel_tank", DisplayName = "Топливный бак", AttachmentPoints = 3, PartTypeId = "hull_section", CoreTypeId = "hull_section", CutSeconds = 3.0, Radius = 1.7f });
+            b.WreckTypes.Add(new WreckTypeDefinition { Id = "rocket_stage", DisplayName = "Ступень ракеты", AttachmentPoints = 5, PartTypeId = "hull_section", CoreTypeId = "engine_block", CutSeconds = 3.0, Radius = 1.9f });
 
             // Cargo hold (units). "capacity_1" keeps its M1 id so existing saves stay valid.
             AddChain(b, UpgradeEffectKind.InventoryCapacity,
@@ -141,6 +250,16 @@ namespace SpaceCleaner.Core
                 ("jetpack_1", "Форсунки ранца", 15, 125),
                 ("jetpack_2", "Усиленный ранец", 30, 150),
                 ("jetpack_3", "Ранец «Комета»", 50, 180));
+
+            // Tools (shop tab "Инструменты"). The value is the tool tier; its numbers are in Tools.
+            AddChain(b, UpgradeEffectKind.MagnetTier,
+                ("magnet_1", "Магнит", 20, 1),
+                ("magnet_2", "Магнит Mk II", 35, 2),
+                ("magnet_3", "Магнитная ловушка", 55, 3));
+            AddChain(b, UpgradeEffectKind.CutterTier,
+                ("cutter_1", "Плазменный резак", 45, 1),
+                ("cutter_2", "Резак Mk II", 70, 2),
+                ("cutter_3", "Резак «Сверхновая»", 95, 3));
             return b;
         }
 
@@ -178,17 +297,44 @@ namespace SpaceCleaner.Core
                 copy.Upgrades.Add(u.Clone());
             }
 
+            copy.Wrecks = Wrecks?.Clone();
+            copy.WreckTypes = new List<WreckTypeDefinition>();
+            foreach (var w in WreckTypes ?? new List<WreckTypeDefinition>())
+            {
+                copy.WreckTypes.Add(w?.Clone());
+            }
+
+            copy.Tools = Tools?.Clone();
             return copy;
         }
+
+        public int FindDebrisTypeIndex(string id)
+        {
+            for (int i = 0; i < DebrisTypes.Count; i++)
+            {
+                if (DebrisTypes[i] != null && DebrisTypes[i].Id == id)
+                {
+                    return i;
+                }
+            }
+
+            return -1;
+        }
+
+        /// <summary>Number of wrecks actually placed (0 when there are no wreck types).</summary>
+        public int EffectiveWreckCount => Wrecks == null || WreckTypes == null || WreckTypes.Count == 0 ? 0 : Math.Max(0, Wrecks.Count);
 
         /// <summary>Above this many pieces <see cref="Validate"/> stops generating the field to price it exactly.</summary>
         public const int ExactFieldCheckLimit = 200_000;
 
         /// <summary>
-        /// Total logical units of the generated field (sum over all pieces). Deterministic for a
-        /// given seed and settings.
+        /// Total logical units of the whole field: small debris plus every part of every wreck.
+        /// Deterministic for a given seed and settings.
         /// </summary>
-        public long ComputeFieldUnits()
+        public long ComputeFieldUnits() => checked(ComputeSmallDebrisUnits() + ComputeWreckUnits());
+
+        /// <summary>Units of the small debris only (what can be collected before owning a cutter).</summary>
+        public long ComputeSmallDebrisUnits()
         {
             long total = 0;
             foreach (var spawn in DebrisFieldGenerator.Generate(this))
@@ -197,6 +343,52 @@ namespace SpaceCleaner.Core
             }
 
             return total;
+        }
+
+        /// <summary>Units locked in the large wrecks (sum of all their parts).</summary>
+        public long ComputeWreckUnits()
+        {
+            long total = 0;
+            foreach (var wreck in WreckFieldGenerator.Generate(this, DebrisCount).Wrecks)
+            {
+                total = checked(total + wreck.Units);
+            }
+
+            return total;
+        }
+
+        /// <summary>Credits needed to buy an upgrade together with all its prerequisites (long.MaxValue if impossible).</summary>
+        public long CostWithPrerequisites(UpgradeDefinition upgrade)
+        {
+            long total = 0;
+            var seen = new HashSet<string>();
+            var current = upgrade;
+            while (current != null)
+            {
+                if (!seen.Add(current.Id) || !SafeMath.TryAdd(total, current.CostCredits, out total))
+                {
+                    return long.MaxValue;
+                }
+
+                current = string.IsNullOrEmpty(current.RequiresUpgradeId) ? null : FindUpgrade(current.RequiresUpgradeId);
+            }
+
+            return total;
+        }
+
+        private static int TierCount(UpgradeEffectKind effect, ToolSettings tools)
+        {
+            if (tools == null)
+            {
+                return 0;
+            }
+
+            if (effect == UpgradeEffectKind.MagnetTier)
+            {
+                return Math.Min(tools.MagnetRangeByTier?.Length ?? 0, tools.MagnetPullSpeedByTier?.Length ?? 0);
+            }
+
+            return effect == UpgradeEffectKind.CutterTier ? tools.CutterSpeedByTier?.Length ?? 0 : 0;
         }
 
         private bool HasPrerequisiteCycle(UpgradeDefinition start)
@@ -394,21 +586,42 @@ namespace SpaceCleaner.Core
                 }
             }
 
-            // Progression dead-end check: the finite field must pay for every upgrade.
+            ValidateWrecksAndTools(errors);
+
+            // Progression dead-end check: the finite field must pay for every upgrade, and the small
+            // debris alone must pay for the cutter (the wrecks cannot be opened without it).
             // The prototype field is small and deterministic, so its exact value is computed;
             // for huge fields only the guaranteed minimum (every piece of the cheapest type) is used.
             if (errors.Count == 0 && DebrisCount > 0 && DebrisCount <= ExactFieldCheckLimit)
             {
-                long fieldUnits = 0;
+                long smallUnits = 0;
                 bool overflow = false;
                 foreach (var spawn in DebrisFieldGenerator.Generate(this))
                 {
-                    overflow |= !SafeMath.TryAdd(fieldUnits, spawn.Units, out fieldUnits);
+                    overflow |= !SafeMath.TryAdd(smallUnits, spawn.Units, out smallUnits);
                 }
 
-                if (!overflow && SafeMath.TryMultiply(fieldUnits, CreditsPerUnit, out long fieldCredits) && fieldCredits < totalUpgradeCost)
+                long wreckUnits = 0;
+                foreach (var wreck in WreckFieldGenerator.Generate(this, DebrisCount).Wrecks)
                 {
-                    errors.Add($"Dead end: the whole field pays only {fieldCredits} credits but upgrades cost {totalUpgradeCost}.");
+                    overflow |= !SafeMath.TryAdd(wreckUnits, wreck.Units, out wreckUnits);
+                }
+
+                if (!overflow
+                    && SafeMath.TryAdd(smallUnits, wreckUnits, out long fieldUnits)
+                    && SafeMath.TryMultiply(fieldUnits, CreditsPerUnit, out long fieldCredits)
+                    && SafeMath.TryMultiply(smallUnits, CreditsPerUnit, out long smallCredits))
+                {
+                    if (fieldCredits < totalUpgradeCost)
+                    {
+                        errors.Add($"Dead end: the whole field pays only {fieldCredits} credits but upgrades cost {totalUpgradeCost}.");
+                    }
+
+                    long cutterCost = CheapestCutterCost();
+                    if (EffectiveWreckCount > 0 && cutterCost != long.MaxValue && smallCredits < cutterCost)
+                    {
+                        errors.Add($"Dead end: the small debris pays only {smallCredits} credits but the cutter needed for the wrecks costs {cutterCost}.");
+                    }
                 }
 
                 return errors;
@@ -438,6 +651,129 @@ namespace SpaceCleaner.Core
             }
 
             return errors;
+        }
+
+        private long CheapestCutterCost()
+        {
+            long best = long.MaxValue;
+            foreach (var u in Upgrades ?? new List<UpgradeDefinition>())
+            {
+                if (u != null && u.Effect == UpgradeEffectKind.CutterTier && u.EffectValue >= 1)
+                {
+                    best = Math.Min(best, CostWithPrerequisites(u));
+                }
+            }
+
+            return best;
+        }
+
+        private void ValidateWrecksAndTools(List<string> errors)
+        {
+            if (Tools == null)
+            {
+                errors.Add("Tool settings are missing.");
+            }
+            else
+            {
+                if (!(Tools.MagnetConeHalfAngleDegrees > 0f && Tools.MagnetConeHalfAngleDegrees <= 90f))
+                {
+                    errors.Add("Tools.MagnetConeHalfAngleDegrees must be in (0, 90].");
+                }
+
+                if (!(Tools.CutterRangeMeters > 0f) || float.IsInfinity(Tools.CutterRangeMeters))
+                {
+                    errors.Add("Tools.CutterRangeMeters must be positive.");
+                }
+
+                CheckTierArray(errors, "MagnetRangeByTier", Tools.MagnetRangeByTier);
+                CheckTierArray(errors, "MagnetPullSpeedByTier", Tools.MagnetPullSpeedByTier);
+                CheckTierArray(errors, "CutterSpeedByTier", Tools.CutterSpeedByTier);
+            }
+
+            foreach (var u in Upgrades ?? new List<UpgradeDefinition>())
+            {
+                if (u != null && (u.Effect == UpgradeEffectKind.MagnetTier || u.Effect == UpgradeEffectKind.CutterTier)
+                    && u.EffectValue > TierCount(u.Effect, Tools))
+                {
+                    errors.Add($"Upgrade '{u.Id}': tool tier {u.EffectValue} has no numbers in Tools.");
+                }
+            }
+
+            if (Wrecks == null)
+            {
+                errors.Add("Wreck settings are missing.");
+                return;
+            }
+
+            if (Wrecks.Count < 0 || Wrecks.Count > 1000)
+            {
+                errors.Add("Wrecks.Count must be 0–1000.");
+            }
+
+            if (!(Wrecks.MinDistance > 0f) || !(Wrecks.MaxDistance >= Wrecks.MinDistance) || float.IsInfinity(Wrecks.MaxDistance)
+                || !(Wrecks.MaxHeight >= 0f) || !(Wrecks.PartDriftMeters >= 0f)
+                || !(Wrecks.RouteClearanceDegrees >= 0f && Wrecks.RouteClearanceDegrees < 170f))
+            {
+                errors.Add("Wreck placement must satisfy 0 < MinDistance <= MaxDistance, MaxHeight >= 0, PartDriftMeters >= 0, 0 <= RouteClearanceDegrees < 170.");
+            }
+
+            var ids = new HashSet<string>();
+            foreach (var w in WreckTypes ?? new List<WreckTypeDefinition>())
+            {
+                if (w == null || string.IsNullOrEmpty(w.Id))
+                {
+                    errors.Add("Wreck type with empty id.");
+                    continue;
+                }
+
+                if (!ids.Add(w.Id))
+                {
+                    errors.Add($"Duplicate wreck type id '{w.Id}'.");
+                }
+
+                if (w.AttachmentPoints < 1 || w.AttachmentPoints > WreckTypeDefinition.MaxAttachmentPoints)
+                {
+                    errors.Add($"Wreck type '{w.Id}' must have 1–{WreckTypeDefinition.MaxAttachmentPoints} attachment points.");
+                }
+
+                if (FindDebrisTypeIndex(w.PartTypeId) < 0 || FindDebrisTypeIndex(w.CoreTypeId) < 0)
+                {
+                    errors.Add($"Wreck type '{w.Id}' uses an unknown debris type for its parts or core.");
+                }
+
+                if (!(w.CutSeconds > 0) || !SafeMath.IsFinite(w.CutSeconds))
+                {
+                    errors.Add($"Wreck type '{w.Id}' must have a positive CutSeconds.");
+                }
+
+                if (!(w.Radius > 0f) || float.IsInfinity(w.Radius))
+                {
+                    errors.Add($"Wreck type '{w.Id}' must have a positive Radius.");
+                }
+            }
+
+            if (EffectiveWreckCount > 0 && CheapestCutterCost() == long.MaxValue)
+            {
+                errors.Add("Dead end: there are wrecks but the shop sells no cutter, so they can never be dismantled.");
+            }
+        }
+
+        private static void CheckTierArray(List<string> errors, string name, float[] values)
+        {
+            if (values == null || values.Length == 0)
+            {
+                errors.Add($"Tools.{name} needs at least one tier.");
+                return;
+            }
+
+            foreach (float v in values)
+            {
+                if (!(v > 0f) || float.IsInfinity(v))
+                {
+                    errors.Add($"Tools.{name} values must be positive.");
+                    return;
+                }
+            }
         }
     }
 }

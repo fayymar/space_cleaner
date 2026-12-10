@@ -20,8 +20,8 @@ namespace SpaceCleaner.Tests.PlayMode
         {
             yield return BuildWorld();
             Assert.That(Root.Session, Is.Not.Null);
-            Assert.That(Root.Field.Pieces.Count, Is.EqualTo(300));
-            Assert.That(Root.Field.VisibleCount, Is.EqualTo(300));
+            Assert.That(Root.Field.Pieces.Count, Is.EqualTo(Root.Session.Spawns.Count), "One object per piece, wreck parts included.");
+            Assert.That(Root.Field.VisibleCount, Is.EqualTo(300), "Wreck parts stay hidden until they are cut off.");
             Assert.That(Root.Player, Is.Not.Null);
             Assert.That(Object.FindAnyObjectByType<IncineratorStation>(), Is.Not.Null);
             Assert.That(Object.FindAnyObjectByType<ShopTerminal>(), Is.Not.Null);

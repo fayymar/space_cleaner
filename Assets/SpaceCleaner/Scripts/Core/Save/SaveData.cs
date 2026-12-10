@@ -10,8 +10,12 @@ namespace SpaceCleaner.Core
     [Serializable]
     public sealed class SaveData
     {
-        /// <summary>1 = M1. 2 = M2: adds <see cref="CapsuleLocation"/> (schema 1 files load as "at the debris field").</summary>
-        public const int CurrentSchemaVersion = 2;
+        /// <summary>
+        /// 1 = M1. 2 = M2: adds <see cref="CapsuleLocation"/> (schema 1 files load as "at the debris field").
+        /// 3 = M3: adds <see cref="WreckCutMasks"/>, <see cref="WreckChunkCount"/> and <see cref="SelectedTool"/>
+        /// (older files load with every wreck intact and hands in use).
+        /// </summary>
+        public const int CurrentSchemaVersion = 3;
 
         public int SchemaVersion = CurrentSchemaVersion;
         public string GameVersion = string.Empty;
@@ -37,6 +41,15 @@ namespace SpaceCleaner.Core
 
         /// <summary><see cref="Core.CapsuleLocation"/> as a number (0 = debris field).</summary>
         public int CapsuleLocation;
+
+        /// <summary>One bit mask per large wreck: bit <c>i</c> set = attachment point <c>i</c> is cut. Empty = all intact.</summary>
+        public List<int> WreckCutMasks = new List<int>();
+
+        /// <summary>Number of wreck-part ids when the save was written; detects a changed wreck layout.</summary>
+        public int WreckChunkCount;
+
+        /// <summary><see cref="Core.ToolKind"/> in hand as a number (0 = hands).</summary>
+        public int SelectedTool;
     }
 
     /// <summary>Inclusive id range [Start, End].</summary>

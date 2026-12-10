@@ -87,12 +87,14 @@ namespace SpaceCleaner.Core
     }
 
     /// <summary>
-    /// The whole M1 gameplay state and rules in plain C#. The Unity layer only forwards input
-    /// ("player tried to collect id 42", "player is inside the capsule") and renders the results.
+    /// The whole gameplay state and rules in plain C#. The Unity layer only forwards input
+    /// ("player tried to collect id 42", "player is inside the capsule", "the cutter is on point 2
+    /// of wreck 5 for 0.016 s") and renders the results.
     ///
     /// Invariants maintained by every operation:
     /// <list type="bullet">
-    /// <item>World + Carried + Recycled units are constant (no duplication, no loss).</item>
+    /// <item>World + Carried + Recycled + Attached units are constant (no duplication, no loss);
+    /// a wreck is exactly the sum of its parts.</item>
     /// <item>Inventory content equals the ledger's Carried set and never exceeds capacity.</item>
     /// <item>Rewards are paid only by <see cref="RecycleCarried"/>, exactly once per piece.</item>
     /// <item>Oxygen stays in [0, capacity]; reaching 0 triggers death, which returns carried
@@ -103,6 +105,9 @@ namespace SpaceCleaner.Core
     {
         private readonly GameBalance _balance;
         private readonly DebrisSpawn[] _spawns;
+        private readonly WreckSpawn[] _wrecks;
+        private readonly int[] _cutMasks;
+        private readonly Dictionary<int, double> _cutProgress = new Dictionary<int, double>();
 
         private GameSession(GameBalance balance)
         {
@@ -113,14 +118,20 @@ namespace SpaceCleaner.Core
             }
 
             _balance = balance.Clone();
-            _spawns = DebrisFieldGenerator.Generate(_balance);
+            var small = DebrisFieldGenerator.Generate(_balance);
+            var layout = WreckFieldGenerator.Generate(_balance, small.Length);
+            _wrecks = layout.Wrecks;
+            _cutMasks = new int[_wrecks.Length];
+            _spawns = new DebrisSpawn[small.Length + layout.Chunks.Length];
+            Array.Copy(small, _spawns, small.Length);
+            Array.Copy(layout.Chunks, 0, _spawns, small.Length, layout.Chunks.Length);
             var units = new long[_spawns.Length];
             for (int i = 0; i < _spawns.Length; i++)
             {
                 units[i] = _spawns[i].Units;
             }
 
-            Ledger = new DebrisLedger(units);
+            Ledger = new DebrisLedger(units, small.Length);
             Inventory = new Inventory(_balance.InventoryBaseCapacityUnits);
             Oxygen = new OxygenTank(_balance.OxygenCapacitySeconds, _balance.OxygenWarningFraction, _balance.OxygenCriticalFraction);
             Wallet = new Wallet();
@@ -137,7 +148,12 @@ namespace SpaceCleaner.Core
         public event Action<UpgradeDefinition> UpgradePurchased;
         public event Action<OxygenStatus> OxygenStatusChanged;
 
-        /// <summary>Shop branches in display order.</summary>
+        /// <summary>Raised when an attachment point is cut through (and when a wreck falls apart).</summary>
+        public event Action<WreckCutResult> WreckPartCut;
+
+        public event Action<ToolKind> ToolSelected;
+
+        /// <summary>Shop tab "Скафандр": suit branches in display order.</summary>
         public static readonly UpgradeEffectKind[] ShopBranches =
         {
             UpgradeEffectKind.InventoryCapacity,
@@ -145,8 +161,23 @@ namespace SpaceCleaner.Core
             UpgradeEffectKind.JetpackSpeedPercent,
         };
 
+        /// <summary>Shop tab "Инструменты": tool branches in display order.</summary>
+        public static readonly UpgradeEffectKind[] ToolShopBranches =
+        {
+            UpgradeEffectKind.MagnetTier,
+            UpgradeEffectKind.CutterTier,
+        };
+
+        /// <summary>Hotbar order: key 1 = hands, 2 = magnet, 3 = cutter.</summary>
+        public static readonly ToolKind[] Hotbar = { ToolKind.Hands, ToolKind.Magnet, ToolKind.Cutter };
+
         public GameBalance Balance => _balance;
+
+        /// <summary>Every piece in the ledger: the small debris (ids below <see cref="SmallDebrisCount"/>), then the wreck parts.</summary>
         public IReadOnlyList<DebrisSpawn> Spawns => _spawns;
+
+        public int SmallDebrisCount => Ledger.FirstAttachedId;
+        public IReadOnlyList<WreckSpawn> Wrecks => _wrecks;
         public DebrisLedger Ledger { get; }
         public Inventory Inventory { get; }
         public OxygenTank Oxygen { get; }
@@ -165,6 +196,22 @@ namespace SpaceCleaner.Core
 
         /// <summary>Jetpack speed factor from upgrades: 1 = base, 1.25 = 25 % faster.</summary>
         public double JetpackSpeedMultiplier { get; private set; } = 1.0;
+
+        /// <summary>Owned magnet tier (0 = not bought).</summary>
+        public int MagnetTier { get; private set; }
+
+        /// <summary>Owned cutter tier (0 = not bought).</summary>
+        public int CutterTier { get; private set; }
+
+        public ToolKind SelectedTool { get; private set; } = ToolKind.Hands;
+
+        public float MagnetRange => TierValue(_balance.Tools.MagnetRangeByTier, MagnetTier);
+        public float MagnetPullSpeed => TierValue(_balance.Tools.MagnetPullSpeedByTier, MagnetTier);
+        public float MagnetConeHalfAngle => _balance.Tools.MagnetConeHalfAngleDegrees;
+        public float CutterRange => _balance.Tools.CutterRangeMeters;
+
+        /// <summary>Cutting speed factor of the owned cutter (0 without a cutter).</summary>
+        public float CutterSpeed => TierValue(_balance.Tools.CutterSpeedByTier, CutterTier);
 
         public double CleanedFraction => Ledger.CleanedFraction;
         public double FuelProgress => Math.Min(1.0, (double)Wallet.Fuel / _balance.FuelReturnTarget);
@@ -216,7 +263,50 @@ namespace SpaceCleaner.Core
                 return null;
             }
 
-            if (!IdRangeCodec.TryDecode(save.RecycledRanges, save.DebrisCount, out var recycled))
+            var session = new GameSession(balance);
+            int idCount = session.Ledger.Count;
+
+            // Wrecks: one bit mask per wreck. A save without wreck data (M1/M2) has every wreck intact.
+            var masks = save.WreckCutMasks ?? new List<int>();
+            bool anyCut = masks.Exists(m => m != 0);
+            if (masks.Count > 0 && (masks.Count != session._wrecks.Length || save.WreckChunkCount != idCount - session.SmallDebrisCount))
+            {
+                if (anyCut)
+                {
+                    error = "Save belongs to another wreck layout.";
+                    return null;
+                }
+
+                masks = new List<int>();
+            }
+
+            var released = new HashSet<int>();
+            for (int w = 0; w < masks.Count; w++)
+            {
+                var wreck = session._wrecks[w];
+                int mask = masks[w];
+                if (mask < 0 || (mask & ~wreck.FullMask) != 0)
+                {
+                    error = $"Save has an invalid cut mask for wreck {w}.";
+                    return null;
+                }
+
+                session._cutMasks[w] = mask;
+                for (int p = 0; p < wreck.PointCount; p++)
+                {
+                    if ((mask & (1 << p)) != 0)
+                    {
+                        released.Add(wreck.PartChunkId(p));
+                    }
+                }
+
+                if (mask == wreck.FullMask)
+                {
+                    released.Add(wreck.CoreChunkId);
+                }
+            }
+
+            if (!IdRangeCodec.TryDecode(save.RecycledRanges, idCount, out var recycled))
             {
                 error = "Save has invalid recycled ranges.";
                 return null;
@@ -226,14 +316,31 @@ namespace SpaceCleaner.Core
             var carriedSet = new HashSet<int>();
             foreach (int id in save.CarriedIds ?? new List<int>())
             {
-                if (id < 0 || id >= save.DebrisCount || recycledSet.Contains(id) || !carriedSet.Add(id))
+                if (id < 0 || id >= idCount || recycledSet.Contains(id) || !carriedSet.Add(id))
                 {
                     error = $"Save has invalid carried id {id}.";
                     return null;
                 }
             }
 
-            var session = new GameSession(balance);
+            foreach (int id in recycledSet)
+            {
+                if (id >= session.SmallDebrisCount && !released.Contains(id))
+                {
+                    error = $"Save has wreck part {id} recycled although it was never cut off.";
+                    return null;
+                }
+            }
+
+            foreach (int id in carriedSet)
+            {
+                if (id >= session.SmallDebrisCount && !released.Contains(id))
+                {
+                    error = $"Save has wreck part {id} carried although it was never cut off.";
+                    return null;
+                }
+            }
+
             foreach (string upgradeId in save.OwnedUpgrades ?? new List<string>())
             {
                 var def = session._balance.FindUpgrade(upgradeId);
@@ -247,7 +354,7 @@ namespace SpaceCleaner.Core
                 session.ApplyUpgradeEffect(def);
             }
 
-            session.Ledger.RestoreFrom(recycled, new List<int>());
+            session.Ledger.RestoreFrom(released, recycled, new List<int>());
 
             // Carried debris that no longer fits (capacity lowered in config) goes back to the world.
             foreach (int id in save.CarriedIds ?? new List<int>())
@@ -267,6 +374,8 @@ namespace SpaceCleaner.Core
                 session.Oxygen.FillToMax();
             }
 
+            var tool = (ToolKind)save.SelectedTool;
+            session.SelectedTool = Enum.IsDefined(typeof(ToolKind), tool) && session.OwnsTool(tool) ? tool : ToolKind.Hands;
             session.CapsuleLocation = Enum.IsDefined(typeof(CapsuleLocation), save.CapsuleLocation)
                 ? (CapsuleLocation)save.CapsuleLocation
                 : CapsuleLocation.DebrisField;
@@ -297,7 +406,163 @@ namespace SpaceCleaner.Core
                 PlayerYaw = pose.Yaw,
                 PlayerPitch = pose.Pitch,
                 CapsuleLocation = (int)CapsuleLocation,
+                WreckCutMasks = new List<int>(_cutMasks),
+                WreckChunkCount = Ledger.Count - SmallDebrisCount,
+                SelectedTool = (int)SelectedTool,
             };
+        }
+
+        // ---------------------------------------------------------------- tools
+
+        public bool OwnsTool(ToolKind tool)
+        {
+            switch (tool)
+            {
+                case ToolKind.Hands: return true;
+                case ToolKind.Magnet: return MagnetTier > 0;
+                case ToolKind.Cutter: return CutterTier > 0;
+                default: return false;
+            }
+        }
+
+        /// <summary>Switches the tool in hand. Returns false (and keeps the current one) for a tool not bought yet.</summary>
+        public bool TrySelectTool(ToolKind tool)
+        {
+            if (!Enum.IsDefined(typeof(ToolKind), tool) || !OwnsTool(tool))
+            {
+                return false;
+            }
+
+            if (SelectedTool != tool)
+            {
+                SelectedTool = tool;
+                ToolSelected?.Invoke(tool);
+            }
+
+            return true;
+        }
+
+        /// <summary>True when the magnet may pull this piece now: it floats in space and fits into the cargo.</summary>
+        public bool CanMagnetPull(int debrisId)
+        {
+            return MagnetTier > 0 && Ledger.IsValidId(debrisId)
+                && Ledger.GetLocation(debrisId) == DebrisLocation.World
+                && Inventory.CanFit(Ledger.GetUnits(debrisId));
+        }
+
+        // ---------------------------------------------------------------- wrecks
+
+        public bool IsValidWreck(int wreckId) => wreckId >= 0 && wreckId < _wrecks.Length;
+
+        public WreckTypeDefinition GetWreckType(int wreckId) => IsValidWreck(wreckId) ? _balance.WreckTypes[_wrecks[wreckId].TypeIndex] : null;
+
+        public int GetCutMask(int wreckId) => IsValidWreck(wreckId) ? _cutMasks[wreckId] : 0;
+
+        public bool IsPointCut(int wreckId, int point)
+            => IsValidWreck(wreckId) && point >= 0 && point < _wrecks[wreckId].PointCount && (_cutMasks[wreckId] & (1 << point)) != 0;
+
+        /// <summary>True when every attachment point of the wreck is cut and it fell apart.</summary>
+        public bool IsWreckDestroyed(int wreckId) => IsValidWreck(wreckId) && _cutMasks[wreckId] == _wrecks[wreckId].FullMask;
+
+        public int DestroyedWreckCount
+        {
+            get
+            {
+                int n = 0;
+                for (int w = 0; w < _wrecks.Length; w++)
+                {
+                    if (_cutMasks[w] == _wrecks[w].FullMask)
+                    {
+                        n++;
+                    }
+                }
+
+                return n;
+            }
+        }
+
+        /// <summary>Progress of the current cut of one point, 0–1 (kept while the game runs, not saved).</summary>
+        public double GetCutProgress(int wreckId, int point)
+            => _cutProgress.TryGetValue(ProgressKey(wreckId, point), out double p) ? p : (IsPointCut(wreckId, point) ? 1.0 : 0.0);
+
+        /// <summary>Seconds one point of this wreck takes with the owned cutter (infinity without a cutter).</summary>
+        public double CutSecondsFor(int wreckId)
+        {
+            var type = GetWreckType(wreckId);
+            float speed = CutterSpeed;
+            return type == null || !(speed > 0f) ? double.PositiveInfinity : type.CutSeconds / speed;
+        }
+
+        /// <summary>
+        /// Advances cutting one attachment point by <paramref name="deltaSeconds"/> of held trigger.
+        /// When the point is cut through, its part (and with the last point also the core) moves from
+        /// Attached to World: the units were in the ledger all along, nothing is created.
+        /// </summary>
+        public CutOutcome TickCut(int wreckId, int point, double deltaSeconds)
+        {
+            if (!IsValidWreck(wreckId) || point < 0 || point >= _wrecks[wreckId].PointCount)
+            {
+                return CutOutcome.InvalidTarget;
+            }
+
+            if (CutterTier <= 0)
+            {
+                return CutOutcome.NoCutter;
+            }
+
+            if (SelectedTool != ToolKind.Cutter)
+            {
+                return CutOutcome.ToolNotSelected;
+            }
+
+            if (IsPointCut(wreckId, point))
+            {
+                return CutOutcome.AlreadyCut;
+            }
+
+            if (!(deltaSeconds > 0) || !SafeMath.IsFinite(deltaSeconds))
+            {
+                return CutOutcome.Cutting;
+            }
+
+            int key = ProgressKey(wreckId, point);
+            _cutProgress.TryGetValue(key, out double progress);
+            progress += deltaSeconds / CutSecondsFor(wreckId);
+            if (progress < 1.0)
+            {
+                _cutProgress[key] = progress;
+                return CutOutcome.Cutting;
+            }
+
+            _cutProgress.Remove(key);
+            var wreck = _wrecks[wreckId];
+            _cutMasks[wreckId] |= 1 << point;
+            var released = new List<int> { wreck.PartChunkId(point) };
+            bool destroyed = _cutMasks[wreckId] == wreck.FullMask;
+            if (destroyed)
+            {
+                released.Add(wreck.CoreChunkId);
+            }
+
+            foreach (int id in released)
+            {
+                Ledger.TryMove(id, DebrisLocation.Attached, DebrisLocation.World);
+            }
+
+            WreckPartCut?.Invoke(new WreckCutResult(wreckId, point, released, destroyed));
+            return destroyed ? CutOutcome.WreckDestroyed : CutOutcome.PointCut;
+        }
+
+        private static int ProgressKey(int wreckId, int point) => wreckId * 64 + point;
+
+        private static float TierValue(float[] values, int tier)
+        {
+            if (tier <= 0 || values == null || values.Length == 0)
+            {
+                return 0f;
+            }
+
+            return values[Math.Min(tier, values.Length) - 1];
         }
 
         /// <summary>Tries to pick up one piece of debris into the inventory.</summary>
@@ -553,6 +818,21 @@ namespace SpaceCleaner.Core
                 return false;
             }
 
+            for (int w = 0; w < _wrecks.Length; w++)
+            {
+                var wreck = _wrecks[w];
+                for (int p = 0; p <= wreck.PointCount; p++)
+                {
+                    bool cut = p < wreck.PointCount ? (_cutMasks[w] & (1 << p)) != 0 : _cutMasks[w] == wreck.FullMask;
+                    bool attached = Ledger.GetLocation(wreck.FirstChunkId + p) == DebrisLocation.Attached;
+                    if (cut == attached)
+                    {
+                        problem = $"Wreck {w} part {p} is {(attached ? "attached" : "free")} but the cut mask says otherwise.";
+                        return false;
+                    }
+                }
+            }
+
             if (!(Oxygen.Current >= 0 && Oxygen.Current <= Oxygen.Capacity))
             {
                 problem = "Oxygen out of range.";
@@ -578,6 +858,12 @@ namespace SpaceCleaner.Core
                     break;
                 case UpgradeEffectKind.JetpackSpeedPercent:
                     JetpackSpeedMultiplier = Math.Max(JetpackSpeedMultiplier, def.EffectValue / 100.0);
+                    break;
+                case UpgradeEffectKind.MagnetTier:
+                    MagnetTier = (int)Math.Max(MagnetTier, Math.Min(def.EffectValue, int.MaxValue));
+                    break;
+                case UpgradeEffectKind.CutterTier:
+                    CutterTier = (int)Math.Max(CutterTier, Math.Min(def.EffectValue, int.MaxValue));
                     break;
             }
         }

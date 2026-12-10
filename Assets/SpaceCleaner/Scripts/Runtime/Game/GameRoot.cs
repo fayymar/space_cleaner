@@ -9,7 +9,7 @@ namespace SpaceCleaner.Gameplay
     /// <summary>
     /// Composition root of the prototype scene. Creates (or loads) the <see cref="GameSession"/>,
     /// connects its events to visuals, sound and HUD, and forwards player actions to it. It also
-    /// flies the capsule on autopilot and opens the shop window.
+    /// flies the capsule on autopilot, opens the shop window and switches tools (keys 1–3).
     /// Game rules live in the session; this class only orchestrates.
     /// </summary>
     [DefaultExecutionOrder(-50)]
@@ -27,6 +27,8 @@ namespace SpaceCleaner.Gameplay
         [SerializeField] private MotherShip motherShip;
         [SerializeField] private Transform fieldDock;
         [SerializeField] private ProceduralSfx sfx;
+        [SerializeField] private WreckField wreckField;
+        [SerializeField] private ToolController tools;
 
         private readonly List<Message> _messages = new List<Message>();
         private GameBalance _balance;
@@ -57,6 +59,8 @@ namespace SpaceCleaner.Gameplay
         public PlayerInteractor Interactor => interactor;
         public Flashlight Flashlight => flashlight;
         public DebrisField Field => debrisField;
+        public WreckField Wrecks => wreckField;
+        public ToolController Tools => tools;
         public CapsuleVessel Capsule => capsule;
         public MotherShip Ship => motherShip;
         public Transform FieldDock => fieldDock;
@@ -101,8 +105,10 @@ namespace SpaceCleaner.Gameplay
 
         public void Setup(SpaceCleanerConfig gameConfig, PlayerController playerController, PlayerInputHub inputHub,
             PlayerInteractor playerInteractor, Flashlight lamp, DebrisField field, CapsuleVessel capsuleVessel,
-            MotherShip ship, Transform debrisFieldDock, ProceduralSfx sound)
+            MotherShip ship, Transform debrisFieldDock, ProceduralSfx sound, WreckField wrecks, ToolController toolController)
         {
+            wreckField = wrecks;
+            tools = toolController;
             config = gameConfig;
             player = playerController;
             input = inputHub;
@@ -132,6 +138,50 @@ namespace SpaceCleaner.Gameplay
             }
 
             return outcome;
+        }
+
+        /// <summary>The magnet brought a piece close enough: it goes into the cargo like a grabbed one.</summary>
+        public CollectOutcome TryMagnetCollect(int debrisId) => TryCollectDebris(debrisId);
+
+        /// <summary>Key 1–3: hands, magnet, cutter. A tool not bought yet shows where to get it.</summary>
+        public bool SelectToolSlot(int slot)
+        {
+            if (Session == null)
+            {
+                return false;
+            }
+
+            if (slot < 1 || slot > GameSession.Hotbar.Length)
+            {
+                PostMessage(UiText.EmptyToolSlot(slot), false, 2.5f);
+                return false;
+            }
+
+            var tool = GameSession.Hotbar[slot - 1];
+            if (!Session.TrySelectTool(tool))
+            {
+                PostMessage(UiText.ToolNotOwned(tool), false, 3f);
+                Play(SfxKind.Denied);
+                return false;
+            }
+
+            return true;
+        }
+
+        /// <summary>Holds the cutter on an attachment point for <paramref name="deltaSeconds"/>.</summary>
+        public CutOutcome TickCut(int wreckId, int point, float deltaSeconds)
+        {
+            return Session != null ? Session.TickCut(wreckId, point, deltaSeconds) : CutOutcome.InvalidTarget;
+        }
+
+        /// <summary>Looping tool sounds (cutter hiss, magnet hum), driven by <see cref="ToolController"/>.</summary>
+        public void SetToolLoops(bool cutting, bool magnet)
+        {
+            if (sfx != null)
+            {
+                sfx.SetLoop(SfxLoop.Cutter, cutting && !IsPaused);
+                sfx.SetLoop(SfxLoop.Magnet, magnet && !IsPaused);
+            }
         }
 
         public RecycleResult RecycleCarried()
@@ -429,10 +479,17 @@ namespace SpaceCleaner.Gameplay
             Session.PlayerDied += OnPlayerDied;
             Session.UpgradePurchased += OnUpgradePurchased;
             Session.OxygenStatusChanged += OnOxygenStatusChanged;
+            Session.WreckPartCut += OnWreckPartCut;
+            Session.ToolSelected += OnToolSelected;
 
             if (debrisField != null)
             {
                 debrisField.Spawn(Session);
+            }
+
+            if (wreckField != null)
+            {
+                wreckField.Spawn(Session);
             }
 
             if (capsule != null)
@@ -497,9 +554,9 @@ namespace SpaceCleaner.Gameplay
                 SetInventoryOpen(!InventoryOpen);
             }
 
-            if (frame.ToolSlotPressed > 1)
+            if (frame.ToolSlotPressed > 0)
             {
-                PostMessage(UiText.ToolNotAvailable, false, 2.5f);
+                SelectToolSlot(frame.ToolSlotPressed);
             }
 
             TickTravel(Time.deltaTime);
@@ -674,6 +731,59 @@ namespace SpaceCleaner.Gameplay
             SaveNow();
         }
 
+        private void OnWreckPartCut(WreckCutResult result)
+        {
+            // The attached copy is replaced by the real piece of debris, which drifts out from the same spot.
+            var attached = wreckField != null ? wreckField.GetAttachedPart(result.WreckId, result.PointIndex) : null;
+            if (debrisField != null)
+            {
+                foreach (int id in result.ReleasedIds)
+                {
+                    var piece = debrisField.Get(id);
+                    if (piece == null)
+                    {
+                        continue;
+                    }
+
+                    bool isPart = attached != null && id == Session.Wrecks[result.WreckId].PartChunkId(result.PointIndex);
+                    if (isPart)
+                    {
+                        piece.PlayReleased(attached.transform.position, attached.transform.rotation, 0.9f);
+                    }
+                    else
+                    {
+                        piece.ResetToHome();
+                    }
+                }
+            }
+
+            if (wreckField != null)
+            {
+                wreckField.OnPartCut(result);
+            }
+
+            var type = Session.GetWreckType(result.WreckId);
+            if (result.WreckDestroyed)
+            {
+                PostMessage(UiText.WreckDismantled(type != null ? type.DisplayName : "?"), true, 5f);
+                Play(SfxKind.WreckBreak);
+            }
+            else
+            {
+                int partId = Session.Wrecks[result.WreckId].PartChunkId(result.PointIndex);
+                PostMessage(UiText.PartCutOff(GetDebrisDisplayName(partId)), false, 3f);
+                Play(SfxKind.CutDone);
+            }
+
+            SaveNow();
+        }
+
+        private void OnToolSelected(ToolKind tool)
+        {
+            PostMessage(UiText.ToolInHand(tool), false, 2f);
+            Play(SfxKind.Click);
+        }
+
         private void OnOxygenStatusChanged(OxygenStatus status)
         {
             if (status == OxygenStatus.Warning)
@@ -748,6 +858,8 @@ namespace SpaceCleaner.Gameplay
             Session.PlayerDied -= OnPlayerDied;
             Session.UpgradePurchased -= OnUpgradePurchased;
             Session.OxygenStatusChanged -= OnOxygenStatusChanged;
+            Session.WreckPartCut -= OnWreckPartCut;
+            Session.ToolSelected -= OnToolSelected;
         }
     }
 }

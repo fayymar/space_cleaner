@@ -23,6 +23,14 @@ namespace SpaceCleaner.Gameplay
         public Material ShipFloor;
         public Material ShipLight;
 
+        // M3: large wrecks and tool effects.
+        public Mesh[] WreckBodyMeshes;
+        public Material WreckHull;
+        public Material WreckGlow;
+        public Material CutterBeam;
+        public Material MagnetBeam;
+        public Material Sparks;
+
         /// <summary>Creates every asset in memory. Used by PlayMode tests and as a fallback.</summary>
         public static PrototypeAssets CreateRuntime(SpaceCleanerConfig config = null)
         {
@@ -48,6 +56,17 @@ namespace SpaceCleaner.Gameplay
             a.ShipHull = CreateShipHull();
             a.ShipFloor = CreateShipFloor();
             a.ShipLight = CreateShipLight();
+            a.WreckBodyMeshes = new Mesh[ProceduralMeshes.WreckBodyMeshNames.Length];
+            for (int i = 0; i < a.WreckBodyMeshes.Length; i++)
+            {
+                a.WreckBodyMeshes[i] = ProceduralMeshes.CreateWreckBody(i);
+            }
+
+            a.WreckHull = CreateWreckHull();
+            a.WreckGlow = CreateWreckGlow();
+            a.CutterBeam = CreateCutterBeam();
+            a.MagnetBeam = CreateMagnetBeam();
+            a.Sparks = CreateSparks();
             return a;
         }
 
@@ -70,13 +89,18 @@ namespace SpaceCleaner.Gameplay
         public static Material CreateShipHull() => RuntimeMaterials.CreateLit("Ship_Hull", new Color(0.45f, 0.48f, 0.52f), Color.black, 0.35f);
         public static Material CreateShipFloor() => RuntimeMaterials.CreateLit("Ship_Floor", new Color(0.3f, 0.3f, 0.32f), Color.black, 0.2f);
         public static Material CreateShipLight() => RuntimeMaterials.CreateLit("Ship_Light", new Color(0.9f, 0.95f, 1f), new Color(2.2f, 2.4f, 2.6f), 0.5f);
+        public static Material CreateWreckHull() => RuntimeMaterials.CreateLit("Wreck_Hull", new Color(0.7f, 0.68f, 0.62f), Color.black, 0.4f);
+        public static Material CreateWreckGlow() => RuntimeMaterials.CreateLit("Wreck_AttachmentGlow", new Color(1f, 0.55f, 0.1f), new Color(4f, 1.6f, 0.25f), 0.6f);
+        public static Material CreateCutterBeam() => RuntimeMaterials.CreateUnlit("Tool_CutterBeam", new Color(1f, 0.55f, 0.2f));
+        public static Material CreateMagnetBeam() => RuntimeMaterials.CreateUnlit("Tool_MagnetBeam", new Color(0.4f, 0.8f, 1f));
+        public static Material CreateSparks() => RuntimeMaterials.CreateUnlit("Tool_Sparks", new Color(1f, 0.85f, 0.45f));
     }
 
     /// <summary>
-    /// Builds the whole M2 prototype world from code: the enterable capsule (hatch, window, pilot
+    /// Builds the whole prototype world (M3) from code: the enterable capsule (hatch, window, pilot
     /// seat with autopilot console, incinerator, oxygen), the mother ship (airlock corridor and hall
-    /// with artificial gravity, air and the upgrade shop), Earth and stars, the debris field, the
-    /// player with camera and flashlight, HUD and systems. The editor generator calls this in edit
+    /// with artificial gravity, air and the upgrade shop), Earth and stars, the debris field and the
+    /// large wrecks, the player with camera, flashlight and tools, HUD and systems. The editor generator calls this in edit
     /// mode and saves the result as a scene; PlayMode tests call it at runtime. One code path means
     /// the tests exercise the same construction the scene uses.
     /// </summary>
@@ -161,6 +185,11 @@ namespace SpaceCleaner.Gameplay
             var field = fieldGo.AddComponent<DebrisField>();
             field.Setup(assets.DebrisMeshes, assets.DebrisMaterials, assets.Config);
 
+            // ---- large wrecks (spawned from the session at start, like the debris)
+            var wrecksGo = Child("WreckField", rootT);
+            var wrecks = wrecksGo.AddComponent<WreckField>();
+            wrecks.Setup(assets.WreckBodyMeshes, assets.WreckHull, assets.WreckGlow, assets.Sparks, field);
+
             // ---- player
             var playerGo = Child("Player", rootT);
             playerGo.layer = IgnoreRaycastLayer;
@@ -203,8 +232,10 @@ namespace SpaceCleaner.Gameplay
             controller.Setup(head.transform, inputHub, assets.Config);
             var interactor = playerGo.AddComponent<PlayerInteractor>();
             interactor.Setup(head.transform, inputHub, gameRoot);
+            var tools = playerGo.AddComponent<ToolController>();
+            tools.Setup(head.transform, inputHub, gameRoot, assets.CutterBeam, assets.MagnetBeam, assets.Sparks);
 
-            gameRoot.Setup(assets.Config, controller, inputHub, interactor, flashlight, field, capsule, ship, fieldDock, sfx);
+            gameRoot.Setup(assets.Config, controller, inputHub, interactor, flashlight, field, capsule, ship, fieldDock, sfx, wrecks, tools);
 
             root.SetActive(true);
             return gameRoot;
