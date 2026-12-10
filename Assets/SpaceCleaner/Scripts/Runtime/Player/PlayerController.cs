@@ -112,7 +112,20 @@ namespace SpaceCleaner.Gameplay
         }
 
         /// <summary>Stands up where the seat is now. Does nothing when not seated.</summary>
-        public void StandUp() => LeaveSeat();
+        public void StandUp()
+        {
+            SyncWithSeat();
+            LeaveSeat();
+        }
+
+        /// <summary>Moves the seated body to the seat right now (call after moving the vehicle).</summary>
+        public void SyncWithSeat()
+        {
+            if (_seat != null)
+            {
+                FollowSeat();
+            }
+        }
 
         public PlayerPose GetPose() => new PlayerPose(transform.position.ToFloat3(), _look.Yaw, _look.Pitch);
 

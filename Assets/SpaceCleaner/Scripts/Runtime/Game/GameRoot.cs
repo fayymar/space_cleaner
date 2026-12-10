@@ -573,6 +573,10 @@ namespace SpaceCleaner.Gameplay
                 ? CapsuleTravel.Ease(Mathf.InverseLerp(0.5f, 0.9f, t))
                 : CapsuleTravel.Ease(Mathf.InverseLerp(0.1f, 0.5f, t));
             capsule.SetPose(position.ToVector3(), Quaternion.Slerp(_fromRotation, _toRotation, turn));
+            if (player != null)
+            {
+                player.SyncWithSeat(); // same frame, so the air-zone check below sees the player in the cabin
+            }
 
             if (t >= 1f)
             {

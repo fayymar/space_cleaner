@@ -228,19 +228,16 @@ namespace SpaceCleaner.Tests.PlayMode
         public IEnumerator SaveAndRestart_RestoresProgress_WithoutRegeneratingCleanedDebris()
         {
             yield return BuildWorld();
-            for (int id = 0; id < 10; id++)
+            // Collect until the cargo is full (bigger debris takes 2-3 units), then recycle.
+            int collected = 0;
+            while (Root.TryCollectDebris(collected) == CollectOutcome.Collected)
             {
-                Root.TryCollectDebris(id);
+                collected++;
             }
 
-            long units = 0;
-            for (int id = 0; id < 10; id++)
-            {
-                units += UnitsOf(id);
-            }
-
-            Root.RecycleCarried();
-            Root.TryCollectDebris(50);
+            Assert.That(collected, Is.GreaterThan(3));
+            long units = Root.RecycleCarried().Units;
+            Assert.That(Root.TryCollectDebris(50), Is.EqualTo(CollectOutcome.Collected));
             Root.Player.Teleport(new Vector3(3f, 4f, -5f), 90f, 10f);
             Assert.That(Root.SaveNow(), Is.True);
             Assert.That(File.Exists(Path.Combine(SaveDir, GameRoot.SaveFileName)), Is.True);
@@ -253,9 +250,9 @@ namespace SpaceCleaner.Tests.PlayMode
             Assert.That(s.Wallet.Credits, Is.EqualTo(units * s.Balance.CreditsPerUnit));
             Assert.That(s.Ledger.RecycledUnits, Is.EqualTo(units));
             Assert.That(s.Inventory.Items, Is.EqualTo(new[] { 50 }));
-            Assert.That(Root.Field.Get(3).gameObject.activeSelf, Is.False, "Recycled debris must stay gone after loading.");
+            Assert.That(Root.Field.Get(0).gameObject.activeSelf, Is.False, "Recycled debris must stay gone after loading.");
             Assert.That(Root.Field.Get(50).gameObject.activeSelf, Is.False, "Carried debris is not floating in space.");
-            Assert.That(Root.Field.VisibleCount, Is.EqualTo(289));
+            Assert.That(Root.Field.VisibleCount, Is.EqualTo(300 - collected - 1));
             Assert.That(Vector3.Distance(Root.Player.transform.position, new Vector3(3f, 4f, -5f)), Is.LessThan(0.1f));
             Assert.That(Root.Player.Look.Yaw, Is.EqualTo(90f).Within(0.01f));
         }

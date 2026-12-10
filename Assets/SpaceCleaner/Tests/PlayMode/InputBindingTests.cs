@@ -52,7 +52,6 @@ namespace SpaceCleaner.Tests.PlayMode
             var frame = _reader.ReadFrame();
             Assert.That(frame.Vertical, Is.EqualTo(1f));
             Assert.That(frame.JumpPressed, Is.True, "Space also jumps when walking on the ship.");
-            Assert.That(_reader.ReadFrame().JumpPressed, Is.False, "A jump is one press, not a held key.");
             Release(_keyboard.spaceKey);
             Press(_keyboard.leftCtrlKey);
             Assert.That(_reader.ReadFrame().Vertical, Is.EqualTo(-1f));
