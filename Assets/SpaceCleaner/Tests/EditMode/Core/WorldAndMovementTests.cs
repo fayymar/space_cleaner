@@ -60,7 +60,7 @@ namespace SpaceCleaner.Tests.Core
                 Assert.That(d, Is.GreaterThanOrEqualTo(balance.Field.SafeRadius - 1e-3f), $"Debris {spawn.Id} too close to the capsule.");
                 Assert.That(d, Is.LessThanOrEqualTo(balance.Field.OuterRadius + balance.Field.ClusterRadius + 1e-3f), $"Debris {spawn.Id} too far.");
                 Assert.That(spawn.Position.IsFinite, Is.True);
-                Assert.That(spawn.Units, Is.EqualTo(1));
+                Assert.That(spawn.Units, Is.EqualTo(balance.DebrisTypes[spawn.TypeIndex].Units));
             }
         }
 

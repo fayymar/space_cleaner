@@ -4,9 +4,6 @@
 EditorBuildSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 2
-  m_Scenes:
-  - enabled: 1
-    path: Assets/SpaceCleaner/Generated/Scenes/M1_Prototype.unity
-    guid: 57422e02522e315459745ef8ac74a712
+  m_Scenes: []
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0

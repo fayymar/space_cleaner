@@ -1,29 +1,45 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace SpaceCleaner.Gameplay
 {
     /// <summary>
-    /// Spherical volume around the capsule where the suit refills with oxygen. The check is a
-    /// plain distance test every frame (more reliable than trigger events when the player is
-    /// teleported on respawn or load).
+    /// Pressurised volume (capsule interior, ship rooms) where the suit refills with oxygen.
+    /// Every enabled zone registers itself, so the game asks "is the player inside any of them".
     /// </summary>
-    public sealed class OxygenZone : MonoBehaviour
+    public sealed class OxygenZone : BoxZone
     {
-        [SerializeField, Min(0.5f)] private float radius = 4.5f;
+        private static readonly List<OxygenZone> Enabled = new List<OxygenZone>();
 
-        public float Radius => radius;
+        [SerializeField, Tooltip("Shown on the HUD while the player is inside, e.g. «Капсула».")]
+        private string label = "Капсула";
 
-        public void Setup(float zoneRadius) => radius = Mathf.Max(0.5f, zoneRadius);
+        public string Label => label;
 
-        public bool Contains(Vector3 worldPosition)
+        protected override Color GizmoColor => new Color(0.3f, 0.8f, 1f, 0.5f);
+
+        public void Setup(Vector3 localCenter, Vector3 localSize, string zoneLabel)
         {
-            return (worldPosition - transform.position).sqrMagnitude <= radius * radius;
+            SetBox(localCenter, localSize);
+            label = zoneLabel;
         }
 
-        private void OnDrawGizmos()
+        /// <summary>The first enabled zone that contains the point, or null.</summary>
+        public static OxygenZone FindContaining(Vector3 worldPosition)
         {
-            Gizmos.color = new Color(0.3f, 0.8f, 1f, 0.35f);
-            Gizmos.DrawWireSphere(transform.position, radius);
+            for (int i = 0; i < Enabled.Count; i++)
+            {
+                if (Enabled[i] != null && Enabled[i].Contains(worldPosition))
+                {
+                    return Enabled[i];
+                }
+            }
+
+            return null;
         }
+
+        private void OnEnable() => Enabled.Add(this);
+
+        private void OnDisable() => Enabled.Remove(this);
     }
 }

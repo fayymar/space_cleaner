@@ -64,10 +64,16 @@ namespace SpaceCleaner.Gameplay
             DrawStatusPanel(s);
             DrawCrosshairAndPrompt(width);
             DrawMessages(width);
+            DrawAutopilot(width);
 
-            if (Time.unscaledTime - _startTime < controlsHintSeconds && !root.IsPaused)
+            if (Time.unscaledTime - _startTime < controlsHintSeconds && !root.IsPaused && !root.ShopOpen)
             {
-                GUI.Label(new Rect(20, RefHeight - 70, width - 40, 60), UiText.Controls, _label);
+                GUI.Label(new Rect(20, RefHeight - 100, width - 40, 90), UiText.Controls, _label);
+            }
+
+            if (root.ShopOpen)
+            {
+                DrawShop(s, width);
             }
 
             if (root.InventoryOpen)
@@ -116,10 +122,11 @@ namespace SpaceCleaner.Gameplay
             GUI.Label(new Rect(35, 110, 440, 28), UiText.Credits(s.Wallet.Credits), _label);
             GUI.Label(new Rect(35, 140, 440, 28), UiText.Fuel(s.Wallet.Fuel, s.Balance.FuelReturnTarget), _label);
             GUI.Label(new Rect(35, 170, 440, 28), UiText.Cleaned(s.CleanedFraction), _label);
-            if (root.PlayerInCapsule)
+            var zone = root.CurrentOxygenZone;
+            if (zone != null)
             {
                 GUI.color = new Color(0.5f, 0.9f, 1f);
-                GUI.Label(new Rect(35, 205, 440, 28), UiText.InCapsule, _label);
+                GUI.Label(new Rect(35, 205, 440, 28), UiText.InZone(zone.Label), _label);
                 GUI.color = Color.white;
             }
         }
@@ -155,7 +162,7 @@ namespace SpaceCleaner.Gameplay
 
         private void DrawOxygenVignette(GameSession s, float width)
         {
-            if (s.Oxygen.Status != OxygenStatus.Critical || root.PlayerInCapsule)
+            if (s.Oxygen.Status != OxygenStatus.Critical || root.PlayerInOxygenZone)
             {
                 return;
             }
@@ -203,10 +210,98 @@ namespace SpaceCleaner.Gameplay
             var next = s.NextAvailableUpgrade();
             if (next != null)
             {
-                GUILayout.Label("Следующее: " + next.DisplayName + " — " + UiText.Number(next.CostCredits) + " кр. (терминал в капсуле)", _label);
+                GUILayout.Label(UiText.NextUpgradeHint(next.DisplayName, next.CostCredits), _label);
             }
 
             GUILayout.EndArea();
+        }
+
+        private void DrawAutopilot(float width)
+        {
+            if (!root.IsTraveling)
+            {
+                return;
+            }
+
+            var r = new Rect(width * 0.5f - 330, RefHeight - 190, 660, 34);
+            Bar(r, root.TravelProgress, new Color(0.3f, 0.75f, 1f), UiText.AutopilotStatus(root.TravelDestination, root.TravelSecondsLeft));
+        }
+
+        private void DrawShop(GameSession s, float width)
+        {
+            GUI.color = new Color(0f, 0f, 0f, 0.55f);
+            GUI.DrawTexture(new Rect(0, 0, width, RefHeight), _white);
+            GUI.color = Color.white;
+
+            var rect = new Rect(width * 0.5f - 480, 200, 960, 640);
+            GUI.Box(rect, GUIContent.none, _box);
+            GUILayout.BeginArea(new Rect(rect.x + 30, rect.y + 20, rect.width - 60, rect.height - 40));
+            GUILayout.BeginHorizontal();
+            GUILayout.Label(UiText.ShopTitle, _labelBig);
+            GUILayout.FlexibleSpace();
+            GUILayout.Label(UiText.Credits(s.Wallet.Credits), _labelBig);
+            GUILayout.EndHorizontal();
+            GUILayout.Space(12);
+
+            foreach (var branch in GameSession.ShopBranches)
+            {
+                var offer = s.GetShopOffer(branch);
+                GUILayout.BeginVertical(_box);
+                GUILayout.BeginHorizontal();
+                GUILayout.Label(UiText.BranchName(branch) + "   " + UiText.ShopLevel(offer.OwnedLevels, offer.TotalLevels), _labelBig);
+                GUILayout.FlexibleSpace();
+                GUILayout.Label("сейчас: " + UiText.BranchEffect(branch, CurrentValue(s, branch)), _label, GUILayout.Width(330));
+                GUILayout.EndHorizontal();
+
+                GUILayout.BeginHorizontal();
+                if (offer.IsComplete)
+                {
+                    GUILayout.Label(UiText.ShopMaxLevel, _label);
+                }
+                else
+                {
+                    var next = offer.Next;
+                    double value = branch == UpgradeEffectKind.JetpackSpeedPercent ? next.EffectValue / 100.0 : next.EffectValue;
+                    string line = next.DisplayName + " → " + UiText.BranchEffect(branch, value);
+                    if (!offer.Affordable)
+                    {
+                        line += "  (" + UiText.ShopNotEnough + ")";
+                    }
+
+                    GUILayout.Label(line, _label);
+                    GUILayout.FlexibleSpace();
+                    GUI.enabled = offer.Available && offer.Affordable;
+                    if (GUILayout.Button(UiText.ShopBuy(next.CostCredits), _button, GUILayout.Width(280), GUILayout.Height(48)))
+                    {
+                        root.TryBuyBranch(branch);
+                    }
+
+                    GUI.enabled = true;
+                }
+
+                GUILayout.EndHorizontal();
+                GUILayout.EndVertical();
+                GUILayout.Space(10);
+            }
+
+            GUILayout.FlexibleSpace();
+            if (GUILayout.Button(UiText.ShopClose, _button, GUILayout.Height(52)))
+            {
+                root.SetShopOpen(false);
+            }
+
+            GUILayout.EndArea();
+        }
+
+        private static double CurrentValue(GameSession s, UpgradeEffectKind branch)
+        {
+            switch (branch)
+            {
+                case UpgradeEffectKind.InventoryCapacity: return s.Inventory.CapacityUnits;
+                case UpgradeEffectKind.OxygenCapacity: return s.Oxygen.Capacity;
+                case UpgradeEffectKind.JetpackSpeedPercent: return s.JetpackSpeedMultiplier;
+                default: return 0;
+            }
         }
 
         private void DrawPauseMenu(float width)
@@ -256,7 +351,7 @@ namespace SpaceCleaner.Gameplay
 
         private void DrawDebug(GameSession s)
         {
-            var rect = new Rect(20, 270, 470, 470);
+            var rect = new Rect(20, 270, 470, 500);
             GUI.Box(rect, GUIContent.none, _box);
             GUILayout.BeginArea(new Rect(rect.x + 20, rect.y + 15, rect.width - 40, rect.height - 30));
             GUILayout.Label("ОТЛАДКА (только редактор / dev-сборка)", _label);
@@ -264,6 +359,7 @@ namespace SpaceCleaner.Gameplay
             bool ok = s.CheckInvariants(out string problem);
             GUILayout.Label("Инварианты: " + (ok ? "OK" : "ОШИБКА: " + problem), _label);
             GUILayout.Label("Мир/груз/сожжено: " + s.Ledger.WorldUnits + " / " + s.Ledger.CarriedUnits + " / " + s.Ledger.RecycledUnits, _label);
+            GUILayout.Label("Капсула: " + UiText.LocationName(s.CapsuleLocation) + "   Режим: " + (root.Player != null ? root.Player.Mode.ToString() : "-"), _label);
             if (GUILayout.Button("Кислород: полный", _button))
             {
                 s.Oxygen.FillToMax();
@@ -274,9 +370,9 @@ namespace SpaceCleaner.Gameplay
                 s.Oxygen.SetCurrent(10);
             }
 
-            if (GUILayout.Button("+20 кредитов (отладка)", _button))
+            if (GUILayout.Button("+50 кредитов (отладка)", _button))
             {
-                s.Wallet.TryAdd(ResourceKind.Credits, 20);
+                s.Wallet.TryAdd(ResourceKind.Credits, 50);
             }
 
             if (GUILayout.Button("Сохранить сейчас", _button))

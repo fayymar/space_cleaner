@@ -49,6 +49,7 @@ namespace SpaceCleaner.Core
                 data.PlayerPosition.Z.ToString("R", Inv),
                 data.PlayerYaw.ToString("R", Inv),
                 data.PlayerPitch.ToString("R", Inv)));
+            Line(sb, "capsule", data.CapsuleLocation.ToString(Inv));
 
             string body = sb.ToString();
             return body + ChecksumKey + "=" + Checksum(body) + "\n";
@@ -152,6 +153,7 @@ namespace SpaceCleaner.Core
                     float.Parse(player[2], NumberStyles.Float, Inv));
                 d.PlayerYaw = float.Parse(player[3], NumberStyles.Float, Inv);
                 d.PlayerPitch = float.Parse(player[4], NumberStyles.Float, Inv);
+                d.CapsuleLocation = values.TryGetValue("capsule", out var capsule) ? int.Parse(capsule, NumberStyles.Integer, Inv) : 0;
                 data = d;
                 return true;
             }

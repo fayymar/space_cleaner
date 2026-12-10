@@ -29,6 +29,12 @@ namespace SpaceCleaner.Core
 
         /// <summary>Sets oxygen capacity (in seconds) to <see cref="UpgradeDefinition.EffectValue"/>.</summary>
         OxygenCapacity = 1,
+
+        /// <summary>
+        /// Sets jetpack speed and acceleration to <see cref="UpgradeDefinition.EffectValue"/> percent
+        /// of the base flight settings (125 = 25 % faster).
+        /// </summary>
+        JetpackSpeedPercent = 2,
     }
 
     [Serializable]
@@ -40,7 +46,10 @@ namespace SpaceCleaner.Core
         public UpgradeEffectKind Effect = UpgradeEffectKind.InventoryCapacity;
         public long EffectValue = 20;
 
-        /// <summary>Optional id of an upgrade that must be owned first. Empty = none.</summary>
+        /// <summary>
+        /// Optional id of an upgrade that must be owned first. Empty = none. Shop branches are chains:
+        /// level 2 requires level 1 and so on.
+        /// </summary>
         public string RequiresUpgradeId = string.Empty;
 
         public UpgradeDefinition Clone() => (UpgradeDefinition)MemberwiseClone();
@@ -102,24 +111,55 @@ namespace SpaceCleaner.Core
         public List<DebrisTypeDefinition> DebrisTypes = new List<DebrisTypeDefinition>();
         public List<UpgradeDefinition> Upgrades = new List<UpgradeDefinition>();
 
-        /// <summary>Prototype defaults from docs/BALANCE.md.</summary>
+        /// <summary>
+        /// Prototype defaults from docs/BALANCE.md (M2): bigger debris is worth more units, and the
+        /// shop on the mother ship sells three branches of three levels each.
+        /// </summary>
         public static GameBalance CreatePrototypeDefaults()
         {
             var b = new GameBalance();
             b.DebrisTypes.Add(new DebrisTypeDefinition { Id = "bolt", DisplayName = "Болт", Units = 1, SpawnWeight = 3, MinScale = 0.25f, MaxScale = 0.4f });
             b.DebrisTypes.Add(new DebrisTypeDefinition { Id = "wire", DisplayName = "Провод", Units = 1, SpawnWeight = 2, MinScale = 0.35f, MaxScale = 0.6f });
             b.DebrisTypes.Add(new DebrisTypeDefinition { Id = "board", DisplayName = "Плата", Units = 1, SpawnWeight = 2, MinScale = 0.35f, MaxScale = 0.55f });
-            b.DebrisTypes.Add(new DebrisTypeDefinition { Id = "panel", DisplayName = "Обшивка", Units = 1, SpawnWeight = 1.5, MinScale = 0.5f, MaxScale = 0.9f });
-            b.DebrisTypes.Add(new DebrisTypeDefinition { Id = "tank", DisplayName = "Обломок бака", Units = 1, SpawnWeight = 1, MinScale = 0.5f, MaxScale = 0.8f });
-            b.Upgrades.Add(new UpgradeDefinition
-            {
-                Id = "capacity_1",
-                DisplayName = "Грузовая сетка Mk II",
-                CostCredits = 20,
-                Effect = UpgradeEffectKind.InventoryCapacity,
-                EffectValue = 20,
-            });
+            b.DebrisTypes.Add(new DebrisTypeDefinition { Id = "panel", DisplayName = "Обшивка", Units = 2, SpawnWeight = 1.5, MinScale = 0.5f, MaxScale = 0.9f });
+            b.DebrisTypes.Add(new DebrisTypeDefinition { Id = "tank", DisplayName = "Обломок бака", Units = 3, SpawnWeight = 1, MinScale = 0.5f, MaxScale = 0.8f });
+
+            // Cargo hold (units). "capacity_1" keeps its M1 id so existing saves stay valid.
+            AddChain(b, UpgradeEffectKind.InventoryCapacity,
+                ("capacity_1", "Грузовая сетка Mk II", 20, 20),
+                ("capacity_2", "Грузовая сетка Mk III", 40, 30),
+                ("capacity_3", "Грузовой контейнер", 70, 45));
+
+            // Oxygen tank (seconds).
+            AddChain(b, UpgradeEffectKind.OxygenCapacity,
+                ("oxygen_1", "Большой баллон кислорода", 15, 180),
+                ("oxygen_2", "Сдвоенный баллон кислорода", 30, 240),
+                ("oxygen_3", "Регенератор кислорода", 50, 320));
+
+            // Jetpack (percent of base speed).
+            AddChain(b, UpgradeEffectKind.JetpackSpeedPercent,
+                ("jetpack_1", "Форсунки ранца", 15, 125),
+                ("jetpack_2", "Усиленный ранец", 30, 150),
+                ("jetpack_3", "Ранец «Комета»", 50, 180));
             return b;
+        }
+
+        private static void AddChain(GameBalance b, UpgradeEffectKind effect, params (string id, string name, long cost, long value)[] levels)
+        {
+            string previous = string.Empty;
+            foreach (var (id, name, cost, value) in levels)
+            {
+                b.Upgrades.Add(new UpgradeDefinition
+                {
+                    Id = id,
+                    DisplayName = name,
+                    CostCredits = cost,
+                    Effect = effect,
+                    EffectValue = value,
+                    RequiresUpgradeId = previous,
+                });
+                previous = id;
+            }
         }
 
         public GameBalance Clone()
@@ -139,6 +179,45 @@ namespace SpaceCleaner.Core
             }
 
             return copy;
+        }
+
+        /// <summary>Above this many pieces <see cref="Validate"/> stops generating the field to price it exactly.</summary>
+        public const int ExactFieldCheckLimit = 200_000;
+
+        /// <summary>
+        /// Total logical units of the generated field (sum over all pieces). Deterministic for a
+        /// given seed and settings.
+        /// </summary>
+        public long ComputeFieldUnits()
+        {
+            long total = 0;
+            foreach (var spawn in DebrisFieldGenerator.Generate(this))
+            {
+                total = checked(total + spawn.Units);
+            }
+
+            return total;
+        }
+
+        private bool HasPrerequisiteCycle(UpgradeDefinition start)
+        {
+            var seen = new HashSet<string>();
+            var current = start;
+            while (current != null && !string.IsNullOrEmpty(current.RequiresUpgradeId))
+            {
+                if (!seen.Add(current.Id))
+                {
+                    return true;
+                }
+
+                current = FindUpgrade(current.RequiresUpgradeId);
+                if (current == start)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         public UpgradeDefinition FindUpgrade(string id)
@@ -298,9 +377,43 @@ namespace SpaceCleaner.Core
                 {
                     errors.Add($"Upgrade '{u.Id}' requires unknown upgrade '{u.RequiresUpgradeId}'.");
                 }
+
+                if (u.Effect == UpgradeEffectKind.JetpackSpeedPercent && (u.EffectValue < 100 || u.EffectValue > 500))
+                {
+                    errors.Add($"Upgrade '{u.Id}': jetpack speed must be 100–500 percent.");
+                }
+
+                if (!Enum.IsDefined(typeof(UpgradeEffectKind), u.Effect))
+                {
+                    errors.Add($"Upgrade '{u.Id}' has an unknown effect.");
+                }
+
+                if (HasPrerequisiteCycle(u))
+                {
+                    errors.Add($"Upgrade '{u.Id}' can never be bought: its prerequisites form a loop.");
+                }
             }
 
             // Progression dead-end check: the finite field must pay for every upgrade.
+            // The prototype field is small and deterministic, so its exact value is computed;
+            // for huge fields only the guaranteed minimum (every piece of the cheapest type) is used.
+            if (errors.Count == 0 && DebrisCount > 0 && DebrisCount <= ExactFieldCheckLimit)
+            {
+                long fieldUnits = 0;
+                bool overflow = false;
+                foreach (var spawn in DebrisFieldGenerator.Generate(this))
+                {
+                    overflow |= !SafeMath.TryAdd(fieldUnits, spawn.Units, out fieldUnits);
+                }
+
+                if (!overflow && SafeMath.TryMultiply(fieldUnits, CreditsPerUnit, out long fieldCredits) && fieldCredits < totalUpgradeCost)
+                {
+                    errors.Add($"Dead end: the whole field pays only {fieldCredits} credits but upgrades cost {totalUpgradeCost}.");
+                }
+
+                return errors;
+            }
+
             long minUnitsPerPiece = long.MaxValue;
             foreach (var t in DebrisTypes ?? new List<DebrisTypeDefinition>())
             {

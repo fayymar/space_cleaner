@@ -18,8 +18,9 @@ namespace SpaceCleaner.Tests.Core
         {
             var s = GameSession.CreateNew(TestBalances.Prototype());
             Assert.That(s.Ledger.Count, Is.EqualTo(300));
-            Assert.That(s.Ledger.TotalUnits, Is.EqualTo(300));
-            Assert.That(s.Ledger.WorldUnits, Is.EqualTo(300));
+            Assert.That(s.Ledger.TotalUnits, Is.EqualTo(s.Balance.ComputeFieldUnits()));
+            Assert.That(s.Ledger.TotalUnits, Is.GreaterThan(300), "Panels and tanks are worth more than one unit.");
+            Assert.That(s.Ledger.WorldUnits, Is.EqualTo(s.Ledger.TotalUnits));
             Assert.That(s.Inventory.CapacityUnits, Is.EqualTo(10));
             Assert.That(s.Oxygen.Current, Is.EqualTo(120.0));
             Assert.That(s.Wallet.Credits, Is.EqualTo(0));
@@ -224,25 +225,77 @@ namespace SpaceCleaner.Tests.Core
         [Test]
         public void PrototypeLoop_FirstUpgradeIsReachable()
         {
-            // BALANCE.md: capacity 10, 1 credit per unit, upgrade to 20 for 20 credits.
+            // BALANCE.md: capacity 10, 1 credit per unit, first cargo upgrade to 20 for 20 credits.
             var s = GameSession.CreateNew(TestBalances.Prototype());
             int nextId = 0;
-            for (int trip = 0; trip < 2; trip++)
+            while (s.Wallet.Credits < 20)
             {
                 while (s.TryCollect(nextId) == CollectOutcome.Collected)
                 {
                     nextId++;
                 }
 
-                Assert.That(s.Inventory.IsFull, Is.True);
-                s.RecycleCarried();
+                Assert.That(s.TryCollect(nextId), Is.EqualTo(CollectOutcome.InventoryFull));
+                Assert.That(s.RecycleCarried().Success, Is.True);
             }
 
-            Assert.That(s.Wallet.Credits, Is.EqualTo(20));
+            Assert.That(nextId, Is.LessThan(40), "The first upgrade takes a few trips, not the whole field.");
             Assert.That(s.TryPurchaseUpgrade("capacity_1"), Is.EqualTo(PurchaseOutcome.Purchased));
             Assert.That(s.Inventory.CapacityUnits, Is.EqualTo(20));
-            Assert.That(s.NextAvailableUpgrade(), Is.Null);
             AssertInvariants(s);
+        }
+
+        [Test]
+        public void PrototypeField_PaysForTheWholeShop_WithoutFullClean()
+        {
+            var s = GameSession.CreateNew(TestBalances.Prototype());
+            long totalCost = 0;
+            foreach (var u in s.Balance.Upgrades)
+            {
+                totalCost += u.CostCredits;
+            }
+
+            Assert.That(totalCost, Is.LessThan(s.Ledger.TotalUnits * s.Balance.CreditsPerUnit), "No dead end: the field pays for everything.");
+            Assert.That(totalCost, Is.GreaterThan(s.Ledger.TotalUnits / 2), "The shop should take a good part of the field.");
+
+            // Clean the field, buying whatever is affordable after every trip.
+            for (int id = 0; id < s.Ledger.Count; id++)
+            {
+                if (s.TryCollect(id) == CollectOutcome.InventoryFull)
+                {
+                    s.RecycleCarried();
+                    BuyEverythingAffordable(s);
+                    Assert.That(s.TryCollect(id), Is.EqualTo(CollectOutcome.Collected));
+                }
+            }
+
+            s.RecycleCarried();
+            BuyEverythingAffordable(s);
+            foreach (var branch in GameSession.ShopBranches)
+            {
+                var offer = s.GetShopOffer(branch);
+                Assert.That(offer.IsComplete, Is.True, branch + " not complete");
+                Assert.That(offer.OwnedLevels, Is.EqualTo(3));
+            }
+
+            Assert.That(s.Inventory.CapacityUnits, Is.EqualTo(45));
+            Assert.That(s.Oxygen.Capacity, Is.EqualTo(320.0));
+            Assert.That(s.JetpackSpeedMultiplier, Is.EqualTo(1.8).Within(1e-9));
+            Assert.That(s.Wallet.Credits, Is.EqualTo(s.Ledger.TotalUnits - totalCost));
+            AssertInvariants(s);
+        }
+
+        private static void BuyEverythingAffordable(GameSession s)
+        {
+            bool bought = true;
+            while (bought)
+            {
+                bought = false;
+                foreach (var branch in GameSession.ShopBranches)
+                {
+                    bought |= s.TryPurchaseBranch(branch) == PurchaseOutcome.Purchased;
+                }
+            }
         }
 
         [Test]
@@ -261,7 +314,7 @@ namespace SpaceCleaner.Tests.Core
             s.RecycleCarried();
             Assert.That(s.CleanedFraction, Is.EqualTo(1.0));
             Assert.That(s.Ledger.WorldUnits, Is.EqualTo(0));
-            Assert.That(s.Wallet.Fuel, Is.EqualTo(300), "Fuel is finite: exactly one per unit.");
+            Assert.That(s.Wallet.Fuel, Is.EqualTo(s.Ledger.TotalUnits), "Fuel is finite: exactly one per unit.");
             Assert.That(s.FuelProgress, Is.LessThan(1.0), "M1 must show accumulation, not reach the story ending.");
             AssertInvariants(s);
         }

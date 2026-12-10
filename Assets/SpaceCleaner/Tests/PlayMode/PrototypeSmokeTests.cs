@@ -11,99 +11,52 @@ using Object = UnityEngine.Object;
 namespace SpaceCleaner.Tests.PlayMode
 {
     /// <summary>
-    /// End-to-end smoke tests of the M1 loop in a running game world. The world is built by the
-    /// same <see cref="PrototypeWorldBuilder"/> the scene generator uses; input is scripted.
-    /// Saves go to a temporary folder, never to the player's real save.
+    /// End-to-end smoke tests of the core loop (M1 rules, updated for M2) in a running game world.
     /// </summary>
-    public class PrototypeSmokeTests
+    public class PrototypeSmokeTests : PrototypeWorldFixture
     {
-        private string _saveDir;
-        private GameRoot _root;
-        private ScriptedInputSource _input;
-
-        [SetUp]
-        public void SetUp()
-        {
-            _saveDir = Path.Combine(Path.GetTempPath(), "space_cleaner_playmode_" + Guid.NewGuid().ToString("N"));
-            Directory.CreateDirectory(_saveDir);
-            GameRoot.SaveDirectoryOverride = _saveDir;
-        }
-
-        [TearDown]
-        public void TearDown()
-        {
-            DestroyWorld();
-            GameRoot.SaveDirectoryOverride = null;
-            Time.timeScale = 1f;
-            if (Directory.Exists(_saveDir))
-            {
-                Directory.Delete(_saveDir, true);
-            }
-        }
-
-        private IEnumerator BuildWorld()
-        {
-            _root = PrototypeWorldBuilder.Build(PrototypeAssets.CreateRuntime());
-            _input = new ScriptedInputSource();
-            _root.Input.SetSource(_input);
-            yield return null;
-            yield return new WaitForFixedUpdate();
-        }
-
-        private void DestroyWorld()
-        {
-            if (_root != null)
-            {
-                Object.DestroyImmediate(_root.transform.root.gameObject);
-                _root = null;
-            }
-        }
-
-        private static IEnumerator WaitSeconds(float seconds)
-        {
-            float end = Time.time + seconds;
-            while (Time.time < end)
-            {
-                yield return null;
-            }
-        }
-
         [UnityTest]
         public IEnumerator World_StartsWith300Debris_AndAllCoreObjects()
         {
             yield return BuildWorld();
-            Assert.That(_root.Session, Is.Not.Null);
-            Assert.That(_root.Field.Pieces.Count, Is.EqualTo(300));
-            Assert.That(_root.Field.VisibleCount, Is.EqualTo(300));
-            Assert.That(_root.Player, Is.Not.Null);
+            Assert.That(Root.Session, Is.Not.Null);
+            Assert.That(Root.Field.Pieces.Count, Is.EqualTo(300));
+            Assert.That(Root.Field.VisibleCount, Is.EqualTo(300));
+            Assert.That(Root.Player, Is.Not.Null);
             Assert.That(Object.FindAnyObjectByType<IncineratorStation>(), Is.Not.Null);
-            Assert.That(Object.FindAnyObjectByType<UpgradeTerminal>(), Is.Not.Null);
+            Assert.That(Object.FindAnyObjectByType<ShopTerminal>(), Is.Not.Null);
+            Assert.That(Object.FindAnyObjectByType<PilotConsole>(), Is.Not.Null);
             Assert.That(Object.FindAnyObjectByType<HudView>(), Is.Not.Null);
+            Assert.That(Root.Ship, Is.Not.Null);
             Assert.That(Camera.main, Is.Not.Null);
-            Assert.That(_root.PlayerInCapsule, Is.True, "The player starts inside the oxygen zone.");
+            Assert.That(Root.PlayerInCapsule, Is.True, "The player starts inside the capsule.");
+            Assert.That(Root.PlayerInOxygenZone, Is.True);
+            Assert.That(Root.Session.CapsuleLocation, Is.EqualTo(CapsuleLocation.DebrisField));
+            Assert.That(Vector3.Distance(Root.Capsule.transform.position, Root.FieldDock.position), Is.LessThan(0.01f));
+            Assert.That(Root.Player.Mode, Is.EqualTo(PlayerMoveMode.Flying), "The capsule cabin has no gravity.");
         }
 
         [UnityTest]
         public IEnumerator W_FlyesAlongLookDirection_ThenStabilizesWhenReleased()
         {
             yield return BuildWorld();
-            var player = _root.Player;
+            var player = Root.Player;
             player.Teleport(new Vector3(0f, 30f, -30f), 180f, -40f); // look away from the capsule and upward
             Vector3 start = player.transform.position;
 
-            _input.Held = new PlayerInputFrame { Move = new Vector2(0f, 1f) };
+            InputScript.Held = new PlayerInputFrame { Move = new Vector2(0f, 1f) };
             yield return WaitSeconds(1.2f);
             Vector3 moved = player.transform.position - start;
             Assert.That(moved.magnitude, Is.GreaterThan(2f), "W should accelerate the player.");
             Assert.That(moved.y, Is.GreaterThan(0.5f), "Looking up, W should climb.");
             Assert.That(moved.z, Is.LessThan(-0.5f), "Yaw 180 faces -Z.");
 
-            _input.Held = new PlayerInputFrame { Move = new Vector2(0f, 1f), Boost = true };
+            InputScript.Held = new PlayerInputFrame { Move = new Vector2(0f, 1f), Boost = true };
             yield return WaitSeconds(1.5f);
             float boosted = player.Velocity.magnitude;
-            Assert.That(boosted, Is.GreaterThan(_root.Config.Flight.MaxSpeed * 1.2f), "Shift boosts above cruise speed.");
+            Assert.That(boosted, Is.GreaterThan(Root.Config.Flight.MaxSpeed * 1.2f), "Shift boosts above cruise speed.");
 
-            _input.Held = default;
+            InputScript.Held = default;
             yield return WaitSeconds(4f);
             Assert.That(player.Velocity.magnitude, Is.LessThan(0.05f), "Releasing keys brakes to a stop.");
         }
@@ -112,27 +65,27 @@ namespace SpaceCleaner.Tests.PlayMode
         public IEnumerator MouseLook_ChangesYawAndPitch_WithoutRoll()
         {
             yield return BuildWorld();
-            var before = _root.Player.Look;
-            _input.Press(new PlayerInputFrame { LookDelta = new Vector2(100f, 50f) });
+            var before = Root.Player.Look;
+            Press(new PlayerInputFrame { LookDelta = new Vector2(100f, 50f) });
             yield return null;
             yield return null;
-            var after = _root.Player.Look;
+            var after = Root.Player.Look;
             Assert.That(after.Yaw, Is.Not.EqualTo(before.Yaw));
             Assert.That(after.Pitch, Is.LessThan(before.Pitch), "Mouse up looks up (negative pitch).");
-            Assert.That(Mathf.Abs(Mathf.DeltaAngle(_root.Player.Head.eulerAngles.z, 0f)), Is.LessThan(0.01f), "No roll.");
+            Assert.That(Mathf.Abs(Mathf.DeltaAngle(Root.Player.Head.eulerAngles.z, 0f)), Is.LessThan(0.01f), "No roll.");
         }
 
         [UnityTest]
         public IEnumerator SpaceAndCtrl_MoveVertically()
         {
             yield return BuildWorld();
-            var player = _root.Player;
+            var player = Root.Player;
             player.Teleport(new Vector3(0f, 20f, -20f), 0f, 0f);
             float y0 = player.transform.position.y;
-            _input.Held = new PlayerInputFrame { Vertical = 1f };
+            InputScript.Held = new PlayerInputFrame { Vertical = 1f };
             yield return WaitSeconds(1f);
             Assert.That(player.transform.position.y, Is.GreaterThan(y0 + 1f));
-            _input.Held = new PlayerInputFrame { Vertical = -1f };
+            InputScript.Held = new PlayerInputFrame { Vertical = -1f };
             yield return WaitSeconds(2.5f);
             Assert.That(player.Velocity.y, Is.LessThan(-1f));
         }
@@ -141,67 +94,74 @@ namespace SpaceCleaner.Tests.PlayMode
         public IEnumerator Flashlight_TogglesWithF()
         {
             yield return BuildWorld();
-            Assert.That(_root.Flashlight.IsOn, Is.False);
-            _input.Press(new PlayerInputFrame { FlashlightPressed = true });
+            Assert.That(Root.Flashlight.IsOn, Is.False);
+            Press(new PlayerInputFrame { FlashlightPressed = true });
             yield return null;
             yield return null;
-            Assert.That(_root.Flashlight.IsOn, Is.True);
-            _input.Press(new PlayerInputFrame { FlashlightPressed = true });
+            Assert.That(Root.Flashlight.IsOn, Is.True);
+            Press(new PlayerInputFrame { FlashlightPressed = true });
             yield return null;
             yield return null;
-            Assert.That(_root.Flashlight.IsOn, Is.False);
+            Assert.That(Root.Flashlight.IsOn, Is.False);
         }
 
         [UnityTest]
         public IEnumerator LookingAtDebris_AndPressingE_CollectsIt()
         {
             yield return BuildWorld();
-            Vector3 target = _root.Field.Get(42).transform.position;
-            _root.Player.Teleport(target + new Vector3(0f, 0f, -2.5f), 0f, 0f); // facing +Z, straight at piece 42
+            Vector3 target = Root.Field.Get(42).transform.position;
+            PlaceAndLookAt(target + new Vector3(0f, -PlayerController.EyeOffset, -2.5f), target); // eyes level with piece 42, facing +Z
             yield return new WaitForFixedUpdate();
             yield return null;
             yield return null;
 
             // Usually piece 42 itself; in a dense cluster a nearer piece on the same line may win.
-            var aimed = _root.Interactor.Target as DebrisPiece;
+            var aimed = Root.Interactor.Target as DebrisPiece;
             Assert.That(aimed, Is.Not.Null, "The crosshair should find debris.");
-            _input.Press(new PlayerInputFrame { InteractPressed = true });
+            Press(new PlayerInputFrame { InteractPressed = true });
             yield return null;
             yield return null;
-            Assert.That(_root.Session.Ledger.GetLocation(aimed.DebrisId), Is.EqualTo(DebrisLocation.Carried));
-            Assert.That(_root.Session.Inventory.Count, Is.EqualTo(1));
-            yield return WaitSeconds(_root.Config.CollectFlightSeconds + 0.2f);
+            Assert.That(Root.Session.Ledger.GetLocation(aimed.DebrisId), Is.EqualTo(DebrisLocation.Carried));
+            Assert.That(Root.Session.Inventory.Count, Is.EqualTo(1));
+            yield return WaitSeconds(Root.Config.CollectFlightSeconds + 0.2f);
             Assert.That(aimed.gameObject.activeSelf, Is.False, "Collected debris flies into the suit and disappears.");
-            Assert.That(_root.Field.VisibleCount, Is.EqualTo(299));
+            Assert.That(Root.Field.VisibleCount, Is.EqualTo(299));
         }
 
         [UnityTest]
         public IEnumerator FullLoop_CollectToLimit_Recycle_BuyUpgrade()
         {
             yield return BuildWorld();
-            var s = _root.Session;
+            var s = Root.Session;
             int id = 0;
-            for (int trip = 0; trip < 2; trip++)
+            long earned = 0;
+            long recycledUnits = 0;
+            while (s.Wallet.Credits < 20)
             {
-                while (_root.TryCollectDebris(id) == CollectOutcome.Collected)
+                while (Root.TryCollectDebris(id) == CollectOutcome.Collected)
                 {
                     id++;
                 }
 
-                Assert.That(s.Inventory.IsFull, Is.True);
-                Assert.That(_root.TryCollectDebris(id), Is.EqualTo(CollectOutcome.InventoryFull), "Limit reached.");
-                var result = _root.RecycleCarried();
+                Assert.That(Root.TryCollectDebris(id), Is.EqualTo(CollectOutcome.InventoryFull), "Limit reached.");
+                Assert.That(s.Inventory.UsedUnits + UnitsOf(id), Is.GreaterThan(s.Inventory.CapacityUnits), "The next piece really does not fit.");
+                long units = s.Inventory.UsedUnits;
+                var result = Root.RecycleCarried();
                 Assert.That(result.Success, Is.True);
-                Assert.That(result.Credits, Is.EqualTo(10));
+                Assert.That(result.Units, Is.EqualTo(units));
+                Assert.That(result.Credits, Is.EqualTo(units * s.Balance.CreditsPerUnit));
+                earned += result.Credits;
+                recycledUnits += result.Units;
+                Assert.That(id, Is.LessThan(60), "The first upgrade must be reachable within a few trips.");
             }
 
             yield return WaitSeconds(0.6f);
-            Assert.That(s.Wallet.Credits, Is.EqualTo(20));
-            Assert.That(s.Wallet.Fuel, Is.EqualTo(20));
-            Assert.That(_root.Field.VisibleCount, Is.EqualTo(280));
-            Assert.That(_root.TryBuyNextUpgrade(), Is.EqualTo(PurchaseOutcome.Purchased));
+            Assert.That(s.Wallet.Credits, Is.EqualTo(earned));
+            Assert.That(s.Wallet.Fuel, Is.EqualTo(recycledUnits * s.Balance.FuelPerUnit));
+            Assert.That(Root.Field.VisibleCount, Is.EqualTo(300 - id));
+            Assert.That(Root.TryBuyBranch(UpgradeEffectKind.InventoryCapacity), Is.EqualTo(PurchaseOutcome.Purchased));
             Assert.That(s.Inventory.CapacityUnits, Is.EqualTo(20));
-            Assert.That(s.Wallet.Credits, Is.EqualTo(0));
+            Assert.That(s.Wallet.Credits, Is.EqualTo(earned - 20));
             Assert.That(s.CheckInvariants(out string problem), Is.True, problem);
         }
 
@@ -209,41 +169,43 @@ namespace SpaceCleaner.Tests.PlayMode
         public IEnumerator UsingTheIncineratorStation_WithE_RecyclesCargo()
         {
             yield return BuildWorld();
-            _root.TryCollectDebris(1);
-            _root.TryCollectDebris(2);
+            Root.TryCollectDebris(1);
+            Root.TryCollectDebris(2);
+            long expected = (UnitsOf(1) + UnitsOf(2)) * Root.Session.Balance.CreditsPerUnit;
             var station = Object.FindAnyObjectByType<IncineratorStation>();
-            Vector3 front = station.transform.position - station.transform.forward * 1.8f;
-            _root.Player.Teleport(front, 0f, 0f);
+            Vector3 front = station.transform.position - station.transform.forward * 1.6f; // the burn mouth faces the cabin
+            front.y = Root.SpawnPoint.position.y;
+            PlaceAndLookAt(front, station.transform.position);
             yield return new WaitForFixedUpdate();
             yield return null;
             yield return null;
-            Assert.That(_root.Interactor.Target, Is.SameAs(station));
-            _input.Press(new PlayerInputFrame { InteractPressed = true });
+            Assert.That(Root.Interactor.Target, Is.SameAs(station));
+            Press(new PlayerInputFrame { InteractPressed = true });
             yield return null;
             yield return null;
-            Assert.That(_root.Session.Wallet.Credits, Is.EqualTo(2));
-            Assert.That(_root.Session.Inventory.IsEmpty, Is.True);
+            Assert.That(Root.Session.Wallet.Credits, Is.EqualTo(expected));
+            Assert.That(Root.Session.Inventory.IsEmpty, Is.True);
         }
 
         [UnityTest]
         public IEnumerator OxygenRunsOut_PlayerRespawnsInCapsule_CarriedDebrisReturns()
         {
             yield return BuildWorld();
-            var s = _root.Session;
-            _root.TryCollectDebris(5);
-            _root.TryCollectDebris(6);
-            yield return WaitSeconds(_root.Config.CollectFlightSeconds + 0.2f);
-            Assert.That(_root.Field.Get(5).gameObject.activeSelf, Is.False);
+            var s = Root.Session;
+            Root.TryCollectDebris(5);
+            Root.TryCollectDebris(6);
+            yield return WaitSeconds(Root.Config.CollectFlightSeconds + 0.2f);
+            Assert.That(Root.Field.Get(5).gameObject.activeSelf, Is.False);
 
-            _root.Player.Teleport(new Vector3(0f, 40f, -40f), 0f, 0f); // far outside the capsule
+            Root.Player.Teleport(new Vector3(0f, 40f, -40f), 0f, 0f); // far outside the capsule
             s.Oxygen.SetCurrent(0.3);
             yield return WaitSeconds(0.8f);
 
             Assert.That(s.Deaths, Is.EqualTo(1));
             Assert.That(s.Inventory.IsEmpty, Is.True);
             Assert.That(s.Ledger.GetLocation(5), Is.EqualTo(DebrisLocation.World));
-            Assert.That(_root.Field.Get(5).gameObject.activeSelf, Is.True, "Returned debris is visible again.");
-            Assert.That(Vector3.Distance(_root.Player.transform.position, _root.SpawnPoint.position), Is.LessThan(0.5f));
+            Assert.That(Root.Field.Get(5).gameObject.activeSelf, Is.True, "Returned debris is visible again.");
+            Assert.That(Vector3.Distance(Root.Player.transform.position, Root.SpawnPoint.position), Is.LessThan(0.5f));
             Assert.That(s.Oxygen.Current, Is.GreaterThan(s.Oxygen.Capacity * 0.9));
         }
 
@@ -251,14 +213,14 @@ namespace SpaceCleaner.Tests.PlayMode
         public IEnumerator Oxygen_DrainsOutside_AndRefillsInCapsule()
         {
             yield return BuildWorld();
-            var s = _root.Session;
-            _root.Player.Teleport(new Vector3(0f, 30f, -30f), 0f, 0f);
+            var s = Root.Session;
+            Root.Player.Teleport(new Vector3(0f, 30f, -30f), 0f, 0f);
             yield return WaitSeconds(1f);
-            Assert.That(_root.PlayerInCapsule, Is.False);
+            Assert.That(Root.PlayerInOxygenZone, Is.False);
             Assert.That(s.Oxygen.Current, Is.LessThan(s.Oxygen.Capacity - 0.5));
-            _root.Player.Teleport(_root.SpawnPoint.position, 0f, 0f);
+            Root.Player.Teleport(Root.SpawnPoint.position, 0f, 0f);
             yield return WaitSeconds(0.5f);
-            Assert.That(_root.PlayerInCapsule, Is.True);
+            Assert.That(Root.PlayerInCapsule, Is.True);
             Assert.That(s.Oxygen.Current, Is.EqualTo(s.Oxygen.Capacity).Within(1e-6));
         }
 
@@ -268,72 +230,78 @@ namespace SpaceCleaner.Tests.PlayMode
             yield return BuildWorld();
             for (int id = 0; id < 10; id++)
             {
-                _root.TryCollectDebris(id);
+                Root.TryCollectDebris(id);
             }
 
-            _root.RecycleCarried();
-            _root.TryCollectDebris(50);
-            _root.Player.Teleport(new Vector3(3f, 4f, -5f), 90f, 10f);
-            Assert.That(_root.SaveNow(), Is.True);
-            Assert.That(File.Exists(Path.Combine(_saveDir, GameRoot.SaveFileName)), Is.True);
+            long units = 0;
+            for (int id = 0; id < 10; id++)
+            {
+                units += UnitsOf(id);
+            }
+
+            Root.RecycleCarried();
+            Root.TryCollectDebris(50);
+            Root.Player.Teleport(new Vector3(3f, 4f, -5f), 90f, 10f);
+            Assert.That(Root.SaveNow(), Is.True);
+            Assert.That(File.Exists(Path.Combine(SaveDir, GameRoot.SaveFileName)), Is.True);
 
             DestroyWorld();
             yield return null;
             yield return BuildWorld();
 
-            var s = _root.Session;
-            Assert.That(s.Wallet.Credits, Is.EqualTo(10));
-            Assert.That(s.Ledger.RecycledUnits, Is.EqualTo(10));
+            var s = Root.Session;
+            Assert.That(s.Wallet.Credits, Is.EqualTo(units * s.Balance.CreditsPerUnit));
+            Assert.That(s.Ledger.RecycledUnits, Is.EqualTo(units));
             Assert.That(s.Inventory.Items, Is.EqualTo(new[] { 50 }));
-            Assert.That(_root.Field.Get(3).gameObject.activeSelf, Is.False, "Recycled debris must stay gone after loading.");
-            Assert.That(_root.Field.Get(50).gameObject.activeSelf, Is.False, "Carried debris is not floating in space.");
-            Assert.That(_root.Field.VisibleCount, Is.EqualTo(289));
-            Assert.That(Vector3.Distance(_root.Player.transform.position, new Vector3(3f, 4f, -5f)), Is.LessThan(0.1f));
-            Assert.That(_root.Player.Look.Yaw, Is.EqualTo(90f).Within(0.01f));
+            Assert.That(Root.Field.Get(3).gameObject.activeSelf, Is.False, "Recycled debris must stay gone after loading.");
+            Assert.That(Root.Field.Get(50).gameObject.activeSelf, Is.False, "Carried debris is not floating in space.");
+            Assert.That(Root.Field.VisibleCount, Is.EqualTo(289));
+            Assert.That(Vector3.Distance(Root.Player.transform.position, new Vector3(3f, 4f, -5f)), Is.LessThan(0.1f));
+            Assert.That(Root.Player.Look.Yaw, Is.EqualTo(90f).Within(0.01f));
         }
 
         [UnityTest]
         public IEnumerator NewGame_FromPauseMenu_ResetsEverything()
         {
             yield return BuildWorld();
-            _root.TryCollectDebris(0);
-            _root.RecycleCarried();
-            _root.SetPaused(true);
+            Root.TryCollectDebris(0);
+            Root.RecycleCarried();
+            Root.SetPaused(true);
             Assert.That(Time.timeScale, Is.EqualTo(0f));
-            _root.StartNewGame();
+            Root.StartNewGame();
             yield return null;
             Assert.That(Time.timeScale, Is.EqualTo(1f));
-            Assert.That(_root.Session.Wallet.Credits, Is.EqualTo(0));
-            Assert.That(_root.Session.Ledger.RecycledUnits, Is.EqualTo(0));
+            Assert.That(Root.Session.Wallet.Credits, Is.EqualTo(0));
+            Assert.That(Root.Session.Ledger.RecycledUnits, Is.EqualTo(0));
             yield return null;
-            Assert.That(_root.Field.VisibleCount, Is.EqualTo(300));
+            Assert.That(Root.Field.VisibleCount, Is.EqualTo(300));
         }
 
         [UnityTest]
         public IEnumerator Pause_StopsOxygenAndMovement()
         {
             yield return BuildWorld();
-            _root.Player.Teleport(new Vector3(0f, 30f, -30f), 0f, 0f);
+            Root.Player.Teleport(new Vector3(0f, 30f, -30f), 0f, 0f);
             yield return null;
-            _input.Press(new PlayerInputFrame { PausePressed = true });
+            Press(new PlayerInputFrame { PausePressed = true });
             yield return null;
             yield return null;
-            Assert.That(_root.IsPaused, Is.True);
-            double oxygen = _root.Session.Oxygen.Current;
-            _input.Held = new PlayerInputFrame { Move = new Vector2(0f, 1f) };
-            Vector3 pos = _root.Player.transform.position;
+            Assert.That(Root.IsPaused, Is.True);
+            double oxygen = Root.Session.Oxygen.Current;
+            InputScript.Held = new PlayerInputFrame { Move = new Vector2(0f, 1f) };
+            Vector3 pos = Root.Player.transform.position;
             float end = Time.realtimeSinceStartup + 0.5f;
             while (Time.realtimeSinceStartup < end)
             {
                 yield return null;
             }
 
-            Assert.That(_root.Session.Oxygen.Current, Is.EqualTo(oxygen));
-            Assert.That(Vector3.Distance(pos, _root.Player.transform.position), Is.LessThan(0.01f));
-            _input.Press(new PlayerInputFrame { PausePressed = true });
+            Assert.That(Root.Session.Oxygen.Current, Is.EqualTo(oxygen));
+            Assert.That(Vector3.Distance(pos, Root.Player.transform.position), Is.LessThan(0.01f));
+            Press(new PlayerInputFrame { PausePressed = true });
             yield return null;
             yield return null;
-            Assert.That(_root.IsPaused, Is.False);
+            Assert.That(Root.IsPaused, Is.False);
         }
     }
 }
