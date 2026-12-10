@@ -52,13 +52,13 @@ MonoBehaviour:
       MaxScale: 0.55
     - Id: panel
       DisplayName: "\u041E\u0431\u0448\u0438\u0432\u043A\u0430"
-      Units: 1
+      Units: 2
       SpawnWeight: 1.5
       MinScale: 0.5
       MaxScale: 0.9
     - Id: tank
       DisplayName: "\u041E\u0431\u043B\u043E\u043C\u043E\u043A \u0431\u0430\u043A\u0430"
-      Units: 1
+      Units: 3
       SpawnWeight: 1
       MinScale: 0.5
       MaxScale: 0.8
@@ -70,13 +70,75 @@ MonoBehaviour:
       Effect: 0
       EffectValue: 20
       RequiresUpgradeId: 
+    - Id: capacity_2
+      DisplayName: "\u0413\u0440\u0443\u0437\u043E\u0432\u0430\u044F \u0441\u0435\u0442\u043A\u0430
+        Mk III"
+      CostCredits: 40
+      Effect: 0
+      EffectValue: 30
+      RequiresUpgradeId: capacity_1
+    - Id: capacity_3
+      DisplayName: "\u0413\u0440\u0443\u0437\u043E\u0432\u043E\u0439 \u043A\u043E\u043D\u0442\u0435\u0439\u043D\u0435\u0440"
+      CostCredits: 70
+      Effect: 0
+      EffectValue: 45
+      RequiresUpgradeId: capacity_2
+    - Id: oxygen_1
+      DisplayName: "\u0411\u043E\u043B\u044C\u0448\u043E\u0439 \u0431\u0430\u043B\u043B\u043E\u043D
+        \u043A\u0438\u0441\u043B\u043E\u0440\u043E\u0434\u0430"
+      CostCredits: 15
+      Effect: 1
+      EffectValue: 180
+      RequiresUpgradeId: 
+    - Id: oxygen_2
+      DisplayName: "\u0421\u0434\u0432\u043E\u0435\u043D\u043D\u044B\u0439 \u0431\u0430\u043B\u043B\u043E\u043D
+        \u043A\u0438\u0441\u043B\u043E\u0440\u043E\u0434\u0430"
+      CostCredits: 30
+      Effect: 1
+      EffectValue: 240
+      RequiresUpgradeId: oxygen_1
+    - Id: oxygen_3
+      DisplayName: "\u0420\u0435\u0433\u0435\u043D\u0435\u0440\u0430\u0442\u043E\u0440
+        \u043A\u0438\u0441\u043B\u043E\u0440\u043E\u0434\u0430"
+      CostCredits: 50
+      Effect: 1
+      EffectValue: 320
+      RequiresUpgradeId: oxygen_2
+    - Id: jetpack_1
+      DisplayName: "\u0424\u043E\u0440\u0441\u0443\u043D\u043A\u0438 \u0440\u0430\u043D\u0446\u0430"
+      CostCredits: 15
+      Effect: 2
+      EffectValue: 125
+      RequiresUpgradeId: 
+    - Id: jetpack_2
+      DisplayName: "\u0423\u0441\u0438\u043B\u0435\u043D\u043D\u044B\u0439 \u0440\u0430\u043D\u0435\u0446"
+      CostCredits: 30
+      Effect: 2
+      EffectValue: 150
+      RequiresUpgradeId: jetpack_1
+    - Id: jetpack_3
+      DisplayName: "\u0420\u0430\u043D\u0435\u0446 \xAB\u041A\u043E\u043C\u0435\u0442\u0430\xBB"
+      CostCredits: 50
+      Effect: 2
+      EffectValue: 180
+      RequiresUpgradeId: jetpack_2
   flight:
     MaxSpeed: 6
     BoostMultiplier: 2.2
     Acceleration: 9
     BrakeDeceleration: 5
+  walk:
+    WalkSpeed: 4
+    SprintMultiplier: 1.6
+    GroundAcceleration: 35
+    AirAcceleration: 6
+    Gravity: 9.81
+    JumpSpeed: 4.5
+    MaxFallSpeed: 25
+  autopilotSeconds: 12
   mouseSensitivity: 0.12
   interactRange: 5
   interactAimRadius: 0.3
   collectFlightSeconds: 0.3
   autosaveIntervalSeconds: 60
+  dataVersion: 2

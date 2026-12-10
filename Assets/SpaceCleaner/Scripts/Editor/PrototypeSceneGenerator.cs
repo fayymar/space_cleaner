@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using SpaceCleaner.Core;
 using SpaceCleaner.Gameplay;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -63,9 +64,11 @@ namespace SpaceCleaner.EditorTools
     }
 
     /// <summary>
-    /// Idempotent generator for the M1 prototype: config, meshes, materials and the scene, all inside
+    /// Idempotent generator for the prototype (M2): config, meshes, materials and the scene, all inside
     /// <see cref="GeneratorOptions.RootFolder"/>. Running it again never overwrites assets you edited:
-    /// existing assets are kept; the scene is only rewritten when explicitly requested.
+    /// existing assets are kept; the scene is only rewritten when explicitly requested. A config
+    /// saved by an older version is migrated in place: values you changed are kept, new upgrades
+    /// and new default values are added (see <see cref="SpaceCleaner.Core.BalanceMigration"/>).
     ///
     /// Menu: Space Cleaner → ... . Command line:
     /// <c>Unity -batchmode -nographics -projectPath . -executeMethod SpaceCleaner.EditorTools.PrototypeSceneGenerator.GenerateFromCommandLine -logFile -</c>
@@ -74,7 +77,10 @@ namespace SpaceCleaner.EditorTools
     public static class PrototypeSceneGenerator
     {
         public const string DefaultRootFolder = "Assets/SpaceCleaner/Generated";
-        public const string SceneName = "M1_Prototype";
+        public const string SceneName = "M2_Prototype";
+
+        /// <summary>Scenes of earlier milestones; removed from the build list when the current scene is added.</summary>
+        public static readonly string[] LegacySceneNames = { "M1_Prototype" };
         public const string UrpAssetPath = "Assets/Settings/PC_RPAsset.asset";
 
         public static string ScenePathFor(string rootFolder) => rootFolder + "/Scenes/" + SceneName + ".unity";
@@ -132,6 +138,10 @@ namespace SpaceCleaner.EditorTools
             assets.Incinerator = GetOrCreateMaterial(root + "/Materials/Incinerator_Glow.mat", PrototypeAssets.CreateIncinerator, report);
             assets.TerminalScreen = GetOrCreateMaterial(root + "/Materials/Terminal_Screen.mat", PrototypeAssets.CreateTerminalScreen, report);
             assets.Beacon = GetOrCreateMaterial(root + "/Materials/Beacon.mat", PrototypeAssets.CreateBeacon, report);
+            assets.CapsuleInterior = GetOrCreateMaterial(root + "/Materials/Capsule_Interior.mat", PrototypeAssets.CreateCapsuleInterior, report);
+            assets.ShipHull = GetOrCreateMaterial(root + "/Materials/Ship_Hull.mat", PrototypeAssets.CreateShipHull, report);
+            assets.ShipFloor = GetOrCreateMaterial(root + "/Materials/Ship_Floor.mat", PrototypeAssets.CreateShipFloor, report);
+            assets.ShipLight = GetOrCreateMaterial(root + "/Materials/Ship_Light.mat", PrototypeAssets.CreateShipLight, report);
 
             AssetDatabase.SaveAssets();
 
@@ -157,7 +167,7 @@ namespace SpaceCleaner.EditorTools
 
             if (options.UpdateBuildSettings)
             {
-                EnsureSceneInBuildSettings(scenePath, report);
+                EnsureSceneInBuildSettings(scenePath, root, report);
             }
 
             AssetDatabase.SaveAssets();
@@ -221,14 +231,51 @@ namespace SpaceCleaner.EditorTools
             var config = AssetDatabase.LoadAssetAtPath<SpaceCleanerConfig>(path);
             if (config != null)
             {
-                report.Kept.Add(path);
+                if (config.DataVersion < BalanceMigration.CurrentVersion)
+                {
+                    MigrateConfig(config, path, report);
+                }
+                else
+                {
+                    report.Kept.Add(path);
+                }
+
                 return config;
             }
 
             config = ScriptableObject.CreateInstance<SpaceCleanerConfig>();
+            config.MarkCurrentDataVersion();
             AssetDatabase.CreateAsset(config, path);
             report.Created.Add(path);
             return config;
+        }
+
+        /// <summary>
+        /// Upgrades a config from an older version in place. The designer's edits are kept; if the
+        /// result would be invalid the asset is left untouched (the game then logs an error and
+        /// plays with defaults) so nothing is lost.
+        /// </summary>
+        public static void MigrateConfig(SpaceCleanerConfig config, string path, GeneratorReport report)
+        {
+            var notes = new List<string>();
+            var migrated = BalanceMigration.Migrate(config.Balance, config.DataVersion, notes);
+            var errors = migrated.Validate();
+            if (errors.Count > 0)
+            {
+                report.Warnings.Add("Config " + path + " could not be migrated automatically and was left unchanged: "
+                                    + string.Join(" ", errors) + " Fix the values in the Inspector or delete the asset to get the defaults.");
+                return;
+            }
+
+            Undo.RecordObject(config, "Migrate Space Cleaner config");
+            config.SetBalance(migrated);
+            config.MarkCurrentDataVersion();
+            EditorUtility.SetDirty(config);
+            report.Updated.Add(path + " (migrated to data version " + BalanceMigration.CurrentVersion + ")");
+            foreach (string note in notes)
+            {
+                report.Updated.Add("    " + note);
+            }
         }
 
         private static Mesh GetOrCreateMesh(string path, Func<Mesh> factory, bool regenerate, GeneratorReport report)
@@ -274,9 +321,19 @@ namespace SpaceCleaner.EditorTools
             return mat;
         }
 
-        private static void EnsureSceneInBuildSettings(string scenePath, GeneratorReport report)
+        private static void EnsureSceneInBuildSettings(string scenePath, string rootFolder, GeneratorReport report)
         {
             var scenes = EditorBuildSettings.scenes.ToList();
+
+            // Old milestone scenes of this generator and entries whose file no longer exists.
+            var legacy = new HashSet<string>(LegacySceneNames.Select(n => rootFolder + "/Scenes/" + n + ".unity"));
+            int removed = scenes.RemoveAll(s => legacy.Contains(s.path) || (s.path != scenePath && !System.IO.File.Exists(s.path)));
+            if (removed > 0)
+            {
+                report.Updated.Add("Build scene list: removed " + removed + " old or missing scene(s)");
+                EditorBuildSettings.scenes = scenes.ToArray();
+            }
+
             int index = scenes.FindIndex(s => s.path == scenePath);
             if (index == 0 && scenes[0].enabled)
             {

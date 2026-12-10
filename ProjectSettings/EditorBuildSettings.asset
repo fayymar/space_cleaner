@@ -6,7 +6,7 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/SpaceCleaner/Generated/Scenes/M1_Prototype.unity
-    guid: 57422e02522e315459745ef8ac74a712
+    path: Assets/SpaceCleaner/Generated/Scenes/M2_Prototype.unity
+    guid: 3d2b8840b91ce4d4b8f8f2018e5ba19d
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0

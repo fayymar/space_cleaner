@@ -10,7 +10,8 @@ namespace SpaceCleaner.Core
     [Serializable]
     public sealed class SaveData
     {
-        public const int CurrentSchemaVersion = 1;
+        /// <summary>1 = M1. 2 = M2: adds <see cref="CapsuleLocation"/> (schema 1 files load as "at the debris field").</summary>
+        public const int CurrentSchemaVersion = 2;
 
         public int SchemaVersion = CurrentSchemaVersion;
         public string GameVersion = string.Empty;
@@ -33,6 +34,9 @@ namespace SpaceCleaner.Core
         public Float3 PlayerPosition;
         public float PlayerYaw;
         public float PlayerPitch;
+
+        /// <summary><see cref="Core.CapsuleLocation"/> as a number (0 = debris field).</summary>
+        public int CapsuleLocation;
     }
 
     /// <summary>Inclusive id range [Start, End].</summary>

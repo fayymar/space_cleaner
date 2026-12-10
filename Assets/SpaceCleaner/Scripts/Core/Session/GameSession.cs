@@ -33,6 +33,44 @@ namespace SpaceCleaner.Core
         public static RecycleResult Fail(string reason) => new RecycleResult(false, 0, 0, 0, 0, reason);
     }
 
+    /// <summary>Where the capsule is parked. It flies between these places on autopilot.</summary>
+    public enum CapsuleLocation
+    {
+        DebrisField = 0,
+        MotherShip = 1,
+    }
+
+    /// <summary>What the shop shows for one upgrade branch.</summary>
+    public readonly struct ShopOffer
+    {
+        public readonly UpgradeEffectKind Branch;
+
+        /// <summary>Levels of this branch the player owns.</summary>
+        public readonly int OwnedLevels;
+
+        public readonly int TotalLevels;
+
+        /// <summary>The next level to buy, or null when the branch is complete.</summary>
+        public readonly UpgradeDefinition Next;
+
+        /// <summary>Prerequisites of <see cref="Next"/> are owned.</summary>
+        public readonly bool Available;
+
+        public readonly bool Affordable;
+
+        public ShopOffer(UpgradeEffectKind branch, int ownedLevels, int totalLevels, UpgradeDefinition next, bool available, bool affordable)
+        {
+            Branch = branch;
+            OwnedLevels = ownedLevels;
+            TotalLevels = totalLevels;
+            Next = next;
+            Available = available;
+            Affordable = affordable;
+        }
+
+        public bool IsComplete => Next == null;
+    }
+
     /// <summary>Player transform data the Unity layer hands to the save system.</summary>
     public struct PlayerPose
     {
@@ -99,6 +137,14 @@ namespace SpaceCleaner.Core
         public event Action<UpgradeDefinition> UpgradePurchased;
         public event Action<OxygenStatus> OxygenStatusChanged;
 
+        /// <summary>Shop branches in display order.</summary>
+        public static readonly UpgradeEffectKind[] ShopBranches =
+        {
+            UpgradeEffectKind.InventoryCapacity,
+            UpgradeEffectKind.OxygenCapacity,
+            UpgradeEffectKind.JetpackSpeedPercent,
+        };
+
         public GameBalance Balance => _balance;
         public IReadOnlyList<DebrisSpawn> Spawns => _spawns;
         public DebrisLedger Ledger { get; }
@@ -110,6 +156,15 @@ namespace SpaceCleaner.Core
         public long Deaths { get; private set; }
         public double PlayTimeSeconds { get; private set; }
         public OxygenStatus LastOxygenStatus { get; private set; }
+
+        /// <summary>
+        /// Where the capsule is (or is flying to). The Unity layer sets it when the autopilot
+        /// starts, so a save made mid-flight resumes at the destination.
+        /// </summary>
+        public CapsuleLocation CapsuleLocation { get; private set; }
+
+        /// <summary>Jetpack speed factor from upgrades: 1 = base, 1.25 = 25 % faster.</summary>
+        public double JetpackSpeedMultiplier { get; private set; } = 1.0;
 
         public double CleanedFraction => Ledger.CleanedFraction;
         public double FuelProgress => Math.Min(1.0, (double)Wallet.Fuel / _balance.FuelReturnTarget);
@@ -212,6 +267,9 @@ namespace SpaceCleaner.Core
                 session.Oxygen.FillToMax();
             }
 
+            session.CapsuleLocation = Enum.IsDefined(typeof(CapsuleLocation), save.CapsuleLocation)
+                ? (CapsuleLocation)save.CapsuleLocation
+                : CapsuleLocation.DebrisField;
             session.Deaths = save.Deaths;
             session.PlayTimeSeconds = Math.Max(0, save.PlayTimeSeconds);
             session.LastOxygenStatus = session.Oxygen.Status;
@@ -238,6 +296,7 @@ namespace SpaceCleaner.Core
                 PlayerPosition = pose.Position,
                 PlayerYaw = pose.Yaw,
                 PlayerPitch = pose.Pitch,
+                CapsuleLocation = (int)CapsuleLocation,
             };
         }
 
@@ -393,6 +452,56 @@ namespace SpaceCleaner.Core
             return PurchaseOutcome.Purchased;
         }
 
+        /// <summary>Records where the capsule is parked or heading. Invalid values are ignored.</summary>
+        public void SetCapsuleLocation(CapsuleLocation location)
+        {
+            if (Enum.IsDefined(typeof(CapsuleLocation), location))
+            {
+                CapsuleLocation = location;
+            }
+        }
+
+        /// <summary>Shop state of one branch: owned levels and the next level, in config order.</summary>
+        public ShopOffer GetShopOffer(UpgradeEffectKind branch)
+        {
+            int owned = 0;
+            int total = 0;
+            UpgradeDefinition next = null;
+            foreach (var u in _balance.Upgrades)
+            {
+                if (u.Effect != branch)
+                {
+                    continue;
+                }
+
+                total++;
+                if (Upgrades.IsOwned(u.Id))
+                {
+                    owned++;
+                }
+                else if (next == null)
+                {
+                    next = u;
+                }
+            }
+
+            bool available = next != null && (string.IsNullOrEmpty(next.RequiresUpgradeId) || Upgrades.IsOwned(next.RequiresUpgradeId));
+            bool affordable = next != null && Wallet.Credits >= next.CostCredits;
+            return new ShopOffer(branch, owned, total, next, available, affordable);
+        }
+
+        /// <summary>Buys the next level of a shop branch.</summary>
+        public PurchaseOutcome TryPurchaseBranch(UpgradeEffectKind branch)
+        {
+            var offer = GetShopOffer(branch);
+            if (offer.Next == null)
+            {
+                return offer.TotalLevels == 0 ? PurchaseOutcome.UnknownUpgrade : PurchaseOutcome.AlreadyOwned;
+            }
+
+            return TryPurchaseUpgrade(offer.Next.Id);
+        }
+
         /// <summary>The next upgrade that can be bought (not owned, prerequisites met), or null.</summary>
         public UpgradeDefinition NextAvailableUpgrade()
         {
@@ -466,6 +575,9 @@ namespace SpaceCleaner.Core
                         Oxygen.SetCapacity(def.EffectValue);
                     }
 
+                    break;
+                case UpgradeEffectKind.JetpackSpeedPercent:
+                    JetpackSpeedMultiplier = Math.Max(JetpackSpeedMultiplier, def.EffectValue / 100.0);
                     break;
             }
         }

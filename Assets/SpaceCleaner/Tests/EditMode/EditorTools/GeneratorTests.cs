@@ -39,7 +39,7 @@ namespace SpaceCleaner.Tests.EditorTools
             Assert.That(AssetDatabase.LoadAssetAtPath<SceneAsset>(PrototypeSceneGenerator.ScenePathFor(TempRoot)), Is.Not.Null);
             Assert.That(AssetDatabase.LoadAssetAtPath<SpaceCleanerConfig>(PrototypeSceneGenerator.ConfigPathFor(TempRoot)), Is.Not.Null);
             Assert.That(AssetDatabase.FindAssets("t:Mesh", new[] { TempRoot + "/Meshes" }).Length, Is.EqualTo(7));
-            Assert.That(AssetDatabase.FindAssets("t:Material", new[] { TempRoot + "/Materials" }).Length, Is.EqualTo(14));
+            Assert.That(AssetDatabase.FindAssets("t:Material", new[] { TempRoot + "/Materials" }).Length, Is.EqualTo(18));
         }
 
         [Test]
@@ -54,15 +54,31 @@ namespace SpaceCleaner.Tests.EditorTools
             Assert.That(AssetDatabase.GetAssetPath(root.Config), Is.EqualTo(PrototypeSceneGenerator.ConfigPathFor(TempRoot)));
             Assert.That(root.Player, Is.Not.Null);
             Assert.That(root.Field, Is.Not.Null);
+            Assert.That(root.Capsule, Is.Not.Null, "Capsule missing");
+            Assert.That(root.Ship, Is.Not.Null, "Mother ship missing");
+            Assert.That(root.FieldDock, Is.Not.Null);
             Assert.That(root.OxygenZone, Is.Not.Null);
             Assert.That(root.SpawnPoint, Is.Not.Null);
+            Assert.That(root.Capsule.Seat, Is.Not.Null);
+            Assert.That(root.Ship.DockPoint, Is.Not.Null);
+            Assert.That(root.Ship.Shop, Is.Not.Null);
             Assert.That(root.Flashlight, Is.Not.Null);
             Assert.That(Object.FindAnyObjectByType<IncineratorStation>(), Is.Not.Null);
-            Assert.That(Object.FindAnyObjectByType<UpgradeTerminal>(), Is.Not.Null);
+            Assert.That(Object.FindAnyObjectByType<PilotConsole>(), Is.Not.Null);
+            Assert.That(Object.FindAnyObjectByType<ShopTerminal>(), Is.Not.Null);
             Assert.That(Object.FindAnyObjectByType<HudView>(), Is.Not.Null);
             Assert.That(root.Player.GetComponentInChildren<Camera>(), Is.Not.Null);
+            Assert.That(root.Player.GetComponent<CapsuleCollider>(), Is.Not.Null, "The M2 body is a capsule.");
             Assert.That(root.Config.Balance.DebrisCount, Is.EqualTo(300));
+            Assert.That(root.Config.DataVersion, Is.EqualTo(SpaceCleaner.Core.BalanceMigration.CurrentVersion));
             Assert.That(root.OxygenZone.Contains(root.SpawnPoint.position), Is.True, "Player must spawn with oxygen refill.");
+            Assert.That(root.OxygenZone.Contains(root.Capsule.Seat.position), Is.True, "The pilot seat is inside the cabin air.");
+            var gravity = Object.FindObjectsByType<GravityZone>(FindObjectsSortMode.None);
+            Assert.That(gravity.Length, Is.EqualTo(2), "Corridor and hall have gravity.");
+            Assert.That(gravity.Any(g => g.Contains(root.SpawnPoint.position)), Is.False, "The capsule cabin is zero-g.");
+            Assert.That(gravity.Any(g => g.Contains(root.Ship.HallCenter.position)), Is.True);
+            Assert.That(Object.FindObjectsByType<OxygenZone>(FindObjectsSortMode.None).Count(z => z.Contains(root.Ship.HallCenter.position)), Is.EqualTo(1),
+                "The hall has air.");
 
             // No missing materials anywhere in the scene.
             foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
@@ -103,6 +119,58 @@ namespace SpaceCleaner.Tests.EditorTools
             Assert.That(AssetDatabase.AssetPathToGUID(scenePath), Is.EqualTo(sceneGuid), "Overwriting keeps the scene GUID.");
             Assert.That(AssetDatabase.AssetPathToGUID(TempRoot + "/Meshes/Debris_Bolt.asset"), Is.EqualTo(meshGuid), "Regenerated meshes keep their GUID.");
             Assert.That(AssetDatabase.LoadAssetAtPath<SpaceCleanerConfig>(configPath).Balance.OxygenCapacitySeconds, Is.EqualTo(77), "Config is never overwritten.");
+        }
+
+        [Test]
+        public void DockedCapsule_LinesUpWithTheAirlock()
+        {
+            var report = PrototypeSceneGenerator.Generate(TempOptions());
+            EditorSceneManager.OpenScene(report.ScenePath);
+            var root = Object.FindAnyObjectByType<GameRoot>();
+            var ship = root.Ship.transform;
+            var dock = root.Ship.DockPoint;
+
+            // Where the capsule's floor and hatch end up when it is docked, in ship space.
+            Vector3 floor = ship.InverseTransformPoint(dock.TransformPoint(new Vector3(0f, PrototypeWorldBuilder.CabinFloorY, 0f)));
+            Vector3 hatch = ship.InverseTransformPoint(dock.TransformPoint(new Vector3(0f, 0f, -PrototypeWorldBuilder.CabinHalfLength - PrototypeWorldBuilder.Wall)));
+            Assert.That(floor.y, Is.EqualTo(0f).Within(1e-4f), "Cabin floor is level with the corridor floor.");
+            Assert.That(hatch.z, Is.EqualTo(-PrototypeWorldBuilder.CorridorLength).Within(1e-4f), "The hatch touches the corridor end.");
+            Assert.That(hatch.x, Is.EqualTo(0f).Within(1e-4f));
+            Assert.That(Vector3.Dot(dock.forward, ship.forward), Is.LessThan(-0.99f), "Docked capsule looks away from the ship.");
+
+            // The field is far enough from the ship and the capsule starts at the field.
+            Assert.That(Vector3.Distance(root.Capsule.transform.position, root.FieldDock.position), Is.LessThan(1e-3f));
+            Assert.That(Vector3.Distance(root.FieldDock.position, dock.position),
+                Is.GreaterThan(root.Config.Balance.Field.OuterRadius + root.Config.Balance.Field.ClusterRadius + 50f));
+        }
+
+        [Test]
+        public void OldM1Config_IsMigrated_KeepingDesignerEdits()
+        {
+            string configPath = PrototypeSceneGenerator.ConfigPathFor(TempRoot);
+            PrototypeSceneGenerator.EnsureFolder(TempRoot + "/Config");
+            var old = ScriptableObject.CreateInstance<SpaceCleanerConfig>();
+            var m1 = SpaceCleaner.Core.BalanceMigration.M1Defaults();
+            m1.OxygenCapacitySeconds = 77; // a designer edit made in M1
+            old.SetBalance(m1);
+            AssetDatabase.CreateAsset(old, configPath);
+            var so = new SerializedObject(old);
+            so.FindProperty("dataVersion").intValue = 0; // as saved by M1, before the field existed
+            so.ApplyModifiedPropertiesWithoutUndo();
+            AssetDatabase.SaveAssets();
+            Assert.That(old.DataVersion, Is.EqualTo(0));
+
+            var report = PrototypeSceneGenerator.Generate(TempOptions());
+            var config = AssetDatabase.LoadAssetAtPath<SpaceCleanerConfig>(configPath);
+            Assert.That(report.Updated, Has.Some.StartsWith(configPath));
+            Assert.That(config.DataVersion, Is.EqualTo(SpaceCleaner.Core.BalanceMigration.CurrentVersion));
+            Assert.That(config.Balance.OxygenCapacitySeconds, Is.EqualTo(77), "The designer's value is kept.");
+            Assert.That(config.Balance.Upgrades.Count, Is.EqualTo(9), "The M2 shop is added.");
+            Assert.That(config.Balance.Validate(), Is.Empty);
+
+            var again = PrototypeSceneGenerator.Generate(TempOptions());
+            Assert.That(again.Updated, Has.None.StartsWith(configPath), "Migration runs once.");
+            Assert.That(again.Kept, Has.Some.EqualTo(configPath));
         }
 
         [Test]

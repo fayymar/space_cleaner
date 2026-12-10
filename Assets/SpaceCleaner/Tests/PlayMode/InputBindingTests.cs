@@ -49,7 +49,9 @@ namespace SpaceCleaner.Tests.PlayMode
         public void SpaceAndCtrl_MapToVertical_ShiftToBoost()
         {
             Press(_keyboard.spaceKey);
-            Assert.That(_reader.ReadFrame().Vertical, Is.EqualTo(1f));
+            var frame = _reader.ReadFrame();
+            Assert.That(frame.Vertical, Is.EqualTo(1f));
+            Assert.That(frame.JumpPressed, Is.True, "Space also jumps when walking on the ship.");
             Release(_keyboard.spaceKey);
             Press(_keyboard.leftCtrlKey);
             Assert.That(_reader.ReadFrame().Vertical, Is.EqualTo(-1f));

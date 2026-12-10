@@ -8,7 +8,8 @@ namespace SpaceCleaner.Gameplay
 {
     /// <summary>
     /// Composition root of the prototype scene. Creates (or loads) the <see cref="GameSession"/>,
-    /// connects its events to visuals, sound and HUD, and forwards player actions to it.
+    /// connects its events to visuals, sound and HUD, and forwards player actions to it. It also
+    /// flies the capsule on autopilot and opens the shop window.
     /// Game rules live in the session; this class only orchestrates.
     /// </summary>
     [DefaultExecutionOrder(-50)]
@@ -22,15 +23,26 @@ namespace SpaceCleaner.Gameplay
         [SerializeField] private PlayerInteractor interactor;
         [SerializeField] private Flashlight flashlight;
         [SerializeField] private DebrisField debrisField;
-        [SerializeField] private OxygenZone oxygenZone;
-        [SerializeField] private Transform spawnPoint;
+        [SerializeField] private CapsuleVessel capsule;
+        [SerializeField] private MotherShip motherShip;
+        [SerializeField] private Transform fieldDock;
         [SerializeField] private ProceduralSfx sfx;
 
         private readonly List<Message> _messages = new List<Message>();
+        private GameBalance _balance;
         private SaveFileStore _store;
         private float _autosaveTimer;
         private float _warningBeepTimer;
         private bool _initialized;
+
+        private bool _traveling;
+        private float _travelTime;
+        private float _travelDuration;
+        private CapsuleLocation _travelTo;
+        private Vector3 _fromPosition;
+        private Vector3 _toPosition;
+        private Quaternion _fromRotation;
+        private Quaternion _toRotation;
 
         /// <summary>
         /// Folder for the save file. Null = <c>Application.persistentDataPath</c>. PlayMode tests
@@ -45,13 +57,30 @@ namespace SpaceCleaner.Gameplay
         public PlayerInteractor Interactor => interactor;
         public Flashlight Flashlight => flashlight;
         public DebrisField Field => debrisField;
-        public OxygenZone OxygenZone => oxygenZone;
-        public Transform SpawnPoint => spawnPoint;
+        public CapsuleVessel Capsule => capsule;
+        public MotherShip Ship => motherShip;
+        public Transform FieldDock => fieldDock;
+        public OxygenZone OxygenZone => capsule != null ? capsule.OxygenZone : null;
+        public Transform SpawnPoint => capsule != null ? capsule.SpawnPoint : null;
 
         public bool IsPaused { get; private set; }
         public bool InventoryOpen { get; private set; }
         public bool DebugOpen { get; private set; }
-        public bool PlayerInCapsule { get; private set; }
+        public bool ShopOpen { get; private set; }
+
+        /// <summary>The oxygen zone the player is in (capsule or ship), or null in open space.</summary>
+        public OxygenZone CurrentOxygenZone { get; private set; }
+
+        public bool PlayerInOxygenZone => CurrentOxygenZone != null;
+
+        /// <summary>True while the player is inside the capsule cabin.</summary>
+        public bool PlayerInCapsule => player != null && OxygenZone != null && OxygenZone.Contains(player.transform.position);
+
+        public bool IsTraveling => _traveling;
+        public CapsuleLocation TravelDestination => _travelTo;
+        public float TravelProgress => _traveling && _travelDuration > 0f ? Mathf.Clamp01(_travelTime / _travelDuration) : 0f;
+        public float TravelSecondsLeft => _traveling ? Mathf.Max(0f, _travelDuration - _travelTime) : 0f;
+
         public string SavePath => _store?.MainPath;
 
         public IReadOnlyList<Message> Messages => _messages;
@@ -71,7 +100,8 @@ namespace SpaceCleaner.Gameplay
         }
 
         public void Setup(SpaceCleanerConfig gameConfig, PlayerController playerController, PlayerInputHub inputHub,
-            PlayerInteractor playerInteractor, Flashlight lamp, DebrisField field, OxygenZone zone, Transform spawn, ProceduralSfx sound)
+            PlayerInteractor playerInteractor, Flashlight lamp, DebrisField field, CapsuleVessel capsuleVessel,
+            MotherShip ship, Transform debrisFieldDock, ProceduralSfx sound)
         {
             config = gameConfig;
             player = playerController;
@@ -79,8 +109,9 @@ namespace SpaceCleaner.Gameplay
             interactor = playerInteractor;
             flashlight = lamp;
             debrisField = field;
-            oxygenZone = zone;
-            spawnPoint = spawn;
+            capsule = capsuleVessel;
+            motherShip = ship;
+            fieldDock = debrisFieldDock;
             sfx = sound;
         }
 
@@ -119,20 +150,15 @@ namespace SpaceCleaner.Gameplay
             return result;
         }
 
-        public PurchaseOutcome TryBuyNextUpgrade()
+        /// <summary>Buys the next level of a shop branch (cargo, oxygen, jetpack).</summary>
+        public PurchaseOutcome TryBuyBranch(UpgradeEffectKind branch)
         {
             if (Session == null)
             {
                 return PurchaseOutcome.NotAvailableNow;
             }
 
-            var next = Session.NextAvailableUpgrade();
-            if (next == null)
-            {
-                return PurchaseOutcome.AlreadyOwned;
-            }
-
-            var outcome = Session.TryPurchaseUpgrade(next.Id);
+            var outcome = Session.TryPurchaseBranch(branch);
             if (outcome != PurchaseOutcome.Purchased)
             {
                 PostMessage(UiText.PurchaseFailed(outcome), false);
@@ -140,6 +166,52 @@ namespace SpaceCleaner.Gameplay
             }
 
             return outcome;
+        }
+
+        /// <summary>
+        /// Starts the capsule autopilot. The player sits down in the pilot seat; the capsule flies
+        /// for <see cref="SpaceCleanerConfig.AutopilotSeconds"/> and docks. Returns false when the
+        /// capsule is already there or already flying.
+        /// </summary>
+        public bool StartAutopilot(CapsuleLocation destination)
+        {
+            if (Session == null || capsule == null || _traveling || IsPaused || destination == Session.CapsuleLocation
+                || !Enum.IsDefined(typeof(CapsuleLocation), destination))
+            {
+                return false;
+            }
+
+            DockPose(destination, out _toPosition, out _toRotation);
+            _fromPosition = capsule.transform.position;
+            _fromRotation = capsule.transform.rotation;
+            _travelTo = destination;
+            _travelDuration = Mathf.Max(0.05f, config.AutopilotSeconds);
+            _travelTime = 0f;
+            _traveling = true;
+            Session.SetCapsuleLocation(destination);
+            SetShopOpen(false);
+            SetInventoryOpen(false);
+
+            if (player != null)
+            {
+                player.SitDown(capsule.Seat);
+            }
+
+            PostMessage(UiText.AutopilotStarted(destination, _travelDuration), true);
+            Play(SfxKind.Click);
+            return true;
+        }
+
+        public void SetShopOpen(bool open)
+        {
+            ShopOpen = open && !IsPaused && Session != null;
+            if (ShopOpen)
+            {
+                InventoryOpen = false;
+                Play(SfxKind.Click);
+            }
+
+            UpdateInputMode();
         }
 
         public string GetDebrisDisplayName(int debrisId)
@@ -192,6 +264,7 @@ namespace SpaceCleaner.Gameplay
             if (paused)
             {
                 InventoryOpen = false;
+                ShopOpen = false;
             }
 
             UpdateInputMode();
@@ -199,7 +272,7 @@ namespace SpaceCleaner.Gameplay
 
         public void SetInventoryOpen(bool open)
         {
-            InventoryOpen = open && !IsPaused;
+            InventoryOpen = open && !IsPaused && !ShopOpen;
         }
 
         public void SetDebugOpen(bool open)
@@ -218,7 +291,7 @@ namespace SpaceCleaner.Gameplay
 
             try
             {
-                _store.Save(Session.CreateSaveData(player.GetPose(), Application.version));
+                _store.Save(Session.CreateSaveData(PoseForSave(), Application.version));
                 _autosaveTimer = 0f;
                 if (announce)
                 {
@@ -239,7 +312,7 @@ namespace SpaceCleaner.Gameplay
         public void StartNewGame()
         {
             _store?.DeleteAll();
-            StartSession(GameSession.CreateNew(config.Balance), null);
+            StartSession(GameSession.CreateNew(_balance), null);
             SetPaused(false);
         }
 
@@ -283,12 +356,7 @@ namespace SpaceCleaner.Gameplay
                 config = SpaceCleanerConfig.CreateDefault();
             }
 
-            var errors = config.Balance.Validate();
-            if (errors.Count > 0)
-            {
-                Debug.LogError("[SpaceCleaner] Invalid balance config: " + string.Join(" ", errors) + " Falling back to prototype defaults.");
-                config.SetBalance(GameBalance.CreatePrototypeDefaults());
-            }
+            _balance = ResolveBalance(config);
 
             string dir = string.IsNullOrEmpty(SaveDirectoryOverride) ? Application.persistentDataPath : SaveDirectoryOverride;
             _store = new SaveFileStore(Path.Combine(dir, SaveFileName));
@@ -298,7 +366,7 @@ namespace SpaceCleaner.Gameplay
             var source = _store.TryLoad(out var data, out string loadError);
             if (source == SaveLoadSource.Main || source == SaveLoadSource.Backup)
             {
-                session = GameSession.TryRestore(config.Balance, data, out string restoreError);
+                session = GameSession.TryRestore(_balance, data, out string restoreError);
                 if (session != null)
                 {
                     pose = new PlayerPose(data.PlayerPosition, data.PlayerYaw, data.PlayerPitch);
@@ -320,14 +388,41 @@ namespace SpaceCleaner.Gameplay
                 PostMessage(UiText.LoadFailed, true, 8f);
             }
 
-            StartSession(session ?? GameSession.CreateNew(config.Balance), pose);
+            StartSession(session ?? GameSession.CreateNew(_balance), pose);
             _initialized = true;
             SetPaused(false);
+        }
+
+        /// <summary>
+        /// Balance used by this run: the config's balance, migrated in memory if the asset is from an
+        /// older version (the asset itself is not changed), or the defaults if it is invalid.
+        /// </summary>
+        private static GameBalance ResolveBalance(SpaceCleanerConfig cfg)
+        {
+            GameBalance balance = cfg.Balance;
+            if (cfg.DataVersion < BalanceMigration.CurrentVersion)
+            {
+                var notes = new List<string>();
+                balance = BalanceMigration.Migrate(cfg.Balance, cfg.DataVersion, notes);
+                Debug.LogWarning("[SpaceCleaner] Config '" + cfg.name + "' is from an older version (data version " + cfg.DataVersion
+                                 + "); migrated in memory. Run Space Cleaner → Generate Prototype to update the asset. " + string.Join(" ", notes));
+            }
+
+            var errors = balance.Validate();
+            if (errors.Count > 0)
+            {
+                Debug.LogError("[SpaceCleaner] Invalid balance config: " + string.Join(" ", errors) + " Falling back to prototype defaults.");
+                balance = GameBalance.CreatePrototypeDefaults();
+            }
+
+            return balance;
         }
 
         private void StartSession(GameSession session, PlayerPose? pose)
         {
             Unsubscribe();
+            _traveling = false;
+            ShopOpen = false;
             Session = session;
             Session.DebrisCollected += OnDebrisCollected;
             Session.DebrisRecycled += OnDebrisRecycled;
@@ -338,6 +433,12 @@ namespace SpaceCleaner.Gameplay
             if (debrisField != null)
             {
                 debrisField.Spawn(Session);
+            }
+
+            if (capsule != null)
+            {
+                DockPose(Session.CapsuleLocation, out var position, out var rotation);
+                capsule.SetPose(position, rotation);
             }
 
             if (player != null)
@@ -353,6 +454,7 @@ namespace SpaceCleaner.Gameplay
             }
 
             _autosaveTimer = 0f;
+            UpdateInputMode();
         }
 
         private void Update()
@@ -369,6 +471,10 @@ namespace SpaceCleaner.Gameplay
                 if (DebugOpen)
                 {
                     SetDebugOpen(false);
+                }
+                else if (ShopOpen)
+                {
+                    SetShopOpen(false);
                 }
                 else
                 {
@@ -396,8 +502,19 @@ namespace SpaceCleaner.Gameplay
                 PostMessage(UiText.ToolNotAvailable, false, 2.5f);
             }
 
-            PlayerInCapsule = player != null && oxygenZone != null && oxygenZone.Contains(player.transform.position);
-            Session.Tick(Time.deltaTime, PlayerInCapsule);
+            TickTravel(Time.deltaTime);
+
+            if (player != null)
+            {
+                player.FlightSpeedMultiplier = (float)Session.JetpackSpeedMultiplier;
+                CurrentOxygenZone = OxygenZone.FindContaining(player.transform.position);
+            }
+            else
+            {
+                CurrentOxygenZone = null;
+            }
+
+            Session.Tick(Time.deltaTime, PlayerInOxygenZone);
 
             TickOxygenAlarm(Time.deltaTime);
 
@@ -435,6 +552,79 @@ namespace SpaceCleaner.Gameplay
             {
                 Time.timeScale = 1f;
             }
+        }
+
+        // ---------------------------------------------------------------- autopilot
+
+        private void TickTravel(float dt)
+        {
+            if (!_traveling || capsule == null)
+            {
+                return;
+            }
+
+            _travelTime += dt;
+            float t = Mathf.Clamp01(_travelTime / _travelDuration);
+            float distance = Vector3.Distance(_fromPosition, _toPosition);
+            Float3 position = CapsuleTravel.Position(_fromPosition.ToFloat3(), _toPosition.ToFloat3(), t, Float3.Up, distance * 0.08f);
+
+            // The capsule turns around near the ship: it docks hatch-first and leaves window-first.
+            float turn = _travelTo == CapsuleLocation.MotherShip
+                ? CapsuleTravel.Ease(Mathf.InverseLerp(0.5f, 0.9f, t))
+                : CapsuleTravel.Ease(Mathf.InverseLerp(0.1f, 0.5f, t));
+            capsule.SetPose(position.ToVector3(), Quaternion.Slerp(_fromRotation, _toRotation, turn));
+            if (player != null)
+            {
+                player.SyncWithSeat(); // same frame, so the air-zone check below sees the player in the cabin
+            }
+
+            if (t >= 1f)
+            {
+                _traveling = false;
+                capsule.SetPose(_toPosition, _toRotation);
+                if (player != null)
+                {
+                    player.StandUp();
+                }
+
+                PostMessage(UiText.AutopilotArrived(_travelTo), true, 6f);
+                Play(SfxKind.Purchase);
+                SaveNow();
+            }
+        }
+
+        private void DockPose(CapsuleLocation location, out Vector3 position, out Quaternion rotation)
+        {
+            Transform dock = location == CapsuleLocation.MotherShip && motherShip != null && motherShip.DockPoint != null
+                ? motherShip.DockPoint
+                : fieldDock;
+            if (dock != null)
+            {
+                position = dock.position;
+                rotation = dock.rotation;
+            }
+            else
+            {
+                position = Vector3.zero;
+                rotation = Quaternion.identity;
+            }
+        }
+
+        /// <summary>
+        /// The pose written to the save. During the autopilot the capsule is saved at its
+        /// destination, so the player is saved in the seat as it will be after docking.
+        /// </summary>
+        private PlayerPose PoseForSave()
+        {
+            if (!_traveling || capsule == null || capsule.Seat == null)
+            {
+                return player.GetPose();
+            }
+
+            Vector3 seatLocal = capsule.transform.InverseTransformPoint(capsule.Seat.position);
+            Vector3 seatAtDestination = _toPosition + _toRotation * seatLocal;
+            float relativeYaw = Mathf.DeltaAngle(capsule.transform.eulerAngles.y, player.Look.Yaw);
+            return new PlayerPose(seatAtDestination.ToFloat3(), _toRotation.eulerAngles.y + relativeYaw, player.Look.Pitch);
         }
 
         // ---------------------------------------------------------------- session events
@@ -502,7 +692,7 @@ namespace SpaceCleaner.Gameplay
 
         private void TickOxygenAlarm(float dt)
         {
-            if (Session.Oxygen.Status != OxygenStatus.Critical || PlayerInCapsule)
+            if (Session.Oxygen.Status != OxygenStatus.Critical || PlayerInOxygenZone)
             {
                 _warningBeepTimer = 0f;
                 return;
@@ -523,16 +713,18 @@ namespace SpaceCleaner.Gameplay
                 return;
             }
 
-            Vector3 pos = spawnPoint != null ? spawnPoint.position : Vector3.zero;
-            float yaw = spawnPoint != null ? spawnPoint.eulerAngles.y : 0f;
+            var spawn = SpawnPoint;
+            Vector3 pos = spawn != null ? spawn.position : Vector3.zero;
+            float yaw = spawn != null ? spawn.eulerAngles.y : 0f;
             player.Teleport(pos, yaw, 0f);
+            CurrentOxygenZone = OxygenZone.FindContaining(pos);
         }
 
         private void UpdateInputMode()
         {
             if (input != null)
             {
-                input.SetGameplayEnabled(!IsPaused && !DebugOpen);
+                input.SetGameplayEnabled(!IsPaused && !DebugOpen && !ShopOpen);
             }
         }
 

@@ -21,6 +21,7 @@ namespace SpaceCleaner.Gameplay
         private readonly InputAction _vertical;
         private readonly InputAction _look;
         private readonly InputAction _boost;
+        private readonly InputAction _jump;
         private readonly InputAction _interact;
         private readonly InputAction _primary;
         private readonly InputAction _secondary;
@@ -47,6 +48,7 @@ namespace SpaceCleaner.Gameplay
 
             _look = _player.AddAction("Look", InputActionType.Value, "<Mouse>/delta", expectedControlLayout: "Vector2");
             _boost = _player.AddAction("Boost", InputActionType.Button, "<Keyboard>/leftShift");
+            _jump = _player.AddAction("Jump", InputActionType.Button, "<Keyboard>/space");
             _interact = _player.AddAction("Interact", InputActionType.Button, "<Keyboard>/e");
             _primary = _player.AddAction("Primary", InputActionType.Button, "<Mouse>/leftButton");
             _secondary = _player.AddAction("Secondary", InputActionType.Button, "<Mouse>/rightButton");
@@ -85,6 +87,7 @@ namespace SpaceCleaner.Gameplay
             f.Vertical = Mathf.Clamp(_vertical.ReadValue<float>(), -1f, 1f);
             f.LookDelta = _look.ReadValue<Vector2>();
             f.Boost = _boost.IsPressed();
+            f.JumpPressed = _jump.WasPressedThisFrame();
             f.InteractPressed = _interact.WasPressedThisFrame();
             f.PrimaryPressed = _primary.WasPressedThisFrame();
             f.SecondaryPressed = _secondary.WasPressedThisFrame();

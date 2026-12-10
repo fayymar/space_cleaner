@@ -29,7 +29,7 @@ namespace SpaceCleaner.Tests.Core
 
         private static GameSession PlayedSession()
         {
-            var s = GameSession.CreateNew(TestBalances.Prototype());
+            var s = GameSession.CreateNew(TestBalances.PrototypeOneUnit());
             for (int id = 0; id < 10; id++)
             {
                 s.TryCollect(id);
@@ -57,7 +57,7 @@ namespace SpaceCleaner.Tests.Core
             string text = SaveSerializer.Serialize(s.CreateSaveData(pose, "0.1.0"));
 
             Assert.That(SaveSerializer.TryDeserialize(text, out var data, out string error), Is.True, error);
-            var restored = GameSession.TryRestore(TestBalances.Prototype(), data, out error);
+            var restored = GameSession.TryRestore(TestBalances.PrototypeOneUnit(), data, out error);
             Assert.That(restored, Is.Not.Null, error);
 
             Assert.That(restored.Wallet.Credits, Is.EqualTo(s.Wallet.Credits));
@@ -85,7 +85,7 @@ namespace SpaceCleaner.Tests.Core
             var data = s.CreateSaveData(default, "test");
             Assert.That(data.RecycledRanges, Is.EqualTo(new[] { new IdRange(0, 9), new IdRange(20, 29) }));
 
-            var restored = GameSession.TryRestore(TestBalances.Prototype(), data, out _);
+            var restored = GameSession.TryRestore(TestBalances.PrototypeOneUnit(), data, out _);
             Assert.That(restored.TryCollect(3), Is.EqualTo(CollectOutcome.NotInWorld), "Cleaned debris must not reappear after loading.");
             Assert.That(restored.Ledger.WorldUnits, Is.EqualTo(300 - 20 - 2));
         }
@@ -135,7 +135,7 @@ namespace SpaceCleaner.Tests.Core
         [Test]
         public void InconsistentSaves_AreRejected()
         {
-            var b = TestBalances.Prototype();
+            var b = TestBalances.PrototypeOneUnit();
             var good = PlayedSession().CreateSaveData(default, "x");
 
             var wrongSeed = SaveSerializerRoundtrip(good);

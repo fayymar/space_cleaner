@@ -18,6 +18,10 @@ namespace SpaceCleaner.Gameplay
         public Material Incinerator;
         public Material TerminalScreen;
         public Material Beacon;
+        public Material CapsuleInterior;
+        public Material ShipHull;
+        public Material ShipFloor;
+        public Material ShipLight;
 
         /// <summary>Creates every asset in memory. Used by PlayMode tests and as a fallback.</summary>
         public static PrototypeAssets CreateRuntime(SpaceCleanerConfig config = null)
@@ -40,6 +44,10 @@ namespace SpaceCleaner.Gameplay
             a.Incinerator = CreateIncinerator();
             a.TerminalScreen = CreateTerminalScreen();
             a.Beacon = CreateBeacon();
+            a.CapsuleInterior = CreateCapsuleInterior();
+            a.ShipHull = CreateShipHull();
+            a.ShipFloor = CreateShipFloor();
+            a.ShipLight = CreateShipLight();
             return a;
         }
 
@@ -58,25 +66,55 @@ namespace SpaceCleaner.Gameplay
         public static Material CreateIncinerator() => RuntimeMaterials.CreateLit("Incinerator_Glow", new Color(1f, 0.45f, 0.1f), new Color(3f, 1.1f, 0.2f), 0.2f);
         public static Material CreateTerminalScreen() => RuntimeMaterials.CreateLit("Terminal_Screen", new Color(0.2f, 0.9f, 1f), new Color(0.3f, 1.6f, 2f), 0.8f);
         public static Material CreateBeacon() => RuntimeMaterials.CreateLit("Beacon", new Color(1f, 0.2f, 0.15f), new Color(3f, 0.3f, 0.2f), 0.5f);
+        public static Material CreateCapsuleInterior() => RuntimeMaterials.CreateLit("Capsule_Interior", new Color(0.62f, 0.6f, 0.55f), Color.black, 0.25f);
+        public static Material CreateShipHull() => RuntimeMaterials.CreateLit("Ship_Hull", new Color(0.45f, 0.48f, 0.52f), Color.black, 0.35f);
+        public static Material CreateShipFloor() => RuntimeMaterials.CreateLit("Ship_Floor", new Color(0.3f, 0.3f, 0.32f), Color.black, 0.2f);
+        public static Material CreateShipLight() => RuntimeMaterials.CreateLit("Ship_Light", new Color(0.9f, 0.95f, 1f), new Color(2.2f, 2.4f, 2.6f), 0.5f);
     }
 
     /// <summary>
-    /// Builds the whole M1 prototype world from code: capsule with oxygen zone, incinerator and
-    /// upgrade terminal; Earth and stars; the debris field; the player with camera and flashlight;
-    /// HUD and systems. The editor generator calls this in edit mode and saves the result as a
-    /// scene; PlayMode tests call it at runtime. One code path means the tests exercise the same
-    /// construction the scene uses.
+    /// Builds the whole M2 prototype world from code: the enterable capsule (hatch, window, pilot
+    /// seat with autopilot console, incinerator, oxygen), the mother ship (airlock corridor and hall
+    /// with artificial gravity, air and the upgrade shop), Earth and stars, the debris field, the
+    /// player with camera and flashlight, HUD and systems. The editor generator calls this in edit
+    /// mode and saves the result as a scene; PlayMode tests call it at runtime. One code path means
+    /// the tests exercise the same construction the scene uses.
     /// </summary>
     public static class PrototypeWorldBuilder
     {
         public const string RootName = "SpaceCleanerPrototype";
         public const int IgnoreRaycastLayer = 2;
 
-        public static readonly Vector3 SpawnPosition = new Vector3(0f, 0f, -3.6f);
         public static readonly Vector3 EarthPosition = new Vector3(600f, -1200f, -3200f);
         public const float EarthRadius = 1500f;
         public const float StarSphereRadius = 7000f;
-        public const float OxygenZoneRadius = 4.5f;
+
+        /// <summary>Capsule pose at the debris field (the field is centred on the origin).</summary>
+        public static readonly Vector3 FieldDockPosition = Vector3.zero;
+
+        /// <summary>The mother ship is parked ahead of the capsule window, outside the debris field.</summary>
+        public static readonly Vector3 ShipPosition = new Vector3(0f, 20f, 400f);
+
+        // ---- capsule cabin, local space (metres). Floor top y = -1.2, ceiling y = 1.4, inside |x| < 1.6, |z| < 3.
+        public const float CabinHalfWidth = 1.6f;
+        public const float CabinFloorY = -1.2f;
+        public const float CabinCeilingY = 1.4f;
+        public const float CabinHalfLength = 3f;
+        public const float Wall = 0.2f;
+
+        public static readonly Vector3 SpawnLocal = new Vector3(0f, -0.25f, -0.6f);
+        public static readonly Vector3 SeatLocal = new Vector3(0f, -0.25f, 1.55f);
+
+        // ---- ship, local space. Floor top y = 0. Corridor: |x| < 1.5, z in [-8, 0]. Hall: |x| < 8, z in [0, 16], height 6.
+        public const float CorridorLength = 8f;
+        public const float CorridorHalfWidth = 1.5f;
+        public const float CorridorHeight = 3f;
+        public const float HallHalfWidth = 8f;
+        public const float HallLength = 16f;
+        public const float HallHeight = 6f;
+
+        /// <summary>Docked capsule in ship space: back hatch against the corridor end, floors level, window facing away.</summary>
+        public static readonly Vector3 ShipDockLocal = new Vector3(0f, -CabinFloorY, -CorridorLength - CabinHalfLength - Wall);
 
         /// <summary>
         /// Builds the world under a new root object. The root stays inactive while components are
@@ -108,72 +146,15 @@ namespace SpaceCleaner.Gameplay
             var hud = systems.AddComponent<HudView>();
             hud.Setup(gameRoot);
 
-            // ---- environment
-            var env = Child("Environment", rootT).transform;
-            var sunGo = Child("Sun", env);
-            sunGo.transform.rotation = Quaternion.Euler(28f, -35f, 0f);
-            var sun = sunGo.AddComponent<Light>();
-            sun.type = LightType.Directional;
-            sun.color = new Color(1f, 0.96f, 0.9f);
-            sun.intensity = 1.4f;
-            sun.shadows = LightShadows.Soft;
+            BuildEnvironment(rootT, assets);
 
-            var stars = MeshObject("StarField", env, assets.StarMesh, assets.StarMaterial);
-            stars.transform.localScale = Vector3.one * StarSphereRadius;
-            DisableShadows(stars);
+            var fieldDock = Child("FieldDock", rootT).transform;
+            fieldDock.position = FieldDockPosition;
 
-            var earth = MeshObject("Earth", env, assets.EarthMesh, null);
-            earth.GetComponent<MeshRenderer>().sharedMaterials = assets.EarthMaterials;
-            earth.transform.position = EarthPosition;
-            earth.transform.rotation = Quaternion.Euler(18f, 0f, -12f);
-            earth.transform.localScale = Vector3.one * EarthRadius;
-            earth.AddComponent<Spinner>().Setup(new Vector3(0f, 0.6f, 0f));
-            DisableShadows(earth);
+            var capsule = BuildCapsule(rootT, assets);
+            capsule.SetPose(fieldDock.position, fieldDock.rotation);
 
-            // ---- capsule
-            var capsule = Child("Capsule", rootT).transform;
-            var body = Primitive(PrimitiveType.Cylinder, "Hull", capsule, assets.Hull);
-            body.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
-            body.transform.localScale = new Vector3(3.2f, 2.5f, 3.2f); // radius 1.6 m, length 5 m along X
-            Primitive(PrimitiveType.Sphere, "NoseLeft", capsule, assets.Hull, new Vector3(-2.5f, 0f, 0f), Vector3.one * 3.2f);
-            Primitive(PrimitiveType.Sphere, "NoseRight", capsule, assets.Hull, new Vector3(2.5f, 0f, 0f), Vector3.one * 3.2f);
-            Primitive(PrimitiveType.Cube, "Hatch", capsule, assets.HullDark, new Vector3(0f, 0f, -1.55f), new Vector3(1.1f, 1.5f, 0.2f));
-            var antenna = Primitive(PrimitiveType.Cylinder, "Antenna", capsule, assets.HullDark, new Vector3(0.8f, 2.2f, 0f), new Vector3(0.08f, 0.7f, 0.08f));
-            antenna.GetComponent<Collider>().enabled = false;
-
-            var beacon = Primitive(PrimitiveType.Sphere, "Beacon", capsule, assets.Beacon, new Vector3(0.8f, 2.95f, 0f), Vector3.one * 0.25f);
-            var beaconLight = beacon.AddComponent<Light>();
-            beaconLight.type = LightType.Point;
-            beaconLight.color = new Color(1f, 0.3f, 0.2f);
-            beaconLight.range = 12f;
-            beaconLight.intensity = 2f;
-
-            // Incinerator: burn chamber on the left of the hatch.
-            var incinerator = Primitive(PrimitiveType.Cube, "Incinerator", capsule, assets.HullDark, new Vector3(-1.55f, -0.1f, -1.85f), new Vector3(1.2f, 1.2f, 0.7f));
-            var mouth = Primitive(PrimitiveType.Cube, "IncineratorMouth", incinerator.transform, assets.Incinerator, new Vector3(0f, 0f, -0.52f), new Vector3(0.7f, 0.6f, 0.1f));
-            mouth.GetComponent<Collider>().enabled = false;
-            var glowGo = Child("IncineratorGlow", incinerator.transform);
-            glowGo.transform.localPosition = new Vector3(0f, 0f, -1.2f);
-            var glow = glowGo.AddComponent<Light>();
-            glow.type = LightType.Point;
-            glow.color = new Color(1f, 0.5f, 0.15f);
-            glow.range = 5f;
-            glow.intensity = 1.5f;
-            incinerator.AddComponent<IncineratorStation>().Setup(glow);
-
-            // Upgrade terminal on the right of the hatch.
-            var terminal = Primitive(PrimitiveType.Cube, "UpgradeTerminal", capsule, assets.HullDark, new Vector3(1.55f, -0.05f, -1.75f), new Vector3(0.9f, 1.1f, 0.35f));
-            var screen = Primitive(PrimitiveType.Cube, "Screen", terminal.transform, assets.TerminalScreen, new Vector3(0f, 0.1f, -0.52f), new Vector3(0.8f, 0.6f, 0.05f));
-            screen.GetComponent<Collider>().enabled = false;
-            terminal.AddComponent<UpgradeTerminal>();
-
-            var zoneGo = Child("OxygenZone", capsule);
-            var zone = zoneGo.AddComponent<OxygenZone>();
-            zone.Setup(OxygenZoneRadius);
-
-            var spawn = Child("PlayerSpawn", capsule).transform;
-            spawn.localPosition = SpawnPosition;
-            spawn.localRotation = Quaternion.identity; // facing +Z: the hatch, incinerator and terminal
+            var ship = BuildMotherShip(rootT, assets);
 
             // ---- debris
             var fieldGo = Child("DebrisField", rootT);
@@ -183,15 +164,18 @@ namespace SpaceCleaner.Gameplay
             // ---- player
             var playerGo = Child("Player", rootT);
             playerGo.layer = IgnoreRaycastLayer;
-            playerGo.transform.position = SpawnPosition;
+            playerGo.transform.position = capsule.SpawnPoint.position;
             var rb = playerGo.AddComponent<Rigidbody>();
             rb.useGravity = false;
             rb.mass = 80f;
-            var sphere = playerGo.AddComponent<SphereCollider>();
-            sphere.radius = 0.45f;
+            var body = playerGo.AddComponent<CapsuleCollider>();
+            body.direction = 1;
+            body.height = PlayerController.BodyHeight;
+            body.radius = PlayerController.BodyRadius;
 
             var head = Child("Head", playerGo.transform);
             head.layer = IgnoreRaycastLayer;
+            head.transform.localPosition = new Vector3(0f, PlayerController.EyeOffset, 0f);
             var cam = head.AddComponent<Camera>();
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0.005f, 0.006f, 0.012f);
@@ -220,7 +204,7 @@ namespace SpaceCleaner.Gameplay
             var interactor = playerGo.AddComponent<PlayerInteractor>();
             interactor.Setup(head.transform, inputHub, gameRoot);
 
-            gameRoot.Setup(assets.Config, controller, inputHub, interactor, flashlight, field, zone, spawn, sfx);
+            gameRoot.Setup(assets.Config, controller, inputHub, interactor, flashlight, field, capsule, ship, fieldDock, sfx);
 
             root.SetActive(true);
             return gameRoot;
@@ -234,6 +218,252 @@ namespace SpaceCleaner.Gameplay
             RenderSettings.ambientLight = new Color(0.07f, 0.08f, 0.12f);
             RenderSettings.fog = false;
         }
+
+        // ------------------------------------------------------------------ environment
+
+        private static void BuildEnvironment(Transform rootT, PrototypeAssets assets)
+        {
+            var env = Child("Environment", rootT).transform;
+            var sunGo = Child("Sun", env);
+            sunGo.transform.rotation = Quaternion.Euler(28f, -35f, 0f);
+            var sun = sunGo.AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.color = new Color(1f, 0.96f, 0.9f);
+            sun.intensity = 1.4f;
+            sun.shadows = LightShadows.Soft;
+
+            var stars = MeshObject("StarField", env, assets.StarMesh, assets.StarMaterial);
+            stars.transform.localScale = Vector3.one * StarSphereRadius;
+            DisableShadows(stars);
+
+            var earth = MeshObject("Earth", env, assets.EarthMesh, null);
+            earth.GetComponent<MeshRenderer>().sharedMaterials = assets.EarthMaterials;
+            earth.transform.position = EarthPosition;
+            earth.transform.rotation = Quaternion.Euler(18f, 0f, -12f);
+            earth.transform.localScale = Vector3.one * EarthRadius;
+            earth.AddComponent<Spinner>().Setup(new Vector3(0f, 0.6f, 0f));
+            DisableShadows(earth);
+        }
+
+        // ------------------------------------------------------------------ capsule
+
+        private static CapsuleVessel BuildCapsule(Transform rootT, PrototypeAssets assets)
+        {
+            var capsuleGo = Child("Capsule", rootT);
+            var c = capsuleGo.transform;
+            var rb = capsuleGo.AddComponent<Rigidbody>();
+            rb.isKinematic = true;
+            rb.useGravity = false;
+            rb.interpolation = RigidbodyInterpolation.None;
+
+            float w = CabinHalfWidth, f = CabinFloorY, top = CabinCeilingY, l = CabinHalfLength, t = Wall;
+            float outerW = (w + t) * 2f, outerL = (l + t) * 2f, height = top - f, midY = (top + f) * 0.5f;
+            var shell = Child("Shell", c).transform;
+            Box("Floor", shell, assets.HullDark, new Vector3(0f, f - t * 0.5f, 0f), new Vector3(outerW, t, outerL));
+            Box("Ceiling", shell, assets.Hull, new Vector3(0f, top + t * 0.5f, 0f), new Vector3(outerW, t, outerL));
+            Box("WallLeft", shell, assets.Hull, new Vector3(-w - t * 0.5f, midY, 0f), new Vector3(t, height, outerL));
+            Box("WallRight", shell, assets.Hull, new Vector3(w + t * 0.5f, midY, 0f), new Vector3(t, height, outerL));
+
+            // Front wall with the window (opening |x| < 1.1, y in [-0.3, 1.0]).
+            float zFront = l + t * 0.5f;
+            const float winHalf = 1.1f, winBottom = -0.3f, winTop = 1f;
+            Box("FrontBelowWindow", shell, assets.Hull, new Vector3(0f, (f + winBottom) * 0.5f, zFront), new Vector3(w * 2f, winBottom - f, t));
+            Box("FrontAboveWindow", shell, assets.Hull, new Vector3(0f, (winTop + top) * 0.5f, zFront), new Vector3(w * 2f, top - winTop, t));
+            float sideW = w - winHalf, sideX = winHalf + sideW * 0.5f, winMidY = (winBottom + winTop) * 0.5f, winH = winTop - winBottom;
+            Box("FrontWindowLeft", shell, assets.Hull, new Vector3(-sideX, winMidY, zFront), new Vector3(sideW, winH, t));
+            Box("FrontWindowRight", shell, assets.Hull, new Vector3(sideX, winMidY, zFront), new Vector3(sideW, winH, t));
+            InvisibleWall("Window", shell, new Vector3(0f, winMidY, zFront), new Vector3(winHalf * 2f, winH, t));
+
+            // Back wall with the hatch (opening |x| < 0.7, y in [floor, 0.8]).
+            float zBack = -l - t * 0.5f;
+            const float hatchHalf = 0.7f, hatchTop = 0.8f;
+            float backSideW = w - hatchHalf, backSideX = hatchHalf + backSideW * 0.5f;
+            Box("BackLeft", shell, assets.Hull, new Vector3(-backSideX, midY, zBack), new Vector3(backSideW, height, t));
+            Box("BackRight", shell, assets.Hull, new Vector3(backSideX, midY, zBack), new Vector3(backSideW, height, t));
+            Box("BackAboveHatch", shell, assets.HullDark, new Vector3(0f, (hatchTop + top) * 0.5f, zBack), new Vector3(hatchHalf * 2f, top - hatchTop, t));
+
+            // Inner lining (visual only), so the cabin is warmer than the white hull.
+            var lining = Child("Lining", c).transform;
+            Decor("LiningLeft", lining, assets.CapsuleInterior, new Vector3(-w + 0.01f, midY, 0f), new Vector3(0.02f, height, l * 2f));
+            Decor("LiningRight", lining, assets.CapsuleInterior, new Vector3(w - 0.01f, midY, 0f), new Vector3(0.02f, height, l * 2f));
+            Decor("CeilingLamp", lining, assets.ShipLight, new Vector3(0f, top - 0.02f, 0f), new Vector3(0.6f, 0.03f, 2.4f));
+
+            // Outside details.
+            var outside = Child("Exterior", c).transform;
+            for (int side = -1; side <= 1; side += 2)
+            {
+                var engine = Primitive(PrimitiveType.Cylinder, side < 0 ? "ThrusterLeft" : "ThrusterRight", outside, assets.HullDark,
+                    new Vector3(side * (w + t + 0.25f), f + 0.4f, -l + 0.6f), new Vector3(0.5f, 0.6f, 0.5f));
+                engine.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                RemoveCollider(engine);
+            }
+
+            var antenna = Primitive(PrimitiveType.Cylinder, "Antenna", outside, assets.HullDark, new Vector3(0.8f, top + t + 0.35f, -1.5f), new Vector3(0.08f, 0.35f, 0.08f));
+            RemoveCollider(antenna);
+            var beacon = Primitive(PrimitiveType.Sphere, "Beacon", outside, assets.Beacon, new Vector3(0.8f, top + t + 0.8f, -1.5f), Vector3.one * 0.25f);
+            RemoveCollider(beacon);
+            var beaconLight = beacon.AddComponent<Light>();
+            beaconLight.type = LightType.Point;
+            beaconLight.color = new Color(1f, 0.3f, 0.2f);
+            beaconLight.range = 12f;
+            beaconLight.intensity = 2f;
+            Decor("HatchFrame", outside, assets.Beacon, new Vector3(0f, hatchTop + 0.05f, -l - t - 0.01f), new Vector3(hatchHalf * 2f + 0.2f, 0.06f, 0.02f));
+
+            // Cabin light.
+            var lampGo = Child("CabinLight", c);
+            lampGo.transform.localPosition = new Vector3(0f, top - 0.25f, 0f);
+            var lamp = lampGo.AddComponent<Light>();
+            lamp.type = LightType.Point;
+            lamp.color = new Color(1f, 0.93f, 0.82f);
+            lamp.range = 7f;
+            lamp.intensity = 1.6f;
+            lamp.shadows = LightShadows.None;
+
+            // Pilot seat (visual only, so standing up never overlaps a collider) and console.
+            var seatGroup = Child("PilotSeat", c).transform;
+            Decor("SeatCushion", seatGroup, assets.HullDark, new Vector3(0f, f + 0.25f, SeatLocal.z), new Vector3(0.8f, 0.5f, 0.7f));
+            Decor("SeatBack", seatGroup, assets.HullDark, new Vector3(0f, f + 0.85f, SeatLocal.z - 0.42f), new Vector3(0.8f, 0.9f, 0.14f));
+            var seatAnchor = Child("SeatAnchor", seatGroup).transform;
+            seatAnchor.localPosition = SeatLocal;
+
+            var console = Box("PilotConsole", c, assets.HullDark, new Vector3(0f, f + 0.5f, l - 0.45f), new Vector3(2.2f, 1f, 0.5f));
+            console.AddComponent<PilotConsole>();
+            var screen = Decor("ConsoleScreen", c, assets.TerminalScreen, new Vector3(0f, f + 1.03f, l - 0.5f), new Vector3(1.2f, 0.04f, 0.32f));
+            screen.transform.localRotation = Quaternion.Euler(-30f, 0f, 0f);
+
+            // Incinerator along the left wall; its mouth (local -Z) faces the cabin centre (+X).
+            var incinerator = Box("Incinerator", c, assets.HullDark, new Vector3(-w + 0.3f, f + 0.7f, -1.6f), new Vector3(1.2f, 1.4f, 0.6f));
+            incinerator.transform.localRotation = Quaternion.Euler(0f, -90f, 0f);
+            var mouth = Primitive(PrimitiveType.Cube, "IncineratorMouth", incinerator.transform, assets.Incinerator, new Vector3(0f, 0f, -0.52f), new Vector3(0.7f, 0.6f, 0.1f));
+            RemoveCollider(mouth);
+            var glowGo = Child("IncineratorGlow", incinerator.transform);
+            glowGo.transform.localPosition = new Vector3(0f, 0f, -1.2f);
+            var glow = glowGo.AddComponent<Light>();
+            glow.type = LightType.Point;
+            glow.color = new Color(1f, 0.5f, 0.15f);
+            glow.range = 4f;
+            glow.intensity = 1.5f;
+            incinerator.AddComponent<IncineratorStation>().Setup(glow);
+
+            var zone = Child("CabinAir", c).AddComponent<OxygenZone>();
+            zone.Setup(new Vector3(0f, midY, 0f), new Vector3(w * 2f, height, l * 2f), UiText.CapsuleZoneLabel);
+
+            var spawn = Child("PlayerSpawn", c).transform;
+            spawn.localPosition = SpawnLocal;
+            spawn.localRotation = Quaternion.identity; // facing the console and the window
+
+            var vessel = capsuleGo.AddComponent<CapsuleVessel>();
+            vessel.Setup(seatAnchor, spawn, zone);
+            return vessel;
+        }
+
+        // ------------------------------------------------------------------ mother ship
+
+        private static MotherShip BuildMotherShip(Transform rootT, PrototypeAssets assets)
+        {
+            var shipGo = Child("MotherShip", rootT);
+            var s = shipGo.transform;
+            s.position = ShipPosition;
+            float t = Wall;
+
+            // Airlock corridor: |x| < 1.5, y in [0, 3], z in [-8, 0]. Its outer end is open; the capsule docks there.
+            float cw = CorridorHalfWidth, ch = CorridorHeight, cl = CorridorLength, cz = -cl * 0.5f;
+            var corridor = Child("Corridor", s).transform;
+            Box("Floor", corridor, assets.ShipFloor, new Vector3(0f, -t * 0.5f, cz), new Vector3(cw * 2f + t * 2f, t, cl));
+            Box("Ceiling", corridor, assets.ShipHull, new Vector3(0f, ch + t * 0.5f, cz), new Vector3(cw * 2f + t * 2f, t, cl));
+            Box("WallLeft", corridor, assets.ShipHull, new Vector3(-cw - t * 0.5f, ch * 0.5f, cz), new Vector3(t, ch, cl));
+            Box("WallRight", corridor, assets.ShipHull, new Vector3(cw + t * 0.5f, ch * 0.5f, cz), new Vector3(t, ch, cl));
+            Decor("LightStrip", corridor, assets.ShipLight, new Vector3(0f, ch - 0.02f, cz), new Vector3(0.3f, 0.03f, cl - 1f));
+            Decor("DockRing", corridor, assets.Beacon, new Vector3(0f, ch + t + 0.05f, -cl + 0.1f), new Vector3(cw * 2f + 0.6f, 0.1f, 0.2f));
+            PointLight("CorridorLight", corridor, new Vector3(0f, ch - 0.4f, cz), 7f, 1.4f);
+            var corridorVolume = Child("CorridorVolume", corridor);
+            corridorVolume.AddComponent<OxygenZone>().Setup(new Vector3(0f, ch * 0.5f, cz), new Vector3(cw * 2f, ch, cl), UiText.ShipZoneLabel);
+            corridorVolume.AddComponent<GravityZone>().SetBox(new Vector3(0f, ch * 0.5f, cz), new Vector3(cw * 2f, ch, cl));
+
+            // Hall: |x| < 8, y in [0, 6], z in [0, 16].
+            float hw = HallHalfWidth, hh = HallHeight, hl = HallLength, hz = hl * 0.5f;
+            var hall = Child("Hall", s).transform;
+            Box("Floor", hall, assets.ShipFloor, new Vector3(0f, -t * 0.5f, hz), new Vector3(hw * 2f + t * 2f, t, hl + t * 2f));
+            Box("Ceiling", hall, assets.ShipHull, new Vector3(0f, hh + t * 0.5f, hz), new Vector3(hw * 2f + t * 2f, t, hl + t * 2f));
+            Box("WallLeft", hall, assets.ShipHull, new Vector3(-hw - t * 0.5f, hh * 0.5f, hz), new Vector3(t, hh, hl + t * 2f));
+            Box("WallRight", hall, assets.ShipHull, new Vector3(hw + t * 0.5f, hh * 0.5f, hz), new Vector3(t, hh, hl + t * 2f));
+            Box("WallFront", hall, assets.ShipHull, new Vector3(0f, hh * 0.5f, hl + t * 0.5f), new Vector3(hw * 2f, hh, t));
+
+            // Back wall faces the debris field and Earth: the corridor opening in the middle and two big windows.
+            float bz = -t * 0.5f;
+            const float winInner = 2.5f, winOuter = 7f, winBottom = 1.2f, winTop = 4.5f;
+            for (int side = -1; side <= 1; side += 2)
+            {
+                string n = side < 0 ? "Left" : "Right";
+                Box("BackEdge" + n, hall, assets.ShipHull, new Vector3(side * (winOuter + hw) * 0.5f, hh * 0.5f, bz), new Vector3(hw - winOuter, hh, t));
+                Box("BackBelowWindow" + n, hall, assets.ShipHull, new Vector3(side * (winInner + winOuter) * 0.5f, winBottom * 0.5f, bz), new Vector3(winOuter - winInner, winBottom, t));
+                Box("BackAboveWindow" + n, hall, assets.ShipHull, new Vector3(side * (winInner + winOuter) * 0.5f, (winTop + hh) * 0.5f, bz), new Vector3(winOuter - winInner, hh - winTop, t));
+                Box("BackPillar" + n, hall, assets.ShipHull, new Vector3(side * (cw + winInner) * 0.5f, hh * 0.5f, bz), new Vector3(winInner - cw, hh, t));
+                InvisibleWall("Window" + n, hall, new Vector3(side * (winInner + winOuter) * 0.5f, (winBottom + winTop) * 0.5f, bz), new Vector3(winOuter - winInner, winTop - winBottom, t));
+                Decor("WindowSill" + n, hall, assets.Beacon, new Vector3(side * (winInner + winOuter) * 0.5f, winBottom + 0.03f, bz + 0.12f), new Vector3(winOuter - winInner, 0.05f, 0.05f));
+            }
+
+            Box("BackAboveCorridor", hall, assets.ShipHull, new Vector3(0f, (ch + hh) * 0.5f, bz), new Vector3(cw * 2f, hh - ch, t));
+
+            for (int i = 0; i < 4; i++)
+            {
+                float x = i % 2 == 0 ? -4f : 4f;
+                float z = i < 2 ? 4f : 12f;
+                Decor("CeilingPanel" + i, hall, assets.ShipLight, new Vector3(x, hh - 0.02f, z), new Vector3(2.4f, 0.03f, 2.4f));
+                PointLight("HallLight" + i, hall, new Vector3(x, hh - 0.6f, z), 12f, 1.8f);
+            }
+
+            // Crates to walk around and jump on.
+            Box("Crate1", hall, assets.HullDark, new Vector3(-6.2f, 0.5f, 13.5f), new Vector3(1.2f, 1f, 1.2f));
+            Box("Crate2", hall, assets.HullDark, new Vector3(-6.2f, 0.35f, 11.9f), new Vector3(1f, 0.7f, 1f));
+            Box("Crate3", hall, assets.HullDark, new Vector3(6f, 0.4f, 3f), new Vector3(1.4f, 0.8f, 1.4f));
+
+            // Upgrade shop at the far wall, facing the corridor.
+            var shopGo = Box("ShopTerminal", hall, assets.HullDark, new Vector3(0f, 1.1f, hl - 0.35f), new Vector3(2.2f, 2.2f, 0.5f));
+            var shop = shopGo.AddComponent<ShopTerminal>();
+            Decor("ShopScreen", hall, assets.TerminalScreen, new Vector3(0f, 1.45f, hl - 0.62f), new Vector3(1.7f, 1f, 0.04f));
+            Decor("ShopSign", hall, assets.ShipLight, new Vector3(0f, 2.6f, hl - 0.05f), new Vector3(3.2f, 0.25f, 0.04f));
+
+            var hallVolume = Child("HallVolume", hall);
+            hallVolume.AddComponent<OxygenZone>().Setup(new Vector3(0f, hh * 0.5f, hz), new Vector3(hw * 2f, hh, hl), UiText.ShipZoneLabel);
+            hallVolume.AddComponent<GravityZone>().SetBox(new Vector3(0f, hh * 0.5f, hz), new Vector3(hw * 2f, hh, hl));
+
+            // Exterior hull, engines and running lights (visible from the debris field).
+            var outside = Child("Exterior", s).transform;
+            Box("HullTop", outside, assets.ShipHull, new Vector3(0f, hh + t + 1.3f, hz + 2f), new Vector3(20f, 2.6f, 22f));
+            Box("HullBottom", outside, assets.ShipHull, new Vector3(0f, -t - 1.3f, hz + 2f), new Vector3(20f, 2.6f, 22f));
+            for (int side = -1; side <= 1; side += 2)
+            {
+                string n = side < 0 ? "Left" : "Right";
+                Box("Pod" + n, outside, assets.ShipHull, new Vector3(side * 12.5f, hh * 0.5f, hz + 1f), new Vector3(7f, 9f, 26f));
+                Decor("RunningLight" + n, outside, assets.Beacon, new Vector3(side * 16.05f, hh * 0.5f, -3f), new Vector3(0.1f, 0.6f, 0.6f));
+                var engine = Primitive(PrimitiveType.Cylinder, "Engine" + n, outside, assets.HullDark, new Vector3(side * 5f, hh * 0.5f, hl + t + 6f), new Vector3(4f, 3f, 4f));
+                engine.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                RemoveCollider(engine);
+                Decor("EngineGlow" + n, outside, assets.ShipLight, new Vector3(side * 5f, hh * 0.5f, hl + t + 9.05f), new Vector3(3f, 3f, 0.05f));
+            }
+
+            Box("EngineBlock", outside, assets.ShipHull, new Vector3(0f, hh * 0.5f, hl + t + 2.5f), new Vector3(16f, 8f, 5f));
+            var beaconGo = Decor("TopBeacon", outside, assets.Beacon, new Vector3(0f, hh + t + 3f, 1f), Vector3.one * 0.6f);
+            var beaconLight = beaconGo.AddComponent<Light>();
+            beaconLight.type = LightType.Point;
+            beaconLight.color = new Color(1f, 0.35f, 0.25f);
+            beaconLight.range = 40f;
+            beaconLight.intensity = 3f;
+
+            var dock = Child("CapsuleDock", s).transform;
+            dock.localPosition = ShipDockLocal;
+            dock.localRotation = Quaternion.Euler(0f, 180f, 0f); // window faces away from the ship
+
+            var hallCenter = Child("HallCenter", s).transform;
+            hallCenter.localPosition = new Vector3(0f, 1f, hz);
+
+            var ship = shipGo.AddComponent<MotherShip>();
+            ship.Setup(dock, hallCenter, shop);
+            return ship;
+        }
+
+        // ------------------------------------------------------------------ helpers
 
         private static GameObject Child(string name, Transform parent)
         {
@@ -270,6 +500,49 @@ namespace SpaceCleaner.Gameplay
             go.transform.localPosition = localPos;
             go.transform.localScale = localScale;
             return go;
+        }
+
+        /// <summary>Solid cube: renderer and box collider.</summary>
+        private static GameObject Box(string name, Transform parent, Material material, Vector3 localPos, Vector3 size)
+            => Primitive(PrimitiveType.Cube, name, parent, material, localPos, size);
+
+        /// <summary>Visual-only cube (no collider).</summary>
+        private static GameObject Decor(string name, Transform parent, Material material, Vector3 localPos, Vector3 size)
+        {
+            var go = Box(name, parent, material, localPos, size);
+            RemoveCollider(go);
+            go.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+            return go;
+        }
+
+        /// <summary>Collider without a renderer: window glass.</summary>
+        private static GameObject InvisibleWall(string name, Transform parent, Vector3 localPos, Vector3 size)
+        {
+            var go = Child(name, parent);
+            go.transform.localPosition = localPos;
+            go.AddComponent<BoxCollider>().size = size;
+            return go;
+        }
+
+        private static void PointLight(string name, Transform parent, Vector3 localPos, float range, float intensity)
+        {
+            var go = Child(name, parent);
+            go.transform.localPosition = localPos;
+            var light = go.AddComponent<Light>();
+            light.type = LightType.Point;
+            light.color = new Color(0.92f, 0.96f, 1f);
+            light.range = range;
+            light.intensity = intensity;
+            light.shadows = LightShadows.None;
+        }
+
+        private static void RemoveCollider(GameObject go)
+        {
+            var col = go.GetComponent<Collider>();
+            if (col != null)
+            {
+                Object.DestroyImmediate(col);
+            }
         }
 
         private static void DisableShadows(GameObject go)

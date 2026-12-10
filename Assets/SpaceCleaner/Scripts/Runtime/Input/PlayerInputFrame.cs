@@ -15,6 +15,10 @@ namespace SpaceCleaner.Gameplay
         public Vector2 LookDelta;
 
         public bool Boost;
+
+        /// <summary>Space pressed this frame: jump while walking in artificial gravity.</summary>
+        public bool JumpPressed;
+
         public bool InteractPressed;
         public bool PrimaryPressed;
         public bool SecondaryPressed;
@@ -59,6 +63,7 @@ namespace SpaceCleaner.Gameplay
         {
             var f = _held;
             f.LookDelta += _oneShot.LookDelta;
+            f.JumpPressed |= _oneShot.JumpPressed;
             f.InteractPressed |= _oneShot.InteractPressed;
             f.PrimaryPressed |= _oneShot.PrimaryPressed;
             f.SecondaryPressed |= _oneShot.SecondaryPressed;
