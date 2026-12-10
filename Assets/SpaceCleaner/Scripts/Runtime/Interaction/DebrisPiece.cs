@@ -24,6 +24,12 @@ namespace SpaceCleaner.Gameplay
         /// <summary>True while the piece is flying into the suit.</summary>
         public bool IsBeingCollected => _flight != null;
 
+        /// <summary>True while a freshly cut-off wreck part drifts away from its wreck.</summary>
+        public bool IsDrifting { get; private set; }
+
+        /// <summary>Position the piece was generated at (and returns to after a death).</summary>
+        public Vector3 HomeWorldPosition => transform.parent != null ? transform.parent.TransformPoint(_homePosition) : _homePosition;
+
         public void Setup(int id, Vector3 spinDegreesPerSecond)
         {
             debrisId = id;
@@ -37,7 +43,7 @@ namespace SpaceCleaner.Gameplay
 
         public bool CanInteract(GameRoot root)
         {
-            return root != null && root.Session != null && !IsBeingCollected
+            return root != null && root.Session != null && !IsBeingCollected && gameObject.activeInHierarchy
                 && root.Session.Ledger.IsValidId(debrisId)
                 && root.Session.Ledger.GetLocation(debrisId) == DebrisLocation.World;
         }
@@ -58,10 +64,38 @@ namespace SpaceCleaner.Gameplay
         /// <summary>Tumbles slowly in place. Called by <see cref="DebrisField"/> for all visible pieces.</summary>
         public void Spin(float deltaTime)
         {
-            if (!IsBeingCollected)
+            if (!IsBeingCollected && !IsDrifting)
             {
                 transform.Rotate(_spin * deltaTime, Space.Self);
             }
+        }
+
+        /// <summary>
+        /// Magnet pull: moves the piece up to <paramref name="maxDistance"/> towards the target.
+        /// Only the visual moves; the ledger changes when the piece is collected.
+        /// </summary>
+        public void PullTowards(Vector3 target, float maxDistance)
+        {
+            if (IsBeingCollected)
+            {
+                return;
+            }
+
+            StopDrift();
+            transform.position = Vector3.MoveTowards(transform.position, target, maxDistance);
+        }
+
+        /// <summary>A wreck part was cut off: appears where it was attached and drifts out to its home position.</summary>
+        public void PlayReleased(Vector3 fromWorld, Quaternion fromRotation, float seconds)
+        {
+            ResetToHome();
+            if (seconds <= 0f || !gameObject.activeInHierarchy)
+            {
+                return;
+            }
+
+            _flight = null;
+            StartCoroutine(Drift(fromWorld, fromRotation, seconds));
         }
 
         /// <summary>Flies the piece into the player and hides it.</summary>
@@ -78,6 +112,7 @@ namespace SpaceCleaner.Gameplay
                 return;
             }
 
+            StopDrift();
             _flight = StartCoroutine(FlyTo(target, seconds));
         }
 
@@ -90,6 +125,8 @@ namespace SpaceCleaner.Gameplay
                 _flight = null;
             }
 
+            StopDrift();
+
             var t = transform;
             t.localPosition = _homePosition;
             t.localRotation = _homeRotation;
@@ -100,6 +137,35 @@ namespace SpaceCleaner.Gameplay
             }
 
             gameObject.SetActive(true);
+        }
+
+        private void StopDrift()
+        {
+            if (IsDrifting)
+            {
+                StopAllCoroutines();
+                IsDrifting = false;
+            }
+        }
+
+        private IEnumerator Drift(Vector3 fromWorld, Quaternion fromRotation, float seconds)
+        {
+            IsDrifting = true;
+            var t = transform;
+            Vector3 home = t.position;
+            Quaternion homeRotation = t.rotation;
+            float elapsed = 0f;
+            while (elapsed < seconds)
+            {
+                elapsed += Time.deltaTime;
+                float k = Mathf.Clamp01(elapsed / seconds);
+                float eased = 1f - (1f - k) * (1f - k);
+                t.position = Vector3.LerpUnclamped(fromWorld, home, eased);
+                t.rotation = Quaternion.Slerp(fromRotation, homeRotation, eased);
+                yield return null;
+            }
+
+            IsDrifting = false;
         }
 
         private IEnumerator FlyTo(Transform target, float seconds)

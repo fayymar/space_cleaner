@@ -78,7 +78,20 @@ namespace SpaceCleaner.Tests.PlayMode
             Assert.That(_reader.ReadFrame().ToolSlotPressed, Is.EqualTo(3));
             Release(_keyboard.digit3Key);
             Press(_mouse.leftButton);
-            Assert.That(_reader.ReadFrame().PrimaryPressed, Is.True);
+            var down = _reader.ReadFrame();
+            Assert.That(down.PrimaryPressed, Is.True);
+            Assert.That(down.PrimaryHeld, Is.True, "Magnet and cutter work while the button is held.");
+        }
+
+        [Test]
+        public void HeldLeftButton_StaysHeld_UntilReleased()
+        {
+            Press(_mouse.leftButton);
+            _reader.ReadFrame();
+            InputSystem.Update();
+            Assert.That(_reader.ReadFrame().PrimaryHeld, Is.True);
+            Release(_mouse.leftButton);
+            Assert.That(_reader.ReadFrame().PrimaryHeld, Is.False);
         }
 
         [Test]

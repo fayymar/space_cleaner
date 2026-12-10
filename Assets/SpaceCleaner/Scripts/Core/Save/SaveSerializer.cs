@@ -50,6 +50,9 @@ namespace SpaceCleaner.Core
                 data.PlayerYaw.ToString("R", Inv),
                 data.PlayerPitch.ToString("R", Inv)));
             Line(sb, "capsule", data.CapsuleLocation.ToString(Inv));
+            Line(sb, "wrecks", JoinInts(data.WreckCutMasks));
+            Line(sb, "wreckParts", data.WreckChunkCount.ToString(Inv));
+            Line(sb, "tool", data.SelectedTool.ToString(Inv));
 
             string body = sb.ToString();
             return body + ChecksumKey + "=" + Checksum(body) + "\n";
@@ -154,6 +157,9 @@ namespace SpaceCleaner.Core
                 d.PlayerYaw = float.Parse(player[3], NumberStyles.Float, Inv);
                 d.PlayerPitch = float.Parse(player[4], NumberStyles.Float, Inv);
                 d.CapsuleLocation = values.TryGetValue("capsule", out var capsule) ? int.Parse(capsule, NumberStyles.Integer, Inv) : 0;
+                d.WreckCutMasks = values.TryGetValue("wrecks", out var wrecks) ? ParseInts(wrecks) : new List<int>();
+                d.WreckChunkCount = values.TryGetValue("wreckParts", out var parts) ? int.Parse(parts, NumberStyles.Integer, Inv) : 0;
+                d.SelectedTool = values.TryGetValue("tool", out var tool) ? int.Parse(tool, NumberStyles.Integer, Inv) : 0;
                 data = d;
                 return true;
             }

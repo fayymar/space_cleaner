@@ -113,7 +113,7 @@ namespace SpaceCleaner.Tests.Core
             string text = SaveSerializer.Serialize(s.CreateSaveData(default, "0.2.0"));
             Assert.That(text, Does.Contain("capsule=1"));
             Assert.That(SaveSerializer.TryDeserialize(text, out var data, out string error), Is.True, error);
-            Assert.That(data.SchemaVersion, Is.EqualTo(2));
+            Assert.That(data.SchemaVersion, Is.EqualTo(SaveData.CurrentSchemaVersion));
             var restored = GameSession.TryRestore(TestBalances.Prototype(), data, out error);
             Assert.That(restored.CapsuleLocation, Is.EqualTo(CapsuleLocation.MotherShip));
         }
@@ -267,13 +267,13 @@ namespace SpaceCleaner.Tests.Core
     public class BalanceMigrationTests
     {
         [Test]
-        public void UntouchedM1Config_BecomesTheM2Defaults()
+        public void UntouchedM1Config_BecomesTheCurrentDefaults()
         {
             var notes = new List<string>();
             var migrated = BalanceMigration.Migrate(BalanceMigration.M1Defaults(), 0, notes);
             var expected = GameBalance.CreatePrototypeDefaults();
             Assert.That(migrated.Validate(), Is.Empty);
-            Assert.That(migrated.Upgrades.Count, Is.EqualTo(9));
+            Assert.That(migrated.Upgrades.Count, Is.EqualTo(expected.Upgrades.Count));
             for (int i = 0; i < expected.Upgrades.Count; i++)
             {
                 Assert.That(migrated.Upgrades[i].Id, Is.EqualTo(expected.Upgrades[i].Id));

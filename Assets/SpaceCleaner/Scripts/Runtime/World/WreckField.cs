@@ -1,0 +1,270 @@
+using System.Collections.Generic;
+using SpaceCleaner.Core;
+using UnityEngine;
+
+namespace SpaceCleaner.Gameplay
+{
+    /// <summary>
+    /// Builds the visuals of the large wrecks from the session's deterministic layout when the game
+    /// starts: a body, the parts still attached, and a glowing attachment point per part. It keeps
+    /// them in sync with the cut masks. The parts that are cut off are ordinary debris pieces owned
+    /// by <see cref="DebrisField"/>; this class only hides the attached copy and plays the effect.
+    /// The scene stores this component and shared assets, not the wrecks themselves.
+    /// </summary>
+    public sealed class WreckField : MonoBehaviour
+    {
+        /// <summary>Radius of the cutter target around an attachment point, metres.</summary>
+        public const float PointTargetRadius = 0.45f;
+
+        /// <summary>Size of the glowing marker, metres.</summary>
+        public const float PointVisualSize = 0.32f;
+
+        [SerializeField] private Mesh[] bodyMeshes = new Mesh[0];
+        [SerializeField] private Material bodyMaterial;
+        [SerializeField] private Material glowMaterial;
+        [SerializeField] private Material sparkMaterial;
+        [SerializeField] private DebrisField debrisField;
+
+        private readonly List<WreckView> _views = new List<WreckView>();
+        private ParticleSystem _sparks;
+
+        private sealed class WreckView
+        {
+            public GameObject Root;
+            public GameObject[] Parts;
+            public WreckAttachmentPoint[] Points;
+            public Transform[] PointVisuals;
+        }
+
+        public int Count => _views.Count;
+
+        /// <summary>Wrecks not yet fallen apart.</summary>
+        public int VisibleCount
+        {
+            get
+            {
+                int n = 0;
+                foreach (var v in _views)
+                {
+                    if (v.Root != null && v.Root.activeSelf)
+                    {
+                        n++;
+                    }
+                }
+
+                return n;
+            }
+        }
+
+        public void Setup(Mesh[] bodies, Material body, Material glow, Material sparks, DebrisField field)
+        {
+            bodyMeshes = bodies ?? new Mesh[0];
+            bodyMaterial = body;
+            glowMaterial = glow;
+            sparkMaterial = sparks;
+            debrisField = field;
+        }
+
+        public Transform GetWreck(int wreckId) => wreckId >= 0 && wreckId < _views.Count ? _views[wreckId].Root.transform : null;
+
+        public WreckAttachmentPoint GetPoint(int wreckId, int point)
+        {
+            if (wreckId < 0 || wreckId >= _views.Count)
+            {
+                return null;
+            }
+
+            var points = _views[wreckId].Points;
+            return point >= 0 && point < points.Length ? points[point] : null;
+        }
+
+        /// <summary>The attached copy of a part (null when the wreck has no such part).</summary>
+        public GameObject GetAttachedPart(int wreckId, int point)
+        {
+            if (wreckId < 0 || wreckId >= _views.Count)
+            {
+                return null;
+            }
+
+            var parts = _views[wreckId].Parts;
+            return point >= 0 && point < parts.Length ? parts[point] : null;
+        }
+
+        public void Spawn(GameSession session)
+        {
+            Clear();
+            if (_sparks == null)
+            {
+                _sparks = EffectFactory.CreateSparks("WreckSparks", transform, sparkMaterial, new Color(1f, 0.75f, 0.3f));
+            }
+
+            var wrecks = session.Wrecks;
+            for (int w = 0; w < wrecks.Count; w++)
+            {
+                _views.Add(BuildWreck(session, wrecks[w]));
+            }
+
+            Refresh(session);
+        }
+
+        /// <summary>Shows exactly the parts and points that are still attached.</summary>
+        public void Refresh(GameSession session)
+        {
+            for (int w = 0; w < _views.Count; w++)
+            {
+                var view = _views[w];
+                view.Root.SetActive(!session.IsWreckDestroyed(w));
+                for (int p = 0; p < view.Parts.Length; p++)
+                {
+                    bool attached = !session.IsPointCut(w, p);
+                    view.Parts[p].SetActive(attached);
+                    view.Points[p].gameObject.SetActive(attached);
+                }
+            }
+        }
+
+        /// <summary>A point was cut: hide the attached copy, sparks; if it was the last, the wreck falls apart.</summary>
+        public void OnPartCut(WreckCutResult result)
+        {
+            if (result.WreckId < 0 || result.WreckId >= _views.Count)
+            {
+                return;
+            }
+
+            var view = _views[result.WreckId];
+            if (result.PointIndex >= 0 && result.PointIndex < view.Parts.Length)
+            {
+                var point = view.Points[result.PointIndex];
+                EffectFactory.Burst(_sparks, point.transform.position, 45);
+                view.Parts[result.PointIndex].SetActive(false);
+                point.gameObject.SetActive(false);
+            }
+
+            if (result.WreckDestroyed)
+            {
+                EffectFactory.Burst(_sparks, view.Root.transform.position, 160);
+                view.Root.SetActive(false);
+            }
+        }
+
+        public void Clear()
+        {
+            foreach (var v in _views)
+            {
+                if (v.Root != null)
+                {
+                    Destroy(v.Root);
+                }
+            }
+
+            _views.Clear();
+        }
+
+        private WreckView BuildWreck(GameSession session, WreckSpawn wreck)
+        {
+            var type = session.Balance.WreckTypes[wreck.TypeIndex];
+            var root = new GameObject("Wreck_" + wreck.Id.ToString("D2") + "_" + type.Id);
+            root.layer = gameObject.layer;
+            var rt = root.transform;
+            rt.SetParent(transform, false);
+            rt.localPosition = wreck.Position.ToVector3();
+            rt.localRotation = Quaternion.Euler(0f, wreck.YawDegrees, 0f);
+
+            // Body: visual mesh plus a solid vertical capsule inside the ring of attachment points.
+            var body = new GameObject("Body");
+            body.layer = root.layer;
+            body.transform.SetParent(rt, false);
+            body.transform.localScale = Vector3.one * type.Radius;
+            body.AddComponent<MeshFilter>().sharedMesh = BodyMesh(wreck.TypeIndex);
+            body.AddComponent<MeshRenderer>().sharedMaterial = bodyMaterial != null ? bodyMaterial : RuntimeMaterials.Debris(6);
+            var col = body.AddComponent<CapsuleCollider>();
+            col.direction = 1;
+            col.radius = ProceduralMeshes.WreckColliderRadius;
+            col.height = Mathf.Max(2f * ProceduralMeshes.WreckColliderRadius, 2f * ProceduralMeshes.WreckBodyHalfHeight(wreck.TypeIndex));
+
+            var view = new WreckView
+            {
+                Root = root,
+                Parts = new GameObject[wreck.PointCount],
+                Points = new WreckAttachmentPoint[wreck.PointCount],
+                PointVisuals = new Transform[wreck.PointCount],
+            };
+
+            for (int p = 0; p < wreck.PointCount; p++)
+            {
+                var chunk = session.Spawns[wreck.PartChunkId(p)];
+                float angle = WreckFieldGenerator.PointAngle(p, wreck.PointCount);
+
+                var part = new GameObject("Part_" + p);
+                part.layer = root.layer;
+                part.transform.SetParent(rt, false);
+                part.transform.localPosition = WreckFieldGenerator.AttachedPartLocal(type, p, chunk.Scale).ToVector3();
+                part.transform.localRotation = Quaternion.Euler(0f, angle, 0f);
+                part.transform.localScale = Vector3.one * chunk.Scale;
+                part.AddComponent<MeshFilter>().sharedMesh = debrisField != null ? debrisField.MeshFor(chunk.TypeIndex) : ProceduralMeshes.Fallback(chunk.TypeIndex);
+                part.AddComponent<MeshRenderer>().sharedMaterial = debrisField != null ? debrisField.MaterialFor(chunk.TypeIndex) : RuntimeMaterials.Debris(chunk.TypeIndex);
+                view.Parts[p] = part;
+
+                var point = new GameObject("AttachmentPoint_" + p);
+                point.layer = root.layer;
+                point.transform.SetParent(rt, false);
+                point.transform.localPosition = WreckFieldGenerator.AttachmentLocal(type, p).ToVector3();
+                var trigger = point.AddComponent<SphereCollider>();
+                trigger.isTrigger = true;
+                trigger.radius = PointTargetRadius;
+                var marker = point.AddComponent<WreckAttachmentPoint>();
+                marker.Setup(wreck.Id, p);
+                view.Points[p] = marker;
+
+                var glow = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                glow.name = "Glow";
+                glow.layer = root.layer;
+                DestroyImmediate(glow.GetComponent<Collider>());
+                glow.transform.SetParent(point.transform, false);
+                glow.transform.localScale = Vector3.one * PointVisualSize;
+                var r = glow.GetComponent<MeshRenderer>();
+                r.sharedMaterial = glowMaterial != null ? glowMaterial : RuntimeMaterials.Debris(4);
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                view.PointVisuals[p] = glow.transform;
+            }
+
+            return view;
+        }
+
+        private Mesh BodyMesh(int typeIndex)
+        {
+            if (bodyMeshes != null && bodyMeshes.Length > 0)
+            {
+                var m = bodyMeshes[Mathf.Clamp(typeIndex, 0, bodyMeshes.Length - 1)];
+                if (m != null)
+                {
+                    return m;
+                }
+            }
+
+            return ProceduralMeshes.FallbackWreckBody(typeIndex);
+        }
+
+        private void Update()
+        {
+            // Attachment points pulse so they read as "cut here" from a distance.
+            float pulse = PointVisualSize * (1f + 0.25f * Mathf.Sin(Time.time * 5f));
+            var scale = Vector3.one * pulse;
+            foreach (var v in _views)
+            {
+                if (v.Root == null || !v.Root.activeSelf)
+                {
+                    continue;
+                }
+
+                foreach (var t in v.PointVisuals)
+                {
+                    if (t != null && t.gameObject.activeInHierarchy)
+                    {
+                        t.localScale = scale;
+                    }
+                }
+            }
+        }
+    }
+}

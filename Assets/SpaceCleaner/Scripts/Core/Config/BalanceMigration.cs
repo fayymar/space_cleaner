@@ -12,8 +12,11 @@ namespace SpaceCleaner.Core
     /// </summary>
     public static class BalanceMigration
     {
-        /// <summary>Version 0/1 = M1 (one upgrade, all debris worth 1 unit). Version 2 = M2.</summary>
-        public const int CurrentVersion = 2;
+        /// <summary>
+        /// Version 0/1 = M1 (one upgrade, all debris worth 1 unit). Version 2 = M2 (3×3 suit shop).
+        /// Version 3 = M3 (tools, wreck parts, large wrecks).
+        /// </summary>
+        public const int CurrentVersion = 3;
 
         /// <summary>The M1 defaults exactly as they shipped, frozen for comparison.</summary>
         public static GameBalance M1Defaults()
@@ -33,6 +36,43 @@ namespace SpaceCleaner.Core
                 EffectValue = 20,
             });
             return b;
+        }
+
+        /// <summary>The M2 defaults exactly as they shipped (data version 2), frozen for comparison.</summary>
+        public static GameBalance M2Defaults()
+        {
+            var b = new GameBalance();
+            b.DebrisTypes.Add(new DebrisTypeDefinition { Id = "bolt", DisplayName = "Болт", Units = 1, SpawnWeight = 3, MinScale = 0.25f, MaxScale = 0.4f });
+            b.DebrisTypes.Add(new DebrisTypeDefinition { Id = "wire", DisplayName = "Провод", Units = 1, SpawnWeight = 2, MinScale = 0.35f, MaxScale = 0.6f });
+            b.DebrisTypes.Add(new DebrisTypeDefinition { Id = "board", DisplayName = "Плата", Units = 1, SpawnWeight = 2, MinScale = 0.35f, MaxScale = 0.55f });
+            b.DebrisTypes.Add(new DebrisTypeDefinition { Id = "panel", DisplayName = "Обшивка", Units = 2, SpawnWeight = 1.5, MinScale = 0.5f, MaxScale = 0.9f });
+            b.DebrisTypes.Add(new DebrisTypeDefinition { Id = "tank", DisplayName = "Обломок бака", Units = 3, SpawnWeight = 1, MinScale = 0.5f, MaxScale = 0.8f });
+            Chain(b, UpgradeEffectKind.InventoryCapacity,
+                ("capacity_1", "Грузовая сетка Mk II", 20, 20),
+                ("capacity_2", "Грузовая сетка Mk III", 40, 30),
+                ("capacity_3", "Грузовой контейнер", 70, 45));
+            Chain(b, UpgradeEffectKind.OxygenCapacity,
+                ("oxygen_1", "Большой баллон кислорода", 15, 180),
+                ("oxygen_2", "Сдвоенный баллон кислорода", 30, 240),
+                ("oxygen_3", "Регенератор кислорода", 50, 320));
+            Chain(b, UpgradeEffectKind.JetpackSpeedPercent,
+                ("jetpack_1", "Форсунки ранца", 15, 125),
+                ("jetpack_2", "Усиленный ранец", 30, 150),
+                ("jetpack_3", "Ранец «Комета»", 50, 180));
+            return b;
+        }
+
+        /// <summary>The defaults a config of <paramref name="version"/> was created from.</summary>
+        public static GameBalance DefaultsOfVersion(int version) => version <= 1 ? M1Defaults() : M2Defaults();
+
+        private static void Chain(GameBalance b, UpgradeEffectKind effect, params (string id, string name, long cost, long value)[] levels)
+        {
+            string previous = string.Empty;
+            foreach (var (id, name, cost, value) in levels)
+            {
+                b.Upgrades.Add(new UpgradeDefinition { Id = id, DisplayName = name, CostCredits = cost, Effect = effect, EffectValue = value, RequiresUpgradeId = previous });
+                previous = id;
+            }
         }
 
         /// <summary>
@@ -55,7 +95,7 @@ namespace SpaceCleaner.Core
                 return existing.Clone();
             }
 
-            var oldDefaults = M1Defaults();
+            var oldDefaults = DefaultsOfVersion(fromVersion);
             var result = existing.Clone();
 
             MergeFields(result, oldDefaults, current, "Balance", notes);
@@ -68,6 +108,30 @@ namespace SpaceCleaner.Core
             result.Upgrades = MergeById(
                 result.Upgrades, oldDefaults.Upgrades, current.Upgrades,
                 u => u.Id, u => u.Clone(), "Upgrade", notes);
+
+            // M3 additions. An asset saved before they existed gets the defaults.
+            result.Wrecks = result.Wrecks ?? current.Wrecks.Clone();
+            MergeFields(result.Wrecks, oldDefaults.Wrecks, current.Wrecks, "Wrecks", notes);
+            result.WreckTypes = MergeById(
+                result.WreckTypes, oldDefaults.WreckTypes, current.WreckTypes,
+                w => w.Id, w => w.Clone(), "Wreck type", notes);
+            result.Tools = result.Tools ?? current.Tools.Clone();
+            MergeFields(result.Tools, oldDefaults.Tools, current.Tools, "Tools", notes);
+            if (result.Tools.MagnetRangeByTier == null || result.Tools.MagnetRangeByTier.Length == 0)
+            {
+                result.Tools.MagnetRangeByTier = (float[])current.Tools.MagnetRangeByTier.Clone();
+            }
+
+            if (result.Tools.MagnetPullSpeedByTier == null || result.Tools.MagnetPullSpeedByTier.Length == 0)
+            {
+                result.Tools.MagnetPullSpeedByTier = (float[])current.Tools.MagnetPullSpeedByTier.Clone();
+            }
+
+            if (result.Tools.CutterSpeedByTier == null || result.Tools.CutterSpeedByTier.Length == 0)
+            {
+                result.Tools.CutterSpeedByTier = (float[])current.Tools.CutterSpeedByTier.Clone();
+            }
+
             return result;
         }
 

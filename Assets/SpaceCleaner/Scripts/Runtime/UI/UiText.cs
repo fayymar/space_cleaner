@@ -12,7 +12,7 @@ namespace SpaceCleaner.Gameplay
     {
         private static readonly CultureInfo Ru = CreateCulture();
 
-        public const string Title = "SPACE CLEANER — прототип M2";
+        public const string Title = "SPACE CLEANER — прототип M3";
         public const string Paused = "ПАУЗА";
         public const string Resume = "Продолжить";
         public const string SaveGame = "Сохранить";
@@ -28,6 +28,8 @@ namespace SpaceCleaner.Gameplay
         public const string Respawned = "Кислород закончился. Вы очнулись в капсуле. Несданный мусор вернулся в космос.";
         public const string ShopPrompt = "[E] Магазин улучшений";
         public const string ShopTitle = "МАГАЗИН УЛУЧШЕНИЙ";
+        public const string ShopTabSuit = "Скафандр";
+        public const string ShopTabTools = "Инструменты";
         public const string ShopClose = "Закрыть (Esc)";
         public const string ShopMaxLevel = "Максимальный уровень";
         public const string ShopNotEnough = "не хватает кредитов";
@@ -38,12 +40,47 @@ namespace SpaceCleaner.Gameplay
         public const string UpgradesTitle = "Улучшения";
         public const string NoUpgrades = "Нет";
         public const string IncineratorEmptyPrompt = "Камера сжигания: груз пуст";
-        public const string ToolNotAvailable = "Инструменты появятся позже (M3). Сейчас — руки.";
+        public const string ToolsTitle = "Инструменты";
+        public const string ToolLocked = "магазин";
+        public const string CutterCutPrompt = "Удерживайте ЛКМ — резать крепление";
+        public const string CutterTakePrompt = "Крепление обломка: возьмите резак [3]";
+        public const string CutterBuyPrompt = "Крепление обломка: нужен резак (магазин корабля)";
         public const string InventoryFull = "Грузовой отсек заполнен — сдайте мусор в камеру сжигания";
         public const string Controls =
             "Мышь — обзор   W/S — вперёд/назад по взгляду   A/D — вбок   Space/Ctrl — вверх/вниз   Shift — ускорение\n" +
             "На корабле: WASD — ходьба, Space — прыжок, Shift — бег   Пульт в капсуле — автопилот\n" +
-            "E или ЛКМ — подобрать/использовать   F — фонарь   Tab — груз   Esc — пауза   F1 — отладка (только редактор/dev)";
+            "E — подобрать/использовать   1 руки, 2 магнит, 3 резак; ЛКМ — применить (держать)   F — фонарь   Tab — груз   Esc — пауза   F1 — отладка";
+
+        public static string ToolName(ToolKind tool)
+        {
+            switch (tool)
+            {
+                case ToolKind.Hands: return "Руки";
+                case ToolKind.Magnet: return "Магнит";
+                case ToolKind.Cutter: return "Резак";
+                default: return tool.ToString();
+            }
+        }
+
+        public static string ToolInHand(ToolKind tool)
+        {
+            switch (tool)
+            {
+                case ToolKind.Magnet: return "Магнит: держите ЛКМ — мелкий мусор перед вами летит в грузовой отсек";
+                case ToolKind.Cutter: return "Резак: наведите на светящееся крепление обломка и держите ЛКМ";
+                default: return "Руки: E или ЛКМ — подобрать";
+            }
+        }
+
+        public static string ToolNotOwned(ToolKind tool) => ToolName(tool) + " ещё не куплен — магазин на корабле, вкладка «Инструменты»";
+        public static string EmptyToolSlot(int slot) => "Слот " + slot.ToString(Ru) + " пуст";
+        public static string HotbarSlot(int slot, ToolKind tool) => slot.ToString(Ru) + "  " + ToolName(tool);
+        public static string PartCutOff(string partName) => "Отрезано: " + partName;
+        public static string WreckDismantled(string wreckName) => wreckName + " разобран полностью";
+        public static string CutProgress(double fraction, double secondsLeft)
+            => "Резка " + ((int)(fraction * 100)).ToString(Ru) + " %   ещё " + secondsLeft.ToString("0.0", Ru) + " с";
+        public static string MagnetStatus(int pulled) => pulled > 0 ? "Магнит: тянет " + pulled.ToString(Ru) : "Магнит: нет мусора в конусе";
+        public static string Wrecks(int dismantled, int total) => "Крупные обломки  " + dismantled.ToString(Ru) + " / " + total.ToString(Ru) + " разобрано";
 
         public static string CollectPrompt(string debrisName) => "[E] Подобрать: " + debrisName;
         public static string InventoryFullPrompt(string debrisName) => debrisName + " — отсек полон";
@@ -75,6 +112,8 @@ namespace SpaceCleaner.Gameplay
                 case UpgradeEffectKind.InventoryCapacity: return "Грузовой отсек";
                 case UpgradeEffectKind.OxygenCapacity: return "Кислород";
                 case UpgradeEffectKind.JetpackSpeedPercent: return "Реактивный ранец";
+                case UpgradeEffectKind.MagnetTier: return "Магнит";
+                case UpgradeEffectKind.CutterTier: return "Плазменный резак";
                 default: return branch.ToString();
             }
         }
@@ -89,6 +128,36 @@ namespace SpaceCleaner.Gameplay
                 case UpgradeEffectKind.JetpackSpeedPercent: return "скорость ×" + value.ToString("0.00", Ru);
                 default: return value.ToString(Ru);
             }
+        }
+
+        /// <summary>What a tool tier gives, e.g. "дальность 13 м, тяга 8 м/с".</summary>
+        public static string ToolTierEffect(UpgradeEffectKind branch, int tier, GameBalance balance)
+        {
+            if (tier <= 0)
+            {
+                return "нет";
+            }
+
+            var tools = balance.Tools;
+            switch (branch)
+            {
+                case UpgradeEffectKind.MagnetTier:
+                    return "дальность " + Pick(tools.MagnetRangeByTier, tier).ToString("0", Ru) + " м, тяга " + Pick(tools.MagnetPullSpeedByTier, tier).ToString("0", Ru) + " м/с";
+                case UpgradeEffectKind.CutterTier:
+                    return "скорость резки ×" + Pick(tools.CutterSpeedByTier, tier).ToString("0.0#", Ru);
+                default:
+                    return tier.ToString(Ru);
+            }
+        }
+
+        private static float Pick(float[] values, int tier)
+        {
+            if (values == null || values.Length == 0)
+            {
+                return 0f;
+            }
+
+            return values[System.Math.Max(0, System.Math.Min(tier, values.Length) - 1)];
         }
 
         public static string ShopLevel(int owned, int total) => "уровень " + owned.ToString(Ru) + " / " + total.ToString(Ru);

@@ -17,28 +17,77 @@ namespace SpaceCleaner.Gameplay
 
         private static readonly Dictionary<int, Mesh> FallbackCache = new Dictionary<int, Mesh>();
 
-        /// <summary>Names of the debris meshes, in the order of the prototype debris types.</summary>
-        public static readonly string[] DebrisMeshNames = { "Debris_Bolt", "Debris_Wire", "Debris_Board", "Debris_Panel", "Debris_Tank" };
+        /// <summary>
+        /// Names of the debris meshes, in the order of the prototype debris types: five small kinds,
+        /// then the three wreck parts (solar panel, hull section, engine block). Wreck parts are long
+        /// along local +Z so they point away from the wreck they are attached to.
+        /// </summary>
+        public static readonly string[] DebrisMeshNames =
+        {
+            "Debris_Bolt", "Debris_Wire", "Debris_Board", "Debris_Panel", "Debris_Tank",
+            "Debris_SolarPanel", "Debris_HullSection", "Debris_EngineBlock",
+        };
+
+        /// <summary>Bodies of the large wrecks, in the order of the prototype wreck types.</summary>
+        public static readonly string[] WreckBodyMeshNames = { "Wreck_Satellite", "Wreck_FuelTank", "Wreck_RocketStage" };
+
+        /// <summary>
+        /// Half height of each wreck body (unit radius: attachment points sit at distance 1 from the
+        /// vertical axis). The solid collider is a vertical capsule of radius <see cref="WreckColliderRadius"/>.
+        /// </summary>
+        public static readonly float[] WreckBodyHalfHeights = { 0.85f, 1.5f, 1.8f };
+
+        public const float WreckColliderRadius = 0.85f;
+
+        private static int Wrap(int index, int length) => ((index % length) + length) % length;
 
         public static Mesh CreateDebris(int typeIndex)
         {
-            switch (((typeIndex % 5) + 5) % 5)
+            switch (Wrap(typeIndex, DebrisMeshNames.Length))
             {
                 case 0: return CreateBolt();
                 case 1: return CreateWire();
                 case 2: return CreateBoard();
                 case 3: return CreatePanel();
-                default: return CreateTankFragment();
+                case 4: return CreateTankFragment();
+                case 5: return CreateSolarPanel();
+                case 6: return CreateHullSection();
+                default: return CreateEngineBlock();
             }
         }
+
+        public static Mesh CreateWreckBody(int kind)
+        {
+            switch (Wrap(kind, WreckBodyMeshNames.Length))
+            {
+                case 0: return CreateSatelliteBody();
+                case 1: return CreateFuelTankBody();
+                default: return CreateRocketStageBody();
+            }
+        }
+
+        public static float WreckBodyHalfHeight(int kind) => WreckBodyHalfHeights[Wrap(kind, WreckBodyHalfHeights.Length)];
 
         /// <summary>Cached runtime mesh for a debris type, used when no asset was assigned.</summary>
         public static Mesh Fallback(int typeIndex)
         {
-            int key = ((typeIndex % 5) + 5) % 5;
+            int key = Wrap(typeIndex, DebrisMeshNames.Length);
             if (!FallbackCache.TryGetValue(key, out var mesh) || mesh == null)
             {
                 mesh = CreateDebris(key);
+                FallbackCache[key] = mesh;
+            }
+
+            return mesh;
+        }
+
+        /// <summary>Cached runtime wreck body, used when no asset was assigned.</summary>
+        public static Mesh FallbackWreckBody(int kind)
+        {
+            int key = 1000 + Wrap(kind, WreckBodyMeshNames.Length);
+            if (!FallbackCache.TryGetValue(key, out var mesh) || mesh == null)
+            {
+                mesh = CreateWreckBody(key - 1000);
                 FallbackCache[key] = mesh;
             }
 
@@ -99,6 +148,79 @@ namespace SpaceCleaner.Gameplay
             b.AddPrism(Vector3.zero, Vector3.up, 0.5f, 1.0f, 8);
             b.AddPrism(new Vector3(0f, 0.55f, 0f), Vector3.up, 0.32f, 0.12f, 8); // cap
             b.AddPrism(new Vector3(0f, 0.68f, 0f), Vector3.up, 0.1f, 0.2f, 6); // valve
+            return b.Build();
+        }
+
+        // ---- wreck parts (long along +Z, centred on the origin, about one unit long)
+
+        public static Mesh CreateSolarPanel()
+        {
+            var b = new FlatMeshBuilder("Debris_SolarPanel");
+            b.AddPrism(new Vector3(0f, 0f, -0.42f), Vector3.forward, 0.05f, 0.22f, 6); // boom
+            b.AddBox(new Vector3(0f, 0f, 0.1f), new Vector3(0.85f, 0.03f, 0.84f), Quaternion.identity); // cells
+            b.AddBox(new Vector3(0f, 0.02f, 0.1f), new Vector3(0.05f, 0.04f, 0.86f), Quaternion.identity); // spine
+            b.AddBox(new Vector3(0f, 0.02f, -0.3f), new Vector3(0.88f, 0.04f, 0.04f), Quaternion.identity); // frame
+            b.AddBox(new Vector3(0f, 0.02f, 0.5f), new Vector3(0.88f, 0.04f, 0.04f), Quaternion.identity);
+            return b.Build();
+        }
+
+        public static Mesh CreateHullSection()
+        {
+            var b = new FlatMeshBuilder("Debris_HullSection");
+            // A curved plate (three facets) with two ribs and a bracket at the inner end.
+            b.AddBox(new Vector3(-0.3f, 0.04f, 0.05f), new Vector3(0.32f, 0.05f, 0.9f), Quaternion.Euler(0f, 0f, 14f));
+            b.AddBox(new Vector3(0f, 0f, 0.05f), new Vector3(0.32f, 0.05f, 0.9f), Quaternion.identity);
+            b.AddBox(new Vector3(0.3f, 0.04f, 0.05f), new Vector3(0.32f, 0.05f, 0.9f), Quaternion.Euler(0f, 0f, -14f));
+            b.AddBox(new Vector3(0f, -0.06f, 0.3f), new Vector3(0.8f, 0.08f, 0.06f), Quaternion.identity);
+            b.AddBox(new Vector3(0f, -0.06f, -0.2f), new Vector3(0.8f, 0.08f, 0.06f), Quaternion.identity);
+            b.AddBox(new Vector3(0f, -0.05f, -0.45f), new Vector3(0.22f, 0.16f, 0.14f), Quaternion.identity);
+            return b.Build();
+        }
+
+        public static Mesh CreateEngineBlock()
+        {
+            var b = new FlatMeshBuilder("Debris_EngineBlock");
+            b.AddPrism(new Vector3(0f, 0.25f, 0f), Vector3.up, 0.28f, 0.4f, 8); // combustion chamber
+            b.AddFrustum(new Vector3(0f, -0.2f, 0f), Vector3.up, 0.45f, 0.2f, 0.5f, 10); // nozzle bell
+            b.AddBox(new Vector3(0f, 0.5f, 0f), new Vector3(0.7f, 0.1f, 0.7f), Quaternion.identity); // mount plate
+            b.AddPrism(new Vector3(0.28f, 0.3f, 0.1f), Vector3.up, 0.07f, 0.35f, 6); // pumps
+            b.AddPrism(new Vector3(-0.26f, 0.3f, -0.12f), Vector3.up, 0.07f, 0.35f, 6);
+            return b.Build();
+        }
+
+        // ---- wreck bodies (unit radius: attachment points are at distance 1 from the vertical axis)
+
+        public static Mesh CreateSatelliteBody()
+        {
+            var b = new FlatMeshBuilder("Wreck_Satellite");
+            b.AddBox(Vector3.zero, new Vector3(1.5f, 1.3f, 1.5f), Quaternion.identity); // bus: faces towards the four panels
+            b.AddPrism(new Vector3(0f, 0.75f, 0f), Vector3.up, 0.12f, 0.3f, 6); // dish mast
+            b.AddFrustum(new Vector3(0f, 1.0f, 0f), Vector3.up, 0.15f, 0.65f, 0.25f, 10); // dish
+            b.AddFrustum(new Vector3(0f, -0.8f, 0f), Vector3.up, 0.3f, 0.15f, 0.3f, 8); // thruster
+            b.AddPrism(new Vector3(0.6f, 0.2f, 0f), Vector3.up, 0.15f, 0.9f, 8); // propellant tank
+            return b.Build();
+        }
+
+        public static Mesh CreateFuelTankBody()
+        {
+            var b = new FlatMeshBuilder("Wreck_FuelTank");
+            b.AddPrism(Vector3.zero, Vector3.up, 0.9f, 2.4f, 12);
+            b.AddFrustum(new Vector3(0f, 1.35f, 0f), Vector3.up, 0.9f, 0.45f, 0.3f, 12); // domes
+            b.AddFrustum(new Vector3(0f, -1.35f, 0f), Vector3.up, 0.45f, 0.9f, 0.3f, 12);
+            b.AddPrism(new Vector3(0f, 0.6f, 0f), Vector3.up, 0.93f, 0.1f, 12); // bands
+            b.AddPrism(new Vector3(0f, -0.6f, 0f), Vector3.up, 0.93f, 0.1f, 12);
+            b.AddPrism(new Vector3(0f, -1.6f, 0f), Vector3.up, 0.15f, 0.25f, 6); // outlet
+            return b.Build();
+        }
+
+        public static Mesh CreateRocketStageBody()
+        {
+            var b = new FlatMeshBuilder("Wreck_RocketStage");
+            b.AddPrism(new Vector3(0f, 0.3f, 0f), Vector3.up, 0.9f, 2.6f, 12); // stage tank
+            b.AddFrustum(new Vector3(0f, 1.75f, 0f), Vector3.up, 0.9f, 0.75f, 0.3f, 12); // interstage
+            b.AddPrism(new Vector3(0f, -1.1f, 0f), Vector3.up, 0.7f, 0.25f, 12); // thrust frame
+            b.AddFrustum(new Vector3(0f, -1.55f, 0f), Vector3.up, 0.7f, 0.25f, 0.6f, 12); // engine bay (bell removed: it is the core)
+            b.AddPrism(new Vector3(0f, 0.9f, 0f), Vector3.up, 0.93f, 0.12f, 12);
             return b.Build();
         }
 
@@ -352,6 +474,25 @@ namespace SpaceCleaner.Gameplay
                 }
             }
 
+            /// <summary>Closed truncated cone: radius <paramref name="bottomRadius"/> at the start of the axis, <paramref name="topRadius"/> at its end.</summary>
+            public void AddFrustum(Vector3 center, Vector3 axis, float bottomRadius, float topRadius, float length, int sides)
+            {
+                axis = axis.sqrMagnitude > 1e-8f ? axis.normalized : Vector3.up;
+                Vector3 side = Vector3.Cross(axis, Mathf.Abs(axis.y) < 0.95f ? Vector3.up : Vector3.right).normalized;
+                Vector3 side2 = Vector3.Cross(side, axis);
+                Vector3 top = center + axis * (length * 0.5f);
+                Vector3 bottom = center - axis * (length * 0.5f);
+                for (int i = 0; i < sides; i++)
+                {
+                    float a0 = i * Mathf.PI * 2f / sides, a1 = (i + 1) * Mathf.PI * 2f / sides;
+                    Vector3 d0 = side * Mathf.Cos(a0) + side2 * Mathf.Sin(a0);
+                    Vector3 d1 = side * Mathf.Cos(a1) + side2 * Mathf.Sin(a1);
+                    AddQuad(bottom + d0 * bottomRadius, top + d0 * topRadius, top + d1 * topRadius, bottom + d1 * bottomRadius);
+                    AddTriangle(top, top + d1 * topRadius, top + d0 * topRadius);
+                    AddTriangle(bottom, bottom + d0 * bottomRadius, bottom + d1 * bottomRadius);
+                }
+            }
+
             public Mesh Build()
             {
                 var mesh = new Mesh { name = _name };
@@ -377,6 +518,9 @@ namespace SpaceCleaner.Gameplay
             new Color(0.18f, 0.55f, 0.32f), // board: PCB green
             new Color(0.82f, 0.82f, 0.78f), // panel: white hull
             new Color(0.9f, 0.62f, 0.2f),   // tank: orange insulation foam
+            new Color(0.16f, 0.24f, 0.55f), // solar panel: blue cells
+            new Color(0.78f, 0.78f, 0.74f), // hull section: white hull
+            new Color(0.32f, 0.3f, 0.3f),   // engine block: burnt steel
         };
 
         private static readonly Dictionary<int, Material> DebrisCache = new Dictionary<int, Material>();

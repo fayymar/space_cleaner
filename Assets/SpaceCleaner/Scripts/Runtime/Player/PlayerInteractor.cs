@@ -1,12 +1,13 @@
 using System;
 using System.Collections.Generic;
+using SpaceCleaner.Core;
 using UnityEngine;
 
 namespace SpaceCleaner.Gameplay
 {
     /// <summary>
-    /// Finds what the player is looking at (thick ray from the camera) and uses it on E or the
-    /// left mouse button. Triggers are hit too because debris uses trigger colliders (so the
+    /// Finds what the player is looking at (thick ray from the camera) and uses it on E, or on the
+    /// left mouse button while the hands are selected (with the magnet or cutter the button belongs to the tool). Triggers are hit too because debris uses trigger colliders (so the
     /// player does not bump into every bolt); the oxygen zone has no <see cref="IInteractable"/>
     /// and is skipped.
     /// </summary>
@@ -54,7 +55,8 @@ namespace SpaceCleaner.Gameplay
 
             Target = FindTarget();
             var frame = input.Frame;
-            if (frame.InteractPressed || frame.PrimaryPressed)
+            bool handsInUse = root.Session == null || root.Session.SelectedTool == ToolKind.Hands;
+            if (frame.InteractPressed || (frame.PrimaryPressed && handsInUse))
             {
                 InteractWithTarget();
             }

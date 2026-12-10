@@ -128,7 +128,17 @@ namespace SpaceCleaner.Core
                 }
             }
 
-            return types.Count - 1;
+            // Rounding can leave a tiny remainder: use the last type that can spawn at all
+            // (wreck parts have weight 0 and must never appear in the small field).
+            for (int t = types.Count - 1; t > 0; t--)
+            {
+                if (types[t].SpawnWeight > 0)
+                {
+                    return t;
+                }
+            }
+
+            return 0;
         }
 
         private static Float3 RandomPointInShell(DeterministicRandom rng, float inner, float outer, float squash)

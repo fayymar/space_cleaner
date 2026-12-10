@@ -38,8 +38,11 @@ namespace SpaceCleaner.Tests.EditorTools
             Assert.That(report.SceneWritten, Is.True);
             Assert.That(AssetDatabase.LoadAssetAtPath<SceneAsset>(PrototypeSceneGenerator.ScenePathFor(TempRoot)), Is.Not.Null);
             Assert.That(AssetDatabase.LoadAssetAtPath<SpaceCleanerConfig>(PrototypeSceneGenerator.ConfigPathFor(TempRoot)), Is.Not.Null);
-            Assert.That(AssetDatabase.FindAssets("t:Mesh", new[] { TempRoot + "/Meshes" }).Length, Is.EqualTo(7));
-            Assert.That(AssetDatabase.FindAssets("t:Material", new[] { TempRoot + "/Materials" }).Length, Is.EqualTo(18));
+            // 8 debris (5 small + 3 wreck parts) + 3 wreck bodies + Earth + stars.
+            Assert.That(AssetDatabase.FindAssets("t:Mesh", new[] { TempRoot + "/Meshes" }).Length, Is.EqualTo(13));
+            // 18 from M2 + 3 wreck-part debris + wreck hull, attachment glow, cutter beam, magnet beam, sparks.
+            Assert.That(AssetDatabase.FindAssets("t:Material", new[] { TempRoot + "/Materials" }).Length, Is.EqualTo(26));
+            Assert.That(report.ScenePath, Does.EndWith("M3_Prototype.unity"));
         }
 
         [Test]
@@ -63,6 +66,9 @@ namespace SpaceCleaner.Tests.EditorTools
             Assert.That(root.Ship.DockPoint, Is.Not.Null);
             Assert.That(root.Ship.Shop, Is.Not.Null);
             Assert.That(root.Flashlight, Is.Not.Null);
+            Assert.That(root.Wrecks, Is.Not.Null, "WreckField missing");
+            Assert.That(root.Tools, Is.Not.Null, "ToolController missing");
+            Assert.That(root.Tools.gameObject, Is.SameAs(root.Player.gameObject), "Tools are on the player.");
             Assert.That(Object.FindAnyObjectByType<IncineratorStation>(), Is.Not.Null);
             Assert.That(Object.FindAnyObjectByType<PilotConsole>(), Is.Not.Null);
             Assert.That(Object.FindAnyObjectByType<ShopTerminal>(), Is.Not.Null);
@@ -165,12 +171,38 @@ namespace SpaceCleaner.Tests.EditorTools
             Assert.That(report.Updated, Has.Some.StartsWith(configPath));
             Assert.That(config.DataVersion, Is.EqualTo(SpaceCleaner.Core.BalanceMigration.CurrentVersion));
             Assert.That(config.Balance.OxygenCapacitySeconds, Is.EqualTo(77), "The designer's value is kept.");
-            Assert.That(config.Balance.Upgrades.Count, Is.EqualTo(9), "The M2 shop is added.");
+            Assert.That(config.Balance.Upgrades.Count, Is.EqualTo(15), "The M2 shop and the M3 tools are added.");
+            Assert.That(config.Balance.WreckTypes.Count, Is.EqualTo(3));
             Assert.That(config.Balance.Validate(), Is.Empty);
 
             var again = PrototypeSceneGenerator.Generate(TempOptions());
             Assert.That(again.Updated, Has.None.StartsWith(configPath), "Migration runs once.");
             Assert.That(again.Kept, Has.Some.EqualTo(configPath));
+        }
+
+        [Test]
+        public void OldM2Config_IsMigrated_KeepingDesignerEdits()
+        {
+            string configPath = PrototypeSceneGenerator.ConfigPathFor(TempRoot);
+            PrototypeSceneGenerator.EnsureFolder(TempRoot + "/Config");
+            var old = ScriptableObject.CreateInstance<SpaceCleanerConfig>();
+            var m2 = SpaceCleaner.Core.BalanceMigration.M2Defaults();
+            m2.FindUpgrade("jetpack_1").CostCredits = 18; // a designer edit made in M2
+            old.SetBalance(m2);
+            AssetDatabase.CreateAsset(old, configPath);
+            var so = new SerializedObject(old);
+            so.FindProperty("dataVersion").intValue = 2;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            AssetDatabase.SaveAssets();
+
+            var report = PrototypeSceneGenerator.Generate(TempOptions());
+            var config = AssetDatabase.LoadAssetAtPath<SpaceCleanerConfig>(configPath);
+            Assert.That(report.Updated, Has.Some.StartsWith(configPath));
+            Assert.That(config.DataVersion, Is.EqualTo(3));
+            Assert.That(config.Balance.FindUpgrade("jetpack_1").CostCredits, Is.EqualTo(18), "The designer's value is kept.");
+            Assert.That(config.Balance.FindUpgrade("cutter_1"), Is.Not.Null, "The tools are added.");
+            Assert.That(config.Balance.WreckTypes.Count, Is.EqualTo(3), "The wrecks are added.");
+            Assert.That(config.Balance.Validate(), Is.Empty);
         }
 
         [Test]
@@ -191,6 +223,19 @@ namespace SpaceCleaner.Tests.EditorTools
                 Assert.That(mesh.vertexCount, Is.GreaterThan(0));
                 Assert.That(mesh.bounds.size.magnitude, Is.InRange(0.3f, 3f), mesh.name);
                 Assert.That(SignedVolume(mesh, 0), Is.GreaterThan(0f), mesh.name + " is inside-out (would be invisible from outside)");
+                Object.DestroyImmediate(mesh);
+            }
+        }
+
+        [Test]
+        public void WreckBodies_FaceOutward_AndKeepTheAttachmentRingFree()
+        {
+            for (int i = 0; i < ProceduralMeshes.WreckBodyMeshNames.Length; i++)
+            {
+                var mesh = ProceduralMeshes.CreateWreckBody(i);
+                Assert.That(SignedVolume(mesh, 0), Is.GreaterThan(0f), mesh.name + " is inside-out");
+                Assert.That(ProceduralMeshes.WreckColliderRadius, Is.LessThan(1f), "Attachment points (radius 1) must be outside the solid collider.");
+                Assert.That(mesh.bounds.extents.y, Is.InRange(0.5f, 2.5f), mesh.name);
                 Object.DestroyImmediate(mesh);
             }
         }
