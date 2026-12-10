@@ -452,7 +452,7 @@ namespace SpaceCleaner.Tests.Core
         {
             var s = PlayedWithWrecks();
             var data = s.CreateSaveData(default, "0.3.0");
-            Assert.That(data.SchemaVersion, Is.EqualTo(3));
+            Assert.That(data.SchemaVersion, Is.EqualTo(SaveData.CurrentSchemaVersion));
             Assert.That(data.WreckCutMasks, Is.EqualTo(new[] { 0b101, s.Wrecks[1].FullMask }));
             string text = SaveSerializer.Serialize(data);
             Assert.That(text, Does.Contain("wrecks=5,"));
@@ -559,7 +559,7 @@ namespace SpaceCleaner.Tests.Core
         [Test]
         public void Defaults_AreValid_AndTheEconomyLeavesAMargin()
         {
-            var b = GameBalance.CreatePrototypeDefaults();
+            var b = TestBalances.Prototype();
             Assert.That(b.Validate(), Is.Empty);
             long cost = 0;
             foreach (var u in b.Upgrades)
@@ -577,7 +577,7 @@ namespace SpaceCleaner.Tests.Core
         [Test]
         public void WrecksWithoutACutterInTheShop_AreADeadEnd()
         {
-            var b = GameBalance.CreatePrototypeDefaults();
+            var b = TestBalances.Prototype();
             b.Upgrades.RemoveAll(u => u.Effect == UpgradeEffectKind.CutterTier);
             Assert.That(b.Validate(), Has.Some.Contains("no cutter"));
             b.Wrecks.Count = 0;
@@ -589,7 +589,7 @@ namespace SpaceCleaner.Tests.Core
         [Test]
         public void CutterTooExpensiveForTheSmallDebris_IsADeadEnd()
         {
-            var b = GameBalance.CreatePrototypeDefaults();
+            var b = TestBalances.Prototype();
             b.FindUpgrade("cutter_1").CostCredits = 406;
             b.FindUpgrade("cutter_3").CostCredits = 1; // keep the total affordable
             b.FindUpgrade("cutter_2").CostCredits = 1;
@@ -605,27 +605,27 @@ namespace SpaceCleaner.Tests.Core
         [Test]
         public void BrokenWreckAndToolData_IsReported()
         {
-            var b = GameBalance.CreatePrototypeDefaults();
+            var b = TestBalances.Prototype();
             b.WreckTypes[0].PartTypeId = "nope";
             Assert.That(b.Validate(), Has.Some.Contains("unknown debris type"));
 
-            b = GameBalance.CreatePrototypeDefaults();
+            b = TestBalances.Prototype();
             b.WreckTypes[1].AttachmentPoints = 0;
             Assert.That(b.Validate(), Has.Some.Contains("attachment points"));
 
-            b = GameBalance.CreatePrototypeDefaults();
+            b = TestBalances.Prototype();
             b.FindUpgrade("magnet_3").EffectValue = 4;
             Assert.That(b.Validate(), Has.Some.Contains("tier 4"));
 
-            b = GameBalance.CreatePrototypeDefaults();
+            b = TestBalances.Prototype();
             b.Tools.CutterSpeedByTier = new float[0];
             Assert.That(b.Validate(), Has.Some.Contains("CutterSpeedByTier"));
 
-            b = GameBalance.CreatePrototypeDefaults();
+            b = TestBalances.Prototype();
             b.WreckTypes[2].CutSeconds = 0;
             Assert.That(b.Validate(), Has.Some.Contains("CutSeconds"));
 
-            b = GameBalance.CreatePrototypeDefaults();
+            b = TestBalances.Prototype();
             b.Wrecks.MaxDistance = 10f;
             Assert.That(b.Validate(), Has.Some.Contains("MinDistance"));
         }
@@ -633,7 +633,7 @@ namespace SpaceCleaner.Tests.Core
         [Test]
         public void Clone_IsDeep()
         {
-            var a = GameBalance.CreatePrototypeDefaults();
+            var a = TestBalances.Prototype();
             var b = a.Clone();
             b.Tools.MagnetRangeByTier[0] = 99f;
             b.WreckTypes[0].AttachmentPoints = 6;
@@ -653,7 +653,7 @@ namespace SpaceCleaner.Tests.Core
             var migrated = BalanceMigration.Migrate(BalanceMigration.M2Defaults(), 2, notes);
             var expected = GameBalance.CreatePrototypeDefaults();
             Assert.That(migrated.Validate(), Is.Empty);
-            Assert.That(migrated.Upgrades.Count, Is.EqualTo(15));
+            Assert.That(migrated.Upgrades.Count, Is.EqualTo(expected.Upgrades.Count));
             Assert.That(migrated.DebrisTypes.Count, Is.EqualTo(8));
             Assert.That(migrated.WreckTypes.Count, Is.EqualTo(3));
             Assert.That(migrated.ComputeFieldUnits(), Is.EqualTo(expected.ComputeFieldUnits()));

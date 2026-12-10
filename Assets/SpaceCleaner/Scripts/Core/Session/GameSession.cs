@@ -9,6 +9,9 @@ namespace SpaceCleaner.Core
         UnknownDebris = 1,
         NotInWorld = 2,
         InventoryFull = 3,
+
+        /// <summary>The piece lies in a sector that is not open yet (M4).</summary>
+        SectorLocked = 4,
     }
 
     public readonly struct RecycleResult
@@ -33,7 +36,10 @@ namespace SpaceCleaner.Core
         public static RecycleResult Fail(string reason) => new RecycleResult(false, 0, 0, 0, 0, reason);
     }
 
-    /// <summary>Where the capsule is parked. It flies between these places on autopilot.</summary>
+    /// <summary>
+    /// Where the capsule is parked. It flies between these places on autopilot. <see cref="DebrisField"/>
+    /// means "at a sector" — which one is <see cref="GameSession.CapsuleSector"/> (0 = landing zone).
+    /// </summary>
     public enum CapsuleLocation
     {
         DebrisField = 0,
@@ -109,6 +115,15 @@ namespace SpaceCleaner.Core
         private readonly int[] _cutMasks;
         private readonly Dictionary<int, double> _cutProgress = new Dictionary<int, double>();
 
+        // M4: sector k (1..) of the balance's Sectors list; index 0 is the landing zone (null here).
+        private readonly SectorLayout[] _layouts;
+        private readonly int _landingIdCount;
+        private readonly int _landingWreckCount;
+        private readonly List<DebrisSpawn> _explicitSpawns = new List<DebrisSpawn>();
+        private readonly Dictionary<int, int> _explicitIndex = new Dictionary<int, int>();
+        private int _unlockedCount;
+        private bool _forceUnlockAll;
+
         private GameSession(GameBalance balance)
         {
             var errors = balance.Validate();
@@ -120,23 +135,74 @@ namespace SpaceCleaner.Core
             _balance = balance.Clone();
             var small = DebrisFieldGenerator.Generate(_balance);
             var layout = WreckFieldGenerator.Generate(_balance, small.Length);
-            _wrecks = layout.Wrecks;
-            _cutMasks = new int[_wrecks.Length];
             _spawns = new DebrisSpawn[small.Length + layout.Chunks.Length];
             Array.Copy(small, _spawns, small.Length);
             Array.Copy(layout.Chunks, 0, _spawns, small.Length, layout.Chunks.Length);
-            var units = new long[_spawns.Length];
+            _landingIdCount = _spawns.Length;
+            _landingWreckCount = layout.Wrecks.Length;
+            SmallDebrisCount = small.Length;
+
+            var smallUnits = new long[small.Length];
+            var partUnits = new long[layout.Chunks.Length];
             for (int i = 0; i < _spawns.Length; i++)
             {
-                units[i] = _spawns[i].Units;
+                if (i < small.Length)
+                {
+                    smallUnits[i] = _spawns[i].Units;
+                }
+                else
+                {
+                    partUnits[i - small.Length] = _spawns[i].Units;
+                }
             }
 
-            Ledger = new DebrisLedger(units, small.Length);
+            var segments = new List<LedgerSegment>
+            {
+                LedgerSegment.Explicit(0, smallUnits, DebrisLocation.World),
+                LedgerSegment.Explicit(0, partUnits, DebrisLocation.Attached),
+            };
+            var wrecks = new List<WreckSpawn>(layout.Wrecks);
+            foreach (var spawn in _spawns)
+            {
+                AddExplicit(spawn);
+            }
+
+            // Sectors beyond the landing zone: chunked small debris, then the parts of their wrecks.
+            int sectorCount = _balance.Sectors?.Count ?? 0;
+            _layouts = new SectorLayout[sectorCount + 1];
+            int nextId = _landingIdCount;
+            for (int k = 1; k <= sectorCount; k++)
+            {
+                var sector = SectorLayout.Build(_balance, k, nextId, wrecks.Count);
+                _layouts[k] = sector;
+                segments.Add(new LedgerSegment(k, sector.SmallCount, sector.SmallUnitPattern(), DebrisLocation.World, Math.Max(1, sector.PiecesPerChunk)));
+                var parts = new long[sector.WreckParts.Length];
+                for (int i = 0; i < parts.Length; i++)
+                {
+                    parts[i] = sector.WreckParts[i].Units;
+                    AddExplicit(sector.WreckParts[i]);
+                }
+
+                segments.Add(LedgerSegment.Explicit(k, parts, DebrisLocation.Attached));
+                wrecks.AddRange(sector.Wrecks);
+                nextId = checked(nextId + sector.IdCount);
+            }
+
+            _wrecks = wrecks.ToArray();
+            _cutMasks = new int[_wrecks.Length];
+            Ledger = new DebrisLedger(segments);
             Inventory = new Inventory(_balance.InventoryBaseCapacityUnits);
             Oxygen = new OxygenTank(_balance.OxygenCapacitySeconds, _balance.OxygenWarningFraction, _balance.OxygenCriticalFraction);
             Wallet = new Wallet();
             Upgrades = new UpgradeState();
             LastOxygenStatus = Oxygen.Status;
+            _unlockedCount = CountUnlocked();
+        }
+
+        private void AddExplicit(DebrisSpawn spawn)
+        {
+            _explicitIndex[spawn.Id] = _explicitSpawns.Count;
+            _explicitSpawns.Add(spawn);
         }
 
         public event Action<int> DebrisCollected;
@@ -152,6 +218,9 @@ namespace SpaceCleaner.Core
         public event Action<WreckCutResult> WreckPartCut;
 
         public event Action<ToolKind> ToolSelected;
+
+        /// <summary>Raised when recycling opened a new sector (its index).</summary>
+        public event Action<int> SectorUnlocked;
 
         /// <summary>Shop tab "Скафандр": suit branches in display order.</summary>
         public static readonly UpgradeEffectKind[] ShopBranches =
@@ -173,10 +242,17 @@ namespace SpaceCleaner.Core
 
         public GameBalance Balance => _balance;
 
-        /// <summary>Every piece in the ledger: the small debris (ids below <see cref="SmallDebrisCount"/>), then the wreck parts.</summary>
+        /// <summary>The landing zone: its small debris (ids below <see cref="SmallDebrisCount"/>), then its wreck parts. Index = id.</summary>
         public IReadOnlyList<DebrisSpawn> Spawns => _spawns;
 
-        public int SmallDebrisCount => Ledger.FirstAttachedId;
+        /// <summary>
+        /// Pieces that get their own GameObject for the whole game: the landing zone and the parts of every
+        /// wreck in every sector. The chunked small debris of the other sectors is streamed instead.
+        /// </summary>
+        public IReadOnlyList<DebrisSpawn> ExplicitSpawns => _explicitSpawns;
+
+        /// <summary>Small debris of the landing zone.</summary>
+        public int SmallDebrisCount { get; }
         public IReadOnlyList<WreckSpawn> Wrecks => _wrecks;
         public DebrisLedger Ledger { get; }
         public Inventory Inventory { get; }
@@ -193,6 +269,9 @@ namespace SpaceCleaner.Core
         /// starts, so a save made mid-flight resumes at the destination.
         /// </summary>
         public CapsuleLocation CapsuleLocation { get; private set; }
+
+        /// <summary>Sector the capsule is parked at (or flying to) when <see cref="CapsuleLocation"/> is DebrisField.</summary>
+        public int CapsuleSector { get; private set; }
 
         /// <summary>Jetpack speed factor from upgrades: 1 = base, 1.25 = 25 % faster.</summary>
         public double JetpackSpeedMultiplier { get; private set; } = 1.0;
@@ -264,12 +343,14 @@ namespace SpaceCleaner.Core
             }
 
             var session = new GameSession(balance);
-            int idCount = session.Ledger.Count;
+            int idCount = session._landingIdCount;
+            int landingWrecks = session._landingWreckCount;
+            int landingParts = idCount - session.SmallDebrisCount;
 
-            // Wrecks: one bit mask per wreck. A save without wreck data (M1/M2) has every wreck intact.
+            // Landing zone wrecks: one bit mask per wreck. A save without wreck data (M1/M2) has every wreck intact.
             var masks = save.WreckCutMasks ?? new List<int>();
             bool anyCut = masks.Exists(m => m != 0);
-            if (masks.Count > 0 && (masks.Count != session._wrecks.Length || save.WreckChunkCount != idCount - session.SmallDebrisCount))
+            if (masks.Count > 0 && (masks.Count != landingWrecks || save.WreckChunkCount != landingParts))
             {
                 if (anyCut)
                 {
@@ -283,26 +364,10 @@ namespace SpaceCleaner.Core
             var released = new HashSet<int>();
             for (int w = 0; w < masks.Count; w++)
             {
-                var wreck = session._wrecks[w];
-                int mask = masks[w];
-                if (mask < 0 || (mask & ~wreck.FullMask) != 0)
+                if (!session.TryApplyMask(w, masks[w], released))
                 {
                     error = $"Save has an invalid cut mask for wreck {w}.";
                     return null;
-                }
-
-                session._cutMasks[w] = mask;
-                for (int p = 0; p < wreck.PointCount; p++)
-                {
-                    if ((mask & (1 << p)) != 0)
-                    {
-                        released.Add(wreck.PartChunkId(p));
-                    }
-                }
-
-                if (mask == wreck.FullMask)
-                {
-                    released.Add(wreck.CoreChunkId);
                 }
             }
 
@@ -314,6 +379,7 @@ namespace SpaceCleaner.Core
 
             var recycledSet = new HashSet<int>(recycled);
             var carriedSet = new HashSet<int>();
+            var carriedOrder = new List<int>();
             foreach (int id in save.CarriedIds ?? new List<int>())
             {
                 if (id < 0 || id >= idCount || recycledSet.Contains(id) || !carriedSet.Add(id))
@@ -321,11 +387,80 @@ namespace SpaceCleaner.Core
                     error = $"Save has invalid carried id {id}.";
                     return null;
                 }
+
+                carriedOrder.Add(id);
+            }
+
+            // Sectors beyond the landing zone, matched by id. A sector whose layout changed in the config
+            // starts fresh (its ids would mean other pieces now); the rest of the save is kept.
+            var seenSectors = new HashSet<string>();
+            foreach (var entry in save.Sectors ?? new List<SectorSaveData>())
+            {
+                if (entry == null || !seenSectors.Add(entry.Id ?? string.Empty))
+                {
+                    error = "Save lists a sector twice.";
+                    return null;
+                }
+
+                int k = session.FindSector(entry.Id);
+                if (k <= 0)
+                {
+                    session._restoreNotes.Add($"Sector '{entry.Id}' is no longer in the config; its progress was dropped.");
+                    continue;
+                }
+
+                var layout = session._layouts[k];
+                if (entry.Fingerprint != layout.Fingerprint())
+                {
+                    session._restoreNotes.Add($"Sector '{entry.Id}' was changed in the config; it starts fresh.");
+                    continue;
+                }
+
+                var sectorMasks = entry.WreckCutMasks ?? new List<int>();
+                if (sectorMasks.Count > layout.Wrecks.Length)
+                {
+                    error = $"Save has too many wreck masks for sector '{entry.Id}'.";
+                    return null;
+                }
+
+                for (int w = 0; w < sectorMasks.Count; w++)
+                {
+                    if (!session.TryApplyMask(layout.Wrecks[w].Id, sectorMasks[w], released))
+                    {
+                        error = $"Save has an invalid cut mask in sector '{entry.Id}'.";
+                        return null;
+                    }
+                }
+
+                if (!IdRangeCodec.TryDecode(entry.RecycledRanges, layout.IdCount, out var localRecycled))
+                {
+                    error = $"Save has invalid recycled ranges in sector '{entry.Id}'.";
+                    return null;
+                }
+
+                foreach (int local in localRecycled)
+                {
+                    int id = layout.FirstId + local;
+                    recycled.Add(id);
+                    recycledSet.Add(id);
+                }
+
+                foreach (int local in entry.CarriedIds ?? new List<int>())
+                {
+                    int id = layout.FirstId + local;
+                    if (local < 0 || local >= layout.IdCount || recycledSet.Contains(id) || !carriedSet.Add(id))
+                    {
+                        error = $"Save has invalid carried id {local} in sector '{entry.Id}'.";
+                        return null;
+                    }
+
+                    carriedOrder.Add(id);
+                }
             }
 
             foreach (int id in recycledSet)
             {
-                if (id >= session.SmallDebrisCount && !released.Contains(id))
+                if (session.IsWreckPart(id) && !released.Contains(id))
                 {
                     error = $"Save has wreck part {id} recycled although it was never cut off.";
                     return null;
@@ -334,7 +469,7 @@ namespace SpaceCleaner.Core
 
             foreach (int id in carriedSet)
             {
-                if (id >= session.SmallDebrisCount && !released.Contains(id))
+                if (session.IsWreckPart(id) && !released.Contains(id))
                 {
                     error = $"Save has wreck part {id} carried although it was never cut off.";
                     return null;
@@ -357,7 +492,7 @@ namespace SpaceCleaner.Core
             session.Ledger.RestoreFrom(released, recycled, new List<int>());
 
             // Carried debris that no longer fits (capacity lowered in config) goes back to the world.
-            foreach (int id in save.CarriedIds ?? new List<int>())
+            foreach (int id in carriedOrder)
             {
                 long u = session.Ledger.GetUnits(id);
                 if (session.Inventory.CanFit(u))
@@ -379,6 +514,9 @@ namespace SpaceCleaner.Core
             session.CapsuleLocation = Enum.IsDefined(typeof(CapsuleLocation), save.CapsuleLocation)
                 ? (CapsuleLocation)save.CapsuleLocation
                 : CapsuleLocation.DebrisField;
+            int capsuleSector = string.IsNullOrEmpty(save.CapsuleSectorId) ? 0 : session.FindSector(save.CapsuleSectorId);
+            session.CapsuleSector = capsuleSector > 0 ? capsuleSector : 0;
+            session._unlockedCount = session.CountUnlocked();
             session.Deaths = save.Deaths;
             session.PlayTimeSeconds = Math.Max(0, save.PlayTimeSeconds);
             session.LastOxygenStatus = session.Oxygen.Status;
@@ -400,16 +538,284 @@ namespace SpaceCleaner.Core
                 Deaths = Deaths,
                 PlayTimeSeconds = PlayTimeSeconds,
                 OwnedUpgrades = new List<string>(Upgrades.Owned),
-                RecycledRanges = IdRangeCodec.Encode(Ledger.GetIds(DebrisLocation.Recycled)),
-                CarriedIds = new List<int>(Inventory.Items),
+                RecycledRanges = IdRangeCodec.Encode(Ledger.GetIds(DebrisLocation.Recycled, 0, _landingIdCount)),
+                CarriedIds = LandingCarried(),
                 PlayerPosition = pose.Position,
                 PlayerYaw = pose.Yaw,
                 PlayerPitch = pose.Pitch,
                 CapsuleLocation = (int)CapsuleLocation,
-                WreckCutMasks = new List<int>(_cutMasks),
-                WreckChunkCount = Ledger.Count - SmallDebrisCount,
+                WreckCutMasks = new List<int>(new ArraySegment<int>(_cutMasks, 0, _landingWreckCount)),
+                WreckChunkCount = _landingIdCount - SmallDebrisCount,
                 SelectedTool = (int)SelectedTool,
+                CapsuleSectorId = CapsuleSector > 0 ? _layouts[CapsuleSector].Definition.Id : string.Empty,
+                Sectors = CreateSectorSaves(),
             };
+        }
+
+        private List<int> LandingCarried()
+        {
+            var result = new List<int>();
+            foreach (int id in Inventory.Items)
+            {
+                if (id < _landingIdCount)
+                {
+                    result.Add(id);
+                }
+            }
+
+            return result;
+        }
+
+        private List<SectorSaveData> CreateSectorSaves()
+        {
+            var result = new List<SectorSaveData>();
+            for (int k = 1; k < _layouts.Length; k++)
+            {
+                var layout = _layouts[k];
+                var recycled = Ledger.GetIds(DebrisLocation.Recycled, layout.FirstId, layout.FirstId + layout.IdCount);
+                var carried = new List<int>();
+                foreach (int id in Inventory.Items)
+                {
+                    if (layout.OwnsId(id))
+                    {
+                        carried.Add(id - layout.FirstId);
+                    }
+                }
+
+                var masks = new List<int>();
+                bool anyCut = false;
+                foreach (var w in layout.Wrecks)
+                {
+                    masks.Add(_cutMasks[w.Id]);
+                    anyCut |= _cutMasks[w.Id] != 0;
+                }
+
+                if (recycled.Count == 0 && carried.Count == 0 && !anyCut)
+                {
+                    continue; // untouched sector: nothing to remember
+                }
+
+                for (int i = 0; i < recycled.Count; i++)
+                {
+                    recycled[i] -= layout.FirstId;
+                }
+
+                result.Add(new SectorSaveData
+                {
+                    Id = layout.Definition.Id,
+                    Fingerprint = layout.Fingerprint(),
+                    RecycledRanges = IdRangeCodec.Encode(recycled),
+                    CarriedIds = carried,
+                    WreckCutMasks = anyCut ? masks : new List<int>(),
+                });
+            }
+
+            return result;
+        }
+
+        // ---------------------------------------------------------------- sectors (M4)
+
+        /// <summary>Landing zone plus the sectors of the config.</summary>
+        public int SectorCount => _layouts.Length;
+
+        /// <summary>Layout of a sector beyond the landing zone (null for 0 or an invalid index).</summary>
+        public SectorLayout GetSectorLayout(int sector) => sector > 0 && sector < _layouts.Length ? _layouts[sector] : null;
+
+        public bool IsValidSector(int sector) => sector >= 0 && sector < _layouts.Length;
+
+        public string GetSectorName(int sector)
+            => sector == 0 ? _balance.LandingSectorName : (IsValidSector(sector) ? _layouts[sector].Definition.DisplayName : "?");
+
+        /// <summary>Centre of a sector in world space (the landing zone is at the origin).</summary>
+        public Float3 GetSectorCenter(int sector) => sector > 0 && sector < _layouts.Length ? _layouts[sector].Center : Float3.Zero;
+
+        public long GetSectorTotalUnits(int sector) => Ledger.GetGroupTotal(sector);
+
+        public long GetSectorRecycledUnits(int sector) => Ledger.GetGroupUnits(sector, DebrisLocation.Recycled);
+
+        /// <summary>Recycled share of one sector, 0–1.</summary>
+        public double GetSectorCleanedFraction(int sector) => Ledger.GroupCleanedFraction(sector);
+
+        /// <summary>Share of the previous sector that must be recycled to open this one (0 for the landing zone).</summary>
+        public double GetUnlockFraction(int sector) => sector > 0 && sector < _layouts.Length ? _layouts[sector].Definition.UnlockCleanFraction : 0;
+
+        /// <summary>
+        /// A sector is open when the one before it is open and cleaned to this sector's threshold.
+        /// Recycling is permanent, so a sector never closes again.
+        /// </summary>
+        public bool IsSectorUnlocked(int sector)
+        {
+            if (sector == 0)
+            {
+                return true;
+            }
+
+            if (!IsValidSector(sector))
+            {
+                return false;
+            }
+
+            return _forceUnlockAll || sector < _unlockedCount || (IsSectorUnlocked(sector - 1)
+                && GetSectorCleanedFraction(sector - 1) + 1e-12 >= GetUnlockFraction(sector));
+        }
+
+        public int UnlockedSectorCount => CountUnlocked();
+
+        /// <summary>Sector of a debris id.</summary>
+        public int SectorOf(int debrisId) => Ledger.GroupOf(debrisId);
+
+        /// <summary>Sector index by config id (0 for the landing zone's empty id), or -1.</summary>
+        public int FindSector(string id)
+        {
+            if (string.IsNullOrEmpty(id))
+            {
+                return 0;
+            }
+
+            for (int k = 1; k < _layouts.Length; k++)
+            {
+                if (_layouts[k].Definition.Id == id)
+                {
+                    return k;
+                }
+            }
+
+            return -1;
+        }
+
+        /// <summary>Wrecks of one sector: first global wreck id and count.</summary>
+        public (int first, int count) GetSectorWrecks(int sector)
+        {
+            if (sector == 0)
+            {
+                return (0, _landingWreckCount);
+            }
+
+            var layout = GetSectorLayout(sector);
+            return layout == null || layout.Wrecks.Length == 0 ? (0, 0) : (layout.Wrecks[0].Id, layout.Wrecks.Length);
+        }
+
+        public int DestroyedWreckCountIn(int sector)
+        {
+            var (first, count) = GetSectorWrecks(sector);
+            int n = 0;
+            for (int w = first; w < first + count; w++)
+            {
+                if (IsWreckDestroyed(w))
+                {
+                    n++;
+                }
+            }
+
+            return n;
+        }
+
+        /// <summary>Spawn record of any debris id (generated on demand for streamed sectors).</summary>
+        public DebrisSpawn GetSpawn(int debrisId)
+        {
+            if (_explicitIndex.TryGetValue(debrisId, out int index))
+            {
+                return _explicitSpawns[index];
+            }
+
+            for (int k = 1; k < _layouts.Length; k++)
+            {
+                if (_layouts[k].OwnsId(debrisId))
+                {
+                    return _layouts[k].GetSpawn(debrisId);
+                }
+            }
+
+            throw new ArgumentOutOfRangeException(nameof(debrisId), $"Unknown debris id {debrisId}.");
+        }
+
+        /// <summary>Debris type of an id, or -1.</summary>
+        public int GetDebrisTypeIndex(int debrisId)
+        {
+            if (_explicitIndex.TryGetValue(debrisId, out int index))
+            {
+                return _explicitSpawns[index].TypeIndex;
+            }
+
+            for (int k = 1; k < _layouts.Length; k++)
+            {
+                if (_layouts[k].OwnsId(debrisId))
+                {
+                    return _layouts[k].TypeIndexOf(debrisId);
+                }
+            }
+
+            return -1;
+        }
+
+        /// <summary>True for a piece that belongs to a large wreck (any sector).</summary>
+        public bool IsWreckPart(int debrisId) => debrisId >= SmallDebrisCount && _explicitIndex.ContainsKey(debrisId);
+
+        /// <summary>Things the last restore had to drop (a sector changed in the config...). Empty normally.</summary>
+        public IReadOnlyList<string> RestoreNotes => _restoreNotes;
+
+        private readonly List<string> _restoreNotes = new List<string>();
+
+        /// <summary>Debug/test aid: opens every sector regardless of cleaning. Not saved.</summary>
+        public void ForceUnlockAllSectors()
+        {
+            _forceUnlockAll = true;
+            RaiseNewUnlocks();
+        }
+
+        private int CountUnlocked()
+        {
+            int n = 1;
+            while (n < _layouts.Length && IsSectorUnlockedByRule(n))
+            {
+                n++;
+            }
+
+            return n;
+        }
+
+        private bool IsSectorUnlockedByRule(int sector)
+            => _forceUnlockAll || GetSectorCleanedFraction(sector - 1) + 1e-12 >= GetUnlockFraction(sector);
+
+        private void RaiseNewUnlocks()
+        {
+            int now = CountUnlocked();
+            while (_unlockedCount < now)
+            {
+                int opened = _unlockedCount;
+                _unlockedCount++;
+                SectorUnlocked?.Invoke(opened);
+            }
+        }
+
+        private bool TryApplyMask(int wreckId, int mask, HashSet<int> released)
+        {
+            if (!IsValidWreck(wreckId))
+            {
+                return false;
+            }
+
+            var wreck = _wrecks[wreckId];
+            if (mask < 0 || (mask & ~wreck.FullMask) != 0)
+            {
+                return false;
+            }
+
+            _cutMasks[wreckId] = mask;
+            for (int p = 0; p < wreck.PointCount; p++)
+            {
+                if ((mask & (1 << p)) != 0)
+                {
+                    released.Add(wreck.PartChunkId(p));
+                }
+            }
+
+            if (mask == wreck.FullMask)
+            {
+                released.Add(wreck.CoreChunkId);
+            }
+
+            return true;
         }
 
         // ---------------------------------------------------------------- tools
@@ -447,6 +853,7 @@ namespace SpaceCleaner.Core
         {
             return MagnetTier > 0 && Ledger.IsValidId(debrisId)
                 && Ledger.GetLocation(debrisId) == DebrisLocation.World
+                && IsSectorUnlocked(Ledger.GroupOf(debrisId))
                 && Inventory.CanFit(Ledger.GetUnits(debrisId));
         }
 
@@ -503,6 +910,11 @@ namespace SpaceCleaner.Core
             if (!IsValidWreck(wreckId) || point < 0 || point >= _wrecks[wreckId].PointCount)
             {
                 return CutOutcome.InvalidTarget;
+            }
+
+            if (!IsSectorUnlocked(_wrecks[wreckId].SectorIndex))
+            {
+                return CutOutcome.SectorLocked;
             }
 
             if (CutterTier <= 0)
@@ -578,6 +990,11 @@ namespace SpaceCleaner.Core
                 return CollectOutcome.NotInWorld;
             }
 
+            if (!IsSectorUnlocked(Ledger.GroupOf(debrisId)))
+            {
+                return CollectOutcome.SectorLocked;
+            }
+
             long units = Ledger.GetUnits(debrisId);
             if (!Inventory.CanFit(units))
             {
@@ -634,6 +1051,7 @@ namespace SpaceCleaner.Core
             Wallet.TryAdd(ResourceKind.Fuel, fuel);
             var result = new RecycleResult(true, taken.Count, units, credits, fuel, null);
             DebrisRecycled?.Invoke(result);
+            RaiseNewUnlocks();
             return result;
         }
 
@@ -723,7 +1141,24 @@ namespace SpaceCleaner.Core
             if (Enum.IsDefined(typeof(CapsuleLocation), location))
             {
                 CapsuleLocation = location;
+                if (location == CapsuleLocation.DebrisField)
+                {
+                    CapsuleSector = 0;
+                }
             }
+        }
+
+        /// <summary>Parks (or sends) the capsule at a sector. Returns false for an unknown or closed sector.</summary>
+        public bool SetCapsuleSector(int sector)
+        {
+            if (!IsValidSector(sector) || !IsSectorUnlocked(sector))
+            {
+                return false;
+            }
+
+            CapsuleLocation = CapsuleLocation.DebrisField;
+            CapsuleSector = sector;
+            return true;
         }
 
         /// <summary>Shop state of one branch: owned levels and the next level, in config order.</summary>

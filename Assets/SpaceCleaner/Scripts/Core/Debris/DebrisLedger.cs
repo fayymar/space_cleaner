@@ -20,18 +20,74 @@ namespace SpaceCleaner.Core
     }
 
     /// <summary>
-    /// Source of truth for the location of every piece of debris in the prototype field.
-    /// Maintains running totals so that <c>World + Carried + Recycled + Attached == Total</c> holds
-    /// after every operation (checked by <see cref="CheckInvariant"/>). Parts of large wrecks are in
-    /// the ledger from the start (as Attached), so cutting a wreck only moves units, never creates them.
+    /// A run of consecutive ids in the ledger: same starting location, same group (sector), units
+    /// given by a repeating pattern. An explicit list of units is a pattern as long as the run; a
+    /// chunked sector uses its chunk recipe, so a billion pieces need only a few numbers.
+    /// </summary>
+    public sealed class LedgerSegment
+    {
+        public LedgerSegment(int group, int count, long[] unitPattern, DebrisLocation initial, int pageSize)
+        {
+            Group = group;
+            Count = count;
+            UnitPattern = unitPattern ?? throw new ArgumentNullException(nameof(unitPattern));
+            Initial = initial;
+            PageSize = pageSize;
+        }
+
+        /// <summary>Totals are also kept per group (the session uses one group per sector).</summary>
+        public int Group { get; }
+
+        public int Count { get; }
+        public long[] UnitPattern { get; }
+        public DebrisLocation Initial { get; }
+
+        /// <summary>Ids per storage page; a page is only allocated once one of its pieces moves.</summary>
+        public int PageSize { get; }
+
+        /// <summary>A run with one explicit unit value per id.</summary>
+        public static LedgerSegment Explicit(int group, IReadOnlyList<long> units, DebrisLocation initial)
+        {
+            var copy = new long[units.Count];
+            for (int i = 0; i < copy.Length; i++)
+            {
+                copy[i] = units[i];
+            }
+
+            return new LedgerSegment(group, copy.Length, copy, initial, 256);
+        }
+    }
+
+    /// <summary>
+    /// Source of truth for the location of every piece of debris. Maintains running totals so that
+    /// <c>World + Carried + Recycled + Attached == Total</c> holds after every operation (checked by
+    /// <see cref="CheckInvariant"/>), overall and per group (sector). Parts of large wrecks are in the
+    /// ledger from the start (as Attached), so cutting a wreck only moves units, never creates them.
     ///
-    /// M1 keeps one byte per piece (300 pieces). The architecture for M4 replaces this
-    /// with per-chunk aggregates; the public operations stay the same.
+    /// M4: storage is sparse. Ids are grouped into pages (one page = one chunk in a sector); a page
+    /// that was never touched stores nothing and all its pieces are at their starting location.
+    /// Memory therefore grows with the pieces the player actually moved, not with the size of space,
+    /// and totals of untouched space come from the unit patterns by formula.
     /// </summary>
     public sealed class DebrisLedger
     {
-        private readonly DebrisLocation[] _locations;
-        private readonly long[] _units;
+        private const int LocationCount = 4;
+
+        private readonly Seg[] _segments;
+        private readonly long[] _groupTotals;
+        private readonly long[] _groupUnits; // [group * 4 + location]
+
+        private sealed class Seg
+        {
+            public int Start;
+            public int Count;
+            public int Group;
+            public long[] Pattern;
+            public DebrisLocation Initial;
+            public int PageSize;
+            public long TotalUnits;
+            public readonly Dictionary<int, byte[]> Pages = new Dictionary<int, byte[]>();
+        }
 
         public DebrisLedger(IReadOnlyList<long> unitsPerPiece)
             : this(unitsPerPiece, unitsPerPiece?.Count ?? 0)
@@ -40,41 +96,82 @@ namespace SpaceCleaner.Core
 
         /// <summary>Ids from <paramref name="firstAttachedId"/> on are wreck parts and start <see cref="DebrisLocation.Attached"/>.</summary>
         public DebrisLedger(IReadOnlyList<long> unitsPerPiece, int firstAttachedId)
+            : this(LegacySegments(unitsPerPiece, firstAttachedId))
         {
-            if (unitsPerPiece == null)
+        }
+
+        public DebrisLedger(IReadOnlyList<LedgerSegment> segments)
+        {
+            if (segments == null)
             {
-                throw new ArgumentNullException(nameof(unitsPerPiece));
+                throw new ArgumentNullException(nameof(segments));
             }
 
-            _locations = new DebrisLocation[unitsPerPiece.Count];
-            _units = new long[unitsPerPiece.Count];
+            _segments = new Seg[segments.Count];
+            int start = 0;
+            int groups = 1;
             long total = 0;
-            for (int i = 0; i < unitsPerPiece.Count; i++)
+            FirstAttachedId = -1;
+            for (int i = 0; i < segments.Count; i++)
             {
-                long u = unitsPerPiece[i];
-                if (u <= 0)
+                var s = segments[i];
+                if (s.Count < 0 || s.Group < 0 || (s.Count > 0 && s.UnitPattern.Length == 0) || s.PageSize <= 0)
                 {
-                    throw new ArgumentOutOfRangeException(nameof(unitsPerPiece), $"Debris {i} has non-positive units {u}.");
+                    throw new ArgumentException($"Invalid ledger segment {i}.", nameof(segments));
                 }
 
-                _units[i] = u;
-                total = checked(total + u);
+                foreach (long u in s.UnitPattern)
+                {
+                    if (u <= 0)
+                    {
+                        throw new ArgumentOutOfRangeException(nameof(segments), $"Debris in segment {i} has non-positive units {u}.");
+                    }
+                }
+
+                var seg = new Seg
+                {
+                    Start = start,
+                    Count = s.Count,
+                    Group = s.Group,
+                    Pattern = (long[])s.UnitPattern.Clone(),
+                    Initial = s.Initial,
+                    PageSize = s.PageSize,
+                };
+                seg.TotalUnits = UnitsOfRange(seg, 0, seg.Count);
+                _segments[i] = seg;
+                if (s.Initial == DebrisLocation.Attached && FirstAttachedId < 0 && s.Count > 0)
+                {
+                    FirstAttachedId = start;
+                }
+
+                start = checked(start + s.Count);
+                total = checked(total + seg.TotalUnits);
+                groups = Math.Max(groups, s.Group + 1);
             }
 
-            if (firstAttachedId < 0 || firstAttachedId > unitsPerPiece.Count)
+            Count = start;
+            if (FirstAttachedId < 0)
             {
-                throw new ArgumentOutOfRangeException(nameof(firstAttachedId));
+                FirstAttachedId = Count;
             }
 
-            FirstAttachedId = firstAttachedId;
             TotalUnits = total;
+            GroupCount = groups;
+            _groupTotals = new long[groups];
+            _groupUnits = new long[groups * LocationCount];
+            foreach (var seg in _segments)
+            {
+                _groupTotals[seg.Group] = checked(_groupTotals[seg.Group] + seg.TotalUnits);
+            }
+
             ResetLocations();
         }
 
-        /// <summary>First id of a wreck part; ids below it are small debris.</summary>
+        /// <summary>First id of a wreck part in the first group; ids below it are small debris.</summary>
         public int FirstAttachedId { get; }
 
-        public int Count => _locations.Length;
+        public int Count { get; }
+        public int GroupCount { get; }
         public long TotalUnits { get; }
         public long WorldUnits { get; private set; }
         public long CarriedUnits { get; private set; }
@@ -86,18 +183,54 @@ namespace SpaceCleaner.Core
         /// <summary>Recycled share of the total pollution, in [0, 1].</summary>
         public double CleanedFraction => TotalUnits == 0 ? 1.0 : (double)RecycledUnits / TotalUnits;
 
-        public bool IsValidId(int id) => id >= 0 && id < _locations.Length;
+        /// <summary>Storage pages allocated so far: grows only with debris the player moved.</summary>
+        public int TouchedPageCount
+        {
+            get
+            {
+                int n = 0;
+                foreach (var seg in _segments)
+                {
+                    n += seg.Pages.Count;
+                }
+
+                return n;
+            }
+        }
+
+        public long GetGroupTotal(int group) => group >= 0 && group < GroupCount ? _groupTotals[group] : 0;
+
+        public long GetGroupUnits(int group, DebrisLocation location)
+            => group >= 0 && group < GroupCount ? _groupUnits[group * LocationCount + (int)location] : 0;
+
+        /// <summary>Recycled share of one group, in [0, 1].</summary>
+        public double GroupCleanedFraction(int group)
+        {
+            long total = GetGroupTotal(group);
+            return total == 0 ? 1.0 : (double)GetGroupUnits(group, DebrisLocation.Recycled) / total;
+        }
+
+        public bool IsValidId(int id) => id >= 0 && id < Count;
+
+        public int GroupOf(int id)
+        {
+            EnsureValid(id);
+            return FindSegment(id).Group;
+        }
 
         public DebrisLocation GetLocation(int id)
         {
             EnsureValid(id);
-            return _locations[id];
+            var seg = FindSegment(id);
+            int local = id - seg.Start;
+            return seg.Pages.TryGetValue(local / seg.PageSize, out var page) ? (DebrisLocation)page[local % seg.PageSize] : seg.Initial;
         }
 
         public long GetUnits(int id)
         {
             EnsureValid(id);
-            return _units[id];
+            var seg = FindSegment(id);
+            return seg.Pattern[(id - seg.Start) % seg.Pattern.Length];
         }
 
         /// <summary>
@@ -108,15 +241,39 @@ namespace SpaceCleaner.Core
         /// </summary>
         public bool TryMove(int id, DebrisLocation from, DebrisLocation to)
         {
-            if (!IsValidId(id) || _locations[id] != from || !IsLegalTransition(from, to))
+            if (!IsValidId(id) || !IsLegalTransition(from, to))
             {
                 return false;
             }
 
-            long u = _units[id];
-            AddToTotal(from, -u);
-            AddToTotal(to, u);
-            _locations[id] = to;
+            var seg = FindSegment(id);
+            int local = id - seg.Start;
+            int pageIndex = local / seg.PageSize;
+            seg.Pages.TryGetValue(pageIndex, out var page);
+            var current = page != null ? (DebrisLocation)page[local % seg.PageSize] : seg.Initial;
+            if (current != from)
+            {
+                return false;
+            }
+
+            if (page == null)
+            {
+                page = new byte[seg.PageSize];
+                if (seg.Initial != DebrisLocation.World)
+                {
+                    for (int i = 0; i < page.Length; i++)
+                    {
+                        page[i] = (byte)seg.Initial;
+                    }
+                }
+
+                seg.Pages[pageIndex] = page;
+            }
+
+            long u = seg.Pattern[local % seg.Pattern.Length];
+            AddToTotal(seg.Group, from, -u);
+            AddToTotal(seg.Group, to, u);
+            page[local % seg.PageSize] = (byte)to;
             if (to == DebrisLocation.Recycled)
             {
                 RecycledCount++;
@@ -133,20 +290,62 @@ namespace SpaceCleaner.Core
                 || (from == DebrisLocation.Attached && to == DebrisLocation.World);
         }
 
-        /// <summary>Recomputes totals from scratch and compares them with the running counters.</summary>
+        /// <summary>
+        /// Recomputes totals from the stored pages and compares them with the running counters.
+        /// Untouched pages are still at their starting location, so their units come from the formula:
+        /// the cost is proportional to the touched pages, not to the size of space.
+        /// </summary>
         public bool CheckInvariant()
         {
-            long w = 0, c = 0, r = 0, a = 0;
-            for (int i = 0; i < _locations.Length; i++)
+            var sums = new long[_groupUnits.Length];
+            foreach (var seg in _segments)
             {
-                switch (_locations[i])
+                long touchedUnits = 0;
+                foreach (var pair in seg.Pages)
                 {
-                    case DebrisLocation.World: w += _units[i]; break;
-                    case DebrisLocation.Carried: c += _units[i]; break;
-                    case DebrisLocation.Recycled: r += _units[i]; break;
-                    case DebrisLocation.Attached: a += _units[i]; break;
-                    default: return false;
+                    int first = pair.Key * seg.PageSize;
+                    int end = Math.Min(seg.Count, first + seg.PageSize);
+                    for (int local = first; local < end; local++)
+                    {
+                        int loc = pair.Value[local - first];
+                        if (loc >= LocationCount)
+                        {
+                            return false;
+                        }
+
+                        long u = seg.Pattern[local % seg.Pattern.Length];
+                        sums[seg.Group * LocationCount + loc] += u;
+                        touchedUnits += u;
+                    }
                 }
+
+                sums[seg.Group * LocationCount + (int)seg.Initial] += seg.TotalUnits - touchedUnits;
+            }
+
+            long w = 0, c = 0, r = 0, a = 0;
+            for (int g = 0; g < GroupCount; g++)
+            {
+                long groupSum = 0;
+                for (int l = 0; l < LocationCount; l++)
+                {
+                    long v = sums[g * LocationCount + l];
+                    if (v != _groupUnits[g * LocationCount + l] || v < 0)
+                    {
+                        return false;
+                    }
+
+                    groupSum += v;
+                }
+
+                if (groupSum != _groupTotals[g])
+                {
+                    return false;
+                }
+
+                w += sums[g * LocationCount + (int)DebrisLocation.World];
+                c += sums[g * LocationCount + (int)DebrisLocation.Carried];
+                r += sums[g * LocationCount + (int)DebrisLocation.Recycled];
+                a += sums[g * LocationCount + (int)DebrisLocation.Attached];
             }
 
             return w == WorldUnits && c == CarriedUnits && r == RecycledUnits && a == AttachedUnits
@@ -154,14 +353,53 @@ namespace SpaceCleaner.Core
                 && WorldUnits >= 0 && CarriedUnits >= 0 && RecycledUnits >= 0 && AttachedUnits >= 0;
         }
 
-        public List<int> GetIds(DebrisLocation location)
+        public List<int> GetIds(DebrisLocation location) => GetIds(location, 0, Count);
+
+        /// <summary>
+        /// Ids at <paramref name="location"/> within [<paramref name="from"/>, <paramref name="toExclusive"/>), ascending.
+        /// For a location other than a segment's starting one only touched pages are visited.
+        /// </summary>
+        public List<int> GetIds(DebrisLocation location, int from, int toExclusive)
         {
             var result = new List<int>();
-            for (int i = 0; i < _locations.Length; i++)
+            from = Math.Max(0, from);
+            toExclusive = Math.Min(Count, toExclusive);
+            foreach (var seg in _segments)
             {
-                if (_locations[i] == location)
+                int a = Math.Max(from, seg.Start) - seg.Start;
+                int b = Math.Min(toExclusive, seg.Start + seg.Count) - seg.Start;
+                if (a >= b)
                 {
-                    result.Add(i);
+                    continue;
+                }
+
+                if (seg.Initial == location)
+                {
+                    for (int local = a; local < b; local++)
+                    {
+                        if (!seg.Pages.TryGetValue(local / seg.PageSize, out var page) || page[local % seg.PageSize] == (byte)location)
+                        {
+                            result.Add(seg.Start + local);
+                        }
+                    }
+
+                    continue;
+                }
+
+                var keys = new List<int>(seg.Pages.Keys);
+                keys.Sort();
+                foreach (int key in keys)
+                {
+                    var page = seg.Pages[key];
+                    int first = Math.Max(a, key * seg.PageSize);
+                    int end = Math.Min(b, Math.Min(seg.Count, (key + 1) * seg.PageSize));
+                    for (int local = first; local < end; local++)
+                    {
+                        if (page[local - key * seg.PageSize] == (byte)location)
+                        {
+                            result.Add(seg.Start + local);
+                        }
+                    }
                 }
             }
 
@@ -169,13 +407,19 @@ namespace SpaceCleaner.Core
         }
 
         /// <summary>
-        /// Rebuilds state from a save: small debris starts in the world and wreck parts attached,
-        /// then released (cut off), recycled and carried ids are applied. Throws if the ids are invalid
-        /// or overlap; the caller validates first so a corrupt save never reaches this point.
+        /// Rebuilds state from a save: everything starts at its initial location, then released (cut
+        /// off), recycled and carried ids are applied. Throws if the ids are invalid or overlap; the
+        /// caller validates first so a corrupt save never reaches this point.
         /// </summary>
         internal void RestoreFrom(IEnumerable<int> releasedIds, IEnumerable<int> recycledIds, IEnumerable<int> carriedIds)
         {
             ResetLocations();
+            Apply(releasedIds, recycledIds, carriedIds);
+        }
+
+        /// <summary>Like <see cref="RestoreFrom"/> but on top of the current state (used per sector).</summary>
+        internal void Apply(IEnumerable<int> releasedIds, IEnumerable<int> recycledIds, IEnumerable<int> carriedIds)
+        {
             foreach (int id in releasedIds)
             {
                 if (!TryMove(id, DebrisLocation.Attached, DebrisLocation.World))
@@ -208,23 +452,120 @@ namespace SpaceCleaner.Core
             RecycledUnits = 0;
             AttachedUnits = 0;
             RecycledCount = 0;
-            for (int i = 0; i < _locations.Length; i++)
+            Array.Clear(_groupUnits, 0, _groupUnits.Length);
+            foreach (var seg in _segments)
             {
-                bool attached = i >= FirstAttachedId;
-                _locations[i] = attached ? DebrisLocation.Attached : DebrisLocation.World;
-                if (attached)
-                {
-                    AttachedUnits += _units[i];
-                }
-                else
-                {
-                    WorldUnits += _units[i];
-                }
+                seg.Pages.Clear();
+                AddToTotal(seg.Group, seg.Initial, seg.TotalUnits);
             }
         }
 
-        private void AddToTotal(DebrisLocation loc, long delta)
+        private static IReadOnlyList<LedgerSegment> LegacySegments(IReadOnlyList<long> unitsPerPiece, int firstAttachedId)
         {
+            if (unitsPerPiece == null)
+            {
+                throw new ArgumentNullException(nameof(unitsPerPiece));
+            }
+
+            if (firstAttachedId < 0 || firstAttachedId > unitsPerPiece.Count)
+            {
+                throw new ArgumentOutOfRangeException(nameof(firstAttachedId));
+            }
+
+            var small = new long[firstAttachedId];
+            var parts = new long[unitsPerPiece.Count - firstAttachedId];
+            for (int i = 0; i < unitsPerPiece.Count; i++)
+            {
+                if (unitsPerPiece[i] <= 0)
+                {
+                    throw new ArgumentOutOfRangeException(nameof(unitsPerPiece), $"Debris {i} has non-positive units {unitsPerPiece[i]}.");
+                }
+
+                if (i < firstAttachedId)
+                {
+                    small[i] = unitsPerPiece[i];
+                }
+                else
+                {
+                    parts[i - firstAttachedId] = unitsPerPiece[i];
+                }
+            }
+
+            return new[]
+            {
+                LedgerSegment.Explicit(0, small, DebrisLocation.World),
+                LedgerSegment.Explicit(0, parts, DebrisLocation.Attached),
+            };
+        }
+
+        private static long UnitsOfRange(Seg seg, int from, int toExclusive)
+        {
+            int n = toExclusive - from;
+            if (n <= 0)
+            {
+                return 0;
+            }
+
+            int len = seg.Pattern.Length;
+            long patternSum = 0;
+            foreach (long u in seg.Pattern)
+            {
+                patternSum = checked(patternSum + u);
+            }
+
+            // Whole repetitions of the pattern by formula, the remainder one by one.
+            long total = 0;
+            int i = from;
+            while (i < toExclusive && i % len != 0)
+            {
+                total = checked(total + seg.Pattern[i % len]);
+                i++;
+            }
+
+            long full = (toExclusive - i) / len;
+            total = checked(total + checked(full * patternSum));
+            for (int k = i + (int)(full * len); k < toExclusive; k++)
+            {
+                total = checked(total + seg.Pattern[k % len]);
+            }
+
+            return total;
+        }
+
+        private Seg FindSegment(int id)
+        {
+            int lo = 0, hi = _segments.Length - 1;
+            while (lo < hi)
+            {
+                int mid = (lo + hi + 1) / 2;
+                if (_segments[mid].Start <= id)
+                {
+                    lo = mid;
+                }
+                else
+                {
+                    hi = mid - 1;
+                }
+            }
+
+            // Skip empty segments that share a start with the next one.
+            while (lo < _segments.Length - 1 && _segments[lo].Count == 0)
+            {
+                lo++;
+            }
+
+            while (_segments[lo].Start + _segments[lo].Count <= id && lo < _segments.Length - 1)
+            {
+                lo++;
+            }
+
+            return _segments[lo];
+        }
+
+        private void AddToTotal(int group, DebrisLocation loc, long delta)
+        {
+            int index = group * LocationCount + (int)loc;
+            _groupUnits[index] = checked(_groupUnits[index] + delta);
             switch (loc)
             {
                 case DebrisLocation.World: WorldUnits = checked(WorldUnits + delta); break;

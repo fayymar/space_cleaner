@@ -88,7 +88,7 @@ namespace SpaceCleaner.Tests.Core
         [Test]
         public void PrototypeDefaults_MatchBalanceDoc_AndAreValid()
         {
-            var b = GameBalance.CreatePrototypeDefaults();
+            var b = TestBalances.Prototype();
             Assert.That(b.Validate(), Is.Empty);
             Assert.That(b.OxygenCapacitySeconds, Is.EqualTo(120.0));
             Assert.That(b.InventoryBaseCapacityUnits, Is.EqualTo(10));
@@ -103,7 +103,7 @@ namespace SpaceCleaner.Tests.Core
         [Test]
         public void DeadEnd_IsDetected_WhenUpgradeCostsMoreThanTheFieldPays()
         {
-            var b = GameBalance.CreatePrototypeDefaults();
+            var b = TestBalances.Prototype();
             b.FindUpgrade("capacity_1").CostCredits = 301;
             Assert.That(b.Validate(), Has.Some.Contains("Dead end"));
         }
@@ -111,7 +111,7 @@ namespace SpaceCleaner.Tests.Core
         [Test]
         public void Validation_CatchesBrokenValues()
         {
-            var b = GameBalance.CreatePrototypeDefaults();
+            var b = TestBalances.Prototype();
             b.OxygenCapacitySeconds = double.NaN;
             b.DebrisTypes[0].Units = 0;
             b.Upgrades.Add(b.Upgrades[0].Clone());
@@ -126,7 +126,7 @@ namespace SpaceCleaner.Tests.Core
         [Test]
         public void Clone_IsDeep()
         {
-            var a = GameBalance.CreatePrototypeDefaults();
+            var a = TestBalances.Prototype();
             var b = a.Clone();
             b.DebrisTypes[0].Units = 5;
             b.Upgrades[0].CostCredits = 1;

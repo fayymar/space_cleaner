@@ -14,8 +14,9 @@ namespace SpaceCleaner.Core
         /// 1 = M1. 2 = M2: adds <see cref="CapsuleLocation"/> (schema 1 files load as "at the debris field").
         /// 3 = M3: adds <see cref="WreckCutMasks"/>, <see cref="WreckChunkCount"/> and <see cref="SelectedTool"/>
         /// (older files load with every wreck intact and hands in use).
+        /// 4 = M4: adds <see cref="Sectors"/> and <see cref="CapsuleSectorId"/> (older files: only the landing zone was played).
         /// </summary>
-        public const int CurrentSchemaVersion = 3;
+        public const int CurrentSchemaVersion = 4;
 
         public int SchemaVersion = CurrentSchemaVersion;
         public string GameVersion = string.Empty;
@@ -50,6 +51,30 @@ namespace SpaceCleaner.Core
 
         /// <summary><see cref="Core.ToolKind"/> in hand as a number (0 = hands).</summary>
         public int SelectedTool;
+
+        /// <summary>
+        /// Progress in the sectors beyond the landing zone (M4), one entry per sector the player touched.
+        /// The fields above (recycled, carried, wrecks) only describe the landing zone, as before.
+        /// </summary>
+        public List<SectorSaveData> Sectors = new List<SectorSaveData>();
+
+        /// <summary>Id of the sector the capsule is parked at; empty = the landing zone.</summary>
+        public string CapsuleSectorId = string.Empty;
+    }
+
+    /// <summary>
+    /// One sector's progress. Ids are local to the sector (0 = first piece of its first chunk), so
+    /// adding or resizing another sector does not shift them. <see cref="Fingerprint"/> identifies the
+    /// sector layout; if the config changed it, the sector starts fresh instead of misreading ids.
+    /// </summary>
+    [Serializable]
+    public sealed class SectorSaveData
+    {
+        public string Id = string.Empty;
+        public ulong Fingerprint;
+        public List<IdRange> RecycledRanges = new List<IdRange>();
+        public List<int> CarriedIds = new List<int>();
+        public List<int> WreckCutMasks = new List<int>();
     }
 
     /// <summary>Inclusive id range [Start, End].</summary>
