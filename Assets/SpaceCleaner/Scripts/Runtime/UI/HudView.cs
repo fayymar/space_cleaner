@@ -414,22 +414,22 @@ namespace SpaceCleaner.Gameplay
             GUILayout.BeginHorizontal();
             if (GUILayout.Toggle(_shopTab == 0, UiText.ShopTabSuit, _button, GUILayout.Height(44), GUILayout.Width(200)))
             {
-                _shopTab = 0;
+                SetShopTab(0);
             }
 
             if (GUILayout.Toggle(_shopTab == 1, UiText.ShopTabTools, _button, GUILayout.Height(44), GUILayout.Width(200)))
             {
-                _shopTab = 1;
+                SetShopTab(1);
             }
 
             if (GUILayout.Toggle(_shopTab == 2, UiText.ShopTabDrones, _button, GUILayout.Height(44), GUILayout.Width(200)))
             {
-                _shopTab = 2;
+                SetShopTab(2);
             }
 
             if (GUILayout.Toggle(_shopTab == 3, UiText.ShopTabProtection, _button, GUILayout.Height(44), GUILayout.Width(200)))
             {
-                _shopTab = 3;
+                SetShopTab(3);
             }
 
             GUILayout.EndHorizontal();
@@ -493,6 +493,19 @@ namespace SpaceCleaner.Gameplay
             GUILayout.EndArea();
         }
 
+        /// <summary>
+        /// Switches the shop tab. The tabs have different numbers of rows, so the GUI pass is restarted
+        /// (otherwise IMGUI reports a layout mismatch for the rest of this event).
+        /// </summary>
+        private void SetShopTab(int tab)
+        {
+            if (_shopTab != tab)
+            {
+                _shopTab = tab;
+                GUIUtility.ExitGUI();
+            }
+        }
+
         /// <summary>M7: "return to Earth" row at the bottom of the ship terminal.</summary>
         private void DrawReturnHome(GameSession s)
         {
@@ -511,6 +524,8 @@ namespace SpaceCleaner.Gameplay
                 if (GUILayout.Button(UiText.ReturnHomeButton, _button, GUILayout.Width(380), GUILayout.Height(48)))
                 {
                     root.ReturnHome();
+                    GUI.color = Color.white;
+                    GUIUtility.ExitGUI(); // the ending screen replaces this window: restart the GUI pass
                 }
 
                 GUI.color = Color.white;
@@ -578,9 +593,10 @@ namespace SpaceCleaner.Gameplay
                         if (_journalSelected != m.Id)
                         {
                             _journalTextScroll = Vector2.zero;
+                            _journalSelected = m.Id;
+                            GUI.color = Color.white;
+                            GUIUtility.ExitGUI(); // the right pane changes its controls: restart the GUI pass
                         }
-
-                        _journalSelected = m.Id;
                     }
                 }
 

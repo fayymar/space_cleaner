@@ -46,6 +46,12 @@ namespace SpaceCleaner.Gameplay
             VisibleCount = 0;
             if (count == 0)
             {
+                // e.g. after "New game": drones of the previous run must not stay frozen in the air.
+                foreach (var v in _visuals)
+                {
+                    v.Root.SetActive(false);
+                }
+
                 return;
             }
 
@@ -125,6 +131,30 @@ namespace SpaceCleaner.Gameplay
             v.CargoRenderer.sharedMaterial = RuntimeMaterials.Debris(Mathf.Max(0, type));
             float scale = Mathf.Clamp(s.GetSpawn(d.TargetId).Scale, 0.2f, 0.7f);
             v.Cargo.localScale = Vector3.one * scale;
+        }
+
+        private void OnDestroy()
+        {
+            // Meshes and the material are created at runtime: free them with the swarm.
+            if (_droneMesh != null)
+            {
+                Destroy(_droneMesh);
+            }
+
+            if (_droneMaterial != null)
+            {
+                Destroy(_droneMaterial);
+            }
+
+            foreach (var mesh in _debrisMeshes.Values)
+            {
+                if (mesh != null)
+                {
+                    Destroy(mesh);
+                }
+            }
+
+            _debrisMeshes.Clear();
         }
 
         private void EnsureVisuals(int count)

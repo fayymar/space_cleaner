@@ -34,6 +34,9 @@ namespace SpaceCleaner.Gameplay
 
         public void Bind(GameRoot root) => _root = root;
 
+        private Mesh _streakMesh;
+        private Material _streakMaterial;
+
         private void OnDestroy()
         {
             // Leave the scene as it was (tests build and destroy worlds many times).
@@ -45,6 +48,16 @@ namespace SpaceCleaner.Gameplay
             if (_ambientCaptured)
             {
                 RenderSettings.ambientLight = _ambientBase;
+            }
+
+            if (_streakMesh != null)
+            {
+                Destroy(_streakMesh);
+            }
+
+            if (_streakMaterial != null)
+            {
+                Destroy(_streakMaterial);
             }
         }
 
@@ -169,8 +182,8 @@ namespace SpaceCleaner.Gameplay
 
         private void CreateStreaks()
         {
-            var mesh = ProceduralMeshes.CreateDebris(0);
-            var material = RuntimeMaterials.CreateLit("Stream_Mat", new Color(0.7f, 0.65f, 0.6f), new Color(1f, 0.45f, 0.2f) * 0.8f, 0.2f);
+            var mesh = _streakMesh = ProceduralMeshes.CreateDebris(0);
+            var material = _streakMaterial = RuntimeMaterials.CreateLit("Stream_Mat", new Color(0.7f, 0.65f, 0.6f), new Color(1f, 0.45f, 0.2f) * 0.8f, 0.2f);
             _streaks = new Transform[StreakCount];
             for (int i = 0; i < StreakCount; i++)
             {

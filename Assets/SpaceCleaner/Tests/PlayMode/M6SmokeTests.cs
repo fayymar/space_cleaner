@@ -60,7 +60,7 @@ namespace SpaceCleaner.Tests.PlayMode
             Root.Session.Oxygen.FillToMax();
             Root.Session.ForceUnlockAllSectors();
             Time.timeScale = 20f;
-            yield return WaitUntil(() => Root.Session.GetStormState(Belt).Phase == StormPhase.Active, 15f, "a debris stream");
+            yield return WaitUntil(() => Root.Session.GetStormState(Belt).Phase == StormPhase.Active, 45f, "a debris stream"); // game seconds: the first stream starts ~31 s in
             Time.timeScale = 1f;
             yield return null;
             Assert.That(Root.Hazards.ActiveStreaks, Is.GreaterThan(10));

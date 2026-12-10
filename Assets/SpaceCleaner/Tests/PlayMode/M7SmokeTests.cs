@@ -16,7 +16,7 @@ namespace SpaceCleaner.Tests.PlayMode
             yield return BuildWorld();
             Assert.That(Root.Story, Is.Not.Null, "Resources/Story/story_ru.txt is loaded and has no errors.");
             Time.timeScale = 10f;
-            yield return WaitUntil(() => Root.Session.Story.IsDelivered("intro"), 3f, "the intro message");
+            yield return WaitUntil(() => Root.Session.Story.IsDelivered("intro"), 10f, "the intro message"); // 3 s of play + checks once per second
             Time.timeScale = 1f;
             Assert.That(Root.Messages, Has.Some.Matches<GameRoot.Message>(m => m.Text.Contains("ВЕГА")));
         }
