@@ -950,7 +950,7 @@ namespace SpaceCleaner.Gameplay
 
         private void DrawDebug(GameSession s)
         {
-            var rect = new Rect(20, 300, 470, 760);
+            var rect = new Rect(20, 260, 470, 800);
             GUI.Box(rect, GUIContent.none, _box);
             GUILayout.BeginArea(new Rect(rect.x + 20, rect.y + 15, rect.width - 40, rect.height - 30));
             GUILayout.Label("ОТЛАДКА (только редактор / dev-сборка)", _label);
@@ -999,6 +999,15 @@ namespace SpaceCleaner.Gameplay
             if (GUILayout.Button("Открыть все сектора (до перезапуска)", _button))
             {
                 root.DebugUnlockAllSectors();
+            }
+
+            if (GUILayout.Button("Топливо до Земли: заполнить (финал)", _button))
+            {
+                long missing = s.Balance.FuelReturnTarget - s.Wallet.Fuel;
+                if (missing > 0)
+                {
+                    s.Wallet.TryAdd(ResourceKind.Fuel, missing);
+                }
             }
 
             if (GUILayout.Button("Сохранить сейчас", _button))
