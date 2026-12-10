@@ -50,6 +50,10 @@ namespace SpaceCleaner.Gameplay
         private CapsuleLocation _travelTo;
         private int _travelTarget = ShipDestination;
         private float _lockedMessageTimer;
+        private float _storyTimer;
+        private StoryView _storyView;
+        private static StoryDatabase _storyDatabase;
+        private static bool _storyLoadTried;
         private Vector3 _fromPosition;
         private Vector3 _toPosition;
         private Quaternion _fromRotation;
@@ -80,6 +84,19 @@ namespace SpaceCleaner.Gameplay
         public Transform SpawnPoint => capsule != null ? capsule.SpawnPoint : null;
 
         public bool IsPaused { get; private set; }
+
+        /// <summary>M7: story director (radio messages, black boxes, endings); null if the story file is missing.</summary>
+        public StoryDirector Story { get; private set; }
+
+        /// <summary>M7: the journal window (J) is open. The game is paused while it is.</summary>
+        public bool JournalOpen { get; private set; }
+
+        /// <summary>M7: the ending screen shown after returning to Earth, or null.</summary>
+        public StoryEnding ShownEnding { get; private set; }
+
+        public bool EndingOpen => ShownEnding != null;
+
+        public StoryView StoryView => _storyView;
         public bool InventoryOpen { get; private set; }
         public bool DebugOpen { get; private set; }
         public bool ShopOpen { get; private set; }
@@ -367,6 +384,7 @@ namespace SpaceCleaner.Gameplay
             {
                 ShopOpen = false;
                 InventoryOpen = false;
+                CloseJournalQuietly();
                 if (!was)
                 {
                     Play(SfxKind.Click);
@@ -410,6 +428,7 @@ namespace SpaceCleaner.Gameplay
             {
                 InventoryOpen = false;
                 NavigationOpen = false;
+                CloseJournalQuietly();
                 Play(SfxKind.Click);
             }
 
@@ -462,20 +481,24 @@ namespace SpaceCleaner.Gameplay
         public void SetPaused(bool paused)
         {
             IsPaused = paused;
-            Time.timeScale = paused ? 0f : 1f;
             if (paused)
             {
                 InventoryOpen = false;
                 ShopOpen = false;
                 NavigationOpen = false;
+                JournalOpen = false;
             }
 
+            ApplyTimeScale();
             UpdateInputMode();
         }
 
+        /// <summary>The world stands still in the pause menu, the journal and on the ending screen.</summary>
+        private void ApplyTimeScale() => Time.timeScale = IsPaused || JournalOpen || EndingOpen ? 0f : 1f;
+
         public void SetInventoryOpen(bool open)
         {
-            InventoryOpen = open && !IsPaused && !ShopOpen && !NavigationOpen;
+            InventoryOpen = open && !IsPaused && !ShopOpen && !NavigationOpen && !JournalOpen;
         }
 
         public void SetDebugOpen(bool open)
@@ -638,6 +661,17 @@ namespace SpaceCleaner.Gameplay
             Session.SectorUnlocked += OnSectorUnlocked;
             Session.DronePickedUp += OnDronePickedUp;
             Session.DroneDelivered += OnDroneDelivered;
+            JournalOpen = false;
+            ShownEnding = null;
+            ApplyTimeScale();
+            var db = LoadStoryDatabase();
+            Story = db != null ? new StoryDirector(Session, db) : null;
+            if (Story != null)
+            {
+                Story.MessageDelivered += OnStoryMessage;
+            }
+
+            _storyTimer = 0f;
             EnsureRuntimeHelpers();
 
             if (debrisField != null)
@@ -698,6 +732,14 @@ namespace SpaceCleaner.Gameplay
                 {
                     SetDebugOpen(false);
                 }
+                else if (EndingOpen)
+                {
+                    // The ending screen closes only with its button.
+                }
+                else if (JournalOpen)
+                {
+                    SetJournalOpen(false);
+                }
                 else if (ShopOpen)
                 {
                     SetShopOpen(false);
@@ -720,6 +762,11 @@ namespace SpaceCleaner.Gameplay
             if (IsPaused)
             {
                 return;
+            }
+
+            if (frame.JournalPressed && !EndingOpen)
+            {
+                SetJournalOpen(!JournalOpen);
             }
 
             if (frame.InventoryPressed)
@@ -750,6 +797,7 @@ namespace SpaceCleaner.Gameplay
             Session.Tick(Time.deltaTime, PlayerInOxygenZone, CurrentSector);
             Session.TickDrones(Time.deltaTime, !_traveling);
             TickHazardMessages();
+            TickStory(Time.deltaTime);
 
             TickOxygenAlarm(Time.deltaTime);
 
@@ -783,7 +831,7 @@ namespace SpaceCleaner.Gameplay
         private void OnDestroy()
         {
             Unsubscribe();
-            if (IsPaused)
+            if (IsPaused || JournalOpen || EndingOpen)
             {
                 Time.timeScale = 1f;
             }
@@ -987,6 +1035,181 @@ namespace SpaceCleaner.Gameplay
             }
 
             hazards.Bind(this);
+            if (_storyView == null)
+            {
+                _storyView = new GameObject("StoryView").AddComponent<StoryView>();
+                _storyView.transform.SetParent(transform, false);
+            }
+
+            _storyView.Bind(this);
+        }
+
+        // ---------------------------------------------------------------- M7 story
+
+        /// <summary>Loads Resources/Story/story_ru.txt once. Errors are logged; the game runs without a story then.</summary>
+        private static StoryDatabase LoadStoryDatabase()
+        {
+            if (_storyLoadTried)
+            {
+                return _storyDatabase;
+            }
+
+            _storyLoadTried = true;
+            var asset = Resources.Load<TextAsset>(StoryResourcePath);
+            if (asset == null)
+            {
+                Debug.LogWarning("[SpaceCleaner] Story file not found: Resources/" + StoryResourcePath);
+                return null;
+            }
+
+            var errors = new List<string>();
+            _storyDatabase = StoryDatabase.Parse(asset.text, errors);
+            foreach (string e in errors)
+            {
+                Debug.LogError("[SpaceCleaner] Story: " + e);
+            }
+
+            if (errors.Count > 0)
+            {
+                _storyDatabase = null;
+            }
+
+            return _storyDatabase;
+        }
+
+        /// <summary>Resource path of the story text (without extension).</summary>
+        public const string StoryResourcePath = "Story/story_ru";
+
+        public void SetJournalOpen(bool open)
+        {
+            bool was = JournalOpen;
+            JournalOpen = open && !IsPaused && Session != null && Story != null && !EndingOpen;
+            if (JournalOpen)
+            {
+                InventoryOpen = false;
+                ShopOpen = false;
+                NavigationOpen = false;
+            }
+
+            if (JournalOpen != was)
+            {
+                Play(SfxKind.Click);
+            }
+
+            ApplyTimeScale();
+            UpdateInputMode();
+        }
+
+        private void CloseJournalQuietly()
+        {
+            if (JournalOpen)
+            {
+                JournalOpen = false;
+                ApplyTimeScale();
+            }
+        }
+
+        private void TickStory(float dt)
+        {
+            if (Story == null)
+            {
+                return;
+            }
+
+            _storyTimer -= dt;
+            if (_storyTimer <= 0f)
+            {
+                _storyTimer = 1f;
+                Story.Update();
+            }
+        }
+
+        private void OnStoryMessage(StoryMessage message)
+        {
+            PostMessage(UiText.StoryIncoming(message, Story.PendingChoice != null), true, 7f);
+            Play(SfxKind.Radio);
+        }
+
+        /// <summary>Marks a journal entry as read (when the player opens it).</summary>
+        public void MarkStoryRead(string messageId) => Story?.MarkRead(messageId);
+
+        /// <summary>Answers a story message from the journal; saves right away (a choice is final).</summary>
+        public bool ChooseStoryOption(string messageId, string optionId)
+        {
+            if (Story == null || !Story.Choose(messageId, optionId))
+            {
+                Play(SfxKind.Denied);
+                return false;
+            }
+
+            Play(SfxKind.Purchase);
+            SaveNow();
+            return true;
+        }
+
+        /// <summary>Takes a black box (called by <see cref="BlackBox"/>).</summary>
+        public void CollectBlackBox(string secretId)
+        {
+            if (Story == null)
+            {
+                return;
+            }
+
+            var message = Story.FindSecret(secretId);
+            if (message == null)
+            {
+                return;
+            }
+
+            PostMessage(UiText.BlackBoxFound(Story.SecretsFound, Story.SecretsTotal), true, 6f);
+            Play(SfxKind.BlackBox);
+            _storyView?.Refresh();
+            SaveNow();
+        }
+
+        /// <summary>
+        /// "Return to Earth" (ship terminal, enough fuel): shows the ending the player earned. The game goes on
+        /// afterwards, so the remaining sectors, secrets and other endings stay reachable.
+        /// </summary>
+        public bool ReturnHome()
+        {
+            if (Story == null || !Story.CanReturnHome || EndingOpen || _traveling)
+            {
+                Play(SfxKind.Denied);
+                return false;
+            }
+
+            var ending = Story.EvaluateEnding();
+            if (ending == null)
+            {
+                return false;
+            }
+
+            ShopOpen = false;
+            NavigationOpen = false;
+            InventoryOpen = false;
+            JournalOpen = false;
+            ShownEnding = ending;
+            Play(SfxKind.Ending);
+            SaveNow();
+            ApplyTimeScale();
+            UpdateInputMode();
+            return true;
+        }
+
+        /// <summary>Closes the ending screen, records the ending as seen and lets the player keep cleaning.</summary>
+        public void CloseEnding()
+        {
+            if (ShownEnding == null)
+            {
+                return;
+            }
+
+            Story?.MarkEndingSeen(ShownEnding.Id);
+            ShownEnding = null;
+            ApplyTimeScale();
+            UpdateInputMode();
+            SaveNow();
         }
 
         /// <summary>Plays a one-shot sound (used by runtime helpers such as <see cref="HazardView"/>).</summary>
@@ -1182,7 +1405,7 @@ namespace SpaceCleaner.Gameplay
         {
             if (input != null)
             {
-                input.SetGameplayEnabled(!IsPaused && !DebugOpen && !ShopOpen && !NavigationOpen);
+                input.SetGameplayEnabled(!IsPaused && !DebugOpen && !ShopOpen && !NavigationOpen && !JournalOpen && !EndingOpen);
             }
         }
 
@@ -1211,6 +1434,10 @@ namespace SpaceCleaner.Gameplay
             Session.SectorUnlocked -= OnSectorUnlocked;
             Session.DronePickedUp -= OnDronePickedUp;
             Session.DroneDelivered -= OnDroneDelivered;
+            if (Story != null)
+            {
+                Story.MessageDelivered -= OnStoryMessage;
+            }
         }
     }
 }

@@ -25,6 +25,9 @@ namespace SpaceCleaner.Gameplay
         private bool _confirmNewGame;
         private float _fps;
         private int _shopTab;
+        private string _journalSelected;
+        private Vector2 _journalListScroll;
+        private Vector2 _journalTextScroll;
 
         public void Setup(GameRoot gameRoot) => root = gameRoot;
 
@@ -66,13 +69,14 @@ namespace SpaceCleaner.Gameplay
             DrawCrosshairAndPrompt(width);
             DrawMessages(width);
             DrawAutopilot(width);
-            if (!root.ShopOpen && !root.NavigationOpen && !root.IsPaused && !root.IsTraveling)
+            bool modal = root.ShopOpen || root.NavigationOpen || root.IsPaused || root.JournalOpen || root.EndingOpen;
+            if (!modal && !root.IsTraveling)
             {
                 DrawHotbar(s, width);
                 DrawToolStatus(s, width);
             }
 
-            if (Time.unscaledTime - _startTime < controlsHintSeconds && !root.IsPaused && !root.ShopOpen && !root.NavigationOpen)
+            if (Time.unscaledTime - _startTime < controlsHintSeconds && !modal)
             {
                 GUI.Label(new Rect(20, RefHeight - 100, width - 40, 90), UiText.Controls, _label);
             }
@@ -90,6 +94,16 @@ namespace SpaceCleaner.Gameplay
             if (root.InventoryOpen)
             {
                 DrawInventory(s, width);
+            }
+
+            if (root.JournalOpen)
+            {
+                DrawJournal(s, width);
+            }
+
+            if (root.EndingOpen)
+            {
+                DrawEnding(s, width);
             }
 
             if (root.IsPaused)
@@ -112,7 +126,9 @@ namespace SpaceCleaner.Gameplay
             var hazardDef = s.GetSectorHazards(hazardSector);
             bool radiation = s.RadiationDose > 0 || (hazardDef != null && hazardDef.RadiationPerSecond > 0);
             bool storms = hazardDef != null && hazardDef.HasStorms;
-            var panel = new Rect(20, 20, 470, 262 + (drones ? 30 : 0) + (radiation ? 36 : 0) + (storms ? 30 : 0));
+            var story = root.Story;
+            bool journal = story != null && s.Story.Delivered.Count > 0;
+            var panel = new Rect(20, 20, 470, 262 + (drones ? 30 : 0) + (radiation ? 36 : 0) + (storms ? 30 : 0) + (journal ? 30 : 0));
             GUI.Box(panel, GUIContent.none, _box);
 
             Color oxygenColor;
@@ -161,6 +177,16 @@ namespace SpaceCleaner.Gameplay
                 var storm = s.GetStormState(hazardSector);
                 GUI.color = storm.Phase == StormPhase.Active ? new Color(1f, 0.45f, 0.3f) : storm.Phase == StormPhase.Warning ? new Color(1f, 0.8f, 0.3f) : Color.white;
                 GUI.Label(new Rect(35, y - 5, 440, 28), UiText.StormStatus(storm), _label);
+                GUI.color = Color.white;
+                y += 30f;
+            }
+
+            if (journal)
+            {
+                bool pending = story.PendingChoice != null;
+                int unread = story.UnreadCount;
+                GUI.color = pending || unread > 0 ? (Blink() ? new Color(1f, 0.85f, 0.35f) : new Color(1f, 0.7f, 0.2f)) : new Color(0.75f, 0.75f, 0.75f);
+                GUI.Label(new Rect(35, y - 5, 440, 28), UiText.JournalStatus(unread, pending), _label);
                 GUI.color = Color.white;
                 y += 30f;
             }
@@ -429,9 +455,201 @@ namespace SpaceCleaner.Gameplay
             }
 
             GUILayout.FlexibleSpace();
+            DrawReturnHome(s);
             if (GUILayout.Button(UiText.ShopClose, _button, GUILayout.Height(52)))
             {
                 root.SetShopOpen(false);
+            }
+
+            GUILayout.EndArea();
+        }
+
+        /// <summary>M7: "return to Earth" row at the bottom of the ship terminal.</summary>
+        private void DrawReturnHome(GameSession s)
+        {
+            var story = root.Story;
+            if (story == null)
+            {
+                return;
+            }
+
+            GUILayout.BeginHorizontal(_box);
+            if (story.CanReturnHome)
+            {
+                GUILayout.Label(UiText.ReturnHomeHint, _label);
+                GUILayout.FlexibleSpace();
+                GUI.color = new Color(0.6f, 1f, 0.6f);
+                if (GUILayout.Button(UiText.ReturnHomeButton, _button, GUILayout.Width(380), GUILayout.Height(48)))
+                {
+                    root.ReturnHome();
+                }
+
+                GUI.color = Color.white;
+            }
+            else
+            {
+                GUILayout.Label(UiText.ReturnHomeLocked(s.Wallet.Fuel, s.Balance.FuelReturnTarget), _label);
+            }
+
+            GUILayout.EndHorizontal();
+            GUILayout.Space(8);
+        }
+
+        /// <summary>M7: journal window (J): message list on the left, the text and answers on the right.</summary>
+        private void DrawJournal(GameSession s, float width)
+        {
+            var story = root.Story;
+            if (story == null)
+            {
+                return;
+            }
+
+            GUI.color = new Color(0f, 0f, 0f, 0.6f);
+            GUI.DrawTexture(new Rect(0, 0, width, RefHeight), _white);
+            GUI.color = Color.white;
+            var rect = new Rect(width * 0.5f - 640, 120, 1280, 840);
+            GUI.Box(rect, GUIContent.none, _box);
+            GUILayout.BeginArea(new Rect(rect.x + 30, rect.y + 20, rect.width - 60, rect.height - 40));
+            GUILayout.BeginHorizontal();
+            GUILayout.Label(UiText.JournalTitle, _labelBig);
+            GUILayout.FlexibleSpace();
+            GUILayout.Label(UiText.SecretsProgress(story.SecretsFound, story.SecretsTotal), _label, GUILayout.Width(320));
+            GUILayout.EndHorizontal();
+            GUILayout.Space(8);
+
+            var delivered = s.Story.Delivered;
+            if (delivered.Count == 0)
+            {
+                GUILayout.Label(UiText.JournalEmpty, _label);
+            }
+            else
+            {
+                // Default selection: the message waiting for an answer, else the newest one.
+                if (_journalSelected == null || !s.Story.IsDelivered(_journalSelected))
+                {
+                    var pending = story.PendingChoice;
+                    _journalSelected = pending != null ? pending.Id : delivered[delivered.Count - 1];
+                }
+
+                GUILayout.BeginHorizontal();
+                _journalListScroll = GUILayout.BeginScrollView(_journalListScroll, GUILayout.Width(440), GUILayout.Height(660));
+                for (int i = delivered.Count - 1; i >= 0; i--)
+                {
+                    var m = story.Database.FindMessage(delivered[i]);
+                    if (m == null)
+                    {
+                        continue;
+                    }
+
+                    bool unread = !s.Story.Read.Contains(m.Id);
+                    bool waiting = m.HasChoice && !s.Story.Choices.ContainsKey(m.Id);
+                    GUI.color = waiting ? new Color(1f, 0.8f, 0.3f) : unread ? Color.white : new Color(0.7f, 0.7f, 0.7f);
+                    if (GUILayout.Toggle(_journalSelected == m.Id, UiText.JournalEntry(m, unread || waiting), _button, GUILayout.Height(44)))
+                    {
+                        if (_journalSelected != m.Id)
+                        {
+                            _journalTextScroll = Vector2.zero;
+                        }
+
+                        _journalSelected = m.Id;
+                    }
+                }
+
+                GUI.color = Color.white;
+                GUILayout.EndScrollView();
+                GUILayout.Space(16);
+                GUILayout.BeginVertical(_box, GUILayout.Height(660));
+                DrawJournalMessage(story, s.Story, story.Database.FindMessage(_journalSelected));
+                GUILayout.EndVertical();
+                GUILayout.EndHorizontal();
+            }
+
+            GUILayout.FlexibleSpace();
+            if (GUILayout.Button(UiText.JournalClose, _button, GUILayout.Height(52)))
+            {
+                root.SetJournalOpen(false);
+            }
+
+            GUILayout.EndArea();
+        }
+
+        private void DrawJournalMessage(StoryDirector story, StoryState state, StoryMessage m)
+        {
+            if (m == null)
+            {
+                return;
+            }
+
+            // Reading happens on open; answers are recorded by Choose.
+            if (!m.HasChoice)
+            {
+                root.MarkStoryRead(m.Id);
+            }
+
+            if (!string.IsNullOrEmpty(m.Title))
+            {
+                GUILayout.Label(m.Title, _labelBig);
+            }
+
+            GUI.color = new Color(0.6f, 0.85f, 1f);
+            GUILayout.Label(UiText.JournalFrom(m), _label);
+            GUI.color = Color.white;
+            GUILayout.Space(6);
+            _journalTextScroll = GUILayout.BeginScrollView(_journalTextScroll, GUILayout.ExpandHeight(true));
+            GUILayout.Label(m.Text, _label);
+            GUILayout.EndScrollView();
+            if (!m.HasChoice)
+            {
+                return;
+            }
+
+            GUILayout.Space(8);
+            if (state.Choices.TryGetValue(m.Id, out string chosen))
+            {
+                var option = m.Options.Find(o => o.Id == chosen);
+                GUI.color = new Color(0.6f, 1f, 0.6f);
+                GUILayout.Label(UiText.JournalChosen(option != null ? option.Text : chosen), _label);
+                GUI.color = Color.white;
+                return;
+            }
+
+            GUILayout.Label(UiText.JournalAnswer + "  (" + UiText.JournalChoiceFinal + ")", _label);
+            foreach (var option in m.Options)
+            {
+                if (GUILayout.Button(option.Text, _button, GUILayout.MinHeight(46)))
+                {
+                    root.ChooseStoryOption(m.Id, option.Id);
+                }
+            }
+        }
+
+        /// <summary>M7: the ending screen after "return to Earth".</summary>
+        private void DrawEnding(GameSession s, float width)
+        {
+            var ending = root.ShownEnding;
+            var story = root.Story;
+            GUI.color = new Color(0f, 0f, 0.02f, 0.92f);
+            GUI.DrawTexture(new Rect(0, 0, width, RefHeight), _white);
+            GUI.color = Color.white;
+            var rect = new Rect(width * 0.5f - 560, 110, 1120, 860);
+            GUILayout.BeginArea(rect);
+            GUI.color = new Color(1f, 0.85f, 0.45f);
+            GUILayout.Label(UiText.EndingTitle, _labelCenter);
+            GUI.color = Color.white;
+            GUILayout.Label(ending.Title, _labelBig);
+            GUILayout.Space(12);
+            _journalTextScroll = GUILayout.BeginScrollView(_journalTextScroll, GUILayout.Height(430));
+            GUILayout.Label(ending.Text, _label);
+            GUILayout.EndScrollView();
+            GUILayout.Space(16);
+            int seen = s.Story.EndingsSeen.Count + (s.Story.EndingsSeen.Contains(ending.Id) ? 0 : 1);
+            GUI.color = new Color(0.75f, 0.85f, 1f);
+            GUILayout.Label(UiText.EndingStats(s, story.SecretsFound, story.SecretsTotal, seen, story.Database.Endings.Count), _label);
+            GUI.color = Color.white;
+            GUILayout.FlexibleSpace();
+            if (GUILayout.Button(UiText.EndingContinue, _button, GUILayout.Height(56)))
+            {
+                root.CloseEnding();
             }
 
             GUILayout.EndArea();

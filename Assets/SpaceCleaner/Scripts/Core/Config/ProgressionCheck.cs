@@ -332,6 +332,18 @@ namespace SpaceCleaner.Core
             {
                 errors.Add($"Dead end: the whole game pays {earned} credits but upgrades cost {totalCost}; never affordable: {string.Join(", ", missing)}.");
             }
+
+            // M7: the way home. Recycling everything must give the fuel the return needs.
+            long recycledUnits = 0;
+            foreach (var pool in pools)
+            {
+                SafeMath.TryAdd(recycledUnits, pool.Recycled, out recycledUnits);
+            }
+
+            if (!SafeMath.TryMultiply(recycledUnits, b.FuelPerUnit, out long fuel) || fuel < b.FuelReturnTarget)
+            {
+                errors.Add($"Dead end: the whole game gives {fuel} fuel but the way home needs {b.FuelReturnTarget} (FuelReturnTarget).");
+            }
         }
 
         private static UpgradeDefinition Cheapest(GameBalance b, HashSet<string> owned, long credits, bool enablingOnly)

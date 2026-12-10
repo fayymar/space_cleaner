@@ -12,7 +12,7 @@ namespace SpaceCleaner.Gameplay
     {
         private static readonly CultureInfo Ru = CreateCulture();
 
-        public const string Title = "SPACE CLEANER — прототип M3";
+        public const string Title = "SPACE CLEANER — прототип M7";
         public const string Paused = "ПАУЗА";
         public const string Resume = "Продолжить";
         public const string SaveGame = "Сохранить";
@@ -51,7 +51,7 @@ namespace SpaceCleaner.Gameplay
         public const string Controls =
             "Мышь — обзор   W/S — вперёд/назад по взгляду   A/D — вбок   Space/Ctrl — вверх/вниз   Shift — ускорение\n" +
             "На корабле: WASD — ходьба, Space — прыжок, Shift — бег   Пульт в капсуле — карта полётов\n" +
-            "E — подобрать/использовать   1 руки, 2 магнит, 3 резак; ЛКМ — применить (держать)   F — фонарь   Tab — груз   Esc — пауза   F1 — отладка";
+            "E — подобрать/использовать   1 руки, 2 магнит, 3 резак; ЛКМ — применить (держать)   F — фонарь   Tab — груз   J — журнал   Esc — пауза   F1 — отладка";
 
         public static string ToolName(ToolKind tool)
         {
@@ -315,5 +315,79 @@ namespace SpaceCleaner.Gameplay
         }
 
         public static string DronesBought(int count) => "Дроны: " + count.ToString(Ru) + ". Они работают, пока капсула стоит в секторе.";
+
+        // ---------------------------------------------------------------- M7 story
+
+        public const string TakeBlackBox = "[E] Забрать чёрный ящик";
+        public const string JournalTitle = "ЖУРНАЛ";
+        public const string JournalEmpty = "Сообщений пока нет. Работайте — эфир оживёт.";
+        public const string JournalClose = "Закрыть (J / Esc)";
+        public const string JournalAnswer = "Ответ:";
+        public const string JournalChoiceFinal = "Выбор окончательный и сразу сохраняется.";
+        public const string ReturnHomeButton = "ВЕРНУТЬСЯ НА ЗЕМЛЮ (финал)";
+        public const string ReturnHomeHint = "Топлива хватает на дорогу домой. После финала можно продолжить уборку.";
+        public const string EndingContinue = "Продолжить уборку";
+        public const string EndingTitle = "ФИНАЛ";
+
+        public static string ChannelName(StoryChannel channel)
+        {
+            switch (channel)
+            {
+                case StoryChannel.Terminal: return "Терминал";
+                case StoryChannel.Letter: return "Письмо";
+                case StoryChannel.BlackBox: return "Чёрный ящик";
+                case StoryChannel.Document: return "Документ";
+                default: return "Радио";
+            }
+        }
+
+        public static string StoryIncoming(StoryMessage m, bool needsAnswer)
+        {
+            string head = m.Channel == StoryChannel.Radio ? "Радио · " + m.From + ": «" + FirstSentence(m.Text) + "»"
+                : ChannelName(m.Channel) + " — " + (string.IsNullOrEmpty(m.Title) ? m.From : m.Title);
+            return head + "   [J — журнал" + (needsAnswer ? ", ждут ответа" : string.Empty) + "]";
+        }
+
+        /// <summary>Status line under the HUD panel: unread messages and a pending choice.</summary>
+        public static string JournalStatus(int unread, bool pendingChoice)
+            => "Журнал [J]: " + (unread > 0 ? "новых " + unread.ToString(Ru) : "всё прочитано") + (pendingChoice ? " · ждут ответа" : string.Empty);
+
+        public static string JournalEntry(StoryMessage m, bool unread)
+            => (unread ? "● " : "   ") + ChannelName(m.Channel) + ": " + (string.IsNullOrEmpty(m.Title) ? m.From : m.Title);
+
+        public static string JournalFrom(StoryMessage m) => ChannelName(m.Channel) + " · " + m.From;
+
+        public static string JournalChosen(string option) => "Вы ответили: " + option;
+
+        public static string SecretsProgress(int found, int total) => "Чёрные ящики: " + found.ToString(Ru) + " из " + total.ToString(Ru);
+
+        public static string BlackBoxFound(int found, int total) => "Чёрный ящик найден (" + found.ToString(Ru) + " из " + total.ToString(Ru) + "). Запись — в журнале [J]";
+
+        public static string ReturnHomeLocked(long fuel, long target)
+            => "Домой: нужно " + target.ToString("N0", Ru) + " топлива (сейчас " + fuel.ToString("N0", Ru) + ")";
+
+        /// <summary>Statistics block of the ending screen.</summary>
+        public static string EndingStats(GameSession s, int secretsFound, int secretsTotal, int endingsSeen, int endingsTotal)
+        {
+            var t = System.TimeSpan.FromSeconds(System.Math.Max(0, s.PlayTimeSeconds));
+            return "Время в космосе: " + ((int)t.TotalHours).ToString(Ru) + " ч " + t.Minutes.ToString(Ru) + " мин\n" +
+                   "Очищено всего пространства: " + Percent(s.CleanedFraction) + "\n" +
+                   "Сожжено мусора: " + Units(s.Ledger.RecycledUnits) + "\n" +
+                   "Гибелей: " + s.Deaths.ToString(Ru) + "\n" +
+                   SecretsProgress(secretsFound, secretsTotal) + "\n" +
+                   "Финалов увидено: " + endingsSeen.ToString(Ru) + " из " + endingsTotal.ToString(Ru);
+        }
+
+        private static string FirstSentence(string text)
+        {
+            if (string.IsNullOrEmpty(text))
+            {
+                return string.Empty;
+            }
+
+            int cut = text.IndexOfAny(new[] { '.', '!', '?', '\n' });
+            string first = cut > 0 ? text.Substring(0, cut + (text[cut] == '\n' ? 0 : 1)) : text;
+            return first.Length > 90 ? first.Substring(0, 87) + "…" : first;
+        }
     }
 }

@@ -16,7 +16,7 @@ namespace SpaceCleaner.Core
         /// (older files load with every wreck intact and hands in use).
         /// 4 = M4: adds <see cref="Sectors"/> and <see cref="CapsuleSectorId"/> (older files: only the landing zone was played).
         /// </summary>
-        public const int CurrentSchemaVersion = 4;
+        public const int CurrentSchemaVersion = 5;
 
         public int SchemaVersion = CurrentSchemaVersion;
         public string GameVersion = string.Empty;
@@ -60,6 +60,16 @@ namespace SpaceCleaner.Core
 
         /// <summary>Id of the sector the capsule is parked at; empty = the landing zone.</summary>
         public string CapsuleSectorId = string.Empty;
+
+        // M7 story (schema 5). Older saves simply have none.
+        public List<string> StoryDelivered = new List<string>();
+        public List<string> StoryRead = new List<string>();
+
+        /// <summary>"messageId:optionId" per answered choice.</summary>
+        public List<string> StoryChoices = new List<string>();
+
+        public List<string> StorySecrets = new List<string>();
+        public List<string> StoryEndings = new List<string>();
     }
 
     /// <summary>

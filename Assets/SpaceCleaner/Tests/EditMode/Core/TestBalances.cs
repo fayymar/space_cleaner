@@ -19,6 +19,7 @@ namespace SpaceCleaner.Tests.Core
             b.Sectors.Clear();
             b.Upgrades.RemoveAll(u => u.Effect == UpgradeEffectKind.InventoryCapacity && u.EffectValue > 45);
             b.Upgrades.RemoveAll(u => u.Effect > UpgradeEffectKind.CutterTier);
+            b.FuelReturnTarget = 1_000_000; // M1–M4 value: the landing zone alone never reaches it
             return b;
         }
 
@@ -73,6 +74,7 @@ namespace SpaceCleaner.Tests.Core
             }
 
             b.InventoryBaseCapacityUnits = 3;
+            b.FuelReturnTarget = 10; // M7: reachable, so sectors added to this world stay valid
             b.CreditsPerUnit = 2;
             b.FuelPerUnit = 1;
             b.OxygenCapacitySeconds = 10;

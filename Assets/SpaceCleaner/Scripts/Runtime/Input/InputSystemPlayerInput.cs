@@ -7,7 +7,7 @@ namespace SpaceCleaner.Gameplay
     /// Keyboard and mouse bindings from docs/GDD.md, built in code with the Input System package
     /// (no .inputactions asset to keep in sync). Rebinding is planned for a later milestone.
     ///
-    /// Two maps: "Player" (gameplay, disabled while paused) and "System" (Esc, debug key; always on).
+    /// Two maps: "Player" (gameplay, disabled while paused) and "System" (Esc, debug key, journal; always on).
     /// </summary>
     public sealed class InputSystemPlayerInput : IPlayerInputSource
     {
@@ -30,6 +30,7 @@ namespace SpaceCleaner.Gameplay
         private readonly InputAction[] _tools = new InputAction[5];
         private readonly InputAction _pause;
         private readonly InputAction _debug;
+        private readonly InputAction _journal;
 
         public InputSystemPlayerInput()
         {
@@ -62,6 +63,7 @@ namespace SpaceCleaner.Gameplay
             _system = new InputActionMap(SystemMapName);
             _pause = _system.AddAction("Pause", InputActionType.Button, "<Keyboard>/escape");
             _debug = _system.AddAction("Debug", InputActionType.Button, "<Keyboard>/f1");
+            _journal = _system.AddAction("Journal", InputActionType.Button, "<Keyboard>/j");
 
             _player.Enable();
             _system.Enable();
@@ -76,6 +78,7 @@ namespace SpaceCleaner.Gameplay
             {
                 PausePressed = _pause.WasPressedThisFrame(),
                 DebugPressed = _debug.WasPressedThisFrame(),
+                JournalPressed = _journal.WasPressedThisFrame(),
             };
 
             if (!_player.enabled)

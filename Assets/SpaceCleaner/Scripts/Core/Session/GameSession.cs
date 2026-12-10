@@ -275,6 +275,9 @@ namespace SpaceCleaner.Core
         public Wallet Wallet { get; }
         public UpgradeState Upgrades { get; }
 
+        /// <summary>What the player has seen and decided in the story (M7). Run by <see cref="StoryDirector"/>.</summary>
+        public StoryState Story { get; } = new StoryState();
+
         public long Deaths { get; private set; }
         public double PlayTimeSeconds { get; private set; }
         public OxygenStatus LastOxygenStatus { get; private set; }
@@ -532,6 +535,7 @@ namespace SpaceCleaner.Core
             int capsuleSector = string.IsNullOrEmpty(save.CapsuleSectorId) ? 0 : session.FindSector(save.CapsuleSectorId);
             session.CapsuleSector = capsuleSector > 0 ? capsuleSector : 0;
             session._unlockedCount = session.CountUnlocked();
+            session.RestoreStory(save);
             session.Deaths = save.Deaths;
             session.PlayTimeSeconds = Math.Max(0, save.PlayTimeSeconds);
             session.LastOxygenStatus = session.Oxygen.Status;
@@ -564,7 +568,66 @@ namespace SpaceCleaner.Core
                 SelectedTool = (int)SelectedTool,
                 CapsuleSectorId = CapsuleSector > 0 ? _layouts[CapsuleSector].Definition.Id : string.Empty,
                 Sectors = CreateSectorSaves(),
+                StoryDelivered = new List<string>(Story.Delivered),
+                StoryRead = new List<string>(Story.Read),
+                StoryChoices = StoryChoicesForSave(),
+                StorySecrets = new List<string>(Story.SecretsFound),
+                StoryEndings = new List<string>(Story.EndingsSeen),
             };
+        }
+
+        private List<string> StoryChoicesForSave()
+        {
+            var list = new List<string>();
+            foreach (var pair in Story.Choices)
+            {
+                list.Add(pair.Key + ":" + pair.Value);
+            }
+
+            list.Sort(string.CompareOrdinal);
+            return list;
+        }
+
+        private void RestoreStory(SaveData save)
+        {
+            Story.Clear();
+            foreach (var id in save.StoryDelivered ?? new List<string>())
+            {
+                if (!Story.Delivered.Contains(id))
+                {
+                    Story.Delivered.Add(id);
+                }
+            }
+
+            foreach (var id in save.StoryRead ?? new List<string>())
+            {
+                Story.Read.Add(id);
+            }
+
+            foreach (var pair in save.StoryChoices ?? new List<string>())
+            {
+                int colon = pair.IndexOf(':');
+                if (colon > 0)
+                {
+                    Story.Choices[pair.Substring(0, colon)] = pair.Substring(colon + 1);
+                }
+            }
+
+            foreach (var id in save.StorySecrets ?? new List<string>())
+            {
+                if (!Story.SecretsFound.Contains(id))
+                {
+                    Story.SecretsFound.Add(id);
+                }
+            }
+
+            foreach (var id in save.StoryEndings ?? new List<string>())
+            {
+                if (!Story.EndingsSeen.Contains(id))
+                {
+                    Story.EndingsSeen.Add(id);
+                }
+            }
         }
 
         private List<int> LandingCarried()

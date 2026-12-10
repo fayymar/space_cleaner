@@ -466,6 +466,10 @@ namespace SpaceCleaner.Core
                 ("cutter_2", "Резак Mk II", 70, 2),
                 ("cutter_3", "Резак «Сверхновая»", 95, 3));
 
+            // M7: the contract. Fuel for the way home ≈ 40 % of all the debris (proposal: the exact
+            // threshold is not approved yet). Below the total, so 100 % cleaning stays a separate goal.
+            b.FuelReturnTarget = 250_000;
+
             // M5: collector drones (shop tab "Дроны"). Bought with the money of the rocket graveyard.
             AddChain(b, UpgradeEffectKind.DroneCount,
                 ("drones_1", "Дрон-сборщик", 400, 1),

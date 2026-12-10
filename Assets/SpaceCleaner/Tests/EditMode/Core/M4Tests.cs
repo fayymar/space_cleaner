@@ -413,7 +413,7 @@ namespace SpaceCleaner.Tests.Core
         {
             var s = PlayedSession();
             var data = s.CreateSaveData(default, "0.4.0");
-            Assert.That(data.SchemaVersion, Is.EqualTo(4));
+            Assert.That(data.SchemaVersion, Is.EqualTo(SaveData.CurrentSchemaVersion));
             Assert.That(data.Sectors.Count, Is.EqualTo(1), "Untouched sectors are not written.");
             Assert.That(data.Sectors[0].Id, Is.EqualTo("alpha"));
             Assert.That(data.Sectors[0].CarriedIds, Is.EqualTo(new[] { 1 }), "Sector ids are saved relative to the sector.");
