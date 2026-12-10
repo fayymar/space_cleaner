@@ -108,7 +108,11 @@ namespace SpaceCleaner.Gameplay
         private void DrawStatusPanel(GameSession s)
         {
             bool drones = s.DroneCount > 0;
-            var panel = new Rect(20, 20, 470, drones ? 292 : 262);
+            int hazardSector = root.CurrentSector;
+            var hazardDef = s.GetSectorHazards(hazardSector);
+            bool radiation = s.RadiationDose > 0 || (hazardDef != null && hazardDef.RadiationPerSecond > 0);
+            bool storms = hazardDef != null && hazardDef.HasStorms;
+            var panel = new Rect(20, 20, 470, 262 + (drones ? 30 : 0) + (radiation ? 36 : 0) + (storms ? 30 : 0));
             GUI.Box(panel, GUIContent.none, _box);
 
             Color oxygenColor;
@@ -141,7 +145,23 @@ namespace SpaceCleaner.Gameplay
             float y = 235f;
             if (drones)
             {
-                GUI.Label(new Rect(35, 230, 440, 28), UiText.DroneStatus(s.BusyDroneCount, s.DroneCount, s.DronesCanWork, root.IsTraveling, s.DroneDeliveredUnits), _label);
+                GUI.Label(new Rect(35, y - 5, 440, 28), UiText.DroneStatus(s.BusyDroneCount, s.DroneCount, s.DronesCanWork, root.IsTraveling, s.DroneDeliveredUnits), _label);
+                y += 30f;
+            }
+
+            if (radiation)
+            {
+                var radColor = s.RadiationWarning ? (Blink() ? new Color(0.9f, 1f, 0.2f) : new Color(0.5f, 0.6f, 0.1f)) : new Color(0.55f, 0.9f, 0.3f);
+                Bar(new Rect(35, y - 3, 440, 28), (float)s.RadiationDose, radColor, UiText.Radiation(s.RadiationDose));
+                y += 36f;
+            }
+
+            if (storms)
+            {
+                var storm = s.GetStormState(hazardSector);
+                GUI.color = storm.Phase == StormPhase.Active ? new Color(1f, 0.45f, 0.3f) : storm.Phase == StormPhase.Warning ? new Color(1f, 0.8f, 0.3f) : Color.white;
+                GUI.Label(new Rect(35, y - 5, 440, 28), UiText.StormStatus(storm), _label);
+                GUI.color = Color.white;
                 y += 30f;
             }
 
@@ -337,25 +357,33 @@ namespace SpaceCleaner.Gameplay
             GUILayout.Space(8);
 
             GUILayout.BeginHorizontal();
-            if (GUILayout.Toggle(_shopTab == 0, UiText.ShopTabSuit, _button, GUILayout.Height(44), GUILayout.Width(260)))
+            if (GUILayout.Toggle(_shopTab == 0, UiText.ShopTabSuit, _button, GUILayout.Height(44), GUILayout.Width(200)))
             {
                 _shopTab = 0;
             }
 
-            if (GUILayout.Toggle(_shopTab == 1, UiText.ShopTabTools, _button, GUILayout.Height(44), GUILayout.Width(260)))
+            if (GUILayout.Toggle(_shopTab == 1, UiText.ShopTabTools, _button, GUILayout.Height(44), GUILayout.Width(200)))
             {
                 _shopTab = 1;
             }
 
-            if (GUILayout.Toggle(_shopTab == 2, UiText.ShopTabDrones, _button, GUILayout.Height(44), GUILayout.Width(260)))
+            if (GUILayout.Toggle(_shopTab == 2, UiText.ShopTabDrones, _button, GUILayout.Height(44), GUILayout.Width(200)))
             {
                 _shopTab = 2;
+            }
+
+            if (GUILayout.Toggle(_shopTab == 3, UiText.ShopTabProtection, _button, GUILayout.Height(44), GUILayout.Width(200)))
+            {
+                _shopTab = 3;
             }
 
             GUILayout.EndHorizontal();
             GUILayout.Space(10);
 
-            var branches = _shopTab == 1 ? GameSession.ToolShopBranches : _shopTab == 2 ? GameSession.DroneShopBranches : GameSession.ShopBranches;
+            var branches = _shopTab == 1 ? GameSession.ToolShopBranches
+                : _shopTab == 2 ? GameSession.DroneShopBranches
+                : _shopTab == 3 ? GameSession.ProtectionShopBranches
+                : GameSession.ShopBranches;
             foreach (var branch in branches)
             {
                 bool toolsTab = IsTierBranch(branch);
@@ -478,10 +506,14 @@ namespace SpaceCleaner.Gameplay
         private static int CurrentTier(GameSession s, UpgradeEffectKind branch)
             => branch == UpgradeEffectKind.MagnetTier ? s.MagnetTier
                 : branch == UpgradeEffectKind.CutterTier ? s.CutterTier
-                : branch == UpgradeEffectKind.DroneTier ? s.DroneTier : 0;
+                : branch == UpgradeEffectKind.DroneTier ? s.DroneTier
+                : branch == UpgradeEffectKind.RadiationShieldTier ? s.RadiationShieldTier
+                : branch == UpgradeEffectKind.ArmorTier ? s.ArmorTier
+                : branch == UpgradeEffectKind.FlashlightTier ? s.FlashlightTier : 0;
 
         private static bool IsTierBranch(UpgradeEffectKind branch)
-            => branch == UpgradeEffectKind.MagnetTier || branch == UpgradeEffectKind.CutterTier || branch == UpgradeEffectKind.DroneTier;
+            => branch == UpgradeEffectKind.MagnetTier || branch == UpgradeEffectKind.CutterTier || branch == UpgradeEffectKind.DroneTier
+               || branch == UpgradeEffectKind.RadiationShieldTier || branch == UpgradeEffectKind.ArmorTier || branch == UpgradeEffectKind.FlashlightTier;
 
         private static double CurrentValue(GameSession s, UpgradeEffectKind branch)
         {

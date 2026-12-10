@@ -130,6 +130,7 @@ namespace SpaceCleaner.Core
                 TintR = 0.35f, TintG = 0.8f, TintB = 1f,
             });
             b.Drones = null; // did not exist yet
+            b.Protection = null;
             return b;
         }
 
@@ -231,6 +232,24 @@ namespace SpaceCleaner.Core
             if (result.Drones.RangeByTier == null || result.Drones.RangeByTier.Length == 0)
             {
                 result.Drones.RangeByTier = (float[])current.Drones.RangeByTier.Clone();
+            }
+
+            // M6 additions: protection. Sector hazard fields are merged with the sectors above.
+            result.Protection = result.Protection ?? current.Protection.Clone();
+            MergeFields(result.Protection, oldDefaults.Protection, current.Protection, "Protection", notes);
+            if (result.Protection.RadiationShieldByTier == null || result.Protection.RadiationShieldByTier.Length == 0)
+            {
+                result.Protection.RadiationShieldByTier = (float[])current.Protection.RadiationShieldByTier.Clone();
+            }
+
+            if (result.Protection.ArmorByTier == null || result.Protection.ArmorByTier.Length == 0)
+            {
+                result.Protection.ArmorByTier = (float[])current.Protection.ArmorByTier.Clone();
+            }
+
+            if (result.Protection.FlashlightRangeByTier == null || result.Protection.FlashlightRangeByTier.Length == 0)
+            {
+                result.Protection.FlashlightRangeByTier = (float[])current.Protection.FlashlightRangeByTier.Clone();
             }
 
             return result;

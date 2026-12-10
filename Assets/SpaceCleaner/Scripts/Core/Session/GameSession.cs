@@ -237,6 +237,14 @@ namespace SpaceCleaner.Core
             UpgradeEffectKind.CutterTier,
         };
 
+        /// <summary>Shop tab "Защита" (M6): protection branches in display order.</summary>
+        public static readonly UpgradeEffectKind[] ProtectionShopBranches =
+        {
+            UpgradeEffectKind.RadiationShieldTier,
+            UpgradeEffectKind.ArmorTier,
+            UpgradeEffectKind.FlashlightTier,
+        };
+
         /// <summary>Shop tab "Дроны" (M5): drone branches in display order.</summary>
         public static readonly UpgradeEffectKind[] DroneShopBranches =
         {
@@ -1066,7 +1074,14 @@ namespace SpaceCleaner.Core
         /// Advances time: drains oxygen outside the capsule, refills inside. Triggers death when
         /// oxygen runs out. Returns true if the player died during this step.
         /// </summary>
-        public bool Tick(double deltaSeconds, bool insideCapsule)
+        public bool Tick(double deltaSeconds, bool insideCapsule) => Tick(deltaSeconds, insideCapsule, -1);
+
+        /// <summary>
+        /// Advances time. <paramref name="insideCapsule"/> = in an oxygen zone (capsule or ship).
+        /// <paramref name="sector"/> is where the player floats (-1 = open space): its hazards apply
+        /// outside the oxygen zones (M6). Returns true if the player died during this step.
+        /// </summary>
+        public bool Tick(double deltaSeconds, bool insideCapsule, int sector)
         {
             if (!(deltaSeconds > 0) || !SafeMath.IsFinite(deltaSeconds))
             {
@@ -1083,9 +1098,18 @@ namespace SpaceCleaner.Core
                 Oxygen.Drain(deltaSeconds, _balance.OxygenDrainPerSecond);
             }
 
+            TickHazards(deltaSeconds, insideCapsule, sector);
+
             bool died = false;
             if (Oxygen.IsDepleted)
             {
+                LastDeathCause = DeathCause.Oxygen;
+                Die();
+                died = true;
+            }
+            else if (RadiationDose >= 1.0)
+            {
+                LastDeathCause = DeathCause.Radiation;
                 Die();
                 died = true;
             }
@@ -1107,6 +1131,7 @@ namespace SpaceCleaner.Core
             }
 
             Oxygen.FillToMax();
+            RadiationDose = 0;
             Deaths++;
             InvalidateDroneTargets();
             UpdateOxygenStatus();
@@ -1320,6 +1345,15 @@ namespace SpaceCleaner.Core
                 case UpgradeEffectKind.DroneTier:
                     DroneTier = (int)Math.Max(DroneTier, Math.Min(def.EffectValue, int.MaxValue));
                     InvalidateDroneTargets();
+                    break;
+                case UpgradeEffectKind.RadiationShieldTier:
+                    RadiationShieldTier = (int)Math.Max(RadiationShieldTier, Math.Min(def.EffectValue, int.MaxValue));
+                    break;
+                case UpgradeEffectKind.ArmorTier:
+                    ArmorTier = (int)Math.Max(ArmorTier, Math.Min(def.EffectValue, int.MaxValue));
+                    break;
+                case UpgradeEffectKind.FlashlightTier:
+                    FlashlightTier = (int)Math.Max(FlashlightTier, Math.Min(def.EffectValue, int.MaxValue));
                     break;
             }
         }

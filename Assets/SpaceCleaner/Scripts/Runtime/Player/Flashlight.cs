@@ -21,6 +21,18 @@ namespace SpaceCleaner.Gameplay
             sfx = sound;
         }
 
+        /// <summary>M6: lamp upgrades. Range in metres; brighter with each tier.</summary>
+        public void SetRange(float range, int tier)
+        {
+            var lamp = Lamp;
+            if (range > 0f && !Mathf.Approximately(lamp.range, range))
+            {
+                lamp.range = range;
+                lamp.intensity = 6f + 3f * Mathf.Max(0, tier);
+                lamp.spotAngle = 55f + 5f * Mathf.Max(0, tier);
+            }
+        }
+
         public void Toggle()
         {
             Lamp.enabled = !Lamp.enabled;

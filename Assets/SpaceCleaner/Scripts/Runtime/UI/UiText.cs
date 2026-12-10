@@ -31,6 +31,7 @@ namespace SpaceCleaner.Gameplay
         public const string ShopTabSuit = "Скафандр";
         public const string ShopTabTools = "Инструменты";
         public const string ShopTabDrones = "Дроны";
+        public const string ShopTabProtection = "Защита";
         public const string ShopClose = "Закрыть (Esc)";
         public const string ShopMaxLevel = "Максимальный уровень";
         public const string ShopNotEnough = "не хватает кредитов";
@@ -151,6 +152,9 @@ namespace SpaceCleaner.Gameplay
                 case UpgradeEffectKind.CutterTier: return "Плазменный резак";
                 case UpgradeEffectKind.DroneCount: return "Дроны-сборщики";
                 case UpgradeEffectKind.DroneTier: return "Модель дронов";
+                case UpgradeEffectKind.RadiationShieldTier: return "Защита от радиации";
+                case UpgradeEffectKind.ArmorTier: return "Броня скафандра";
+                case UpgradeEffectKind.FlashlightTier: return "Фонарь шлема";
                 default: return branch.ToString();
             }
         }
@@ -173,7 +177,9 @@ namespace SpaceCleaner.Gameplay
         {
             if (tier <= 0)
             {
-                return "нет";
+                return branch == UpgradeEffectKind.FlashlightTier && balance.Protection != null
+                    ? "обычный, луч " + balance.Protection.BaseFlashlightRange.ToString("0", Ru) + " м"
+                    : "нет";
             }
 
             var tools = balance.Tools;
@@ -183,6 +189,12 @@ namespace SpaceCleaner.Gameplay
                     return "дальность " + Pick(tools.MagnetRangeByTier, tier).ToString("0", Ru) + " м, тяга " + Pick(tools.MagnetPullSpeedByTier, tier).ToString("0", Ru) + " м/с";
                 case UpgradeEffectKind.CutterTier:
                     return "скорость резки ×" + Pick(tools.CutterSpeedByTier, tier).ToString("0.0#", Ru);
+                case UpgradeEffectKind.RadiationShieldTier:
+                    return balance.Protection == null ? tier.ToString(Ru) : "блокирует " + Percent(Pick(balance.Protection.RadiationShieldByTier, tier)) + " дозы";
+                case UpgradeEffectKind.ArmorTier:
+                    return balance.Protection == null ? tier.ToString(Ru) : "гасит " + Percent(Pick(balance.Protection.ArmorByTier, tier)) + " ударов";
+                case UpgradeEffectKind.FlashlightTier:
+                    return balance.Protection == null ? tier.ToString(Ru) : "луч " + Pick(balance.Protection.FlashlightRangeByTier, tier).ToString("0", Ru) + " м";
                 case UpgradeEffectKind.DroneTier:
                     return balance.Drones == null ? tier.ToString(Ru)
                         : "радиус " + Pick(balance.Drones.RangeByTier, tier).ToString("0", Ru) + " м, скорость " + Pick(balance.Drones.SpeedByTier, tier).ToString("0", Ru) + " м/с";
@@ -251,6 +263,55 @@ namespace SpaceCleaner.Gameplay
                 : busy == 0 ? "в радиусе нет мусора"
                 : busy.ToString(Ru) + " из " + count.ToString(Ru) + " в работе";
             return "Дроны: " + state + (deliveredUnits > 0 ? " · сожгли " + Units(deliveredUnits) : string.Empty);
+        }
+
+        // ---------------------------------------------------------------- M6 hazards
+
+        public const string RespawnedRadiation = "Доза радиации смертельна. Вы очнулись в капсуле. Несданный мусор вернулся в космос.";
+        public const string StormStarted = "Поток обломков! Снаружи кислород уходит быстрее — укройтесь в капсуле";
+        public const string StormEnded = "Поток обломков прошёл";
+        public const string DarkSector = "Здесь темно — включите фонарь [F]";
+
+        public static string StormWarning(float seconds) => "Поток обломков через " + System.Math.Max(1, (int)System.Math.Ceiling(seconds)).ToString(Ru) + " с! Вернитесь в капсулу";
+
+        public static string RadiationWarning(double dose) => "Радиация: доза " + Percent(dose) + "! Вернитесь в капсулу";
+
+        public static string Radiation(double dose) => "Радиация: " + Percent(dose);
+
+        /// <summary>Status line for streams in the current sector.</summary>
+        public static string StormStatus(StormState storm)
+        {
+            switch (storm.Phase)
+            {
+                case StormPhase.Active: return "ПОТОК ОБЛОМКОВ: ещё " + System.Math.Max(1, (int)System.Math.Ceiling(storm.SecondsLeft)).ToString(Ru) + " с";
+                case StormPhase.Warning: return "Поток обломков через " + System.Math.Max(1, (int)System.Math.Ceiling(storm.SecondsLeft)).ToString(Ru) + " с";
+                default: return "Следующий поток через " + System.Math.Max(1, (int)System.Math.Ceiling(storm.SecondsLeft)).ToString(Ru) + " с";
+            }
+        }
+
+        /// <summary>Shown when the player enters a dangerous sector.</summary>
+        public static string SectorHazards(SectorDefinition def)
+        {
+            string text = def.DisplayName + ": ";
+            bool first = true;
+            if (def.RadiationPerSecond > 0)
+            {
+                text += "радиация";
+                first = false;
+            }
+
+            if (def.HasStorms)
+            {
+                text += (first ? string.Empty : ", ") + "потоки обломков";
+                first = false;
+            }
+
+            if (def.Darkness >= 0.5f)
+            {
+                text += (first ? string.Empty : ", ") + "темнота";
+            }
+
+            return text + ". Защита — в магазине корабля.";
         }
 
         public static string DronesBought(int count) => "Дроны: " + count.ToString(Ru) + ". Они работают, пока капсула стоит в секторе.";

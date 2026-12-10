@@ -32,6 +32,7 @@ namespace SpaceCleaner.Gameplay
         [SerializeField] private ToolController tools;
         [SerializeField] private SectorStreamer streamer;
         [SerializeField] private DroneSwarm drones;
+        [SerializeField] private HazardView hazards;
 
         /// <summary>Autopilot destination code for the mother ship; sectors are 0 (landing zone), 1, 2…</summary>
         public const int ShipDestination = -1;
@@ -71,6 +72,7 @@ namespace SpaceCleaner.Gameplay
         public ToolController Tools => tools;
         public SectorStreamer Streamer => streamer;
         public DroneSwarm Drones => drones;
+        public HazardView Hazards => hazards;
         public CapsuleVessel Capsule => capsule;
         public MotherShip Ship => motherShip;
         public Transform FieldDock => fieldDock;
@@ -745,8 +747,9 @@ namespace SpaceCleaner.Gameplay
                 CurrentSector = -1;
             }
 
-            Session.Tick(Time.deltaTime, PlayerInOxygenZone);
+            Session.Tick(Time.deltaTime, PlayerInOxygenZone, CurrentSector);
             Session.TickDrones(Time.deltaTime, !_traveling);
+            TickHazardMessages();
 
             TickOxygenAlarm(Time.deltaTime);
 
@@ -950,7 +953,7 @@ namespace SpaceCleaner.Gameplay
             }
 
             RespawnPlayer();
-            PostMessage(UiText.Respawned, true, 7f);
+            PostMessage(Session.LastDeathCause == DeathCause.Radiation ? UiText.RespawnedRadiation : UiText.Respawned, true, 7f);
             Play(SfxKind.Death);
             SaveNow();
         }
@@ -977,6 +980,76 @@ namespace SpaceCleaner.Gameplay
             }
 
             drones.Bind(this);
+            if (hazards == null)
+            {
+                hazards = new GameObject("HazardView").AddComponent<HazardView>();
+                hazards.transform.SetParent(transform, false);
+            }
+
+            hazards.Bind(this);
+        }
+
+        /// <summary>Plays a one-shot sound (used by runtime helpers such as <see cref="HazardView"/>).</summary>
+        public void PlaySound(SfxKind kind) => Play(kind);
+
+        private StormPhase _lastStormPhase;
+        private int _lastStormSector = -2;
+        private int _lastDarkSector = -2;
+        private float _radiationAlarmTimer;
+
+        /// <summary>M6: warnings about streams, radiation and darkness in the sector the player is in.</summary>
+        private void TickHazardMessages()
+        {
+            int sector = CurrentSector;
+            var storm = Session.GetStormState(sector);
+            if (sector != _lastStormSector)
+            {
+                _lastStormSector = sector;
+                _lastStormPhase = storm.Phase;
+                var def = Session.GetSectorHazards(sector);
+                if (def != null && (def.RadiationPerSecond > 0 || def.HasStorms))
+                {
+                    PostMessage(UiText.SectorHazards(def), false, 7f);
+                }
+            }
+            else if (storm.Phase != _lastStormPhase)
+            {
+                _lastStormPhase = storm.Phase;
+                if (storm.Phase == StormPhase.Warning)
+                {
+                    PostMessage(UiText.StormWarning(storm.SecondsLeft), true, 6f);
+                    Play(SfxKind.StormAlarm);
+                }
+                else if (storm.Phase == StormPhase.Active)
+                {
+                    PostMessage(UiText.StormStarted, true, 5f);
+                }
+                else
+                {
+                    PostMessage(UiText.StormEnded, false, 4f);
+                }
+            }
+
+            if (Session.GetDarkness(sector) >= 0.5f && sector != _lastDarkSector)
+            {
+                _lastDarkSector = sector;
+                if (flashlight != null && !flashlight.IsOn)
+                {
+                    PostMessage(UiText.DarkSector, false, 6f);
+                }
+            }
+            else if (Session.GetDarkness(sector) < 0.5f)
+            {
+                _lastDarkSector = -2;
+            }
+
+            _radiationAlarmTimer -= Time.deltaTime;
+            if (Session.RadiationWarning && !PlayerInOxygenZone && _radiationAlarmTimer <= 0f)
+            {
+                _radiationAlarmTimer = 6f;
+                PostMessage(UiText.RadiationWarning(Session.RadiationDose), true, 4f);
+                Play(SfxKind.Warning);
+            }
         }
 
         private void OnDronePickedUp(int drone, int id)

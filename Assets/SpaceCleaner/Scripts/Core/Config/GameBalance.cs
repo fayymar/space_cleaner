@@ -50,6 +50,15 @@ namespace SpaceCleaner.Core
 
         /// <summary>M5: drone model tier (speed and reach, see <see cref="DroneSettings"/>). Owning any drone means tier 1.</summary>
         DroneTier = 6,
+
+        /// <summary>M6: radiation shielding tier (share of the dose blocked, see <see cref="ProtectionSettings"/>).</summary>
+        RadiationShieldTier = 7,
+
+        /// <summary>M6: suit armour tier against debris streams (share of the oxygen loss blocked).</summary>
+        ArmorTier = 8,
+
+        /// <summary>M6: helmet lamp tier (range and brightness for dark sectors).</summary>
+        FlashlightTier = 9,
     }
 
     /// <summary>
@@ -164,6 +173,40 @@ namespace SpaceCleaner.Core
         }
     }
 
+    /// <summary>
+    /// M6 protection numbers per tier (tier 1 = index 0; tier 0 = no protection) and how fast radiation
+    /// leaves the body. Hazards themselves are per sector (<see cref="SectorDefinition"/>).
+    /// </summary>
+    [Serializable]
+    public sealed class ProtectionSettings
+    {
+        /// <summary>Share of the radiation dose rate blocked, per tier (0..1).</summary>
+        public float[] RadiationShieldByTier = { 0.4f, 0.7f, 0.9f };
+
+        /// <summary>Share of the debris-stream oxygen loss blocked, per tier (0..1).</summary>
+        public float[] ArmorByTier = { 0.35f, 0.6f, 0.85f };
+
+        /// <summary>Helmet lamp range per tier, metres (tier 0 is the basic lamp).</summary>
+        public float[] FlashlightRangeByTier = { 45f, 70f };
+
+        public float BaseFlashlightRange = 28f;
+
+        /// <summary>Dose (share of the lethal dose) that leaves per second in the capsule or the ship.</summary>
+        public double RadiationRecoveryPerSecond = 0.05;
+
+        /// <summary>Dose share at which the HUD warns.</summary>
+        public double RadiationWarningFraction = 0.6;
+
+        public ProtectionSettings Clone()
+        {
+            var copy = (ProtectionSettings)MemberwiseClone();
+            copy.RadiationShieldByTier = (float[])RadiationShieldByTier?.Clone();
+            copy.ArmorByTier = (float[])ArmorByTier?.Clone();
+            copy.FlashlightRangeByTier = (float[])FlashlightRangeByTier?.Clone();
+            return copy;
+        }
+    }
+
     /// <summary>One kind of small debris in a sector and how often it appears there.</summary>
     [Serializable]
     public sealed class SectorDebrisEntry
@@ -228,6 +271,29 @@ namespace SpaceCleaner.Core
 
         /// <summary>Minimum distance between two wrecks, metres.</summary>
         public float WreckMinSpacingMeters = 14f;
+
+        // M6 hazards. Field initialisers stay 0 (= safe) so older configs keep their sectors safe until
+        // migrated; the default hazards are set in GameBalance.CreatePrototypeDefaults.
+
+        /// <summary>Share of the lethal dose gained per second outside the capsule, unshielded (0 = none).</summary>
+        public double RadiationPerSecond;
+
+        /// <summary>A debris stream crosses the sector every this many seconds (0 = never).</summary>
+        public float StormEverySeconds;
+
+        /// <summary>How long a stream lasts, seconds.</summary>
+        public float StormSeconds;
+
+        /// <summary>Warning before a stream, seconds.</summary>
+        public float StormWarningSeconds;
+
+        /// <summary>Oxygen seconds lost per second in a stream outside the capsule, without armour.</summary>
+        public double StormOxygenDamagePerSecond;
+
+        /// <summary>0 = lit by the sun, 1 = pitch dark (lights are dimmed, the lamp matters).</summary>
+        public float Darkness;
+
+        public bool HasStorms => StormEverySeconds > 0f && StormSeconds > 0f;
 
         /// <summary>Colour of the sector beacon (0–1).</summary>
         public float TintR = 1f;
@@ -334,6 +400,9 @@ namespace SpaceCleaner.Core
         /// <summary>Collector drones (M5).</summary>
         public DroneSettings Drones = new DroneSettings();
 
+        /// <summary>Protection against hazards (M6).</summary>
+        public ProtectionSettings Protection = new ProtectionSettings();
+
         /// <summary>Name of sector 0: the original debris field around the start (M4).</summary>
         public string LandingSectorName = "Зона высадки";
 
@@ -408,6 +477,19 @@ namespace SpaceCleaner.Core
                 ("drone_tier_3", "Дроны «Стриж»", 15000, 3));
             b.FindUpgrade("drone_tier_2").RequiresUpgradeId = "drones_1";
 
+            // M6: protection (shop tab "Защита"). The landing zone is safe; hazards grow further out.
+            AddChain(b, UpgradeEffectKind.RadiationShieldTier,
+                ("rad_shield_1", "Свинцовая подкладка", 500, 1),
+                ("rad_shield_2", "Радиационный экран", 2500, 2),
+                ("rad_shield_3", "Поле «Кокон»", 10000, 3));
+            AddChain(b, UpgradeEffectKind.ArmorTier,
+                ("armor_1", "Бронепластины", 400, 1),
+                ("armor_2", "Кевларовый слой", 2000, 2),
+                ("armor_3", "Щит «Черепаха»", 8000, 3));
+            AddChain(b, UpgradeEffectKind.FlashlightTier,
+                ("lamp_1", "Мощный фонарь", 200, 1),
+                ("lamp_2", "Прожектор шлема", 1500, 2));
+
             // M4: two sectors beyond the landing zone. Each opens at 60 % of the previous one.
             b.Sectors.Add(new SectorDefinition
             {
@@ -419,6 +501,9 @@ namespace SpaceCleaner.Core
                 Debris = Mix(("bolt", 3), ("wire", 2), ("board", 1), ("panel", 3), ("tank", 3)),
                 WreckCount = 18, WreckTypeIds = new List<string> { "rocket_stage", "fuel_tank" }, WreckMinSpacingMeters = 16f,
                 TintR = 1f, TintG = 0.55f, TintB = 0.25f,
+                RadiationPerSecond = 0.002, // leaking reactor stages: mild
+                StormEverySeconds = 180f, StormSeconds = 20f, StormWarningSeconds = 15f, StormOxygenDamagePerSecond = 2.0,
+                Darkness = 0f,
             });
             b.Sectors.Add(new SectorDefinition
             {
@@ -430,6 +515,9 @@ namespace SpaceCleaner.Core
                 Debris = Mix(("bolt", 6), ("wire", 4), ("board", 5), ("panel", 5)),
                 WreckCount = 24, WreckTypeIds = new List<string> { "satellite" }, WreckMinSpacingMeters = 14f,
                 TintR = 0.35f, TintG = 0.8f, TintB = 1f,
+                RadiationPerSecond = 0.008, // old RTG satellites: full dose in ~2 minutes unshielded
+                StormEverySeconds = 150f, StormSeconds = 25f, StormWarningSeconds = 15f, StormOxygenDamagePerSecond = 3.0,
+                Darkness = 0.65f, // in the shadow of the Earth
             });
             return b;
         }
@@ -488,6 +576,7 @@ namespace SpaceCleaner.Core
 
             copy.Tools = Tools?.Clone();
             copy.Drones = Drones?.Clone();
+            copy.Protection = Protection?.Clone();
             copy.Sectors = new List<SectorDefinition>();
             foreach (var sector in Sectors ?? new List<SectorDefinition>())
             {
@@ -777,6 +866,7 @@ namespace SpaceCleaner.Core
 
             ValidateWrecksAndTools(errors);
             ValidateDrones(errors);
+            ValidateHazards(errors);
             ProgressionCheck.ValidateSectors(this, errors);
 
             // M4: with sectors, the dead-end check is a simulation of the whole progression
@@ -1007,6 +1097,121 @@ namespace SpaceCleaner.Core
                 if (u.Effect == UpgradeEffectKind.DroneTier && u.EffectValue > tiers)
                 {
                     errors.Add($"Upgrade '{u.Id}': drone tier {u.EffectValue} has no numbers in Drones.");
+                }
+            }
+        }
+
+        private void ValidateHazards(List<string> errors)
+        {
+            var p = Protection;
+            bool sellsProtection = false;
+            foreach (var u in Upgrades ?? new List<UpgradeDefinition>())
+            {
+                sellsProtection |= u != null && (u.Effect == UpgradeEffectKind.RadiationShieldTier || u.Effect == UpgradeEffectKind.ArmorTier || u.Effect == UpgradeEffectKind.FlashlightTier);
+            }
+
+            if (p == null)
+            {
+                if (sellsProtection)
+                {
+                    errors.Add("Protection settings are missing.");
+                }
+            }
+            else
+            {
+                CheckShareArray(errors, "RadiationShieldByTier", p.RadiationShieldByTier);
+                CheckShareArray(errors, "ArmorByTier", p.ArmorByTier);
+                CheckTierArray(errors, "FlashlightRangeByTier", p.FlashlightRangeByTier, "Protection");
+                if (!(p.BaseFlashlightRange > 0f) || float.IsInfinity(p.BaseFlashlightRange))
+                {
+                    errors.Add("Protection.BaseFlashlightRange must be positive.");
+                }
+
+                if (!(p.RadiationRecoveryPerSecond > 0) || !SafeMath.IsFinite(p.RadiationRecoveryPerSecond))
+                {
+                    errors.Add("Protection.RadiationRecoveryPerSecond must be positive.");
+                }
+
+                if (!(p.RadiationWarningFraction > 0 && p.RadiationWarningFraction < 1))
+                {
+                    errors.Add("Protection.RadiationWarningFraction must be between 0 and 1.");
+                }
+
+                foreach (var u in Upgrades ?? new List<UpgradeDefinition>())
+                {
+                    if (u == null)
+                    {
+                        continue;
+                    }
+
+                    float[] tiers = u.Effect == UpgradeEffectKind.RadiationShieldTier ? p.RadiationShieldByTier
+                        : u.Effect == UpgradeEffectKind.ArmorTier ? p.ArmorByTier
+                        : u.Effect == UpgradeEffectKind.FlashlightTier ? p.FlashlightRangeByTier : null;
+                    if (tiers != null && u.EffectValue > tiers.Length)
+                    {
+                        errors.Add($"Upgrade '{u.Id}': protection tier {u.EffectValue} has no numbers in Protection.");
+                    }
+                }
+            }
+
+            foreach (var sector in Sectors ?? new List<SectorDefinition>())
+            {
+                if (sector == null)
+                {
+                    continue;
+                }
+
+                string name = $"Sector '{sector.Id}'";
+                if (!(sector.RadiationPerSecond >= 0) || !SafeMath.IsFinite(sector.RadiationPerSecond))
+                {
+                    errors.Add($"{name}: RadiationPerSecond must be zero or positive.");
+                }
+                else if (sector.RadiationPerSecond > 1.0 / 60.0)
+                {
+                    // Fair-play rule: without any shielding the player must have at least a minute.
+                    errors.Add($"{name}: radiation kills in less than 60 s without shielding (RadiationPerSecond <= {1.0 / 60.0:0.####}).");
+                }
+
+                if (!(sector.Darkness >= 0f && sector.Darkness <= 1f))
+                {
+                    errors.Add($"{name}: Darkness must be 0–1.");
+                }
+
+                if (!(sector.StormEverySeconds >= 0f) || !(sector.StormSeconds >= 0f) || !(sector.StormWarningSeconds >= 0f)
+                    || float.IsInfinity(sector.StormEverySeconds) || !(sector.StormOxygenDamagePerSecond >= 0) || !SafeMath.IsFinite(sector.StormOxygenDamagePerSecond))
+                {
+                    errors.Add($"{name}: storm numbers must be zero or positive.");
+                }
+                else if (sector.HasStorms)
+                {
+                    if (sector.StormSeconds + sector.StormWarningSeconds >= sector.StormEverySeconds)
+                    {
+                        errors.Add($"{name}: StormSeconds + StormWarningSeconds must be shorter than StormEverySeconds (time to breathe between streams).");
+                    }
+
+                    // A full base tank must survive a whole stream without armour: hazards hurt, they do not trap.
+                    if (sector.StormOxygenDamagePerSecond * sector.StormSeconds + sector.StormSeconds * OxygenDrainPerSecond >= OxygenCapacitySeconds)
+                    {
+                        errors.Add($"{name}: one debris stream drains more than a full base oxygen tank.");
+                    }
+                }
+            }
+        }
+
+        private static void CheckShareArray(List<string> errors, string name, float[] values)
+        {
+            if (values == null || values.Length == 0)
+            {
+                errors.Add($"Protection.{name} needs at least one tier.");
+                return;
+            }
+
+            foreach (float v in values)
+            {
+                if (!(v >= 0f && v < 1f))
+                {
+                    errors.Add($"Protection.{name} values must be 0 or more and below 1.");
+                    return;
                 }
             }
         }

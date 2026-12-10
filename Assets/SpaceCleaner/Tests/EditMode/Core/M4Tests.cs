@@ -529,7 +529,7 @@ namespace SpaceCleaner.Tests.Core
             }
 
             Assert.That(m4Shop, Is.EqualTo(158_440));
-            Assert.That((landing + rockets + satellites) * b.CreditsPerUnit, Is.GreaterThan(shop * 3), "The sectors pay for the whole shop with room to spare.");
+            Assert.That((landing + rockets + satellites) * b.CreditsPerUnit, Is.GreaterThan(shop * 5 / 2), "The sectors pay for the whole shop with room to spare (2.5x since M6).");
             Assert.That(b.Sectors[0].UnitMultiplier, Is.EqualTo(10));
             Assert.That(b.Sectors[1].UnitMultiplier, Is.EqualTo(100));
         }

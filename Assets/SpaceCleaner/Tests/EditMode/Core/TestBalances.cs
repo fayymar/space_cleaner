@@ -13,12 +13,12 @@ namespace SpaceCleaner.Tests.Core
         /// </summary>
         public static GameBalance Prototype() => Landing(GameBalance.CreatePrototypeDefaults());
 
-        /// <summary>Removes the M4 sectors and the cargo levels made for them, and the M5 drones (paid by the sectors).</summary>
+        /// <summary>Removes the M4 sectors and the cargo levels made for them, and everything from M5 on (paid by the sectors).</summary>
         public static GameBalance Landing(GameBalance b)
         {
             b.Sectors.Clear();
             b.Upgrades.RemoveAll(u => u.Effect == UpgradeEffectKind.InventoryCapacity && u.EffectValue > 45);
-            b.Upgrades.RemoveAll(u => u.Effect == UpgradeEffectKind.DroneCount || u.Effect == UpgradeEffectKind.DroneTier);
+            b.Upgrades.RemoveAll(u => u.Effect > UpgradeEffectKind.CutterTier);
             return b;
         }
 
