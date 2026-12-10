@@ -31,6 +31,7 @@ namespace SpaceCleaner.Gameplay
         [SerializeField] private WreckField wreckField;
         [SerializeField] private ToolController tools;
         [SerializeField] private SectorStreamer streamer;
+        [SerializeField] private DroneSwarm drones;
 
         /// <summary>Autopilot destination code for the mother ship; sectors are 0 (landing zone), 1, 2…</summary>
         public const int ShipDestination = -1;
@@ -69,6 +70,7 @@ namespace SpaceCleaner.Gameplay
         public WreckField Wrecks => wreckField;
         public ToolController Tools => tools;
         public SectorStreamer Streamer => streamer;
+        public DroneSwarm Drones => drones;
         public CapsuleVessel Capsule => capsule;
         public MotherShip Ship => motherShip;
         public Transform FieldDock => fieldDock;
@@ -632,6 +634,9 @@ namespace SpaceCleaner.Gameplay
             Session.WreckPartCut += OnWreckPartCut;
             Session.ToolSelected += OnToolSelected;
             Session.SectorUnlocked += OnSectorUnlocked;
+            Session.DronePickedUp += OnDronePickedUp;
+            Session.DroneDelivered += OnDroneDelivered;
+            EnsureRuntimeHelpers();
 
             if (debrisField != null)
             {
@@ -741,6 +746,7 @@ namespace SpaceCleaner.Gameplay
             }
 
             Session.Tick(Time.deltaTime, PlayerInOxygenZone);
+            Session.TickDrones(Time.deltaTime, !_traveling);
 
             TickOxygenAlarm(Time.deltaTime);
 
@@ -952,8 +958,44 @@ namespace SpaceCleaner.Gameplay
         private void OnUpgradePurchased(UpgradeDefinition upgrade)
         {
             PostMessage(UiText.Purchased(upgrade.DisplayName), true);
+            if (upgrade.Effect == UpgradeEffectKind.DroneCount)
+            {
+                PostMessage(UiText.DronesBought(Session.DroneCount), false, 6f);
+            }
+
             Play(SfxKind.Purchase);
             SaveNow();
+        }
+
+        /// <summary>Components added in M5+ that older generated scenes do not have yet.</summary>
+        private void EnsureRuntimeHelpers()
+        {
+            if (drones == null)
+            {
+                drones = new GameObject("DroneSwarm").AddComponent<DroneSwarm>();
+                drones.transform.SetParent(transform, false);
+            }
+
+            drones.Bind(this);
+        }
+
+        private void OnDronePickedUp(int drone, int id)
+        {
+            var piece = FindPiece(id);
+            if (piece != null)
+            {
+                piece.PlayCollected(drones != null ? drones.GetDroneTransform(drone) : null, 0.35f);
+            }
+        }
+
+        private void OnDroneDelivered(DroneDelivery delivery)
+        {
+            // Quiet: drones deliver often. Only a soft click when the player is near the capsule.
+            if (sfx != null && player != null && capsule != null
+                && (player.transform.position - capsule.transform.position).sqrMagnitude < 30f * 30f)
+            {
+                sfx.Play(SfxKind.Click);
+            }
         }
 
         private void OnWreckPartCut(WreckCutResult result)
@@ -1094,6 +1136,8 @@ namespace SpaceCleaner.Gameplay
             Session.WreckPartCut -= OnWreckPartCut;
             Session.ToolSelected -= OnToolSelected;
             Session.SectorUnlocked -= OnSectorUnlocked;
+            Session.DronePickedUp -= OnDronePickedUp;
+            Session.DroneDelivered -= OnDroneDelivered;
         }
     }
 }

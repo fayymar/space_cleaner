@@ -107,7 +107,8 @@ namespace SpaceCleaner.Gameplay
 
         private void DrawStatusPanel(GameSession s)
         {
-            var panel = new Rect(20, 20, 470, 262);
+            bool drones = s.DroneCount > 0;
+            var panel = new Rect(20, 20, 470, drones ? 292 : 262);
             GUI.Box(panel, GUIContent.none, _box);
 
             Color oxygenColor;
@@ -137,11 +138,18 @@ namespace SpaceCleaner.Gameplay
             var (_, wreckCount) = s.GetSectorWrecks(sector);
             GUI.Label(new Rect(35, 170, 440, 28), UiText.SectorCleaned(s.GetSectorName(sector), s.GetSectorCleanedFraction(sector)), _label);
             GUI.Label(new Rect(35, 200, 440, 28), UiText.Wrecks(s.DestroyedWreckCountIn(sector), wreckCount), _label);
+            float y = 235f;
+            if (drones)
+            {
+                GUI.Label(new Rect(35, 230, 440, 28), UiText.DroneStatus(s.BusyDroneCount, s.DroneCount, s.DronesCanWork, root.IsTraveling, s.DroneDeliveredUnits), _label);
+                y += 30f;
+            }
+
             var zone = root.CurrentOxygenZone;
             if (zone != null)
             {
                 GUI.color = new Color(0.5f, 0.9f, 1f);
-                GUI.Label(new Rect(35, 235, 440, 28), UiText.InZone(zone.Label), _label);
+                GUI.Label(new Rect(35, y, 440, 28), UiText.InZone(zone.Label), _label);
                 GUI.color = Color.white;
             }
         }
@@ -339,12 +347,18 @@ namespace SpaceCleaner.Gameplay
                 _shopTab = 1;
             }
 
+            if (GUILayout.Toggle(_shopTab == 2, UiText.ShopTabDrones, _button, GUILayout.Height(44), GUILayout.Width(260)))
+            {
+                _shopTab = 2;
+            }
+
             GUILayout.EndHorizontal();
             GUILayout.Space(10);
 
-            bool toolsTab = _shopTab == 1;
-            foreach (var branch in toolsTab ? GameSession.ToolShopBranches : GameSession.ShopBranches)
+            var branches = _shopTab == 1 ? GameSession.ToolShopBranches : _shopTab == 2 ? GameSession.DroneShopBranches : GameSession.ShopBranches;
+            foreach (var branch in branches)
             {
+                bool toolsTab = IsTierBranch(branch);
                 var offer = s.GetShopOffer(branch);
                 GUILayout.BeginVertical(_box);
                 GUILayout.BeginHorizontal();
@@ -462,7 +476,12 @@ namespace SpaceCleaner.Gameplay
         }
 
         private static int CurrentTier(GameSession s, UpgradeEffectKind branch)
-            => branch == UpgradeEffectKind.MagnetTier ? s.MagnetTier : branch == UpgradeEffectKind.CutterTier ? s.CutterTier : 0;
+            => branch == UpgradeEffectKind.MagnetTier ? s.MagnetTier
+                : branch == UpgradeEffectKind.CutterTier ? s.CutterTier
+                : branch == UpgradeEffectKind.DroneTier ? s.DroneTier : 0;
+
+        private static bool IsTierBranch(UpgradeEffectKind branch)
+            => branch == UpgradeEffectKind.MagnetTier || branch == UpgradeEffectKind.CutterTier || branch == UpgradeEffectKind.DroneTier;
 
         private static double CurrentValue(GameSession s, UpgradeEffectKind branch)
         {
@@ -471,6 +490,7 @@ namespace SpaceCleaner.Gameplay
                 case UpgradeEffectKind.InventoryCapacity: return s.Inventory.CapacityUnits;
                 case UpgradeEffectKind.OxygenCapacity: return s.Oxygen.Capacity;
                 case UpgradeEffectKind.JetpackSpeedPercent: return s.JetpackSpeedMultiplier;
+                case UpgradeEffectKind.DroneCount: return s.DroneCount;
                 default: return 0;
             }
         }

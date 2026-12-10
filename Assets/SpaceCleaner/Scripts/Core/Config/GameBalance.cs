@@ -44,6 +44,12 @@ namespace SpaceCleaner.Core
 
         /// <summary>Cutter tool tier: 1 = the cutter itself, 2–3 = faster cutting (see <see cref="ToolSettings"/>).</summary>
         CutterTier = 4,
+
+        /// <summary>M5: number of collector drones that work from the parked capsule (the value is the count).</summary>
+        DroneCount = 5,
+
+        /// <summary>M5: drone model tier (speed and reach, see <see cref="DroneSettings"/>). Owning any drone means tier 1.</summary>
+        DroneTier = 6,
     }
 
     /// <summary>
@@ -125,6 +131,35 @@ namespace SpaceCleaner.Core
             copy.MagnetRangeByTier = (float[])MagnetRangeByTier?.Clone();
             copy.MagnetPullSpeedByTier = (float[])MagnetPullSpeedByTier?.Clone();
             copy.CutterSpeedByTier = (float[])CutterSpeedByTier?.Clone();
+            return copy;
+        }
+    }
+
+    /// <summary>
+    /// M5 collector drones. They fly from the parked capsule to the nearest small piece in reach, pick it
+    /// up, bring it back and burn it in the capsule incinerator (full price). They never touch wrecks or
+    /// their parts: large objects need the player. Numbers per tier (tier 1 = index 0).
+    /// </summary>
+    [Serializable]
+    public sealed class DroneSettings
+    {
+        /// <summary>Flight speed per tier, metres per second.</summary>
+        public float[] SpeedByTier = { 4f, 6f, 9f };
+
+        /// <summary>How far from the capsule drones look for debris, per tier, metres.</summary>
+        public float[] RangeByTier = { 45f, 70f, 110f };
+
+        /// <summary>Seconds a drone spends grabbing a piece.</summary>
+        public float PickupSeconds = 1.5f;
+
+        /// <summary>Upper limit of drones (and of the DroneCount upgrade values).</summary>
+        public int MaxDrones = 8;
+
+        public DroneSettings Clone()
+        {
+            var copy = (DroneSettings)MemberwiseClone();
+            copy.SpeedByTier = (float[])SpeedByTier?.Clone();
+            copy.RangeByTier = (float[])RangeByTier?.Clone();
             return copy;
         }
     }
@@ -296,6 +331,9 @@ namespace SpaceCleaner.Core
         /// <summary>Magnet and cutter numbers per tier (M3).</summary>
         public ToolSettings Tools = new ToolSettings();
 
+        /// <summary>Collector drones (M5).</summary>
+        public DroneSettings Drones = new DroneSettings();
+
         /// <summary>Name of sector 0: the original debris field around the start (M4).</summary>
         public string LandingSectorName = "Зона высадки";
 
@@ -358,6 +396,17 @@ namespace SpaceCleaner.Core
                 ("cutter_1", "Плазменный резак", 45, 1),
                 ("cutter_2", "Резак Mk II", 70, 2),
                 ("cutter_3", "Резак «Сверхновая»", 95, 3));
+
+            // M5: collector drones (shop tab "Дроны"). Bought with the money of the rocket graveyard.
+            AddChain(b, UpgradeEffectKind.DroneCount,
+                ("drones_1", "Дрон-сборщик", 400, 1),
+                ("drones_2", "Второй дрон", 1500, 2),
+                ("drones_3", "Звено дронов", 6000, 3),
+                ("drones_4", "Рой дронов", 25000, 5));
+            AddChain(b, UpgradeEffectKind.DroneTier,
+                ("drone_tier_2", "Дроны Mk II", 2500, 2),
+                ("drone_tier_3", "Дроны «Стриж»", 15000, 3));
+            b.FindUpgrade("drone_tier_2").RequiresUpgradeId = "drones_1";
 
             // M4: two sectors beyond the landing zone. Each opens at 60 % of the previous one.
             b.Sectors.Add(new SectorDefinition
@@ -438,6 +487,7 @@ namespace SpaceCleaner.Core
             }
 
             copy.Tools = Tools?.Clone();
+            copy.Drones = Drones?.Clone();
             copy.Sectors = new List<SectorDefinition>();
             foreach (var sector in Sectors ?? new List<SectorDefinition>())
             {
@@ -726,6 +776,7 @@ namespace SpaceCleaner.Core
             }
 
             ValidateWrecksAndTools(errors);
+            ValidateDrones(errors);
             ProgressionCheck.ValidateSectors(this, errors);
 
             // M4: with sectors, the dead-end check is a simulation of the whole progression
@@ -910,11 +961,61 @@ namespace SpaceCleaner.Core
             }
         }
 
-        private static void CheckTierArray(List<string> errors, string name, float[] values)
+        private void ValidateDrones(List<string> errors)
+        {
+            bool sellsDrones = false;
+            foreach (var u in Upgrades ?? new List<UpgradeDefinition>())
+            {
+                sellsDrones |= u != null && (u.Effect == UpgradeEffectKind.DroneCount || u.Effect == UpgradeEffectKind.DroneTier);
+            }
+
+            if (Drones == null)
+            {
+                if (sellsDrones)
+                {
+                    errors.Add("Drone settings are missing.");
+                }
+
+                return;
+            }
+
+            CheckTierArray(errors, "SpeedByTier", Drones.SpeedByTier, "Drones");
+            CheckTierArray(errors, "RangeByTier", Drones.RangeByTier, "Drones");
+            if (!(Drones.PickupSeconds >= 0f) || float.IsInfinity(Drones.PickupSeconds))
+            {
+                errors.Add("Drones.PickupSeconds must be zero or positive.");
+            }
+
+            if (Drones.MaxDrones < 1 || Drones.MaxDrones > 64)
+            {
+                errors.Add("Drones.MaxDrones must be 1–64.");
+            }
+
+            foreach (var u in Upgrades ?? new List<UpgradeDefinition>())
+            {
+                if (u == null)
+                {
+                    continue;
+                }
+
+                if (u.Effect == UpgradeEffectKind.DroneCount && u.EffectValue > Drones.MaxDrones)
+                {
+                    errors.Add($"Upgrade '{u.Id}': {u.EffectValue} drones is more than Drones.MaxDrones ({Drones.MaxDrones}).");
+                }
+
+                int tiers = Math.Min(Drones.SpeedByTier?.Length ?? 0, Drones.RangeByTier?.Length ?? 0);
+                if (u.Effect == UpgradeEffectKind.DroneTier && u.EffectValue > tiers)
+                {
+                    errors.Add($"Upgrade '{u.Id}': drone tier {u.EffectValue} has no numbers in Drones.");
+                }
+            }
+        }
+
+        private static void CheckTierArray(List<string> errors, string name, float[] values, string owner = "Tools")
         {
             if (values == null || values.Length == 0)
             {
-                errors.Add($"Tools.{name} needs at least one tier.");
+                errors.Add($"{owner}.{name} needs at least one tier.");
                 return;
             }
 
@@ -922,7 +1023,7 @@ namespace SpaceCleaner.Core
             {
                 if (!(v > 0f) || float.IsInfinity(v))
                 {
-                    errors.Add($"Tools.{name} values must be positive.");
+                    errors.Add($"{owner}.{name} values must be positive.");
                     return;
                 }
             }

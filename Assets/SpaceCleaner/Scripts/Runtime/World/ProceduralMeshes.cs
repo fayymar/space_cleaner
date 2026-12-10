@@ -94,6 +94,23 @@ namespace SpaceCleaner.Gameplay
             return mesh;
         }
 
+        /// <summary>M5 collector drone: a flat body, four rotor rings on arms and a grabber below (original design).</summary>
+        public static Mesh CreateDrone()
+        {
+            var b = new FlatMeshBuilder("Drone_Collector");
+            b.AddBox(Vector3.zero, new Vector3(0.5f, 0.16f, 0.5f), Quaternion.identity);
+            b.AddPrism(new Vector3(0f, 0.12f, 0.05f), Vector3.up, 0.14f, 0.1f, 6); // sensor dome
+            for (int i = 0; i < 4; i++)
+            {
+                var dir = Quaternion.Euler(0f, 45f + 90f * i, 0f) * Vector3.forward;
+                b.AddBox(dir * 0.32f, new Vector3(0.06f, 0.05f, 0.34f), Quaternion.LookRotation(dir));
+                b.AddPrism(dir * 0.5f + Vector3.up * 0.04f, Vector3.up, 0.17f, 0.03f, 8); // rotor disc
+            }
+
+            b.AddFrustum(new Vector3(0f, -0.16f, 0f), Vector3.down, 0.12f, 0.05f, 0.16f, 6); // grabber
+            return b.Build();
+        }
+
         public static Mesh CreateBolt()
         {
             var b = new FlatMeshBuilder("Debris_Bolt");

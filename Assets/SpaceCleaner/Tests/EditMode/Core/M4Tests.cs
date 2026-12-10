@@ -221,8 +221,8 @@ namespace SpaceCleaner.Tests.Core
             for (int step = 0; step < 50_000; step++)
             {
                 int id = rng.Next(count);
-                var from = (DebrisLocation)rng.Next(4);
-                var to = (DebrisLocation)rng.Next(4);
+                var from = (DebrisLocation)rng.Next(5);
+                var to = (DebrisLocation)rng.Next(5);
                 bool expected = model[id] == from && DebrisLedger.IsLegalTransition(from, to);
                 Assert.That(ledger.TryMove(id, from, to), Is.EqualTo(expected));
                 if (expected)
@@ -231,7 +231,7 @@ namespace SpaceCleaner.Tests.Core
                 }
             }
 
-            var sums = new long[4];
+            var sums = new long[5];
             for (int i = 0; i < count; i++)
             {
                 Assert.That(ledger.GetLocation(i), Is.EqualTo(model[i]));
@@ -241,6 +241,7 @@ namespace SpaceCleaner.Tests.Core
             Assert.That(ledger.WorldUnits, Is.EqualTo(sums[(int)DebrisLocation.World]));
             Assert.That(ledger.CarriedUnits, Is.EqualTo(sums[(int)DebrisLocation.Carried]));
             Assert.That(ledger.RecycledUnits, Is.EqualTo(sums[(int)DebrisLocation.Recycled]));
+            Assert.That(ledger.HauledUnits, Is.EqualTo(sums[(int)DebrisLocation.Hauled]));
             Assert.That(ledger.CheckInvariant(), Is.True);
         }
     }
@@ -520,13 +521,14 @@ namespace SpaceCleaner.Tests.Core
             Assert.That(rockets, Is.EqualTo(35_550));
             Assert.That(satellites, Is.EqualTo(599_800));
 
-            long shop = 0;
+            long shop = 0, m4Shop = 0;
             foreach (var u in b.Upgrades)
             {
                 shop += u.CostCredits;
+                m4Shop += u.Effect <= UpgradeEffectKind.CutterTier ? u.CostCredits : 0; // suit + tools: the M4 shop (M5 drones: +50 400)
             }
 
-            Assert.That(shop, Is.EqualTo(158_440));
+            Assert.That(m4Shop, Is.EqualTo(158_440));
             Assert.That((landing + rockets + satellites) * b.CreditsPerUnit, Is.GreaterThan(shop * 3), "The sectors pay for the whole shop with room to spare.");
             Assert.That(b.Sectors[0].UnitMultiplier, Is.EqualTo(10));
             Assert.That(b.Sectors[1].UnitMultiplier, Is.EqualTo(100));
@@ -660,7 +662,7 @@ namespace SpaceCleaner.Tests.Core
             var migrated = BalanceMigration.Migrate(mine, BalanceMigration.CurrentVersion, new List<string>());
             Assert.That(migrated.Sectors[0].DisplayName, Is.EqualTo("Моё кладбище"));
             Assert.That(migrated.Sectors[0].UnlockCleanFraction, Is.EqualTo(0.4));
-            Assert.That(BalanceMigration.CurrentVersion, Is.EqualTo(4));
+            Assert.That(BalanceMigration.CurrentVersion, Is.EqualTo(5));
         }
 
         [Test]

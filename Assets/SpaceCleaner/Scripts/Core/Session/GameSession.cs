@@ -107,7 +107,7 @@ namespace SpaceCleaner.Core
     /// debris to the world but keeps money and upgrades.</item>
     /// </list>
     /// </summary>
-    public sealed class GameSession
+    public sealed partial class GameSession
     {
         private readonly GameBalance _balance;
         private readonly DebrisSpawn[] _spawns;
@@ -235,6 +235,13 @@ namespace SpaceCleaner.Core
         {
             UpgradeEffectKind.MagnetTier,
             UpgradeEffectKind.CutterTier,
+        };
+
+        /// <summary>Shop tab "Дроны" (M5): drone branches in display order.</summary>
+        public static readonly UpgradeEffectKind[] DroneShopBranches =
+        {
+            UpgradeEffectKind.DroneCount,
+            UpgradeEffectKind.DroneTier,
         };
 
         /// <summary>Hotbar order: key 1 = hands, 2 = magnet, 3 = cutter.</summary>
@@ -1101,6 +1108,7 @@ namespace SpaceCleaner.Core
 
             Oxygen.FillToMax();
             Deaths++;
+            InvalidateDroneTargets();
             UpdateOxygenStatus();
             PlayerDied?.Invoke(returned);
             return returned;
@@ -1140,6 +1148,7 @@ namespace SpaceCleaner.Core
         {
             if (Enum.IsDefined(typeof(CapsuleLocation), location))
             {
+                RecallDrones();
                 CapsuleLocation = location;
                 if (location == CapsuleLocation.DebrisField)
                 {
@@ -1154,6 +1163,11 @@ namespace SpaceCleaner.Core
             if (!IsValidSector(sector) || !IsSectorUnlocked(sector))
             {
                 return false;
+            }
+
+            if (CapsuleLocation != CapsuleLocation.DebrisField || CapsuleSector != sector)
+            {
+                RecallDrones();
             }
 
             CapsuleLocation = CapsuleLocation.DebrisField;
@@ -1299,6 +1313,13 @@ namespace SpaceCleaner.Core
                     break;
                 case UpgradeEffectKind.CutterTier:
                     CutterTier = (int)Math.Max(CutterTier, Math.Min(def.EffectValue, int.MaxValue));
+                    break;
+                case UpgradeEffectKind.DroneCount:
+                    SetDroneCount((int)Math.Max(DroneCount, Math.Min(def.EffectValue, int.MaxValue)));
+                    break;
+                case UpgradeEffectKind.DroneTier:
+                    DroneTier = (int)Math.Max(DroneTier, Math.Min(def.EffectValue, int.MaxValue));
+                    InvalidateDroneTargets();
                     break;
             }
         }

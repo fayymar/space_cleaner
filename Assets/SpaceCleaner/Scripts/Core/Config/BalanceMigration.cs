@@ -15,8 +15,9 @@ namespace SpaceCleaner.Core
         /// <summary>
         /// Version 0/1 = M1 (one upgrade, all debris worth 1 unit). Version 2 = M2 (3×3 suit shop).
         /// Version 3 = M3 (tools, wreck parts, large wrecks). Version 4 = M4 (sectors, bigger cargo levels).
+        /// Version 5 = M5–M9 (drones, hazards and protection, story, balance pass).
         /// </summary>
-        public const int CurrentVersion = 4;
+        public const int CurrentVersion = 5;
 
         /// <summary>The M1 defaults exactly as they shipped, frozen for comparison.</summary>
         public static GameBalance M1Defaults()
@@ -83,9 +84,69 @@ namespace SpaceCleaner.Core
             return b;
         }
 
+        /// <summary>The M4 defaults exactly as they shipped (data version 4), frozen for comparison.</summary>
+        public static GameBalance M4Defaults()
+        {
+            var b = M3Defaults();
+            var cargo = new List<UpgradeDefinition>();
+            foreach (var u in b.Upgrades)
+            {
+                if (u.Effect == UpgradeEffectKind.InventoryCapacity)
+                {
+                    cargo.Add(u);
+                }
+            }
+
+            int at = b.Upgrades.IndexOf(cargo[cargo.Count - 1]) + 1;
+            var more = new GameBalance();
+            Chain(more, UpgradeEffectKind.InventoryCapacity,
+                ("capacity_4", "Грузовой модуль", 300, 300),
+                ("capacity_5", "Грузовой отсек «Баржа»", 1500, 1200),
+                ("capacity_6", "Трюм «Кит»", 6000, 4000),
+                ("capacity_7", "Трюм «Левиафан»", 30000, 15000),
+                ("capacity_8", "Трюм «Гравитон»", 120000, 50000));
+            more.Upgrades[0].RequiresUpgradeId = "capacity_3";
+            b.Upgrades.InsertRange(at, more.Upgrades);
+            b.Sectors.Add(new SectorDefinition
+            {
+                Id = "rocket_graveyard",
+                DisplayName = "Ракетное кладбище",
+                CenterX = -1100f, CenterY = 60f, CenterZ = 900f,
+                RadiusMeters = 140f, HalfHeightMeters = 35f, ChunkSizeMeters = 28f, SafeRadiusMeters = 15f,
+                PiecesPerChunk = 12, UnitMultiplier = 10, UnlockCleanFraction = 0.6,
+                Debris = Mix(("bolt", 3), ("wire", 2), ("board", 1), ("panel", 3), ("tank", 3)),
+                WreckCount = 18, WreckTypeIds = new List<string> { "rocket_stage", "fuel_tank" }, WreckMinSpacingMeters = 16f,
+                TintR = 1f, TintG = 0.55f, TintB = 0.25f,
+            });
+            b.Sectors.Add(new SectorDefinition
+            {
+                Id = "satellite_belt",
+                DisplayName = "Пояс спутников",
+                CenterX = 1300f, CenterY = -80f, CenterZ = 1500f,
+                RadiusMeters = 170f, HalfHeightMeters = 45f, ChunkSizeMeters = 30f, SafeRadiusMeters = 15f,
+                PiecesPerChunk = 20, UnitMultiplier = 100, UnlockCleanFraction = 0.6,
+                Debris = Mix(("bolt", 6), ("wire", 4), ("board", 5), ("panel", 5)),
+                WreckCount = 24, WreckTypeIds = new List<string> { "satellite" }, WreckMinSpacingMeters = 14f,
+                TintR = 0.35f, TintG = 0.8f, TintB = 1f,
+            });
+            b.Drones = null; // did not exist yet
+            return b;
+        }
+
+        private static List<SectorDebrisEntry> Mix(params (string id, double weight)[] entries)
+        {
+            var list = new List<SectorDebrisEntry>();
+            foreach (var (id, weight) in entries)
+            {
+                list.Add(new SectorDebrisEntry { TypeId = id, Weight = weight });
+            }
+
+            return list;
+        }
+
         /// <summary>The defaults a config of <paramref name="version"/> was created from.</summary>
         public static GameBalance DefaultsOfVersion(int version)
-            => version <= 1 ? M1Defaults() : version == 2 ? M2Defaults() : M3Defaults();
+            => version <= 1 ? M1Defaults() : version == 2 ? M2Defaults() : version == 3 ? M3Defaults() : M4Defaults();
 
         private static void Chain(GameBalance b, UpgradeEffectKind effect, params (string id, string name, long cost, long value)[] levels)
         {
@@ -158,6 +219,19 @@ namespace SpaceCleaner.Core
             result.Sectors = MergeById(
                 result.Sectors, oldDefaults.Sectors, current.Sectors,
                 x => x.Id, x => x.Clone(), "Sector", notes);
+
+            // M5 additions: drones. Unity creates the block with its field defaults when an old asset lacks it.
+            result.Drones = result.Drones ?? current.Drones.Clone();
+            MergeFields(result.Drones, oldDefaults.Drones, current.Drones, "Drones", notes);
+            if (result.Drones.SpeedByTier == null || result.Drones.SpeedByTier.Length == 0)
+            {
+                result.Drones.SpeedByTier = (float[])current.Drones.SpeedByTier.Clone();
+            }
+
+            if (result.Drones.RangeByTier == null || result.Drones.RangeByTier.Length == 0)
+            {
+                result.Drones.RangeByTier = (float[])current.Drones.RangeByTier.Clone();
+            }
 
             return result;
         }

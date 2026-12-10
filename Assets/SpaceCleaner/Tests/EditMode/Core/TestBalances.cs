@@ -13,11 +13,33 @@ namespace SpaceCleaner.Tests.Core
         /// </summary>
         public static GameBalance Prototype() => Landing(GameBalance.CreatePrototypeDefaults());
 
-        /// <summary>Removes the M4 sectors and the cargo levels made for them.</summary>
+        /// <summary>Removes the M4 sectors and the cargo levels made for them, and the M5 drones (paid by the sectors).</summary>
         public static GameBalance Landing(GameBalance b)
         {
             b.Sectors.Clear();
             b.Upgrades.RemoveAll(u => u.Effect == UpgradeEffectKind.InventoryCapacity && u.EffectValue > 45);
+            b.Upgrades.RemoveAll(u => u.Effect == UpgradeEffectKind.DroneCount || u.Effect == UpgradeEffectKind.DroneTier);
+            return b;
+        }
+
+        /// <summary>
+        /// M5: the landing zone with cheap drones (1 credit each) so tests can buy them at once.
+        /// Pieces are worth 1 unit; no wrecks.
+        /// </summary>
+        public static GameBalance LandingWithDrones()
+        {
+            var b = Prototype();
+            foreach (var t in b.DebrisTypes)
+            {
+                t.Units = 1;
+            }
+
+            b.Wrecks.Count = 0;
+            b.Upgrades.Clear();
+            b.Upgrades.Add(new UpgradeDefinition { Id = "d1", DisplayName = "D1", CostCredits = 1, Effect = UpgradeEffectKind.DroneCount, EffectValue = 1 });
+            b.Upgrades.Add(new UpgradeDefinition { Id = "d2", DisplayName = "D2", CostCredits = 1, Effect = UpgradeEffectKind.DroneCount, EffectValue = 3, RequiresUpgradeId = "d1" });
+            b.Upgrades.Add(new UpgradeDefinition { Id = "t2", DisplayName = "T2", CostCredits = 1, Effect = UpgradeEffectKind.DroneTier, EffectValue = 2, RequiresUpgradeId = "d1" });
+            b.Upgrades.Add(new UpgradeDefinition { Id = "t3", DisplayName = "T3", CostCredits = 1, Effect = UpgradeEffectKind.DroneTier, EffectValue = 3, RequiresUpgradeId = "t2" });
             return b;
         }
 

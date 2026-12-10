@@ -30,6 +30,7 @@ namespace SpaceCleaner.Gameplay
         public const string ShopTitle = "МАГАЗИН УЛУЧШЕНИЙ";
         public const string ShopTabSuit = "Скафандр";
         public const string ShopTabTools = "Инструменты";
+        public const string ShopTabDrones = "Дроны";
         public const string ShopClose = "Закрыть (Esc)";
         public const string ShopMaxLevel = "Максимальный уровень";
         public const string ShopNotEnough = "не хватает кредитов";
@@ -148,6 +149,8 @@ namespace SpaceCleaner.Gameplay
                 case UpgradeEffectKind.JetpackSpeedPercent: return "Реактивный ранец";
                 case UpgradeEffectKind.MagnetTier: return "Магнит";
                 case UpgradeEffectKind.CutterTier: return "Плазменный резак";
+                case UpgradeEffectKind.DroneCount: return "Дроны-сборщики";
+                case UpgradeEffectKind.DroneTier: return "Модель дронов";
                 default: return branch.ToString();
             }
         }
@@ -160,6 +163,7 @@ namespace SpaceCleaner.Gameplay
                 case UpgradeEffectKind.InventoryCapacity: return "вместимость " + Units((long)value);
                 case UpgradeEffectKind.OxygenCapacity: return "запас " + ((long)value).ToString(Ru) + " с";
                 case UpgradeEffectKind.JetpackSpeedPercent: return "скорость ×" + value.ToString("0.00", Ru);
+                case UpgradeEffectKind.DroneCount: return "дронов: " + ((long)value).ToString(Ru);
                 default: return value.ToString(Ru);
             }
         }
@@ -179,6 +183,9 @@ namespace SpaceCleaner.Gameplay
                     return "дальность " + Pick(tools.MagnetRangeByTier, tier).ToString("0", Ru) + " м, тяга " + Pick(tools.MagnetPullSpeedByTier, tier).ToString("0", Ru) + " м/с";
                 case UpgradeEffectKind.CutterTier:
                     return "скорость резки ×" + Pick(tools.CutterSpeedByTier, tier).ToString("0.0#", Ru);
+                case UpgradeEffectKind.DroneTier:
+                    return balance.Drones == null ? tier.ToString(Ru)
+                        : "радиус " + Pick(balance.Drones.RangeByTier, tier).ToString("0", Ru) + " м, скорость " + Pick(balance.Drones.SpeedByTier, tier).ToString("0", Ru) + " м/с";
                 default:
                     return tier.ToString(Ru);
             }
@@ -233,5 +240,19 @@ namespace SpaceCleaner.Gameplay
                 return CultureInfo.InvariantCulture;
             }
         }
+
+        // ---------------------------------------------------------------- M5 drones
+
+        /// <summary>Status panel line, e.g. "Дроны: 2 из 3 в работе · сожжено 1 234 ед.".</summary>
+        public static string DroneStatus(int busy, int count, bool canWork, bool traveling, long deliveredUnits)
+        {
+            string state = traveling ? "на борту (полёт)"
+                : !canWork ? "ждут у капсулы в секторе"
+                : busy == 0 ? "в радиусе нет мусора"
+                : busy.ToString(Ru) + " из " + count.ToString(Ru) + " в работе";
+            return "Дроны: " + state + (deliveredUnits > 0 ? " · сожгли " + Units(deliveredUnits) : string.Empty);
+        }
+
+        public static string DronesBought(int count) => "Дроны: " + count.ToString(Ru) + ". Они работают, пока капсула стоит в секторе.";
     }
 }
