@@ -293,6 +293,12 @@ namespace SpaceCleaner.Core
         /// <summary>0 = lit by the sun, 1 = pitch dark (lights are dimmed, the lamp matters).</summary>
         public float Darkness;
 
+        /// <summary>
+        /// M9: size of the small debris compared with the landing zone (0 = 1). Heavier sectors show bigger
+        /// junk, so ×10 and ×100 units are visible. Allowed 0.5–3.
+        /// </summary>
+        public float PieceScale;
+
         public bool HasStorms => StormEverySeconds > 0f && StormSeconds > 0f;
 
         /// <summary>Colour of the sector beacon (0–1).</summary>
@@ -383,6 +389,12 @@ namespace SpaceCleaner.Core
         /// <summary>Fuel needed to fly home. Deliberately far above what M1 can produce.</summary>
         public long FuelReturnTarget = 1_000_000;
 
+        /// <summary>
+        /// M9: how much a full cargo hold slows the jetpack (0 = not at all, 0.3 = 30 % slower when full).
+        /// Makes heavy cargo felt. Allowed 0–0.8.
+        /// </summary>
+        public double CargoSpeedPenalty;
+
         public int DebrisCount = 300;
         public ulong WorldSeed = 20261207UL;
 
@@ -470,6 +482,9 @@ namespace SpaceCleaner.Core
             // threshold is not approved yet). Below the total, so 100 % cleaning stays a separate goal.
             b.FuelReturnTarget = 250_000;
 
+            // M9: the owner did not feel the ×10 / ×100 weight. A full hold now slows the jetpack by 30 %.
+            b.CargoSpeedPenalty = 0.3;
+
             // M5: collector drones (shop tab "Дроны"). Bought with the money of the rocket graveyard.
             AddChain(b, UpgradeEffectKind.DroneCount,
                 ("drones_1", "Дрон-сборщик", 400, 1),
@@ -508,6 +523,7 @@ namespace SpaceCleaner.Core
                 RadiationPerSecond = 0.002, // leaking reactor stages: mild
                 StormEverySeconds = 180f, StormSeconds = 20f, StormWarningSeconds = 15f, StormOxygenDamagePerSecond = 2.0,
                 Darkness = 0f,
+                PieceScale = 1.35f, // M9: heavier junk looks bigger
             });
             b.Sectors.Add(new SectorDefinition
             {
@@ -522,6 +538,7 @@ namespace SpaceCleaner.Core
                 RadiationPerSecond = 0.008, // old RTG satellites: full dose in ~2 minutes unshielded
                 StormEverySeconds = 150f, StormSeconds = 25f, StormWarningSeconds = 15f, StormOxygenDamagePerSecond = 3.0,
                 Darkness = 0.65f, // in the shadow of the Earth
+                PieceScale = 1.7f,
             });
             return b;
         }
@@ -1107,6 +1124,19 @@ namespace SpaceCleaner.Core
 
         private void ValidateHazards(List<string> errors)
         {
+            if (!(CargoSpeedPenalty >= 0 && CargoSpeedPenalty <= 0.8))
+            {
+                errors.Add("CargoSpeedPenalty must be between 0 and 0.8.");
+            }
+
+            foreach (var sector in Sectors ?? new List<SectorDefinition>())
+            {
+                if (sector != null && sector.PieceScale != 0f && !(sector.PieceScale >= 0.5f && sector.PieceScale <= 3f))
+                {
+                    errors.Add("Sector '" + sector.Id + "': PieceScale must be 0 (= 1) or between 0.5 and 3.");
+                }
+            }
+
             var p = Protection;
             bool sellsProtection = false;
             foreach (var u in Upgrades ?? new List<UpgradeDefinition>())

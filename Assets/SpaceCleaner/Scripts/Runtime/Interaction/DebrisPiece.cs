@@ -67,7 +67,8 @@ namespace SpaceCleaner.Gameplay
                 return UiText.InventoryFullPrompt(name);
             }
 
-            return UiText.CollectPrompt(name);
+            long units = root != null && root.Session != null ? root.Session.Ledger.GetUnits(debrisId) : 0;
+            return UiText.CollectPrompt(name, units);
         }
 
         public void Interact(GameRoot root) => root.TryCollectDebris(debrisId);

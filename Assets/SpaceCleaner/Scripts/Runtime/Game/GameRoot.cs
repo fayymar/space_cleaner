@@ -53,6 +53,8 @@ namespace SpaceCleaner.Gameplay
         private float _storyTimer;
         private StoryView _storyView;
         private AmbientMusic _music;
+        private PerfMonitor _perf;
+        private PlatformBridge _platform;
         private static readonly Dictionary<GameLanguage, StoryDatabase> StoryDatabases = new Dictionary<GameLanguage, StoryDatabase>();
         private Dictionary<string, string> _originalNames;
         private GameLanguage _appliedLanguage;
@@ -116,6 +118,12 @@ namespace SpaceCleaner.Gameplay
         public StoryView StoryView => _storyView;
 
         public AmbientMusic Music => _music;
+
+        /// <summary>M9: frame time and allocation counters (debug panel, performance test).</summary>
+        public PerfMonitor Perf => _perf;
+
+        /// <summary>M10: store platform bridge (offline for now) and achievements.</summary>
+        public PlatformBridge Platform => _platform;
         public bool InventoryOpen { get; private set; }
         public bool DebugOpen { get; private set; }
         public bool ShopOpen { get; private set; }
@@ -691,7 +699,7 @@ namespace SpaceCleaner.Gameplay
                 var notes = new List<string>();
                 balance = BalanceMigration.Migrate(cfg.Balance, cfg.DataVersion, notes);
                 Debug.LogWarning("[SpaceCleaner] Config '" + cfg.name + "' is from an older version (data version " + cfg.DataVersion
-                                 + "); migrated in memory. Run Space Cleaner → Generate Prototype to update the asset. " + string.Join(" ", notes));
+                                 + "); migrated in memory. Run Space Cleaner → 1. Generate or Update Prototype to update the asset. " + string.Join(" ", notes));
             }
 
             var errors = balance.Validate();
@@ -853,7 +861,7 @@ namespace SpaceCleaner.Gameplay
 
             if (player != null)
             {
-                player.FlightSpeedMultiplier = (float)Session.JetpackSpeedMultiplier;
+                player.FlightSpeedMultiplier = (float)Session.FlightSpeedMultiplier;
                 CurrentOxygenZone = OxygenZone.FindContaining(player.transform.position);
                 CurrentSector = FindSector(player.transform.position);
             }
@@ -1120,6 +1128,19 @@ namespace SpaceCleaner.Gameplay
             }
 
             _music.Bind(this);
+            if (_perf == null)
+            {
+                _perf = new GameObject("PerfMonitor").AddComponent<PerfMonitor>();
+                _perf.transform.SetParent(transform, false);
+            }
+
+            if (_platform == null)
+            {
+                _platform = new GameObject("PlatformBridge").AddComponent<PlatformBridge>();
+                _platform.transform.SetParent(transform, false);
+            }
+
+            _platform.Bind(this);
         }
 
         // ---------------------------------------------------------------- M7 story

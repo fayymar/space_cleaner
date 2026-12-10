@@ -178,7 +178,7 @@ namespace SpaceCleaner.Gameplay
             Bar(new Rect(35, 35, 440, 28), (float)s.Oxygen.Fraction, oxygenColor, UiText.Oxygen(s.Oxygen.Current));
             float cargo = s.Inventory.CapacityUnits > 0 ? (float)s.Inventory.UsedUnits / s.Inventory.CapacityUnits : 0f;
             Bar(new Rect(35, 72, 440, 28), cargo, s.Inventory.IsFull ? new Color(1f, 0.55f, 0.2f) : new Color(0.55f, 0.85f, 0.45f),
-                UiText.Cargo(s.Inventory.UsedUnits, s.Inventory.CapacityUnits));
+                UiText.Cargo(s.Inventory.UsedUnits, s.Inventory.CapacityUnits, s.CargoSpeedFactor));
 
             GUI.Label(new Rect(35, 110, 440, 28), UiText.Credits(s.Wallet.Credits), _label);
             GUI.Label(new Rect(35, 140, 440, 28), UiText.Fuel(s.Wallet.Fuel, s.Balance.FuelReturnTarget), _label);
@@ -339,7 +339,7 @@ namespace SpaceCleaner.Gameplay
             var rect = new Rect(width * 0.5f - 300, 230, 600, 520);
             GUI.Box(rect, GUIContent.none, _box);
             GUILayout.BeginArea(new Rect(rect.x + 25, rect.y + 20, rect.width - 50, rect.height - 40));
-            GUILayout.Label(UiText.InventoryTitle + "   " + UiText.Cargo(s.Inventory.UsedUnits, s.Inventory.CapacityUnits), _labelBig);
+            GUILayout.Label(UiText.InventoryTitle + "   " + UiText.Cargo(s.Inventory.UsedUnits, s.Inventory.CapacityUnits, s.CargoSpeedFactor), _labelBig);
             var summary = root.GetCarriedSummary();
             if (summary.Count == 0)
             {
@@ -950,11 +950,16 @@ namespace SpaceCleaner.Gameplay
 
         private void DrawDebug(GameSession s)
         {
-            var rect = new Rect(20, 300, 470, 720);
+            var rect = new Rect(20, 300, 470, 760);
             GUI.Box(rect, GUIContent.none, _box);
             GUILayout.BeginArea(new Rect(rect.x + 20, rect.y + 15, rect.width - 40, rect.height - 30));
             GUILayout.Label("ОТЛАДКА (только редактор / dev-сборка)", _label);
             GUILayout.Label("FPS ≈ " + Mathf.RoundToInt(_fps) + "   Видимого мусора: " + (root.Field != null ? root.Field.VisibleCount : 0), _label);
+            if (root.Perf != null)
+            {
+                GUILayout.Label(root.Perf.Describe(), _label);
+            }
+
             bool ok = s.CheckInvariants(out string problem);
             GUILayout.Label("Инварианты: " + (ok ? "OK" : "ОШИБКА: " + problem), _label);
             GUILayout.Label("Мир/груз/сожжено/на обломках: " + s.Ledger.WorldUnits + " / " + s.Ledger.CarriedUnits + " / " + s.Ledger.RecycledUnits + " / " + s.Ledger.AttachedUnits, _label);

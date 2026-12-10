@@ -294,6 +294,19 @@ namespace SpaceCleaner.Core
         /// <summary>Jetpack speed factor from upgrades: 1 = base, 1.25 = 25 % faster.</summary>
         public double JetpackSpeedMultiplier { get; private set; } = 1.0;
 
+        /// <summary>M9: 1 with an empty hold, down to 1 − CargoSpeedPenalty with a full one.</summary>
+        public double CargoSpeedFactor
+        {
+            get
+            {
+                double fill = Inventory.CapacityUnits > 0 ? Math.Min(1.0, (double)Inventory.UsedUnits / Inventory.CapacityUnits) : 0.0;
+                return 1.0 - _balance.CargoSpeedPenalty * fill;
+            }
+        }
+
+        /// <summary>Speed multiplier the player actually flies with: jetpack upgrades times the cargo load.</summary>
+        public double FlightSpeedMultiplier => JetpackSpeedMultiplier * CargoSpeedFactor;
+
         /// <summary>Owned magnet tier (0 = not bought).</summary>
         public int MagnetTier { get; private set; }
 

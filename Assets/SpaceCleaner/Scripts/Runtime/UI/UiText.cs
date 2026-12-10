@@ -129,7 +129,8 @@ namespace SpaceCleaner.Gameplay
         public static string MagnetStatus(int pulled) => pulled > 0 ? T("Магнит: тянет ", "Magnet: pulling ") + pulled.ToString(C) : T("Магнит: нет мусора в конусе", "Magnet: no debris in the cone");
         public static string Wrecks(int dismantled, int total) => T("Крупные обломки  ", "Large wrecks  ") + dismantled.ToString(C) + " / " + total.ToString(C) + T(" разобрано", " dismantled");
 
-        public static string CollectPrompt(string debrisName) => T("[E] Подобрать: ", "[E] Pick up: ") + debrisName;
+        /// <summary>M9: the prompt shows the weight, so ×10 / ×100 pieces of far sectors are noticeable.</summary>
+        public static string CollectPrompt(string debrisName, long units) => T("[E] Подобрать: ", "[E] Pick up: ") + debrisName + "  (" + Units(units) + ")";
         public static string InventoryFullPrompt(string debrisName) => debrisName + T(" — отсек полон", ": the hold is full");
         public static string IncineratorPrompt(long units) => T("[E] Сжечь груз (", "[E] Burn the cargo (") + Units(units) + ")";
 
@@ -291,7 +292,12 @@ namespace SpaceCleaner.Gameplay
         }
 
         public static string Oxygen(double seconds) => T("Кислород  ", "Oxygen  ") + ((int)System.Math.Ceiling(seconds)).ToString(C) + T(" с", " s");
-        public static string Cargo(long used, long capacity) => T("Груз  ", "Cargo  ") + Number(used) + " / " + Number(capacity);
+        public static string Cargo(long used, long capacity, double speedFactor)
+        {
+            string text = T("Груз  ", "Cargo  ") + Number(used) + " / " + Number(capacity);
+            int slower = (int)System.Math.Round((1.0 - speedFactor) * 100.0);
+            return slower >= 5 ? text + T("   ранец −", "   jetpack −") + slower.ToString(C) + " %" : text;
+        }
         public static string Credits(long credits) => T("Кредиты  ", "Credits  ") + Number(credits);
         public static string Fuel(long fuel, long target) => T("Топливо до Земли  ", "Fuel for Earth  ") + Number(fuel) + " / " + Number(target);
         public static string Cleaned(double fraction) => T("Сектор очищен  ", "Sector cleaned  ") + (fraction * 100.0).ToString("0.0", C) + " %";
@@ -446,6 +452,10 @@ namespace SpaceCleaner.Gameplay
                    SecretsProgress(secretsFound, secretsTotal) + "\n" +
                    T("Финалов увидено: ", "Endings seen: ") + endingsSeen.ToString(C) + T(" из ", " of ") + endingsTotal.ToString(C);
         }
+
+        // ---------------------------------------------------------------- M10 platform
+
+        public static string AchievementUnlocked(string name) => T("Достижение: ", "Achievement: ") + name;
 
         private static string FirstSentence(string text)
         {
