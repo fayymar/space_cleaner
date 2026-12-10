@@ -5,61 +5,103 @@ using UnityEngine;
 namespace SpaceCleaner.Gameplay
 {
     /// <summary>
-    /// All player-facing strings in one place (Russian for the prototype). Localization (M8)
-    /// will replace this class with a table lookup.
+    /// All player-facing strings in one place, in Russian and English (M8). The language comes from
+    /// <see cref="GameSettings.Language"/> and can change at any moment (settings menu).
+    /// Names from the config (debris, sectors, upgrades) are translated by <see cref="LocalizedNames"/>.
     /// </summary>
     public static class UiText
     {
-        private static readonly CultureInfo Ru = CreateCulture();
+        private static readonly CultureInfo RuCulture = CreateCulture("ru-RU");
+        private static readonly CultureInfo EnCulture = CreateCulture("en-US");
 
-        public const string Title = "SPACE CLEANER — прототип M7";
-        public const string Paused = "ПАУЗА";
-        public const string Resume = "Продолжить";
-        public const string SaveGame = "Сохранить";
-        public const string NewGame = "Начать заново (удалить сохранение)";
-        public const string ConfirmNewGame = "Точно удалить сохранение? Нажмите ещё раз.";
-        public const string Quit = "Выйти из игры";
-        public const string Saved = "Игра сохранена";
-        public const string SaveFailed = "Не удалось сохранить игру";
-        public const string LoadedBackup = "Основное сохранение повреждено — загружена резервная копия";
-        public const string LoadFailed = "Сохранение не читается — начата новая игра (файл не удалён)";
-        public const string OxygenWarning = "Кислород на исходе — вернитесь в капсулу";
-        public const string OxygenCritical = "КИСЛОРОД КРИТИЧЕСКИЙ!";
-        public const string Respawned = "Кислород закончился. Вы очнулись в капсуле. Несданный мусор вернулся в космос.";
-        public const string ShopPrompt = "[E] Магазин улучшений";
-        public const string ShopTitle = "МАГАЗИН УЛУЧШЕНИЙ";
-        public const string ShopTabSuit = "Скафандр";
-        public const string ShopTabTools = "Инструменты";
-        public const string ShopTabDrones = "Дроны";
-        public const string ShopTabProtection = "Защита";
-        public const string ShopClose = "Закрыть (Esc)";
-        public const string ShopMaxLevel = "Максимальный уровень";
-        public const string ShopNotEnough = "не хватает кредитов";
-        public const string ShipZoneLabel = "Корабль";
-        public const string CapsuleZoneLabel = "Капсула";
-        public const string InventoryTitle = "Грузовой отсек";
-        public const string InventoryEmpty = "Пусто";
-        public const string UpgradesTitle = "Улучшения";
-        public const string NoUpgrades = "Нет";
-        public const string IncineratorEmptyPrompt = "Камера сжигания: груз пуст";
-        public const string ToolsTitle = "Инструменты";
-        public const string ToolLocked = "магазин";
-        public const string CutterCutPrompt = "Удерживайте ЛКМ — резать крепление";
-        public const string CutterTakePrompt = "Крепление обломка: возьмите резак [3]";
-        public const string CutterBuyPrompt = "Крепление обломка: нужен резак (магазин корабля)";
-        public const string InventoryFull = "Грузовой отсек заполнен — сдайте мусор в камеру сжигания";
-        public const string Controls =
+        /// <summary>True while the game speaks English.</summary>
+        public static bool En => GameSettings.Language == GameLanguage.English;
+
+        /// <summary>Number format of the current language.</summary>
+        private static CultureInfo C => En ? EnCulture : RuCulture;
+
+        private static string T(string ru, string en) => En ? en : ru;
+
+        // ---------------------------------------------------------------- menus
+
+        public static string Title => T("SPACE CLEANER — прототип M8", "SPACE CLEANER — prototype M8");
+        public static string Paused => T("ПАУЗА", "PAUSED");
+        public static string Resume => T("Продолжить", "Resume");
+        public static string SaveGame => T("Сохранить", "Save");
+        public static string NewGame => T("Начать заново (удалить сохранение)", "Start over (delete the save)");
+        public static string ConfirmNewGame => T("Точно удалить сохранение? Нажмите ещё раз.", "Really delete the save? Click again.");
+        public static string Quit => T("Выйти из игры", "Quit the game");
+        public static string Saved => T("Игра сохранена", "Game saved");
+        public static string SaveFailed => T("Не удалось сохранить игру", "Could not save the game");
+        public static string LoadedBackup => T("Основное сохранение повреждено — загружена резервная копия", "The main save is damaged: the backup was loaded");
+        public static string LoadFailed => T("Сохранение не читается — начата новая игра (файл не удалён)", "The save cannot be read: a new game was started (the file was kept)");
+
+        // M8: title screen and settings
+        public static string TitleContinue => T("Продолжить", "Continue");
+        public static string TitleNewGame => T("Новая игра", "New game");
+        public static string TitleSettings => T("Настройки", "Settings");
+        public static string TitleTagline => T("Уберите орбиту. Заработайте дорогу домой.", "Clean up the orbit. Earn your way home.");
+        public static string SettingsTitle => T("НАСТРОЙКИ", "SETTINGS");
+        public static string SettingsBack => T("Назад", "Back");
+        public static string SettingsReset => T("Сбросить настройки", "Reset settings");
+        public static string SettingsMaster => T("Общая громкость", "Master volume");
+        public static string SettingsMusic => T("Музыка", "Music");
+        public static string SettingsEffects => T("Звуки", "Sound effects");
+        public static string SettingsMouse => T("Чувствительность мыши", "Mouse sensitivity");
+        public static string SettingsInvertY => T("Инвертировать мышь по вертикали", "Invert mouse Y");
+        public static string SettingsFov => T("Угол обзора", "Field of view");
+        public static string SettingsFullscreen => T("Полный экран", "Fullscreen");
+        public static string SettingsLanguage => T("Язык / Language", "Language / Язык");
+        public static string LanguageName(GameLanguage language) => language == GameLanguage.English ? "English" : "Русский";
+        public static string SettingsValuePercent(float v) => Mathf.RoundToInt(v * 100f).ToString(C) + " %";
+        public static string SettingsValueScale(float v) => "×" + v.ToString("0.00", C);
+        public static string SettingsValueDegrees(float v) => Mathf.RoundToInt(v).ToString(C) + "°";
+
+        // ---------------------------------------------------------------- oxygen, shop, cargo
+
+        public static string OxygenWarning => T("Кислород на исходе — вернитесь в капсулу", "Oxygen is running low: go back to the capsule");
+        public static string OxygenCritical => T("КИСЛОРОД КРИТИЧЕСКИЙ!", "OXYGEN CRITICAL!");
+        public static string Respawned => T("Кислород закончился. Вы очнулись в капсуле. Несданный мусор вернулся в космос.",
+            "You ran out of oxygen and woke up in the capsule. Debris you carried drifted back into space.");
+        public static string ShopPrompt => T("[E] Магазин улучшений", "[E] Upgrade shop");
+        public static string ShopTitle => T("МАГАЗИН УЛУЧШЕНИЙ", "UPGRADE SHOP");
+        public static string ShopTabSuit => T("Скафандр", "Suit");
+        public static string ShopTabTools => T("Инструменты", "Tools");
+        public static string ShopTabDrones => T("Дроны", "Drones");
+        public static string ShopTabProtection => T("Защита", "Protection");
+        public static string ShopClose => T("Закрыть (Esc)", "Close (Esc)");
+        public static string ShopMaxLevel => T("Максимальный уровень", "Maximum level");
+        public static string ShopNotEnough => T("не хватает кредитов", "not enough credits");
+        public static string ShopNow(string effect) => T("сейчас: ", "now: ") + effect;
+        public static string ShipZoneLabel => T("Корабль", "Ship");
+        public static string CapsuleZoneLabel => T("Капсула", "Capsule");
+        public static string InventoryTitle => T("Грузовой отсек", "Cargo hold");
+        public static string InventoryEmpty => T("Пусто", "Empty");
+        public static string UpgradesTitle => T("Улучшения", "Upgrades");
+        public static string NoUpgrades => T("Нет", "None");
+        public static string IncineratorEmptyPrompt => T("Камера сжигания: груз пуст", "Incinerator: the hold is empty");
+        public static string ToolsTitle => T("Инструменты", "Tools");
+        public static string ToolLocked => T("магазин", "shop");
+        public static string CutterCutPrompt => T("Удерживайте ЛКМ — резать крепление", "Hold LMB to cut the mount");
+        public static string CutterTakePrompt => T("Крепление обломка: возьмите резак [3]", "Wreck mount: take the cutter [3]");
+        public static string CutterBuyPrompt => T("Крепление обломка: нужен резак (магазин корабля)", "Wreck mount: you need a cutter (ship shop)");
+        public static string InventoryFull => T("Грузовой отсек заполнен — сдайте мусор в камеру сжигания", "The cargo hold is full: burn the debris in the incinerator");
+
+        public static string Controls => T(
             "Мышь — обзор   W/S — вперёд/назад по взгляду   A/D — вбок   Space/Ctrl — вверх/вниз   Shift — ускорение\n" +
             "На корабле: WASD — ходьба, Space — прыжок, Shift — бег   Пульт в капсуле — карта полётов\n" +
-            "E — подобрать/использовать   1 руки, 2 магнит, 3 резак; ЛКМ — применить (держать)   F — фонарь   Tab — груз   J — журнал   Esc — пауза   F1 — отладка";
+            "E — подобрать/использовать   1 руки, 2 магнит, 3 резак; ЛКМ — применить (держать)   F — фонарь   Tab — груз   J — журнал   Esc — пауза   F1 — отладка",
+            "Mouse: look   W/S: forward/back along the view   A/D: strafe   Space/Ctrl: up/down   Shift: boost\n" +
+            "On the ship: WASD walk, Space jump, Shift run   Capsule console: flight map\n" +
+            "E: pick up / use   1 hands, 2 magnet, 3 cutter; LMB: use (hold)   F: flashlight   Tab: cargo   J: journal   Esc: pause   F1: debug");
 
         public static string ToolName(ToolKind tool)
         {
             switch (tool)
             {
-                case ToolKind.Hands: return "Руки";
-                case ToolKind.Magnet: return "Магнит";
-                case ToolKind.Cutter: return "Резак";
+                case ToolKind.Hands: return T("Руки", "Hands");
+                case ToolKind.Magnet: return T("Магнит", "Magnet");
+                case ToolKind.Cutter: return T("Резак", "Cutter");
                 default: return tool.ToString();
             }
         }
@@ -68,93 +110,107 @@ namespace SpaceCleaner.Gameplay
         {
             switch (tool)
             {
-                case ToolKind.Magnet: return "Магнит: держите ЛКМ — мелкий мусор перед вами летит в грузовой отсек";
-                case ToolKind.Cutter: return "Резак: наведите на светящееся крепление обломка и держите ЛКМ";
-                default: return "Руки: E или ЛКМ — подобрать";
+                case ToolKind.Magnet: return T("Магнит: держите ЛКМ — мелкий мусор перед вами летит в грузовой отсек", "Magnet: hold LMB and small debris in front of you flies into the hold");
+                case ToolKind.Cutter: return T("Резак: наведите на светящееся крепление обломка и держите ЛКМ", "Cutter: aim at a glowing wreck mount and hold LMB");
+                default: return T("Руки: E или ЛКМ — подобрать", "Hands: E or LMB to pick up");
             }
         }
 
-        public static string ToolNotOwned(ToolKind tool) => ToolName(tool) + " ещё не куплен — магазин на корабле, вкладка «Инструменты»";
-        public static string EmptyToolSlot(int slot) => "Слот " + slot.ToString(Ru) + " пуст";
-        public static string HotbarSlot(int slot, ToolKind tool) => slot.ToString(Ru) + "  " + ToolName(tool);
-        public static string PartCutOff(string partName) => "Отрезано: " + partName;
-        public static string WreckDismantled(string wreckName) => wreckName + " разобран полностью";
+        public static string ToolNotOwned(ToolKind tool) => En
+            ? ToolName(tool) + " is not bought yet: ship shop, “Tools” tab"
+            : ToolName(tool) + " ещё не куплен — магазин на корабле, вкладка «Инструменты»";
+
+        public static string EmptyToolSlot(int slot) => T("Слот ", "Slot ") + slot.ToString(C) + T(" пуст", " is empty");
+        public static string HotbarSlot(int slot, ToolKind tool) => slot.ToString(C) + "  " + ToolName(tool);
+        public static string PartCutOff(string partName) => T("Отрезано: ", "Cut off: ") + partName;
+        public static string WreckDismantled(string wreckName) => wreckName + T(" разобран полностью", " fully dismantled");
         public static string CutProgress(double fraction, double secondsLeft)
-            => "Резка " + ((int)(fraction * 100)).ToString(Ru) + " %   ещё " + secondsLeft.ToString("0.0", Ru) + " с";
-        public static string MagnetStatus(int pulled) => pulled > 0 ? "Магнит: тянет " + pulled.ToString(Ru) : "Магнит: нет мусора в конусе";
-        public static string Wrecks(int dismantled, int total) => "Крупные обломки  " + dismantled.ToString(Ru) + " / " + total.ToString(Ru) + " разобрано";
+            => T("Резка ", "Cutting ") + ((int)(fraction * 100)).ToString(C) + " %   " + T("ещё ", "") + secondsLeft.ToString("0.0", C) + T(" с", " s left");
+        public static string MagnetStatus(int pulled) => pulled > 0 ? T("Магнит: тянет ", "Magnet: pulling ") + pulled.ToString(C) : T("Магнит: нет мусора в конусе", "Magnet: no debris in the cone");
+        public static string Wrecks(int dismantled, int total) => T("Крупные обломки  ", "Large wrecks  ") + dismantled.ToString(C) + " / " + total.ToString(C) + T(" разобрано", " dismantled");
 
-        public static string CollectPrompt(string debrisName) => "[E] Подобрать: " + debrisName;
-        public static string InventoryFullPrompt(string debrisName) => debrisName + " — отсек полон";
-        public static string IncineratorPrompt(long units) => "[E] Сжечь груз (" + Units(units) + ")";
+        public static string CollectPrompt(string debrisName) => T("[E] Подобрать: ", "[E] Pick up: ") + debrisName;
+        public static string InventoryFullPrompt(string debrisName) => debrisName + T(" — отсек полон", ": the hold is full");
+        public static string IncineratorPrompt(long units) => T("[E] Сжечь груз (", "[E] Burn the cargo (") + Units(units) + ")";
 
-        public static string InZone(string zoneLabel) => zoneLabel + ": кислород пополняется";
+        /// <summary>Zone labels are stored in the scene in Russian; they are translated here.</summary>
+        public static string InZone(string zoneLabel)
+        {
+            string label = zoneLabel == "Корабль" ? ShipZoneLabel : zoneLabel == "Капсула" ? CapsuleZoneLabel : zoneLabel;
+            return label + T(": кислород пополняется", ": oxygen refills");
+        }
 
         public static string LocationName(CapsuleLocation location)
-            => location == CapsuleLocation.MotherShip ? "корабль" : "сектор";
+            => location == CapsuleLocation.MotherShip ? T("корабль", "ship") : T("сектор", "sector");
 
-        public const string ShipName = "Корабль-база";
+        public static string ShipName => T("Корабль-база", "Mother ship");
 
-        public const string NavigationPrompt = "[E] Автопилот: карта полётов (корабль и сектора)";
+        public static string NavigationPrompt => T("[E] Автопилот: карта полётов (корабль и сектора)", "[E] Autopilot: flight map (ship and sectors)");
 
-        public static string AutopilotStarted(string place, float seconds)
-            => "Автопилот: курс на «" + place + "», в пути " + Mathf.CeilToInt(seconds).ToString(Ru) + " с";
+        public static string AutopilotStarted(string place, float seconds) => En
+            ? "Autopilot: heading for “" + place + "”, " + Mathf.CeilToInt(seconds).ToString(C) + " s on the way"
+            : "Автопилот: курс на «" + place + "», в пути " + Mathf.CeilToInt(seconds).ToString(C) + " с";
 
-        public const string ArrivedAtShip = "Капсула пристыкована к кораблю. Магазин — в зале за шлюзом.";
+        public static string ArrivedAtShip => T("Капсула пристыкована к кораблю. Магазин — в зале за шлюзом.", "The capsule docked with the ship. The shop is in the hall behind the airlock.");
 
-        public static string ArrivedAtSector(string sector) => "Капсула в секторе «" + sector + "». Выход — через люк сзади.";
+        public static string ArrivedAtSector(string sector) => En
+            ? "The capsule is in “" + sector + "”. The hatch is at the back."
+            : "Капсула в секторе «" + sector + "». Выход — через люк сзади.";
 
         public static string AutopilotStatus(string place, float secondsLeft)
-            => "АВТОПИЛОТ → " + place + "   осталось " + Mathf.CeilToInt(secondsLeft).ToString(Ru) + " с";
+            => T("АВТОПИЛОТ → ", "AUTOPILOT → ") + place + T("   осталось ", "   ") + Mathf.CeilToInt(secondsLeft).ToString(C) + T(" с", " s left");
 
         // ---- M4: sectors and the flight map
 
-        public const string NavigationTitle = "Карта полётов";
-        public const string NavigationClose = "Закрыть (Esc)";
-        public const string NavigationHere = "Капсула здесь";
-        public const string NavigationShipNote = "магазин, кислород";
-        public const string OpenSpace = "Открытый космос";
+        public static string NavigationTitle => T("Карта полётов", "Flight map");
+        public static string NavigationClose => T("Закрыть (Esc)", "Close (Esc)");
+        public static string NavigationHere => T("Капсула здесь", "Capsule is here");
+        public static string NavigationShipNote => T("магазин, кислород", "shop, oxygen");
+        public static string OpenSpace => T("Открытый космос", "Open space");
 
-        public const string SectorProgressReset =
-            "Сектор изменён в настройках: его прогресс начат заново (остальное сохранение цело).";
+        public static string SectorProgressReset => T("Сектор изменён в настройках: его прогресс начат заново (остальное сохранение цело).",
+            "A sector was changed in the config: its progress starts over (the rest of the save is intact).");
 
-        public static string NavigationFly(float seconds) => "Лететь (~" + Mathf.CeilToInt(seconds).ToString(Ru) + " с)";
+        public static string NavigationFly(float seconds) => T("Лететь (~", "Fly (~") + Mathf.CeilToInt(seconds).ToString(C) + T(" с)", " s)");
 
         public static string NavigationSector(string name, double cleaned, long units)
-            => name + "   очищено " + Percent(cleaned) + "   (мусора на " + Units(units) + ")";
+            => name + T("   очищено ", "   cleaned ") + Percent(cleaned) + T("   (мусора на ", "   (debris: ") + Units(units) + ")";
 
-        public static string NavigationLocked(string previous, double need, double now)
-            => "Закрыт: очистите «" + previous + "» на " + Percent(need) + " (сейчас " + Percent(now) + ")";
+        public static string NavigationLocked(string previous, double need, double now) => En
+            ? "Closed: clean “" + previous + "” to " + Percent(need) + " (now " + Percent(now) + ")"
+            : "Закрыт: очистите «" + previous + "» на " + Percent(need) + " (сейчас " + Percent(now) + ")";
 
         public static string NavigationDistance(float metres)
-            => metres >= 1000f ? (metres / 1000f).ToString("0.0", Ru) + " км" : Mathf.RoundToInt(metres).ToString(Ru) + " м";
+            => metres >= 1000f ? (metres / 1000f).ToString("0.0", C) + T(" км", " km") : Mathf.RoundToInt(metres).ToString(C) + T(" м", " m");
 
-        public static string NavigationTotal(double fraction) => "Всё пространство очищено на " + Percent(fraction);
+        public static string NavigationTotal(double fraction) => T("Всё пространство очищено на ", "All of space cleaned: ") + Percent(fraction);
 
-        public static string SectorUnlocked(string sector)
-            => "Открыт новый сектор: «" + sector + "». Лететь — через пульт капсулы.";
+        public static string SectorUnlocked(string sector) => En
+            ? "New sector open: “" + sector + "”. Fly there from the capsule console."
+            : "Открыт новый сектор: «" + sector + "». Лететь — через пульт капсулы.";
 
-        public static string SectorLocked(string sector, string previous, double need, double now)
-            => "Сектор «" + sector + "» закрыт: очистите «" + previous + "» на " + Percent(need) + " (сейчас " + Percent(now) + ")";
+        public static string SectorLocked(string sector, string previous, double need, double now) => En
+            ? "Sector “" + sector + "” is closed: clean “" + previous + "” to " + Percent(need) + " (now " + Percent(now) + ")"
+            : "Сектор «" + sector + "» закрыт: очистите «" + previous + "» на " + Percent(need) + " (сейчас " + Percent(now) + ")";
 
-        public static string SectorCleaned(string sector, double fraction) => sector + ": очищено " + Percent(fraction);
+        public static string SectorCleaned(string sector, double fraction) => sector + T(": очищено ", ": cleaned ") + Percent(fraction);
 
-        public static string Percent(double fraction) => (fraction * 100.0).ToString(fraction > 0 && fraction < 0.1 ? "0.0" : "0", Ru) + " %";
+        public static string Percent(double fraction) => (fraction * 100.0).ToString(fraction > 0 && fraction < 0.1 ? "0.0" : "0", C) + " %";
 
         public static string BranchName(UpgradeEffectKind branch)
         {
             switch (branch)
             {
-                case UpgradeEffectKind.InventoryCapacity: return "Грузовой отсек";
-                case UpgradeEffectKind.OxygenCapacity: return "Кислород";
-                case UpgradeEffectKind.JetpackSpeedPercent: return "Реактивный ранец";
-                case UpgradeEffectKind.MagnetTier: return "Магнит";
-                case UpgradeEffectKind.CutterTier: return "Плазменный резак";
-                case UpgradeEffectKind.DroneCount: return "Дроны-сборщики";
-                case UpgradeEffectKind.DroneTier: return "Модель дронов";
-                case UpgradeEffectKind.RadiationShieldTier: return "Защита от радиации";
-                case UpgradeEffectKind.ArmorTier: return "Броня скафандра";
-                case UpgradeEffectKind.FlashlightTier: return "Фонарь шлема";
+                case UpgradeEffectKind.InventoryCapacity: return T("Грузовой отсек", "Cargo hold");
+                case UpgradeEffectKind.OxygenCapacity: return T("Кислород", "Oxygen");
+                case UpgradeEffectKind.JetpackSpeedPercent: return T("Реактивный ранец", "Jetpack");
+                case UpgradeEffectKind.MagnetTier: return T("Магнит", "Magnet");
+                case UpgradeEffectKind.CutterTier: return T("Плазменный резак", "Plasma cutter");
+                case UpgradeEffectKind.DroneCount: return T("Дроны-сборщики", "Collector drones");
+                case UpgradeEffectKind.DroneTier: return T("Модель дронов", "Drone model");
+                case UpgradeEffectKind.RadiationShieldTier: return T("Защита от радиации", "Radiation shield");
+                case UpgradeEffectKind.ArmorTier: return T("Броня скафандра", "Suit armour");
+                case UpgradeEffectKind.FlashlightTier: return T("Фонарь шлема", "Helmet flashlight");
                 default: return branch.ToString();
             }
         }
@@ -164,42 +220,44 @@ namespace SpaceCleaner.Gameplay
         {
             switch (branch)
             {
-                case UpgradeEffectKind.InventoryCapacity: return "вместимость " + Units((long)value);
-                case UpgradeEffectKind.OxygenCapacity: return "запас " + ((long)value).ToString(Ru) + " с";
-                case UpgradeEffectKind.JetpackSpeedPercent: return "скорость ×" + value.ToString("0.00", Ru);
-                case UpgradeEffectKind.DroneCount: return "дронов: " + ((long)value).ToString(Ru);
-                default: return value.ToString(Ru);
+                case UpgradeEffectKind.InventoryCapacity: return T("вместимость ", "capacity ") + Units((long)value);
+                case UpgradeEffectKind.OxygenCapacity: return T("запас ", "supply ") + ((long)value).ToString(C) + T(" с", " s");
+                case UpgradeEffectKind.JetpackSpeedPercent: return T("скорость ×", "speed ×") + value.ToString("0.00", C);
+                case UpgradeEffectKind.DroneCount: return T("дронов: ", "drones: ") + ((long)value).ToString(C);
+                default: return value.ToString(C);
             }
         }
 
         /// <summary>What a tool tier gives, e.g. "дальность 13 м, тяга 8 м/с".</summary>
         public static string ToolTierEffect(UpgradeEffectKind branch, int tier, GameBalance balance)
         {
+            string m = T(" м", " m");
+            string ms = T(" м/с", " m/s");
             if (tier <= 0)
             {
                 return branch == UpgradeEffectKind.FlashlightTier && balance.Protection != null
-                    ? "обычный, луч " + balance.Protection.BaseFlashlightRange.ToString("0", Ru) + " м"
-                    : "нет";
+                    ? T("обычный, луч ", "basic, beam ") + balance.Protection.BaseFlashlightRange.ToString("0", C) + m
+                    : T("нет", "none");
             }
 
             var tools = balance.Tools;
             switch (branch)
             {
                 case UpgradeEffectKind.MagnetTier:
-                    return "дальность " + Pick(tools.MagnetRangeByTier, tier).ToString("0", Ru) + " м, тяга " + Pick(tools.MagnetPullSpeedByTier, tier).ToString("0", Ru) + " м/с";
+                    return T("дальность ", "range ") + Pick(tools.MagnetRangeByTier, tier).ToString("0", C) + m + T(", тяга ", ", pull ") + Pick(tools.MagnetPullSpeedByTier, tier).ToString("0", C) + ms;
                 case UpgradeEffectKind.CutterTier:
-                    return "скорость резки ×" + Pick(tools.CutterSpeedByTier, tier).ToString("0.0#", Ru);
+                    return T("скорость резки ×", "cutting speed ×") + Pick(tools.CutterSpeedByTier, tier).ToString("0.0#", C);
                 case UpgradeEffectKind.RadiationShieldTier:
-                    return balance.Protection == null ? tier.ToString(Ru) : "блокирует " + Percent(Pick(balance.Protection.RadiationShieldByTier, tier)) + " дозы";
+                    return balance.Protection == null ? tier.ToString(C) : T("блокирует ", "blocks ") + Percent(Pick(balance.Protection.RadiationShieldByTier, tier)) + T(" дозы", " of the dose");
                 case UpgradeEffectKind.ArmorTier:
-                    return balance.Protection == null ? tier.ToString(Ru) : "гасит " + Percent(Pick(balance.Protection.ArmorByTier, tier)) + " ударов";
+                    return balance.Protection == null ? tier.ToString(C) : T("гасит ", "absorbs ") + Percent(Pick(balance.Protection.ArmorByTier, tier)) + T(" ударов", " of hits");
                 case UpgradeEffectKind.FlashlightTier:
-                    return balance.Protection == null ? tier.ToString(Ru) : "луч " + Pick(balance.Protection.FlashlightRangeByTier, tier).ToString("0", Ru) + " м";
+                    return balance.Protection == null ? tier.ToString(C) : T("луч ", "beam ") + Pick(balance.Protection.FlashlightRangeByTier, tier).ToString("0", C) + m;
                 case UpgradeEffectKind.DroneTier:
-                    return balance.Drones == null ? tier.ToString(Ru)
-                        : "радиус " + Pick(balance.Drones.RangeByTier, tier).ToString("0", Ru) + " м, скорость " + Pick(balance.Drones.SpeedByTier, tier).ToString("0", Ru) + " м/с";
+                    return balance.Drones == null ? tier.ToString(C)
+                        : T("радиус ", "radius ") + Pick(balance.Drones.RangeByTier, tier).ToString("0", C) + m + T(", скорость ", ", speed ") + Pick(balance.Drones.SpeedByTier, tier).ToString("0", C) + ms;
                 default:
-                    return tier.ToString(Ru);
+                    return tier.ToString(C);
             }
         }
 
@@ -213,39 +271,40 @@ namespace SpaceCleaner.Gameplay
             return values[System.Math.Max(0, System.Math.Min(tier, values.Length) - 1)];
         }
 
-        public static string ShopLevel(int owned, int total) => "уровень " + owned.ToString(Ru) + " / " + total.ToString(Ru);
-        public static string ShopBuy(long cost) => "Купить за " + Number(cost) + " кр.";
-        public static string NextUpgradeHint(string name, long cost) => "Следующее: " + name + " — " + Number(cost) + " кр. (магазин на корабле)";
+        public static string ShopLevel(int owned, int total) => T("уровень ", "level ") + owned.ToString(C) + " / " + total.ToString(C);
+        public static string ShopBuy(long cost) => T("Купить за ", "Buy for ") + Number(cost) + T(" кр.", " cr");
+        public static string NextUpgradeHint(string name, long cost) => T("Следующее: ", "Next: ") + name + " — " + Number(cost) + T(" кр. (магазин на корабле)", " cr (ship shop)");
 
-        public static string Recycled(RecycleResult r) => "Сожжено: " + Units(r.Units) + "   +" + Number(r.Credits) + " кр.   +" + Number(r.Fuel) + " топлива";
-        public static string Purchased(string upgradeName) => "Куплено: " + upgradeName;
+        public static string Recycled(RecycleResult r)
+            => T("Сожжено: ", "Burned: ") + Units(r.Units) + "   +" + Number(r.Credits) + T(" кр.   +", " cr   +") + Number(r.Fuel) + T(" топлива", " fuel");
+        public static string Purchased(string upgradeName) => T("Куплено: ", "Bought: ") + upgradeName;
 
         public static string PurchaseFailed(PurchaseOutcome outcome)
         {
             switch (outcome)
             {
-                case PurchaseOutcome.NotEnoughCredits: return "Не хватает кредитов";
-                case PurchaseOutcome.AlreadyOwned: return "Уже куплено";
-                case PurchaseOutcome.MissingPrerequisite: return "Сначала купите предыдущее улучшение";
-                default: return "Покупка невозможна";
+                case PurchaseOutcome.NotEnoughCredits: return T("Не хватает кредитов", "Not enough credits");
+                case PurchaseOutcome.AlreadyOwned: return T("Уже куплено", "Already owned");
+                case PurchaseOutcome.MissingPrerequisite: return T("Сначала купите предыдущее улучшение", "Buy the previous upgrade first");
+                default: return T("Покупка невозможна", "Cannot buy this");
             }
         }
 
-        public static string Oxygen(double seconds) => "Кислород  " + ((int)System.Math.Ceiling(seconds)).ToString(Ru) + " с";
-        public static string Cargo(long used, long capacity) => "Груз  " + Number(used) + " / " + Number(capacity);
-        public static string Credits(long credits) => "Кредиты  " + Number(credits);
-        public static string Fuel(long fuel, long target) => "Топливо до Земли  " + Number(fuel) + " / " + Number(target);
-        public static string Cleaned(double fraction) => "Сектор очищен  " + (fraction * 100.0).ToString("0.0", Ru) + " %";
+        public static string Oxygen(double seconds) => T("Кислород  ", "Oxygen  ") + ((int)System.Math.Ceiling(seconds)).ToString(C) + T(" с", " s");
+        public static string Cargo(long used, long capacity) => T("Груз  ", "Cargo  ") + Number(used) + " / " + Number(capacity);
+        public static string Credits(long credits) => T("Кредиты  ", "Credits  ") + Number(credits);
+        public static string Fuel(long fuel, long target) => T("Топливо до Земли  ", "Fuel for Earth  ") + Number(fuel) + " / " + Number(target);
+        public static string Cleaned(double fraction) => T("Сектор очищен  ", "Sector cleaned  ") + (fraction * 100.0).ToString("0.0", C) + " %";
 
-        public static string Number(long value) => value.ToString("N0", Ru);
+        public static string Number(long value) => value.ToString("N0", C);
 
-        public static string Units(long units) => Number(units) + " ед.";
+        public static string Units(long units) => Number(units) + T(" ед.", " u");
 
-        private static CultureInfo CreateCulture()
+        private static CultureInfo CreateCulture(string name)
         {
             try
             {
-                return CultureInfo.GetCultureInfo("ru-RU");
+                return CultureInfo.GetCultureInfo(name);
             }
             catch (CultureNotFoundException)
             {
@@ -255,37 +314,44 @@ namespace SpaceCleaner.Gameplay
 
         // ---------------------------------------------------------------- M5 drones
 
-        /// <summary>Status panel line, e.g. "Дроны: 2 из 3 в работе · сожжено 1 234 ед.".</summary>
+        /// <summary>Status panel line, e.g. "Дроны: 2 из 3 в работе · сожгли 1 234 ед.".</summary>
         public static string DroneStatus(int busy, int count, bool canWork, bool traveling, long deliveredUnits)
         {
-            string state = traveling ? "на борту (полёт)"
-                : !canWork ? "ждут у капсулы в секторе"
-                : busy == 0 ? "в радиусе нет мусора"
-                : busy.ToString(Ru) + " из " + count.ToString(Ru) + " в работе";
-            return "Дроны: " + state + (deliveredUnits > 0 ? " · сожгли " + Units(deliveredUnits) : string.Empty);
+            string state = traveling ? T("на борту (полёт)", "on board (flying)")
+                : !canWork ? T("ждут у капсулы в секторе", "waiting for the capsule in a sector")
+                : busy == 0 ? T("в радиусе нет мусора", "no debris in range")
+                : busy.ToString(C) + T(" из ", " of ") + count.ToString(C) + T(" в работе", " working");
+            return T("Дроны: ", "Drones: ") + state + (deliveredUnits > 0 ? T(" · сожгли ", " · burned ") + Units(deliveredUnits) : string.Empty);
         }
+
+        public static string DronesBought(int count) => En
+            ? "Drones: " + count.ToString(C) + ". They work while the capsule is parked in a sector."
+            : "Дроны: " + count.ToString(C) + ". Они работают, пока капсула стоит в секторе.";
 
         // ---------------------------------------------------------------- M6 hazards
 
-        public const string RespawnedRadiation = "Доза радиации смертельна. Вы очнулись в капсуле. Несданный мусор вернулся в космос.";
-        public const string StormStarted = "Поток обломков! Снаружи кислород уходит быстрее — укройтесь в капсуле";
-        public const string StormEnded = "Поток обломков прошёл";
-        public const string DarkSector = "Здесь темно — включите фонарь [F]";
+        public static string RespawnedRadiation => T("Доза радиации смертельна. Вы очнулись в капсуле. Несданный мусор вернулся в космос.",
+            "The radiation dose was lethal. You woke up in the capsule. Debris you carried drifted back into space.");
+        public static string StormStarted => T("Поток обломков! Снаружи кислород уходит быстрее — укройтесь в капсуле", "Debris stream! Outside, oxygen drains faster: take cover in the capsule");
+        public static string StormEnded => T("Поток обломков прошёл", "The debris stream has passed");
+        public static string DarkSector => T("Здесь темно — включите фонарь [F]", "It is dark here: turn on the flashlight [F]");
 
-        public static string StormWarning(float seconds) => "Поток обломков через " + System.Math.Max(1, (int)System.Math.Ceiling(seconds)).ToString(Ru) + " с! Вернитесь в капсулу";
+        private static string Seconds(float seconds) => System.Math.Max(1, (int)System.Math.Ceiling(seconds)).ToString(C) + T(" с", " s");
 
-        public static string RadiationWarning(double dose) => "Радиация: доза " + Percent(dose) + "! Вернитесь в капсулу";
+        public static string StormWarning(float seconds) => T("Поток обломков через ", "Debris stream in ") + Seconds(seconds) + T("! Вернитесь в капсулу", "! Get back to the capsule");
 
-        public static string Radiation(double dose) => "Радиация: " + Percent(dose);
+        public static string RadiationWarning(double dose) => T("Радиация: доза ", "Radiation: dose ") + Percent(dose) + T("! Вернитесь в капсулу", "! Get back to the capsule");
+
+        public static string Radiation(double dose) => T("Радиация: ", "Radiation: ") + Percent(dose);
 
         /// <summary>Status line for streams in the current sector.</summary>
         public static string StormStatus(StormState storm)
         {
             switch (storm.Phase)
             {
-                case StormPhase.Active: return "ПОТОК ОБЛОМКОВ: ещё " + System.Math.Max(1, (int)System.Math.Ceiling(storm.SecondsLeft)).ToString(Ru) + " с";
-                case StormPhase.Warning: return "Поток обломков через " + System.Math.Max(1, (int)System.Math.Ceiling(storm.SecondsLeft)).ToString(Ru) + " с";
-                default: return "Следующий поток через " + System.Math.Max(1, (int)System.Math.Ceiling(storm.SecondsLeft)).ToString(Ru) + " с";
+                case StormPhase.Active: return T("ПОТОК ОБЛОМКОВ: ещё ", "DEBRIS STREAM: ") + Seconds(storm.SecondsLeft) + T(string.Empty, " left");
+                case StormPhase.Warning: return T("Поток обломков через ", "Debris stream in ") + Seconds(storm.SecondsLeft);
+                default: return T("Следующий поток через ", "Next stream in ") + Seconds(storm.SecondsLeft);
             }
         }
 
@@ -296,86 +362,89 @@ namespace SpaceCleaner.Gameplay
             bool first = true;
             if (def.RadiationPerSecond > 0)
             {
-                text += "радиация";
+                text += T("радиация", "radiation");
                 first = false;
             }
 
             if (def.HasStorms)
             {
-                text += (first ? string.Empty : ", ") + "потоки обломков";
+                text += (first ? string.Empty : ", ") + T("потоки обломков", "debris streams");
                 first = false;
             }
 
             if (def.Darkness >= 0.5f)
             {
-                text += (first ? string.Empty : ", ") + "темнота";
+                text += (first ? string.Empty : ", ") + T("темнота", "darkness");
             }
 
-            return text + ". Защита — в магазине корабля.";
+            return text + T(". Защита — в магазине корабля.", ". Protection is sold in the ship shop.");
         }
-
-        public static string DronesBought(int count) => "Дроны: " + count.ToString(Ru) + ". Они работают, пока капсула стоит в секторе.";
 
         // ---------------------------------------------------------------- M7 story
 
-        public const string TakeBlackBox = "[E] Забрать чёрный ящик";
-        public const string JournalTitle = "ЖУРНАЛ";
-        public const string JournalEmpty = "Сообщений пока нет. Работайте — эфир оживёт.";
-        public const string JournalClose = "Закрыть (J / Esc)";
-        public const string JournalAnswer = "Ответ:";
-        public const string JournalChoiceFinal = "Выбор окончательный и сразу сохраняется.";
-        public const string ReturnHomeButton = "ВЕРНУТЬСЯ НА ЗЕМЛЮ (финал)";
-        public const string ReturnHomeHint = "Топлива хватает на дорогу домой. После финала можно продолжить уборку.";
-        public const string EndingContinue = "Продолжить уборку";
-        public const string EndingTitle = "ФИНАЛ";
+        public static string TakeBlackBox => T("[E] Забрать чёрный ящик", "[E] Take the black box");
+        public static string JournalTitle => T("ЖУРНАЛ", "JOURNAL");
+        public static string JournalEmpty => T("Сообщений пока нет. Работайте — эфир оживёт.", "No messages yet. Keep working: the radio will come alive.");
+        public static string JournalClose => T("Закрыть (J / Esc)", "Close (J / Esc)");
+        public static string JournalAnswer => T("Ответ:", "Answer:");
+        public static string JournalChoiceFinal => T("Выбор окончательный и сразу сохраняется.", "The choice is final and saved at once.");
+        public static string ReturnHomeButton => T("ВЕРНУТЬСЯ НА ЗЕМЛЮ (финал)", "RETURN TO EARTH (ending)");
+        public static string ReturnHomeHint => T("Топлива хватает на дорогу домой. После финала можно продолжить уборку.", "There is enough fuel to get home. After the ending you can keep cleaning.");
+        public static string EndingContinue => T("Продолжить уборку", "Keep cleaning");
+        public static string EndingTitle => T("ФИНАЛ", "THE END");
 
         public static string ChannelName(StoryChannel channel)
         {
             switch (channel)
             {
-                case StoryChannel.Terminal: return "Терминал";
-                case StoryChannel.Letter: return "Письмо";
-                case StoryChannel.BlackBox: return "Чёрный ящик";
-                case StoryChannel.Document: return "Документ";
-                default: return "Радио";
+                case StoryChannel.Terminal: return T("Терминал", "Terminal");
+                case StoryChannel.Letter: return T("Письмо", "Letter");
+                case StoryChannel.BlackBox: return T("Чёрный ящик", "Black box");
+                case StoryChannel.Document: return T("Документ", "Document");
+                default: return T("Радио", "Radio");
             }
         }
 
         public static string StoryIncoming(StoryMessage m, bool needsAnswer)
         {
-            string head = m.Channel == StoryChannel.Radio ? "Радио · " + m.From + ": «" + FirstSentence(m.Text) + "»"
+            string head = m.Channel == StoryChannel.Radio ? ChannelName(StoryChannel.Radio) + " · " + m.From + ": “" + FirstSentence(m.Text) + "”"
                 : ChannelName(m.Channel) + " — " + (string.IsNullOrEmpty(m.Title) ? m.From : m.Title);
-            return head + "   [J — журнал" + (needsAnswer ? ", ждут ответа" : string.Empty) + "]";
+            return head + T("   [J — журнал", "   [J: journal") + (needsAnswer ? T(", ждут ответа", ", answer needed") : string.Empty) + "]";
         }
 
         /// <summary>Status line under the HUD panel: unread messages and a pending choice.</summary>
         public static string JournalStatus(int unread, bool pendingChoice)
-            => "Журнал [J]: " + (unread > 0 ? "новых " + unread.ToString(Ru) : "всё прочитано") + (pendingChoice ? " · ждут ответа" : string.Empty);
+            => T("Журнал [J]: ", "Journal [J]: ") + (unread > 0 ? T("новых ", "new ") + unread.ToString(C) : T("всё прочитано", "all read"))
+               + (pendingChoice ? T(" · ждут ответа", " · answer needed") : string.Empty);
 
         public static string JournalEntry(StoryMessage m, bool unread)
             => (unread ? "● " : "   ") + ChannelName(m.Channel) + ": " + (string.IsNullOrEmpty(m.Title) ? m.From : m.Title);
 
         public static string JournalFrom(StoryMessage m) => ChannelName(m.Channel) + " · " + m.From;
 
-        public static string JournalChosen(string option) => "Вы ответили: " + option;
+        public static string JournalChosen(string option) => T("Вы ответили: ", "You answered: ") + option;
 
-        public static string SecretsProgress(int found, int total) => "Чёрные ящики: " + found.ToString(Ru) + " из " + total.ToString(Ru);
+        public static string SecretsProgress(int found, int total) => T("Чёрные ящики: ", "Black boxes: ") + found.ToString(C) + T(" из ", " of ") + total.ToString(C);
 
-        public static string BlackBoxFound(int found, int total) => "Чёрный ящик найден (" + found.ToString(Ru) + " из " + total.ToString(Ru) + "). Запись — в журнале [J]";
+        public static string BlackBoxFound(int found, int total) => En
+            ? "Black box found (" + found.ToString(C) + " of " + total.ToString(C) + "). The recording is in the journal [J]"
+            : "Чёрный ящик найден (" + found.ToString(C) + " из " + total.ToString(C) + "). Запись — в журнале [J]";
 
-        public static string ReturnHomeLocked(long fuel, long target)
-            => "Домой: нужно " + target.ToString("N0", Ru) + " топлива (сейчас " + fuel.ToString("N0", Ru) + ")";
+        public static string ReturnHomeLocked(long fuel, long target) => En
+            ? "Way home: needs " + Number(target) + " fuel (now " + Number(fuel) + ")"
+            : "Домой: нужно " + Number(target) + " топлива (сейчас " + Number(fuel) + ")";
 
         /// <summary>Statistics block of the ending screen.</summary>
         public static string EndingStats(GameSession s, int secretsFound, int secretsTotal, int endingsSeen, int endingsTotal)
         {
             var t = System.TimeSpan.FromSeconds(System.Math.Max(0, s.PlayTimeSeconds));
-            return "Время в космосе: " + ((int)t.TotalHours).ToString(Ru) + " ч " + t.Minutes.ToString(Ru) + " мин\n" +
-                   "Очищено всего пространства: " + Percent(s.CleanedFraction) + "\n" +
-                   "Сожжено мусора: " + Units(s.Ledger.RecycledUnits) + "\n" +
-                   "Гибелей: " + s.Deaths.ToString(Ru) + "\n" +
+            string time = ((int)t.TotalHours).ToString(C) + T(" ч ", " h ") + t.Minutes.ToString(C) + T(" мин", " min");
+            return T("Время в космосе: ", "Time in space: ") + time + "\n" +
+                   T("Очищено всего пространства: ", "All of space cleaned: ") + Percent(s.CleanedFraction) + "\n" +
+                   T("Сожжено мусора: ", "Debris burned: ") + Units(s.Ledger.RecycledUnits) + "\n" +
+                   T("Гибелей: ", "Deaths: ") + s.Deaths.ToString(C) + "\n" +
                    SecretsProgress(secretsFound, secretsTotal) + "\n" +
-                   "Финалов увидено: " + endingsSeen.ToString(Ru) + " из " + endingsTotal.ToString(Ru);
+                   T("Финалов увидено: ", "Endings seen: ") + endingsSeen.ToString(C) + T(" из ", " of ") + endingsTotal.ToString(C);
         }
 
         private static string FirstSentence(string text)

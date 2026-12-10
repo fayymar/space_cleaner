@@ -20,6 +20,8 @@ namespace SpaceCleaner.Gameplay
         private GUIStyle _labelCenter;
         private GUIStyle _box;
         private GUIStyle _button;
+        private GUIStyle _toggle;
+        private GUIStyle _titleStyle;
         private Texture2D _white;
         private float _startTime;
         private bool _confirmNewGame;
@@ -45,7 +47,12 @@ namespace SpaceCleaner.Gameplay
                 _fps = Mathf.Lerp(_fps, 1f / dt, 0.05f);
             }
 
-            if (root != null && !root.IsPaused)
+            if (root != null && root.TitleOpen)
+            {
+                _startTime = Time.unscaledTime; // the controls hint starts counting when the game does
+            }
+
+            if (root != null && !root.IsPaused && !root.TitleOpen)
             {
                 _confirmNewGame = false;
             }
@@ -63,6 +70,21 @@ namespace SpaceCleaner.Gameplay
             GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(scale, scale, 1f));
             float width = Screen.width / scale;
             var s = root.Session;
+
+            if (root.TitleOpen)
+            {
+                if (root.SettingsOpen)
+                {
+                    DrawSettings(width, true);
+                }
+                else
+                {
+                    DrawTitleScreen(width);
+                }
+
+                GUI.matrix = Matrix4x4.identity;
+                return;
+            }
 
             DrawOxygenVignette(s, width);
             DrawStatusPanel(s);
@@ -108,7 +130,14 @@ namespace SpaceCleaner.Gameplay
 
             if (root.IsPaused)
             {
-                DrawPauseMenu(width);
+                if (root.SettingsOpen)
+                {
+                    DrawSettings(width, false);
+                }
+                else
+                {
+                    DrawPauseMenu(width);
+                }
             }
 
             if (root.DebugOpen)
@@ -419,7 +448,7 @@ namespace SpaceCleaner.Gameplay
                 GUILayout.Label(UiText.BranchName(branch) + "   " + UiText.ShopLevel(offer.OwnedLevels, offer.TotalLevels), _labelBig);
                 GUILayout.FlexibleSpace();
                 string now = toolsTab ? UiText.ToolTierEffect(branch, CurrentTier(s, branch), s.Balance) : UiText.BranchEffect(branch, CurrentValue(s, branch));
-                GUILayout.Label("сейчас: " + now, _label, GUILayout.Width(380));
+                GUILayout.Label(UiText.ShopNow(now), _label, GUILayout.Width(380));
                 GUILayout.EndHorizontal();
 
                 GUILayout.BeginHorizontal();
@@ -751,7 +780,7 @@ namespace SpaceCleaner.Gameplay
             GUI.DrawTexture(new Rect(0, 0, width, RefHeight), _white);
             GUI.color = Color.white;
 
-            var rect = new Rect(width * 0.5f - 280, 250, 560, 520);
+            var rect = new Rect(width * 0.5f - 280, 230, 560, 580);
             GUI.Box(rect, GUIContent.none, _box);
             GUILayout.BeginArea(new Rect(rect.x + 30, rect.y + 25, rect.width - 60, rect.height - 50));
             GUILayout.Label(UiText.Paused, _labelBig);
@@ -764,6 +793,11 @@ namespace SpaceCleaner.Gameplay
             if (GUILayout.Button(UiText.SaveGame, _button, GUILayout.Height(54)))
             {
                 root.SaveNow(announce: true);
+            }
+
+            if (GUILayout.Button(UiText.TitleSettings, _button, GUILayout.Height(54)))
+            {
+                root.SetSettingsOpen(true);
             }
 
             if (GUILayout.Button(_confirmNewGame ? UiText.ConfirmNewGame : UiText.NewGame, _button, GUILayout.Height(54)))
@@ -787,7 +821,131 @@ namespace SpaceCleaner.Gameplay
             GUILayout.Space(14);
             GUILayout.Label(UiText.Controls, _label);
             GUILayout.EndArea();
-            GUI.Label(new Rect(width * 0.5f - 280, 780, 560, 30), UiText.Title, _labelCenter);
+            GUI.Label(new Rect(width * 0.5f - 280, 820, 560, 30), UiText.Title, _labelCenter);
+        }
+
+        /// <summary>M8: title screen over the frozen world (the Earth and the capsule stay visible behind it).</summary>
+        private void DrawTitleScreen(float width)
+        {
+            GUI.color = new Color(0f, 0.01f, 0.03f, 0.7f);
+            GUI.DrawTexture(new Rect(0, 0, width, RefHeight), _white);
+            GUI.color = Color.white;
+
+            GUI.Label(new Rect(0, 170, width, 110), "SPACE CLEANER", _titleStyle);
+            GUI.color = new Color(0.75f, 0.85f, 1f);
+            GUI.Label(new Rect(0, 280, width, 40), UiText.TitleTagline, _labelCenter);
+            GUI.color = Color.white;
+
+            var area = new Rect(width * 0.5f - 240, 380, 480, 420);
+            GUILayout.BeginArea(area);
+            if (root.LoadedFromSave && GUILayout.Button(UiText.TitleContinue, _button, GUILayout.Height(60)))
+            {
+                root.CloseTitle();
+            }
+
+            string newGame = root.LoadedFromSave ? (_confirmNewGame ? UiText.ConfirmNewGame : UiText.NewGame) : UiText.TitleNewGame;
+            if (GUILayout.Button(newGame, _button, GUILayout.Height(60)))
+            {
+                if (!root.LoadedFromSave)
+                {
+                    root.CloseTitle();
+                }
+                else if (_confirmNewGame)
+                {
+                    _confirmNewGame = false;
+                    root.StartNewGame();
+                }
+                else
+                {
+                    _confirmNewGame = true;
+                }
+            }
+
+            if (GUILayout.Button(UiText.TitleSettings, _button, GUILayout.Height(60)))
+            {
+                _confirmNewGame = false;
+                root.SetSettingsOpen(true);
+            }
+
+            if (GUILayout.Button(UiText.Quit, _button, GUILayout.Height(60)))
+            {
+                root.QuitGame();
+            }
+
+            GUILayout.EndArea();
+            GUI.color = new Color(1f, 1f, 1f, 0.5f);
+            GUI.Label(new Rect(20, RefHeight - 44, width - 40, 34), UiText.Title + "   v" + Application.version, _label);
+            GUI.color = Color.white;
+        }
+
+        /// <summary>M8: settings window (volumes, mouse, field of view, fullscreen, language).</summary>
+        private void DrawSettings(float width, bool fromTitle)
+        {
+            GUI.color = new Color(0f, 0f, 0f, fromTitle ? 0.75f : 0.6f);
+            GUI.DrawTexture(new Rect(0, 0, width, RefHeight), _white);
+            GUI.color = Color.white;
+
+            var rect = new Rect(width * 0.5f - 420, 140, 840, 800);
+            GUI.Box(rect, GUIContent.none, _box);
+            GUILayout.BeginArea(new Rect(rect.x + 30, rect.y + 20, rect.width - 60, rect.height - 40));
+            GUILayout.Label(UiText.SettingsTitle, _labelBig);
+            GUILayout.Space(10);
+
+            GameSettings.MasterVolume = SliderRow(UiText.SettingsMaster, GameSettings.MasterVolume, 0f, 1f, UiText.SettingsValuePercent(GameSettings.MasterVolume));
+            GameSettings.MusicVolume = SliderRow(UiText.SettingsMusic, GameSettings.MusicVolume, 0f, 1f, UiText.SettingsValuePercent(GameSettings.MusicVolume));
+            GameSettings.EffectsVolume = SliderRow(UiText.SettingsEffects, GameSettings.EffectsVolume, 0f, 1f, UiText.SettingsValuePercent(GameSettings.EffectsVolume));
+            GameSettings.MouseScale = SliderRow(UiText.SettingsMouse, GameSettings.MouseScale, GameSettings.MinMouseScale, GameSettings.MaxMouseScale, UiText.SettingsValueScale(GameSettings.MouseScale));
+            GameSettings.FieldOfView = Mathf.Round(SliderRow(UiText.SettingsFov, GameSettings.FieldOfView, GameSettings.MinFov, GameSettings.MaxFov, UiText.SettingsValueDegrees(GameSettings.FieldOfView)));
+
+            GUILayout.Space(6);
+            GameSettings.InvertY = GUILayout.Toggle(GameSettings.InvertY, "  " + UiText.SettingsInvertY, _toggle, GUILayout.Height(40));
+            bool full = GUILayout.Toggle(Screen.fullScreen, "  " + UiText.SettingsFullscreen, _toggle, GUILayout.Height(40));
+            if (full != Screen.fullScreen)
+            {
+                Screen.fullScreen = full;
+            }
+
+            GUILayout.Space(10);
+            GUILayout.BeginHorizontal();
+            GUILayout.Label(UiText.SettingsLanguage, _label, GUILayout.Width(320));
+            foreach (GameLanguage language in new[] { GameLanguage.Russian, GameLanguage.English })
+            {
+                if (GUILayout.Toggle(GameSettings.Language == language, UiText.LanguageName(language), _button, GUILayout.Height(44), GUILayout.Width(200)))
+                {
+                    GameSettings.Language = language;
+                }
+            }
+
+            GUILayout.EndHorizontal();
+            GUILayout.FlexibleSpace();
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button(UiText.SettingsReset, _button, GUILayout.Height(52), GUILayout.Width(320)))
+            {
+                GameSettings.ResetAll();
+            }
+
+            GUILayout.FlexibleSpace();
+            if (GUILayout.Button(UiText.SettingsBack, _button, GUILayout.Height(52), GUILayout.Width(320)))
+            {
+                root.SetSettingsOpen(false);
+            }
+
+            GUILayout.EndHorizontal();
+            GUILayout.EndArea();
+        }
+
+        private float SliderRow(string label, float value, float min, float max, string shown)
+        {
+            GUILayout.BeginHorizontal(GUILayout.Height(46));
+            GUILayout.Label(label, _label, GUILayout.Width(320));
+            GUILayout.BeginVertical();
+            GUILayout.Space(16);
+            float v = GUILayout.HorizontalSlider(value, min, max, GUILayout.Width(300));
+            GUILayout.EndVertical();
+            GUILayout.Space(20);
+            GUILayout.Label(shown, _label, GUILayout.Width(110));
+            GUILayout.EndHorizontal();
+            return v;
         }
 
         private void DrawDebug(GameSession s)
@@ -881,6 +1039,11 @@ namespace SpaceCleaner.Gameplay
             _labelCenter = new GUIStyle(_label) { alignment = TextAnchor.MiddleCenter, fontSize = 24 };
             _box = new GUIStyle(GUI.skin.box);
             _button = new GUIStyle(GUI.skin.button) { fontSize = 22 };
+            _toggle = new GUIStyle(GUI.skin.toggle) { fontSize = 22 };
+            _toggle.normal.textColor = Color.white;
+            _toggle.onNormal.textColor = Color.white;
+            _titleStyle = new GUIStyle(_label) { fontSize = 86, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+            _titleStyle.normal.textColor = new Color(0.85f, 0.95f, 1f);
         }
     }
 }

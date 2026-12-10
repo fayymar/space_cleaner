@@ -59,6 +59,20 @@ namespace SpaceCleaner.Gameplay
         private AudioClip[] _clips;
         private AudioClip[] _loopClips;
         private AudioSource[] _loops;
+        private float _scale = 1f;
+
+        /// <summary>M8: the "sound effects" volume from the settings (0–1), on top of the component's own volume.</summary>
+        public void SetVolumeScale(float scale)
+        {
+            _scale = Mathf.Clamp01(scale);
+            if (_loops != null)
+            {
+                foreach (var src in _loops)
+                {
+                    src.volume = volume * 0.5f * _scale;
+                }
+            }
+        }
 
         public void Play(SfxKind kind)
         {
@@ -71,7 +85,7 @@ namespace SpaceCleaner.Gameplay
             var clip = _clips[(int)kind];
             if (clip != null)
             {
-                _source.PlayOneShot(clip, volume);
+                _source.PlayOneShot(clip, volume * _scale);
             }
         }
 
@@ -93,7 +107,7 @@ namespace SpaceCleaner.Gameplay
                     src.playOnAwake = false;
                     src.loop = true;
                     src.spatialBlend = 0f;
-                    src.volume = volume * 0.5f;
+                    src.volume = volume * 0.5f * _scale;
                     _loops[i] = src;
                 }
 

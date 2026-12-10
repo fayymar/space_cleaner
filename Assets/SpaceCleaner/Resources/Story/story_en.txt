@@ -1,0 +1,292 @@
+# SPACE CLEANER — story (English). DEVELOPER DRAFT, NOT APPROVED.
+# Translation of story_ru.txt. Keep every id, condition and effect the same as in the Russian file:
+# saves store ids, so both languages must share them (a test checks this).
+# The format is described at the top of story_ru.txt.
+
+# ============================================================== landing zone
+
+@message intro
+channel = radio
+from = VEGA dispatcher, Orbitex Corporation
+title = Welcome to your shift
+when = minutes >= 0.05
+text:
+Good morning, cleaning operator! This is VEGA, your corporate assistant and best friend in orbit.
+A reminder of your contract: collect debris, burn it in the capsule, save up fuel. Once you have the fuel, you fly home. Everything is fair and transparent, like the glass of our new office!
+Oxygen outside is limited. Please do not die: it spoils the department's statistics.
+
+@message first_burn
+channel = radio
+from = VEGA dispatcher
+title = First ton (almost)
+when = sector landing >= 1%
+text:
+Congratulations on your first burned debris! Your contribution to a clean orbit has been recorded, digitised and may even be read.
+Credits can be spent in the shop on the big ship. Fuel builds up by itself: it is for the way home.
+
+@message corp_survey
+channel = terminal
+from = Orbitex Employee Care Department
+title = Satisfaction survey
+when = sector landing >= 20%
+text:
+Dear operator!
+Please rate your satisfaction with your working conditions. Your answer is anonymous*.
+* Anonymity covers everything except your name, contract number and answer.
+choice five_stars = “Five stars, all great” | corp+1
+choice honest = “Two stars. There is nothing to breathe up here” | corp-1 flag:honest_survey
+
+@message letter_mira_1
+channel = letter
+from = Mira (daughter)
+title = Hello from Earth
+when = minutes >= 6
+text:
+Hi Dad!
+Mum says you are sweeping space up there. Is that true? Are the stars close? We made a model of the Solar System at school. I coloured Saturn with a marker and it came out green.
+When are you coming back? I count the days on the calendar, but the calendar ran out, so I draw new squares.
+Mira
+choice stars = Tell her about the stars and the Earth in the window | family+1
+choice busy = “No time, lots of work. I'll be back soon” | family-1 corp+1
+
+@message bonus_graveyard
+channel = radio
+from = VEGA dispatcher
+title = A new area
+when = unlocked rocket_graveyard
+text:
+Excellent work! The landing zone is almost clean, and management opens a new area for you: the Rocket Graveyard.
+Spent stages lie there. Some of them are slightly radioactive. “Slightly” is the official term of the safety department.
+The debris there is heavier: get a bigger cargo hold. The ship shop is waiting!
+
+@message hazards_memo
+channel = document
+from = Orbitex Safety Department
+title = Note on debris streams
+when = unlocked rocket_graveyard; minutes >= 1
+text:
+Note No. 7/12.
+1. Debris streams cross the areas on a schedule. The siren sounds 15 seconds before.
+2. When the siren sounds, the employee must take cover in the capsule.
+3. If the employee does not make it, that is their personal choice, and the corporation respects it.
+4. Suit armour is sold in the ship shop, “Protection” tab.
+
+@message drones_memo
+channel = terminal
+from = Orbitex Efficiency Department
+title = About drones
+when = upgrade drones_1
+text:
+Congratulations on purchasing a collector drone!
+Please note: the drone is not an employee, has no right to holidays and asks no questions. The Efficiency Department holds it up to you as an example.
+
+# ============================================================== black boxes (secrets)
+
+@secret bb_landing
+sector = landing
+position = 46, 9, -52
+message = blackbox_1
+
+@message blackbox_1
+channel = blackbox
+from = Black box of the satellite “Swallow-3”
+title = Recording 1: “Swallow-3”
+when = never
+text:
+[static] ...this is “Swallow-3”, private weather service. An unidentified object is approaching. It does not answer our calls.
+...the object is changing orbit. It is not debris, it has engines. There is a logo on the hull... Orbitex? What are they doing in our...
+[impact. the recording ends]
+
+@secret bb_graveyard_1
+sector = rocket_graveyard
+position = 62, 12, -38
+message = blackbox_2
+
+@message blackbox_2
+channel = blackbox
+from = Black box of the stage “OR-17”
+title = Recording 2: “OR-17”
+when = never
+text:
+Log of stage OR-17, property of Orbitex. Programme: BROOM. Objective: approach and detonate.
+Targets this week: two “North Wind” communication satellites, the weather satellite “Swallow-3”.
+Engineer's note: “A detonation gives about nine thousand fragments. Sales asks for more.”
+
+@secret bb_graveyard_2
+sector = rocket_graveyard
+position = -78, -14, 52
+message = blackbox_3
+
+@message blackbox_3
+channel = blackbox
+from = Emergency recorder, no markings
+title = Recording 3: the meeting
+when = never
+text:
+— ...so we litter the orbit ourselves and then sell contracts to clean it up?
+— We create a market. Those are different things.
+— And the cleaning operators? They are told there is plenty of fuel to get home?
+— They are told everything is fair and transparent. Like the glass of our new office.
+[laughter. end of recording]
+
+@secret bb_belt
+sector = satellite_belt
+position = 95, 18, 64
+message = blackbox_4
+
+@message blackbox_4
+channel = blackbox
+from = Black box of the observation station “Silence”
+title = Recording 4: “Silence”
+when = never
+text:
+If anyone hears this. I am the last observer of the station “Silence”. We filmed every BROOM launch: dates, orbits, signatures.
+We were asked to “clear the orbit”. The crew was evacuated. I stayed to hide a copy of the data.
+The copy is in this box. Give it to someone who can tell people. Please.
+
+# ============================================================== the mystery
+
+@message irina_contact
+channel = radio
+from = Unknown frequency
+title = Someone on the frequency
+when = secrets >= 2
+text:
+...can you hear me? Don't answer on the common channel, VEGA records everything. My name is Irina Sol, I am a journalist.
+I have long been looking for proof that Orbitex makes the mess in orbit itself. You found the black boxes, didn't you? My direction finder caught their signal.
+If you find all of them, I will help make sure people learn about it.
+choice talk = “I'm listening. What do I do?” | irina+1 flag:talked_irina
+choice report = Report the strange frequency to VEGA | corp+1 credits+2000 flag:reported_irina
+
+@message vega_reward
+channel = radio
+from = VEGA dispatcher
+title = Thank you for your vigilance
+when = choice irina_contact = report
+text:
+Thank you for reporting an unauthorised frequency! Your vigilance is rewarded: a 2,000 credit bonus.
+Strange voices on the air are a sign of overwork. We recommend working more: it is distracting.
+
+@message evidence_choice
+channel = radio
+from = Irina Sol
+title = You have all the recordings
+when = secrets >= 4; choice irina_contact = talk
+text:
+Four recordings. That is everything: launches, targets, the meeting and the data from “Silence”. With this you can go to court and to the news.
+But it is your call. Orbitex will pay for silence, I know it. Have they called yet?
+choice publish = Send the recordings to Irina | irina+2 corp-3 flag:evidence_published
+choice sell = Sell the recordings to the corporation | corp+3 credits+20000 flag:evidence_sold
+choice keep = Keep the recordings. For now | flag:evidence_kept
+
+@message vega_offer
+channel = terminal
+from = Orbitex Legal Department
+title = Confidential offer
+when = secrets >= 4; choice irina_contact = report
+text:
+We have learned that you hold materials belonging to the corporation.
+We offer to take them back for a reward of 20,000 credits. This is not a bribe, it is a bonus for returning property.
+choice sell = Return the materials for the reward | corp+3 credits+20000 flag:evidence_sold
+choice refuse = Refuse | corp-2 flag:evidence_kept
+
+# ============================================================== late game
+
+@message letter_mira_2
+channel = letter
+from = Mira (daughter)
+title = Have you seen how I've grown?
+when = unlocked satellite_belt
+text:
+Dad, it's me again. They bought me a new calendar, a big one. I marked the day you come back, in pencil for now, because Mum says “we don't know for sure”.
+At school they told us about space junk. The teacher said people scatter it on purpose so they can clean it up for money. Is that true? You're not doing it for money, you're doing it so it's clean, right?
+choice truth = “It's true. I'll sort it out, I promise” | family+1 flag:promised_mira
+choice calm = “Don't listen, it's not like that. I'll be home soon” | family+1
+
+@message belt_memo
+channel = radio
+from = VEGA dispatcher
+title = The Satellite Belt is open
+when = unlocked satellite_belt
+text:
+The Satellite Belt is open! This is our most promising area.
+Radiation in the belt is within the corporate norm. The corporate norm was recently revised upwards.
+It is dark there: the Earth blocks the Sun. Take a stronger flashlight. And protection. And perhaps come back more often.
+
+@message halfway
+channel = radio
+from = VEGA dispatcher
+title = Halfway there
+when = fuel >= 50%
+text:
+Half of the fuel for the way home is already in the tanks! The Logistics Department confirms: a way home exists.
+The Marketing Department clarifies: the wording “a way home exists” is not a promise.
+
+@message fuel_ready
+channel = radio
+from = VEGA dispatcher
+title = Enough fuel
+when = fuel >= 100%
+text:
+Attention! There is enough fuel to return. The contract is fulfilled.
+You can return to Earth from the terminal of the big ship (the “Return to Earth” button). The game saves before that; after the ending you can continue from this point.
+Or stay and finish cleaning the orbit. The corporation values overtime. Especially unpaid overtime.
+
+@message almost_clean
+channel = radio
+from = Irina Sol
+title = Almost clean
+when = clean >= 90%; !choice irina_contact = report
+text:
+I am watching your area through a telescope. Ninety percent. I have never seen anything like it.
+If you clean it all, it will be the best proof that things can be different.
+
+# ============================================================== endings
+
+@ending clean_sky
+title = Clear Sky
+priority = 100
+when = clean >= 100%
+text:
+You return when not a single bolt is left outside the capsule window.
+The orbit is clean for the first time in half a century. Astronomers call it “the quiet sky”: telescopes see stars they have not seen for decades.
+Mira meets you with a huge calendar where every square is coloured in.
+— Dad, did you make the sky like this?
+— We did, you say. And the drones. A bit.
+SPECIAL ENDING: 100 % cleaned.
+
+@ending exposure
+title = Exposure
+priority = 50
+when = flag evidence_published; secrets >= 4
+text:
+The BROOM recordings go on air a week after you return. Irina Sol gets an award, Orbitex gets an investigation, the shareholders get worrying phone calls.
+VEGA keeps working: now her voice reads out the corporation's apologies.
+You are called as a witness. Mira sits in the courtroom and waves at you.
+The sky is not clean yet. But no one will litter it on purpose any more.
+
+@ending family_home
+title = Home
+priority = 40
+when = family >= 2; !flag evidence_sold
+text:
+You come back without fanfare. HR sends you a form: “rate your flight”.
+Mira does not leave your side all evening. She wants to know everything: what the stars are like, whether the Earth is really blue, whether it was scary in the dark.
+You talk until morning. The calendar on the wall is no longer needed.
+
+@ending employee
+title = Employee of the Month
+priority = 30
+when = corp >= 3
+text:
+Your portrait hangs in the hall of the new Orbitex office. The glass really is transparent.
+The bonus was paid and the contract was extended automatically, as you learn from the small print.
+VEGA congratulates you every morning. You try not to think about where so much debris in orbit comes from.
+
+@ending just_home
+title = The Return
+priority = 0
+text:
+There is just enough fuel for the trip. The capsule enters the atmosphere, and for the first time in a long while there are clouds outside the window.
+The contract is closed. The orbit stays half dirty, and the questions stay unanswered.
+Maybe you will go back one day. They say Orbitex is hiring operators again.

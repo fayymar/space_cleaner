@@ -52,8 +52,10 @@ namespace SpaceCleaner.Gameplay
         private float _lockedMessageTimer;
         private float _storyTimer;
         private StoryView _storyView;
-        private static StoryDatabase _storyDatabase;
-        private static bool _storyLoadTried;
+        private AmbientMusic _music;
+        private static readonly Dictionary<GameLanguage, StoryDatabase> StoryDatabases = new Dictionary<GameLanguage, StoryDatabase>();
+        private Dictionary<string, string> _originalNames;
+        private GameLanguage _appliedLanguage;
         private Vector3 _fromPosition;
         private Vector3 _toPosition;
         private Quaternion _fromRotation;
@@ -85,6 +87,21 @@ namespace SpaceCleaner.Gameplay
 
         public bool IsPaused { get; private set; }
 
+        /// <summary>M8: the title screen (Continue / New game / Settings / Quit) shown at start.</summary>
+        public bool TitleOpen { get; private set; }
+
+        /// <summary>M8: the settings window (from the title screen or the pause menu).</summary>
+        public bool SettingsOpen { get; private set; }
+
+        /// <summary>True when this run was loaded from a save file (the title screen offers "Continue").</summary>
+        public bool LoadedFromSave { get; private set; }
+
+        /// <summary>
+        /// Whether the title screen appears at start. Off when tests redirect the save folder, so automated runs
+        /// start playing at once.
+        /// </summary>
+        public static bool ShowTitleScreen => string.IsNullOrEmpty(SaveDirectoryOverride);
+
         /// <summary>M7: story director (radio messages, black boxes, endings); null if the story file is missing.</summary>
         public StoryDirector Story { get; private set; }
 
@@ -97,6 +114,8 @@ namespace SpaceCleaner.Gameplay
         public bool EndingOpen => ShownEnding != null;
 
         public StoryView StoryView => _storyView;
+
+        public AmbientMusic Music => _music;
         public bool InventoryOpen { get; private set; }
         public bool DebugOpen { get; private set; }
         public bool ShopOpen { get; private set; }
@@ -481,6 +500,11 @@ namespace SpaceCleaner.Gameplay
         public void SetPaused(bool paused)
         {
             IsPaused = paused;
+            if (!paused)
+            {
+                SettingsOpen = false;
+            }
+
             if (paused)
             {
                 InventoryOpen = false;
@@ -494,7 +518,34 @@ namespace SpaceCleaner.Gameplay
         }
 
         /// <summary>The world stands still in the pause menu, the journal and on the ending screen.</summary>
-        private void ApplyTimeScale() => Time.timeScale = IsPaused || JournalOpen || EndingOpen ? 0f : 1f;
+        private void ApplyTimeScale() => Time.timeScale = IsPaused || JournalOpen || EndingOpen || TitleOpen ? 0f : 1f;
+
+        /// <summary>Leaves the title screen and starts playing (the loaded save or the new game).</summary>
+        public void CloseTitle()
+        {
+            if (!TitleOpen)
+            {
+                return;
+            }
+
+            TitleOpen = false;
+            SettingsOpen = false;
+            Play(SfxKind.Click);
+            ApplyTimeScale();
+            UpdateInputMode();
+        }
+
+        public void SetSettingsOpen(bool open)
+        {
+            SettingsOpen = open && (TitleOpen || IsPaused);
+            Play(SfxKind.Click);
+            if (!SettingsOpen)
+            {
+                GameSettings.Save();
+            }
+
+            UpdateInputMode();
+        }
 
         public void SetInventoryOpen(bool open)
         {
@@ -539,6 +590,9 @@ namespace SpaceCleaner.Gameplay
         {
             _store?.DeleteAll();
             StartSession(GameSession.CreateNew(_balance), null);
+            LoadedFromSave = false;
+            TitleOpen = false;
+            SettingsOpen = false;
             SetPaused(false);
         }
 
@@ -583,6 +637,9 @@ namespace SpaceCleaner.Gameplay
             }
 
             _balance = ResolveBalance(config);
+            _originalNames = LocalizedNames.Capture(_balance);
+            GameSettings.Changed -= ApplySettings;
+            GameSettings.Changed += ApplySettings;
 
             string dir = string.IsNullOrEmpty(SaveDirectoryOverride) ? Application.persistentDataPath : SaveDirectoryOverride;
             _store = new SaveFileStore(Path.Combine(dir, SaveFileName));
@@ -595,6 +652,7 @@ namespace SpaceCleaner.Gameplay
                 session = GameSession.TryRestore(_balance, data, out string restoreError);
                 if (session != null)
                 {
+                    LoadedFromSave = true;
                     pose = new PlayerPose(data.PlayerPosition, data.PlayerYaw, data.PlayerPitch);
                     if (source == SaveLoadSource.Backup)
                     {
@@ -616,6 +674,8 @@ namespace SpaceCleaner.Gameplay
 
             StartSession(session ?? GameSession.CreateNew(_balance), pose);
             _initialized = true;
+            TitleOpen = ShowTitleScreen;
+            ApplySettings();
             SetPaused(false);
         }
 
@@ -664,13 +724,8 @@ namespace SpaceCleaner.Gameplay
             JournalOpen = false;
             ShownEnding = null;
             ApplyTimeScale();
-            var db = LoadStoryDatabase();
-            Story = db != null ? new StoryDirector(Session, db) : null;
-            if (Story != null)
-            {
-                Story.MessageDelivered += OnStoryMessage;
-            }
-
+            Story = null;
+            ApplyLanguage(GameSettings.Language);
             _storyTimer = 0f;
             EnsureRuntimeHelpers();
 
@@ -726,9 +781,23 @@ namespace SpaceCleaner.Gameplay
             }
 
             var frame = input.Frame;
+            if (TitleOpen)
+            {
+                if (frame.PausePressed && SettingsOpen)
+                {
+                    SetSettingsOpen(false);
+                }
+
+                return;
+            }
+
             if (frame.PausePressed)
             {
-                if (DebugOpen)
+                if (SettingsOpen)
+                {
+                    SetSettingsOpen(false);
+                }
+                else if (DebugOpen)
                 {
                     SetDebugOpen(false);
                 }
@@ -830,8 +899,9 @@ namespace SpaceCleaner.Gameplay
 
         private void OnDestroy()
         {
+            GameSettings.Changed -= ApplySettings;
             Unsubscribe();
-            if (IsPaused || JournalOpen || EndingOpen)
+            if (IsPaused || JournalOpen || EndingOpen || TitleOpen)
             {
                 Time.timeScale = 1f;
             }
@@ -1042,43 +1112,114 @@ namespace SpaceCleaner.Gameplay
             }
 
             _storyView.Bind(this);
+            if (_music == null)
+            {
+                _music = new GameObject("AmbientMusic").AddComponent<AmbientMusic>();
+                _music.transform.SetParent(transform, false);
+                _music.SetVolume(GameSettings.MusicVolume);
+            }
+
+            _music.Bind(this);
         }
 
         // ---------------------------------------------------------------- M7 story
 
-        /// <summary>Loads Resources/Story/story_ru.txt once. Errors are logged; the game runs without a story then.</summary>
-        private static StoryDatabase LoadStoryDatabase()
+        /// <summary>
+        /// Loads Resources/Story/story_ru.txt (or story_en.txt) once per language. Errors are logged; an English
+        /// file that is missing or broken falls back to Russian, a broken Russian file runs the game without a story.
+        /// </summary>
+        private static StoryDatabase LoadStoryDatabase(GameLanguage language)
         {
-            if (_storyLoadTried)
+            if (StoryDatabases.TryGetValue(language, out var cached))
             {
-                return _storyDatabase;
+                return cached;
             }
 
-            _storyLoadTried = true;
-            var asset = Resources.Load<TextAsset>(StoryResourcePath);
+            StoryDatabase db = null;
+            string path = StoryResourcePath(language);
+            var asset = Resources.Load<TextAsset>(path);
             if (asset == null)
             {
-                Debug.LogWarning("[SpaceCleaner] Story file not found: Resources/" + StoryResourcePath);
-                return null;
+                Debug.LogWarning("[SpaceCleaner] Story file not found: Resources/" + path);
             }
-
-            var errors = new List<string>();
-            _storyDatabase = StoryDatabase.Parse(asset.text, errors);
-            foreach (string e in errors)
+            else
             {
-                Debug.LogError("[SpaceCleaner] Story: " + e);
+                var errors = new List<string>();
+                db = StoryDatabase.Parse(asset.text, errors);
+                foreach (string e in errors)
+                {
+                    Debug.LogError("[SpaceCleaner] Story (" + path + "): " + e);
+                }
+
+                if (errors.Count > 0)
+                {
+                    db = null;
+                }
             }
 
-            if (errors.Count > 0)
+            if (db == null && language != GameLanguage.Russian)
             {
-                _storyDatabase = null;
+                db = LoadStoryDatabase(GameLanguage.Russian);
             }
 
-            return _storyDatabase;
+            StoryDatabases[language] = db;
+            return db;
         }
 
         /// <summary>Resource path of the story text (without extension).</summary>
-        public const string StoryResourcePath = "Story/story_ru";
+        public static string StoryResourcePath(GameLanguage language) => language == GameLanguage.English ? "Story/story_en" : "Story/story_ru";
+
+        /// <summary>
+        /// M8: applies the settings (volume, field of view, language). Called at start and whenever a setting changes.
+        /// A language switch renames the config items and reloads the story texts; the story progress stays.
+        /// </summary>
+        public void ApplySettings()
+        {
+            AudioListener.volume = GameSettings.MasterVolume;
+            if (sfx != null)
+            {
+                sfx.SetVolumeScale(GameSettings.EffectsVolume);
+            }
+
+            if (_music != null)
+            {
+                _music.SetVolume(GameSettings.MusicVolume);
+            }
+
+            if (player != null && player.Head != null)
+            {
+                var cam = player.Head.GetComponent<Camera>();
+                if (cam != null)
+                {
+                    cam.fieldOfView = GameSettings.FieldOfView;
+                }
+            }
+
+            var language = GameSettings.Language;
+            if (Session != null && language != _appliedLanguage)
+            {
+                ApplyLanguage(language);
+            }
+        }
+
+        private void ApplyLanguage(GameLanguage language)
+        {
+            _appliedLanguage = language;
+            LocalizedNames.Apply(Session.Balance, _originalNames, language);
+            if (Story != null)
+            {
+                Story.MessageDelivered -= OnStoryMessage;
+            }
+
+            var db = LoadStoryDatabase(language);
+            Story = db != null ? new StoryDirector(Session, db) : null;
+            if (Story != null)
+            {
+                Story.MessageDelivered += OnStoryMessage;
+            }
+
+            streamer?.MarkFarDirty();
+        }
 
         public void SetJournalOpen(bool open)
         {
@@ -1405,7 +1546,7 @@ namespace SpaceCleaner.Gameplay
         {
             if (input != null)
             {
-                input.SetGameplayEnabled(!IsPaused && !DebugOpen && !ShopOpen && !NavigationOpen && !JournalOpen && !EndingOpen);
+                input.SetGameplayEnabled(!IsPaused && !DebugOpen && !ShopOpen && !NavigationOpen && !JournalOpen && !EndingOpen && !TitleOpen);
             }
         }
 

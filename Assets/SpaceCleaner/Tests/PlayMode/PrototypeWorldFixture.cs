@@ -26,6 +26,8 @@ namespace SpaceCleaner.Tests.PlayMode
             SaveDir = Path.Combine(Path.GetTempPath(), "space_cleaner_playmode_" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(SaveDir);
             GameRoot.SaveDirectoryOverride = SaveDir;
+            GameSettings.UseInMemoryDefaults(true);
+            GameSettings.Language = GameLanguage.Russian; // the tests check Russian texts
         }
 
         [TearDown]
@@ -33,6 +35,7 @@ namespace SpaceCleaner.Tests.PlayMode
         {
             DestroyWorld();
             GameRoot.SaveDirectoryOverride = null;
+            GameSettings.UseInMemoryDefaults(false);
             Time.timeScale = 1f;
             if (Directory.Exists(SaveDir))
             {
