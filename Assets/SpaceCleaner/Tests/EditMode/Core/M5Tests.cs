@@ -150,12 +150,23 @@ namespace SpaceCleaner.Tests.Core
         public void PlayerTakesTheTarget_DroneComesBackEmpty()
         {
             var s = WithDrones("d1");
+            long credits0 = s.Wallet.Credits, fuel0 = s.Wallet.Fuel, recycled0 = s.Ledger.RecycledUnits;
+            long cpu = s.Balance.CreditsPerUnit, fpu = s.Balance.FuelPerUnit;
             s.TickDrones(0.01, true);
             int target = s.GetDrone(0).TargetId;
             Assert.That(s.TryCollect(target), Is.EqualTo(CollectOutcome.Collected));
             s.TickDrones(1000, true);
             Assert.That(s.Ledger.GetLocation(target), Is.EqualTo(DebrisLocation.Carried), "The player keeps it.");
             Assert.That(s.CheckInvariants(out string p), Is.True, p);
+
+            // M11: paid exactly once, by the incinerator, and never by the drone that flew to it.
+            Assert.That(s.Wallet.Credits - credits0, Is.EqualTo(s.DroneDeliveredUnits * cpu), "Drones were paid only for what they burned.");
+            long units = s.Ledger.GetUnits(target);
+            Assert.That(s.RecycleCarried().Success, Is.True);
+            Assert.That(s.Wallet.Credits - credits0, Is.EqualTo((s.Ledger.RecycledUnits - recycled0) * cpu));
+            Assert.That(s.Wallet.Fuel - fuel0, Is.EqualTo((s.Ledger.RecycledUnits - recycled0) * fpu));
+            Assert.That(s.Ledger.RecycledUnits - recycled0, Is.EqualTo(s.DroneDeliveredUnits + units));
+            Assert.That(s.RecycleCarried().Success, Is.False, "Nothing left to burn twice.");
         }
 
         [Test]
@@ -208,7 +219,6 @@ namespace SpaceCleaner.Tests.Core
         {
             var s = WithDrones("d1");
             // The player grabs the nearest pieces, then dies: they float again and drones must see them.
-            var nearest = new List<int>();
             s.TickDrones(0.01, true);
             int first = s.GetDrone(0).TargetId;
             s.RecallDrones();
@@ -218,7 +228,7 @@ namespace SpaceCleaner.Tests.Core
             Assert.That(s.Ledger.GetLocation(first), Is.EqualTo(DebrisLocation.World));
             s.TickDrones(5000, true);
             Assert.That(s.Ledger.GetLocation(first), Is.EqualTo(DebrisLocation.Recycled));
-            Assert.That(nearest, Is.Empty);
+            Assert.That(s.CheckInvariants(out string p), Is.True, p);
         }
 
         [Test]
@@ -252,16 +262,18 @@ namespace SpaceCleaner.Tests.Core
         }
 
         [Test]
-        public void ClosedSector_DronesDoNotWork()
+        public void ClosedSector_CannotHostTheDrones_TheOpenOneDoes()
         {
+            // (Renamed in M11: the old name promised "drones do not work in a closed sector", but the capsule
+            // cannot even park there; the test checks exactly that, and that they do work in the open one.)
             var s = GameSession.CreateNew(GameBalance.CreatePrototypeDefaults());
             s.Wallet.TryAdd(ResourceKind.Credits, 1000);
             Assert.That(s.TryPurchaseUpgrade("drones_1"), Is.EqualTo(PurchaseOutcome.Purchased));
             Assert.That(s.SetCapsuleSector(1), Is.False, "Closed.");
-            s.SetCapsuleSector(0);
-            Assert.That(s.DronesCanWork, Is.True);
-            s.TickDrones(10, true);
-            Assert.That(s.BusyDroneCount + s.DroneDeliveredPieces, Is.GreaterThan(0));
+            Assert.That(s.CapsuleSector, Is.Zero);
+            s.TickDrones(600, true);
+            Assert.That(s.GetSectorRecycledUnits(1), Is.Zero, "Nothing of the closed sector is touched.");
+            Assert.That(s.DroneDeliveredPieces, Is.GreaterThan(0), "They work in the landing zone.");
         }
     }
 

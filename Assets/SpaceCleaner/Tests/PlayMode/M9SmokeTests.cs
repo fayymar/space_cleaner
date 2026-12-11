@@ -61,6 +61,12 @@ namespace SpaceCleaner.Tests.PlayMode
 
             Assert.That(piece, Is.Not.Null, "Something is streamed near the player.");
             Assert.That(piece.GetPrompt(Root), Does.Contain("ед."), "The prompt shows how heavy the piece is.");
+
+            // M11: the visual really is bigger (the test used to check only the config number).
+            var type = Root.Session.Balance.DebrisTypes[layout.TypeIndexOf(piece.DebrisId)];
+            float scale = piece.transform.localScale.x;
+            Assert.That(scale, Is.GreaterThanOrEqualTo(type.MinScale * 1.7f * 0.999f), type.Id);
+            Assert.That(scale, Is.LessThanOrEqualTo(type.MaxScale * 1.7f * 1.001f), type.Id);
         }
 
         [UnityTest]

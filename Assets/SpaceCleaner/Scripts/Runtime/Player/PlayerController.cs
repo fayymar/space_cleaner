@@ -45,6 +45,7 @@ namespace SpaceCleaner.Gameplay
 
         private Rigidbody _body;
         private LookAngles _look;
+        private PhysicsMaterial _runtimePhysicsMaterial;
         private readonly FlightSettings _scaledFlight = new FlightSettings();
         private Transform _seat;
         private float _seatYaw;
@@ -159,7 +160,7 @@ namespace SpaceCleaner.Gameplay
             var col = GetComponent<Collider>();
             if (col != null && col.sharedMaterial == null)
             {
-                col.sharedMaterial = new PhysicsMaterial("PlayerBody (runtime)")
+                col.sharedMaterial = _runtimePhysicsMaterial = new PhysicsMaterial("PlayerBody (runtime)")
                 {
                     dynamicFriction = 0f,
                     staticFriction = 0f,
@@ -268,6 +269,15 @@ namespace SpaceCleaner.Gameplay
             if (head != null)
             {
                 head.localRotation = Quaternion.Euler(_look.Pitch, _look.Yaw, 0f);
+            }
+        }
+
+        /// <summary>M11: the physics material made at runtime is freed with the player.</summary>
+        private void OnDestroy()
+        {
+            if (_runtimePhysicsMaterial != null)
+            {
+                Destroy(_runtimePhysicsMaterial);
             }
         }
     }

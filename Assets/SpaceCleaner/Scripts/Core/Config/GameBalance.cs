@@ -850,6 +850,13 @@ namespace SpaceCleaner.Core
                     errors.Add($"Duplicate upgrade id '{u.Id}'.");
                 }
 
+                // M11: the save stores owned upgrades as one comma-separated line: "a,b" would load as two
+                // unknown ids (the purchase silently lost) and a line break would make every save unreadable.
+                if (u.Id.IndexOfAny(new[] { ',', '=', '\n', '\r' }) >= 0)
+                {
+                    errors.Add($"Upgrade id '{u.Id}' must not contain commas, '=' or line breaks.");
+                }
+
                 if (u.CostCredits <= 0)
                 {
                     errors.Add($"Upgrade '{u.Id}' must cost a positive amount of credits.");

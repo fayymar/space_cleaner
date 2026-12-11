@@ -23,6 +23,10 @@ on:
         description: 'Build Windows x64 (needs Unity secrets)'
         type: boolean
         default: true
+      development_build:
+        description: 'Development build: F1 panel with FPS and test buttons (switch off for a release build)'
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -176,6 +180,7 @@ jobs:
           containerRegistryImageVersion: ${{ env.GAMECI_IMAGE_VERSION }}
           targetPlatform: StandaloneWindows64
           buildMethod: SpaceCleaner.EditorTools.BuildScript.BuildWindows64
+          customParameters: ${{ inputs.development_build && '-development' || '' }}
           manualExit: true
           buildName: SpaceCleaner
           buildsPath: build

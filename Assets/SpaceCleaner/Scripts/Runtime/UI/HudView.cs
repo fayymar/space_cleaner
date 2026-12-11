@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using SpaceCleaner.Core;
 using UnityEngine;
 
@@ -30,6 +31,10 @@ namespace SpaceCleaner.Gameplay
         private string _journalSelected;
         private Vector2 _journalListScroll;
         private Vector2 _journalTextScroll;
+        private Vector2 _endingScroll;
+        private List<KeyValuePair<string, int>> _carriedSummary;
+        private int _carriedSummaryFrame = -1;
+        private object _endingScrollFor;
 
         public void Setup(GameRoot gameRoot) => root = gameRoot;
 
@@ -80,6 +85,7 @@ namespace SpaceCleaner.Gameplay
                 else
                 {
                     DrawTitleScreen(width);
+                    DrawMessages(width); // M11: "the save could not be loaded" must be seen before choosing
                 }
 
                 GUI.matrix = Matrix4x4.identity;
@@ -240,7 +246,11 @@ namespace SpaceCleaner.Gameplay
 
             if (target != null)
             {
-                Shadowed(new Rect(cx - 400, cy + 30, 800, 36), target.GetPrompt(root), _labelCenter);
+                // M11: an attachment point in the aim shows its own prompt (and the cut bar) in this place; the
+                // debris floating behind it gets the line below instead of being drawn over it.
+                var point = root.Tools != null ? root.Tools.AimedPoint : null;
+                bool pointPrompt = point != null && !root.Session.IsPointCut(point.WreckId, point.PointIndex);
+                Shadowed(new Rect(cx - 400, pointPrompt ? cy + 108 : cy + 30, 800, 36), target.GetPrompt(root), _labelCenter);
             }
         }
 
@@ -340,7 +350,14 @@ namespace SpaceCleaner.Gameplay
             GUI.Box(rect, GUIContent.none, _box);
             GUILayout.BeginArea(new Rect(rect.x + 25, rect.y + 20, rect.width - 50, rect.height - 40));
             GUILayout.Label(UiText.InventoryTitle + "   " + UiText.Cargo(s.Inventory.UsedUnits, s.Inventory.CapacityUnits, s.CargoSpeedFactor), _labelBig);
-            var summary = root.GetCarriedSummary();
+            // M11: built once per frame, not for each of the several IMGUI events of the frame.
+            if (_carriedSummaryFrame != Time.frameCount || _carriedSummary == null)
+            {
+                _carriedSummary = root.GetCarriedSummary();
+                _carriedSummaryFrame = Time.frameCount;
+            }
+
+            var summary = _carriedSummary;
             if (summary.Count == 0)
             {
                 GUILayout.Label(UiText.InventoryEmpty, _label);
@@ -683,7 +700,14 @@ namespace SpaceCleaner.Gameplay
             GUI.color = Color.white;
             GUILayout.Label(ending.Title, _labelBig);
             GUILayout.Space(12);
-            _journalTextScroll = GUILayout.BeginScrollView(_journalTextScroll, GUILayout.Height(430));
+            // M11: own scroll position, starting at the top for every ending (it used to share the journal's).
+            if (!ReferenceEquals(_endingScrollFor, ending))
+            {
+                _endingScrollFor = ending;
+                _endingScroll = Vector2.zero;
+            }
+
+            _endingScroll = GUILayout.BeginScrollView(_endingScroll, GUILayout.Height(430));
             GUILayout.Label(ending.Text, _label);
             GUILayout.EndScrollView();
             GUILayout.Space(16);
@@ -755,6 +779,10 @@ namespace SpaceCleaner.Gameplay
                 if (GUILayout.Button(UiText.NavigationFly(root.EstimateTravelSeconds(target)), _button, GUILayout.Width(260), GUILayout.Height(46)))
                 {
                     root.StartAutopilotTo(target);
+                    GUI.enabled = true;
+                    // M11: the capsule place changed inside this event, so this row and the "here" row now
+                    // have other controls than in the Layout pass: restart the GUI pass ("Getting control N's position…").
+                    GUIUtility.ExitGUI();
                 }
 
                 GUI.enabled = true;
@@ -978,7 +1006,8 @@ namespace SpaceCleaner.Gameplay
 
             bool ok = s.CheckInvariants(out string problem);
             GUILayout.Label("Инварианты: " + (ok ? "OK" : "ОШИБКА: " + problem), _label);
-            GUILayout.Label("Мир/груз/сожжено/на обломках: " + s.Ledger.WorldUnits + " / " + s.Ledger.CarriedUnits + " / " + s.Ledger.RecycledUnits + " / " + s.Ledger.AttachedUnits, _label);
+            GUILayout.Label("Мир/груз/у дронов/сожжено/на обломках: " + s.Ledger.WorldUnits + " / " + s.Ledger.CarriedUnits + " / " + s.Ledger.HauledUnits
+                            + " / " + s.Ledger.RecycledUnits + " / " + s.Ledger.AttachedUnits, _label);
             GUILayout.Label("Обломков на месте: " + (root.Wrecks != null ? root.Wrecks.VisibleCount : 0) + "   Инструмент: " + UiText.ToolName(s.SelectedTool), _label);
             GUILayout.Label("Капсула: " + root.PlaceName(root.CapsulePlace) + "   Режим: " + (root.Player != null ? root.Player.Mode.ToString() : "-"), _label);
             var st = root.Streamer;

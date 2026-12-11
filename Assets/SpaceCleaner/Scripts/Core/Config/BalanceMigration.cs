@@ -252,12 +252,41 @@ namespace SpaceCleaner.Core
                 result.Protection.FlashlightRangeByTier = (float[])current.Protection.FlashlightRangeByTier.Clone();
             }
 
+            if (fromVersion < 3)
+            {
+                FitBaseHoldToTheNewPieces(result, notes);
+            }
+
             if (fromVersion < 5)
             {
                 FitStormsToTheOxygenTank(result, notes);
             }
 
             return result;
+        }
+
+        /// <summary>
+        /// M11: wreck parts (M3) bring debris types of up to 10 units. An M1/M2 base hold smaller than that was valid
+        /// then, but the validation requires every type to fit the base hold, so the whole migration was refused
+        /// and the game played the defaults (losing every edit). Only the base hold is raised, to the largest type.
+        /// </summary>
+        private static void FitBaseHoldToTheNewPieces(GameBalance balance, List<string> notes)
+        {
+            long largest = 0;
+            foreach (var t in balance.DebrisTypes ?? new List<DebrisTypeDefinition>())
+            {
+                if (t != null && t.Units > largest)
+                {
+                    largest = t.Units;
+                }
+            }
+
+            if (balance.InventoryBaseCapacityUnits > 0 && balance.InventoryBaseCapacityUnits < largest)
+            {
+                notes.Add("InventoryBaseCapacityUnits raised from " + balance.InventoryBaseCapacityUnits.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                          + " to " + largest.ToString(System.Globalization.CultureInfo.InvariantCulture) + " so the new wreck parts fit the base hold.");
+                balance.InventoryBaseCapacityUnits = largest;
+            }
         }
 
         /// <summary>

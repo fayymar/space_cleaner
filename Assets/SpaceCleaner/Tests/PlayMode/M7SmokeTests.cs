@@ -74,6 +74,11 @@ namespace SpaceCleaner.Tests.PlayMode
             Assert.That(Root.EndingOpen, Is.True);
             Assert.That(Root.ShownEnding.Id, Is.EqualTo("just_home"), "A fresh game earns the plain ending.");
             Assert.That(Time.timeScale, Is.EqualTo(0f));
+
+            // M11: the ending is already in the save file while its screen is open (quitting there must not lose it).
+            var store = new SaveFileStore(System.IO.Path.Combine(SaveDir, GameRoot.SaveFileName));
+            Assert.That(store.TryLoad(out var onDisk, out _), Is.EqualTo(SaveLoadSource.Main));
+            Assert.That(onDisk.StoryEndings, Does.Contain("just_home"));
             yield return null;
 
             Root.CloseEnding();

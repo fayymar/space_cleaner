@@ -63,11 +63,23 @@ namespace SpaceCleaner.Tests.PlayMode
             }
         }
 
+        /// <summary>
+        /// Real-time safety net (M11): the waits count game time, which stands still while a menu, the journal or an
+        /// ending sets timeScale to 0; without this a wait would hang until the test framework's own timeout.
+        /// </summary>
+        private static float RealTimeLimit(float gameSeconds) => Time.realtimeSinceStartup + 120f + gameSeconds * 4f;
+
         protected static IEnumerator WaitSeconds(float seconds)
         {
             float end = Time.time + seconds;
+            float realEnd = RealTimeLimit(seconds);
             while (Time.time < end)
             {
+                if (Time.realtimeSinceStartup > realEnd)
+                {
+                    Assert.Fail($"Waited {seconds} s of game time, but the game time stands still (timeScale {Time.timeScale}).");
+                }
+
                 yield return null;
             }
         }
@@ -76,11 +88,12 @@ namespace SpaceCleaner.Tests.PlayMode
         protected static IEnumerator WaitUntil(Func<bool> condition, float timeoutSeconds, string what)
         {
             float end = Time.time + timeoutSeconds;
+            float realEnd = RealTimeLimit(timeoutSeconds);
             while (!condition())
             {
-                if (Time.time > end)
+                if (Time.time > end || Time.realtimeSinceStartup > realEnd)
                 {
-                    Assert.Fail("Timed out waiting for: " + what);
+                    Assert.Fail("Timed out waiting for: " + what + " (timeScale " + Time.timeScale + ")");
                 }
 
                 yield return null;

@@ -36,7 +36,10 @@ namespace SpaceCleaner.Tests.Core
         [Test]
         public void EndingAchievements_MatchTheStoryEndings()
         {
-            var db = StoryDatabase.Parse(StoryFileTests.ReadRealStory(), new List<string>());
+            var errors = new List<string>();
+            var db = StoryDatabase.Parse(StoryFileTests.ReadRealStory(), errors);
+            Assert.That(errors, Is.Empty);
+            Assert.That(db.Endings.Count, Is.EqualTo(AchievementCatalog.EndingCount), "The loop below is not empty.");
             foreach (var ending in db.Endings.Where(e => e.Id != "just_home"))
             {
                 var s = GameSession.CreateNew(TestBalances.Tiny());

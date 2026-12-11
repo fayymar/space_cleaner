@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.Generic;
 using NUnit.Framework;
 using SpaceCleaner.Core;
@@ -277,6 +278,7 @@ namespace SpaceCleaner.Tests.Core
             var migrated = BalanceMigration.Migrate(mine, 4, notes);
             Assert.That(migrated.Validate(), Is.Empty);
             Assert.That(migrated.OxygenCapacitySeconds, Is.EqualTo(tank), "The designer's tank is kept.");
+            Assert.That(migrated.Sectors.Count(x => x.HasStorms), Is.EqualTo(2), "The streams are made gentler, not switched off.");
             foreach (var sector in migrated.Sectors)
             {
                 if (sector.HasStorms)
