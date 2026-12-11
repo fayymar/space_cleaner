@@ -252,7 +252,47 @@ namespace SpaceCleaner.Core
                 result.Protection.FlashlightRangeByTier = (float[])current.Protection.FlashlightRangeByTier.Clone();
             }
 
+            if (fromVersion < 5)
+            {
+                FitStormsToTheOxygenTank(result, notes);
+            }
+
             return result;
+        }
+
+        /// <summary>
+        /// Debris streams (M6) are new to configs older than version 5. Their defaults assume the default
+        /// oxygen tank; when the designer made the tank smaller, a stream would drain it completely, which the
+        /// validation forbids, and the whole migration would be refused. The new storm numbers are made gentler
+        /// instead, so one stream takes at most 80 % of the designer's full tank; the designer's own values stay.
+        /// </summary>
+        private static void FitStormsToTheOxygenTank(GameBalance balance, List<string> notes)
+        {
+            double tank = balance.OxygenCapacitySeconds;
+            double drain = balance.OxygenDrainPerSecond;
+            if (!(tank > 0) || !SafeMath.IsFinite(tank) || !(drain >= 0) || !SafeMath.IsFinite(drain) || balance.Sectors == null)
+            {
+                return; // the validation reports the broken tank itself
+            }
+
+            double budget = tank * 0.8;
+            foreach (var sector in balance.Sectors)
+            {
+                if (sector == null || !sector.HasStorms
+                    || sector.StormOxygenDamagePerSecond * sector.StormSeconds + sector.StormSeconds * drain < tank)
+                {
+                    continue;
+                }
+
+                if (sector.StormSeconds * drain >= budget)
+                {
+                    sector.StormSeconds = (float)(tank * 0.5 / drain);
+                }
+
+                sector.StormOxygenDamagePerSecond = Math.Max(0.0, (budget - sector.StormSeconds * drain) / sector.StormSeconds);
+                notes.Add("Sector '" + sector.Id + "': debris streams made gentler to fit your oxygen tank of "
+                          + tank.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " s.");
+            }
         }
 
         private static List<T> MergeById<T>(List<T> existing, List<T> oldDefaults, List<T> newDefaults,

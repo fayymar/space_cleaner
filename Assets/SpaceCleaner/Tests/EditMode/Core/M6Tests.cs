@@ -264,6 +264,43 @@ namespace SpaceCleaner.Tests.Core
             Assert.That(migrated.FindUpgrade("armor_3"), Is.Not.Null);
         }
 
+        [TestCase(77.0)]
+        [TestCase(30.0)]
+        [TestCase(5.0)]
+        public void OldConfig_WithASmallerTank_IsStillMigrated_TheStreamsFitTheTank(double tank)
+        {
+            // A designer who made the tank smaller before M6 must not lose the whole migration because
+            // the new default debris streams would drain that tank.
+            var mine = BalanceMigration.M4Defaults();
+            mine.OxygenCapacitySeconds = tank;
+            var notes = new List<string>();
+            var migrated = BalanceMigration.Migrate(mine, 4, notes);
+            Assert.That(migrated.Validate(), Is.Empty);
+            Assert.That(migrated.OxygenCapacitySeconds, Is.EqualTo(tank), "The designer's tank is kept.");
+            foreach (var sector in migrated.Sectors)
+            {
+                if (sector.HasStorms)
+                {
+                    double stream = sector.StormOxygenDamagePerSecond * sector.StormSeconds + sector.StormSeconds * migrated.OxygenDrainPerSecond;
+                    Assert.That(stream, Is.LessThan(tank), sector.Id);
+                }
+            }
+
+            Assert.That(notes, Has.Some.Contains("gentler"));
+        }
+
+        [Test]
+        public void OldConfig_WithTheDefaultTank_KeepsTheDefaultStreams()
+        {
+            var migrated = BalanceMigration.Migrate(BalanceMigration.M4Defaults(), 4, new List<string>());
+            var expected = GameBalance.CreatePrototypeDefaults();
+            for (int i = 0; i < expected.Sectors.Count; i++)
+            {
+                Assert.That(migrated.Sectors[i].StormOxygenDamagePerSecond, Is.EqualTo(expected.Sectors[i].StormOxygenDamagePerSecond));
+                Assert.That(migrated.Sectors[i].StormSeconds, Is.EqualTo(expected.Sectors[i].StormSeconds));
+            }
+        }
+
         [Test]
         public void Clone_CopiesProtectionArrays()
         {

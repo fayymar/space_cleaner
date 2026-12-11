@@ -131,7 +131,13 @@ namespace SpaceCleaner.Gameplay
 
         /// <summary>M9: the prompt shows the weight, so ×10 / ×100 pieces of far sectors are noticeable.</summary>
         public static string CollectPrompt(string debrisName, long units) => T("[E] Подобрать: ", "[E] Pick up: ") + debrisName + "  (" + Units(units) + ")";
-        public static string InventoryFullPrompt(string debrisName) => debrisName + T(" — отсек полон", ": the hold is full");
+        /// <summary>The piece does not fit: the weight is shown too, and a piece heavier than the whole hold says so.</summary>
+        public static string InventoryFullPrompt(string debrisName, long units, bool heavierThanTheHold)
+            => debrisName + "  (" + Units(units) + ")" + (heavierThanTheHold
+                ? T(" — тяжелее всего отсека, нужен отсек побольше", ": heavier than the whole hold, upgrade the hold")
+                : T(" — отсек полон", ": the hold is full"));
+
+        public static string PieceHeavierThanTheHold => T("Этот кусок тяжелее всего грузового отсека — купите отсек побольше на корабле", "This piece is heavier than your whole cargo hold: buy a bigger hold on the ship");
         public static string IncineratorPrompt(long units) => T("[E] Сжечь груз (", "[E] Burn the cargo (") + Units(units) + ")";
 
         /// <summary>Zone labels are stored in the scene in Russian; they are translated here.</summary>

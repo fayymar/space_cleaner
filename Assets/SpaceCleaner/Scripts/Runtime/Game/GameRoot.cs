@@ -203,7 +203,8 @@ namespace SpaceCleaner.Gameplay
             var outcome = Session.TryCollect(debrisId);
             if (outcome == CollectOutcome.InventoryFull)
             {
-                PostMessage(UiText.InventoryFull, true);
+                bool heavierThanTheHold = Session.Ledger.IsValidId(debrisId) && Session.Ledger.GetUnits(debrisId) > Session.Inventory.CapacityUnits;
+                PostMessage(heavierThanTheHold ? UiText.PieceHeavierThanTheHold : UiText.InventoryFull, true);
                 Play(SfxKind.Denied);
             }
             else if (outcome == CollectOutcome.SectorLocked)

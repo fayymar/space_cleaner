@@ -224,7 +224,7 @@ namespace SpaceCleaner.Tests.EditorTools
             var report = PrototypeSceneGenerator.Generate(TempOptions());
             var config = AssetDatabase.LoadAssetAtPath<SpaceCleanerConfig>(configPath);
             Assert.That(report.Updated, Has.Some.StartsWith(configPath));
-            Assert.That(config.DataVersion, Is.EqualTo(4));
+            Assert.That(config.DataVersion, Is.EqualTo(SpaceCleaner.Core.BalanceMigration.CurrentVersion));
             Assert.That(config.Balance.FindUpgrade("cutter_1").CostCredits, Is.EqualTo(120), "The designer's value is kept.");
             Assert.That(config.Balance.Sectors.Count, Is.EqualTo(2));
             Assert.That(config.Balance.FindUpgrade("capacity_8"), Is.Not.Null);
