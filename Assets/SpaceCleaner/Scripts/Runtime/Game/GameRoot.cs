@@ -50,6 +50,9 @@ namespace SpaceCleaner.Gameplay
         private CapsuleLocation _travelTo;
         private int _travelTarget = ShipDestination;
         private float _lockedMessageTimer;
+        private bool _saveWritesBlocked;
+        private bool _deferSaves;
+        private bool _saveDeferred;
         private float _storyTimer;
         private StoryView _storyView;
         private AmbientMusic _music;
@@ -343,13 +346,31 @@ namespace SpaceCleaner.Gameplay
             _travelDuration = TravelSecondsBetween(_fromPosition, _toPosition);
             _travelTime = 0f;
             _traveling = true;
-            if (target == ShipDestination)
+
+            // M11: changing the capsule's place recalls the drones, and their burned cargo can open a sector, which
+            // saves at once. That save used to hold the old capsule place with the player already in the seat:
+            // the save waits until the capsule place is set.
+            _deferSaves = true;
+            try
             {
-                Session.SetCapsuleLocation(CapsuleLocation.MotherShip);
+                if (target == ShipDestination)
+                {
+                    Session.SetCapsuleLocation(CapsuleLocation.MotherShip);
+                }
+                else
+                {
+                    Session.SetCapsuleSector(target);
+                }
             }
-            else
+            finally
             {
-                Session.SetCapsuleSector(target);
+                _deferSaves = false;
+            }
+
+            if (_saveDeferred)
+            {
+                _saveDeferred = false;
+                SaveNow();
             }
 
             SetShopOpen(false);
@@ -527,7 +548,11 @@ namespace SpaceCleaner.Gameplay
         }
 
         /// <summary>The world stands still in the pause menu, the journal and on the ending screen.</summary>
-        private void ApplyTimeScale() => Time.timeScale = IsPaused || JournalOpen || EndingOpen || TitleOpen ? 0f : 1f;
+        /// <summary>
+        /// The world stops while a full-screen panel takes the controls. M11: the F1 panel (development builds) too:
+        /// it disables movement, so oxygen and debris streams must not keep hurting the player meanwhile.
+        /// </summary>
+        private void ApplyTimeScale() => Time.timeScale = IsPaused || JournalOpen || EndingOpen || TitleOpen || DebugOpen ? 0f : 1f;
 
         /// <summary>Leaves the title screen and starts playing (the loaded save or the new game).</summary>
         public void CloseTitle()
@@ -539,6 +564,7 @@ namespace SpaceCleaner.Gameplay
 
             TitleOpen = false;
             SettingsOpen = false;
+            RestartMessageTimers();
             Play(SfxKind.Click);
             ApplyTimeScale();
             UpdateInputMode();
@@ -564,15 +590,22 @@ namespace SpaceCleaner.Gameplay
         public void SetDebugOpen(bool open)
         {
             DebugOpen = open && Debug.isDebugBuild;
+            ApplyTimeScale();
             UpdateInputMode();
         }
 
         /// <summary>Writes the save file now. Returns false (and shows a message) on failure.</summary>
         public bool SaveNow(bool announce = false)
         {
-            if (Session == null || _store == null || player == null)
+            if (Session == null || _store == null || player == null || _saveWritesBlocked)
             {
                 return false;
+            }
+
+            if (_deferSaves)
+            {
+                _saveDeferred = true;
+                return true;
             }
 
             try
@@ -597,7 +630,15 @@ namespace SpaceCleaner.Gameplay
         /// <summary>Deletes the save and starts over in place.</summary>
         public void StartNewGame()
         {
-            _store?.DeleteAll();
+            if (!_saveWritesBlocked)
+            {
+                _store?.DeleteAll(); // an unusable save was moved aside at start; this deletes only this game's files
+            }
+
+            // M11: the warnings of the previous run do not belong to the new game.
+            _messages.Clear();
+            _lockedMessageTimer = 0f;
+            _radiationAlarmTimer = 0f;
             StartSession(GameSession.CreateNew(_balance), null);
             LoadedFromSave = false;
             TitleOpen = false;
@@ -607,12 +648,26 @@ namespace SpaceCleaner.Gameplay
 
         public void QuitGame()
         {
-            SaveNow();
+            // M11: no SaveNow here: OnApplicationQuit saves (also when leaving Play mode). Saving twice made the
+            // backup a copy of the main file, so it never held an older state to fall back to.
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying = false;
 #else
             Application.Quit();
 #endif
+        }
+
+        /// <summary>
+        /// Messages posted while the title screen hid the game (load warnings) start counting again when it closes,
+        /// so they are seen in the game too.
+        /// </summary>
+        private void RestartMessageTimers(float seconds = 6f)
+        {
+            for (int i = 0; i < _messages.Count; i++)
+            {
+                var m = _messages[i];
+                _messages[i] = new Message(m.Text, Mathf.Max(m.ExpiresAt, Time.unscaledTime + seconds), m.Important);
+            }
         }
 
         public void PostMessage(string text, bool important, float seconds = 4f)
@@ -655,14 +710,29 @@ namespace SpaceCleaner.Gameplay
 
             GameSession session = null;
             PlayerPose? pose = null;
+            _saveWritesBlocked = false;
             var source = _store.TryLoad(out var data, out string loadError);
+            string restoreError = null;
             if (source == SaveLoadSource.Main || source == SaveLoadSource.Backup)
             {
-                session = GameSession.TryRestore(_balance, data, out string restoreError);
+                session = GameSession.TryRestore(_balance, data, out restoreError);
+
+                // M11: a readable main file that does not fit this world: the previous save may still fit.
+                if (session == null && source == SaveLoadSource.Main && _store.TryLoadBackup(out var backup, out _))
+                {
+                    session = GameSession.TryRestore(_balance, backup, out _);
+                    if (session != null)
+                    {
+                        data = backup;
+                        source = SaveLoadSource.Backup;
+                        loadError = "Main save does not fit this world (" + restoreError + "); loaded backup.";
+                    }
+                }
+
                 if (session != null)
                 {
                     LoadedFromSave = true;
-                    pose = new PlayerPose(data.PlayerPosition, data.PlayerYaw, data.PlayerPitch);
+                    pose = session.SavedPoseUsable ? new PlayerPose(data.PlayerPosition, data.PlayerYaw, data.PlayerPitch) : (PlayerPose?)null;
                     if (source == SaveLoadSource.Backup)
                     {
                         Debug.LogWarning("[SpaceCleaner] " + loadError);
@@ -672,13 +742,16 @@ namespace SpaceCleaner.Gameplay
                 else
                 {
                     Debug.LogWarning("[SpaceCleaner] Save not compatible: " + restoreError);
-                    PostMessage(UiText.LoadFailed, true, 8f);
                 }
             }
             else if (source == SaveLoadSource.Corrupt)
             {
                 Debug.LogWarning("[SpaceCleaner] " + loadError);
-                PostMessage(UiText.LoadFailed, true, 8f);
+            }
+
+            if (session == null && source != SaveLoadSource.None)
+            {
+                SetAsideUnusableSave();
             }
 
             StartSession(session ?? GameSession.CreateNew(_balance), pose);
@@ -686,6 +759,27 @@ namespace SpaceCleaner.Gameplay
             TitleOpen = ShowTitleScreen;
             ApplySettings();
             SetPaused(false);
+        }
+
+        /// <summary>
+        /// M11: the save could not be used, so a new game starts. The old files are renamed first: before this,
+        /// the first save of the new game moved them to the backup and the second one overwrote them, although
+        /// the message said "the file was kept". If they cannot be renamed, the game does not write saves at all.
+        /// </summary>
+        private void SetAsideUnusableSave()
+        {
+            try
+            {
+                string kept = _store.SetAside(DateTime.UtcNow);
+                Debug.LogWarning("[SpaceCleaner] The unusable save was kept as " + kept);
+                PostMessage(UiText.LoadFailedKept(Path.GetFileName(kept)), true, 12f);
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                _saveWritesBlocked = true;
+                Debug.LogError("[SpaceCleaner] Could not move the unusable save aside, saving is off for this run: " + e);
+                PostMessage(UiText.LoadFailedSavingOff, true, 12f);
+            }
         }
 
         /// <summary>
@@ -783,7 +877,11 @@ namespace SpaceCleaner.Gameplay
 
         private void Update()
         {
-            _messages.RemoveAll(m => m.ExpiresAt < Time.unscaledTime);
+            if (!TitleOpen)
+            {
+                _messages.RemoveAll(m => m.ExpiresAt < Time.unscaledTime); // the title screen keeps load warnings up
+            }
+
             if (Session == null || input == null)
             {
                 return;
@@ -1150,6 +1248,34 @@ namespace SpaceCleaner.Gameplay
         /// Loads Resources/Story/story_ru.txt (or story_en.txt) once per language. Errors are logged; an English
         /// file that is missing or broken falls back to Russian, a broken Russian file runs the game without a story.
         /// </summary>
+        /// <summary>M11: a story condition naming a sector or upgrade the config lacks is logged once per text.</summary>
+        private static void WarnAboutUnknownStoryIds(StoryDatabase db, GameBalance balance)
+        {
+            if (!StoryIdsChecked.Add(db))
+            {
+                return;
+            }
+
+            var sectors = new HashSet<string>();
+            foreach (var x in balance.Sectors)
+            {
+                sectors.Add(x.Id);
+            }
+
+            var upgrades = new HashSet<string>();
+            foreach (var u in balance.Upgrades)
+            {
+                upgrades.Add(u.Id);
+            }
+
+            foreach (string problem in db.FindUnknownConfigIds(sectors, upgrades))
+            {
+                Debug.LogWarning("[SpaceCleaner] Story: " + problem + " This message or ending can never come.");
+            }
+        }
+
+        private static readonly HashSet<StoryDatabase> StoryIdsChecked = new HashSet<StoryDatabase>();
+
         private static StoryDatabase LoadStoryDatabase(GameLanguage language)
         {
             if (StoryDatabases.TryGetValue(language, out var cached))
@@ -1238,6 +1364,7 @@ namespace SpaceCleaner.Gameplay
             if (Story != null)
             {
                 Story.MessageDelivered += OnStoryMessage;
+                WarnAboutUnknownStoryIds(db, Session.Balance);
             }
 
             streamer?.MarkFarDirty();
@@ -1353,6 +1480,8 @@ namespace SpaceCleaner.Gameplay
             InventoryOpen = false;
             JournalOpen = false;
             ShownEnding = ending;
+            // M11: recorded when shown, before the save: closing the game on the ending screen used to lose it.
+            Story.MarkEndingSeen(ending.Id);
             Play(SfxKind.Ending);
             SaveNow();
             ApplyTimeScale();
@@ -1360,7 +1489,7 @@ namespace SpaceCleaner.Gameplay
             return true;
         }
 
-        /// <summary>Closes the ending screen, records the ending as seen and lets the player keep cleaning.</summary>
+        /// <summary>Closes the ending screen and lets the player keep cleaning (the ending was recorded when shown).</summary>
         public void CloseEnding()
         {
             if (ShownEnding == null)
@@ -1444,6 +1573,12 @@ namespace SpaceCleaner.Gameplay
             if (piece != null)
             {
                 piece.PlayCollected(drones != null ? drones.GetDroneTransform(drone) : null, 0.35f);
+            }
+            else
+            {
+                // M11: the piece was only drawn by the far ring (tier-3 drones reach past the near ring):
+                // redraw it, or the taken piece keeps floating until the player moves 10 m.
+                streamer?.MarkFarDirty();
             }
         }
 

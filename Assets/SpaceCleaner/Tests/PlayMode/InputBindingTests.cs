@@ -84,6 +84,35 @@ namespace SpaceCleaner.Tests.PlayMode
         }
 
         [Test]
+        public void HoldingAnActionKey_FiresOnlyOnce()
+        {
+            // M11: the test above only saw the first frame; a key that fired every frame while held would pass it.
+            Press(_keyboard.eKey);
+            Assert.That(_reader.ReadFrame().InteractPressed, Is.True);
+            InputSystem.Update(); // next frame, E still held
+            Assert.That(_reader.ReadFrame().InteractPressed, Is.False);
+            Release(_keyboard.eKey);
+
+            Press(_keyboard.jKey);
+            Assert.That(_reader.ReadFrame().JournalPressed, Is.True, "J opens the journal.");
+            InputSystem.Update();
+            Assert.That(_reader.ReadFrame().JournalPressed, Is.False);
+            Release(_keyboard.jKey);
+
+            Press(_keyboard.f1Key);
+            Assert.That(_reader.ReadFrame().DebugPressed, Is.True, "F1 opens the test panel.");
+            InputSystem.Update();
+            Assert.That(_reader.ReadFrame().DebugPressed, Is.False);
+            Release(_keyboard.f1Key);
+
+            Press(_keyboard.escapeKey);
+            Assert.That(_reader.ReadFrame().PausePressed, Is.True);
+            InputSystem.Update();
+            Assert.That(_reader.ReadFrame().PausePressed, Is.False);
+            Release(_keyboard.escapeKey);
+        }
+
+        [Test]
         public void HeldLeftButton_StaysHeld_UntilReleased()
         {
             Press(_mouse.leftButton);

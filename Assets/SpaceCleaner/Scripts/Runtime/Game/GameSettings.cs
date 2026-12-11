@@ -46,8 +46,8 @@ namespace SpaceCleaner.Gameplay
         /// <summary>Multiplier on the config's mouse sensitivity.</summary>
         public static float MouseScale
         {
-            get => Mathf.Clamp(GetFloat("mouse_scale", 1f), MinMouseScale, MaxMouseScale);
-            set => SetFloat("mouse_scale", Mathf.Clamp(value, MinMouseScale, MaxMouseScale));
+            get => ClampOr(GetFloat("mouse_scale", 1f), MinMouseScale, MaxMouseScale, 1f);
+            set => SetFloat("mouse_scale", ClampOr(value, MinMouseScale, MaxMouseScale, 1f));
         }
 
         public static bool InvertY
@@ -58,8 +58,8 @@ namespace SpaceCleaner.Gameplay
 
         public static float FieldOfView
         {
-            get => Mathf.Clamp(GetFloat("fov", DefaultFov), MinFov, MaxFov);
-            set => SetFloat("fov", Mathf.Clamp(value, MinFov, MaxFov));
+            get => ClampOr(GetFloat("fov", DefaultFov), MinFov, MaxFov, DefaultFov);
+            set => SetFloat("fov", ClampOr(value, MinFov, MaxFov, DefaultFov));
         }
 
         public static GameLanguage Language
@@ -118,6 +118,9 @@ namespace SpaceCleaner.Gameplay
         }
 
         private static float Clamp01(float v) => float.IsNaN(v) ? 1f : Mathf.Clamp01(v);
+
+        /// <summary>M11: Mathf.Clamp(NaN) is NaN; a hand-edited NaN FOV or mouse scale must not break the camera.</summary>
+        private static float ClampOr(float v, float min, float max, float fallback) => float.IsNaN(v) ? fallback : Mathf.Clamp(v, min, max);
 
         // PlayerPrefs is read once per key: the mouse scale is needed every frame.
         private static readonly System.Collections.Generic.Dictionary<string, float> Floats = new System.Collections.Generic.Dictionary<string, float>();

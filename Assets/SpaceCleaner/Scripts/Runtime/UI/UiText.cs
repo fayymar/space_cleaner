@@ -34,7 +34,12 @@ namespace SpaceCleaner.Gameplay
         public static string Saved => T("Игра сохранена", "Game saved");
         public static string SaveFailed => T("Не удалось сохранить игру", "Could not save the game");
         public static string LoadedBackup => T("Основное сохранение повреждено — загружена резервная копия", "The main save is damaged: the backup was loaded");
-        public static string LoadFailed => T("Сохранение не читается — начата новая игра (файл не удалён)", "The save cannot be read: a new game was started (the file was kept)");
+        /// <summary>M11: the unusable save was renamed, so the new game cannot overwrite it.</summary>
+        public static string LoadFailedKept(string fileName) => T("Сохранение не подходит к этой версии игры — начата новая игра. Старый файл сохранён как ",
+                                                                  "The save does not fit this version of the game: a new game was started. The old file was kept as ") + fileName;
+
+        public static string LoadFailedSavingOff => T("Сохранение не читается и его не удалось отложить — запись сохранений в этом запуске выключена",
+                                                      "The save cannot be read and could not be moved aside: saving is off for this run");
 
         // M8: title screen and settings
         public static string TitleContinue => T("Продолжить", "Continue");
@@ -143,7 +148,10 @@ namespace SpaceCleaner.Gameplay
         /// <summary>Zone labels are stored in the scene in Russian; they are translated here.</summary>
         public static string InZone(string zoneLabel)
         {
-            string label = zoneLabel == "Корабль" ? ShipZoneLabel : zoneLabel == "Капсула" ? CapsuleZoneLabel : zoneLabel;
+            // M11: the label is stored in the scene in the language the Editor had when the scene was generated
+            // (Russian or English), so both spellings are translated.
+            string label = zoneLabel == "Корабль" || zoneLabel == "Ship" ? ShipZoneLabel
+                : zoneLabel == "Капсула" || zoneLabel == "Capsule" ? CapsuleZoneLabel : zoneLabel;
             return label + T(": кислород пополняется", ": oxygen refills");
         }
 

@@ -14,6 +14,19 @@ namespace SpaceCleaner.Core
             Earned = earned;
         }
 
+        /// <summary>
+        /// An achievement that also counts what happened in earlier games (M11: every ending). The second argument
+        /// holds the ids of the endings seen in any game on this computer, this one included.
+        /// </summary>
+        public AchievementDefinition(string id, string nameRu, string nameEn, Func<GameSession, ICollection<string>, bool> earnedAcrossGames)
+            : this(id, nameRu, nameEn, s => earnedAcrossGames(s, new HashSet<string>(s.Story.EndingsSeen)))
+        {
+            EarnedAcrossGames = earnedAcrossGames;
+        }
+
+        /// <summary>Null for achievements that only look at the running game.</summary>
+        public Func<GameSession, ICollection<string>, bool> EarnedAcrossGames { get; }
+
         /// <summary>Upper-case id, used as the Steamworks "API name" later. Never rename a shipped one.</summary>
         public string Id { get; }
 
@@ -46,7 +59,9 @@ namespace SpaceCleaner.Core
             new AchievementDefinition("ENDING_EXPOSURE", "Разоблачение", "Exposure", s => s.Story.EndingsSeen.Contains("exposure")),
             new AchievementDefinition("ENDING_FAMILY", "Дом", "Home", s => s.Story.EndingsSeen.Contains("family_home")),
             new AchievementDefinition("ENDING_EMPLOYEE", "Сотрудник месяца", "Employee of the Month", s => s.Story.EndingsSeen.Contains("employee")),
-            new AchievementDefinition("ALL_ENDINGS", "Все финалы", "Every Ending", s => s.Story.EndingsSeen.Count >= 5),
+            // M11: across games. Some endings exclude each other in one game (exposure needs the evidence published,
+            // employee needs it reported or sold), so "all five in one save" could never be earned.
+            new AchievementDefinition("ALL_ENDINGS", "Все финалы", "Every Ending", (s, seen) => seen.Count >= EndingCount),
             new AchievementDefinition("CLEAN_100", "Ни одного болта", "Not a Single Bolt", s => s.CleanedFraction >= 1.0),
         };
 
@@ -63,8 +78,14 @@ namespace SpaceCleaner.Core
             return null;
         }
 
-        /// <summary>Ids of every achievement the session has earned (cheap: a few comparisons each).</summary>
-        public static List<string> Evaluate(GameSession session)
+        /// <summary>Number of endings in the story (story_ru.txt / story_en.txt); a test keeps it in step with the files.</summary>
+        public const int EndingCount = 5;
+
+        /// <summary>
+        /// Ids of every achievement the session has earned (cheap: a few comparisons each).
+        /// <paramref name="endingsFromEarlierGames"/>: endings seen in earlier games on this computer (may be null).
+        /// </summary>
+        public static List<string> Evaluate(GameSession session, IEnumerable<string> endingsFromEarlierGames = null)
         {
             var result = new List<string>();
             if (session == null)
@@ -72,9 +93,29 @@ namespace SpaceCleaner.Core
                 return result;
             }
 
+            HashSet<string> seen = null;
             foreach (var a in All)
             {
-                if (a.Earned(session))
+                bool earned;
+                if (a.EarnedAcrossGames != null)
+                {
+                    if (seen == null)
+                    {
+                        seen = new HashSet<string>(session.Story.EndingsSeen);
+                        if (endingsFromEarlierGames != null)
+                        {
+                            seen.UnionWith(endingsFromEarlierGames);
+                        }
+                    }
+
+                    earned = a.EarnedAcrossGames(session, seen);
+                }
+                else
+                {
+                    earned = a.Earned(session);
+                }
+
+                if (earned)
                 {
                     result.Add(a.Id);
                 }

@@ -99,10 +99,11 @@ namespace SpaceCleaner.Core
     ///
     /// Invariants maintained by every operation:
     /// <list type="bullet">
-    /// <item>World + Carried + Recycled + Attached units are constant (no duplication, no loss);
+    /// <item>World + Carried + Hauled + Recycled + Attached units are constant (no duplication, no loss);
     /// a wreck is exactly the sum of its parts.</item>
     /// <item>Inventory content equals the ledger's Carried set and never exceeds capacity.</item>
-    /// <item>Rewards are paid only by <see cref="RecycleCarried"/>, exactly once per piece.</item>
+    /// <item>Rewards are paid only when a piece becomes Recycled (<see cref="RecycleCarried"/> or a drone's
+    /// delivery), exactly once per piece.</item>
     /// <item>Oxygen stays in [0, capacity]; reaching 0 triggers death, which returns carried
     /// debris to the world but keeps money and upgrades.</item>
     /// </list>
@@ -337,9 +338,15 @@ namespace SpaceCleaner.Core
         }
 
         /// <summary>
+        /// After <see cref="TryRestore"/>: true if the player pose stored in the save can be used (finite, and the
+        /// capsule is still where it was). False for new sessions.
+        /// </summary>
+        public bool SavedPoseUsable { get; private set; }
+
+        /// <summary>
         /// Restores a session. Returns null and an explanation if the save does not fit this
         /// world (different seed or debris count) or is internally inconsistent; the caller then
-        /// keeps the file untouched and may try the backup.
+        /// tries the backup and moves an unusable file aside (<see cref="SaveFileStore.SetAside"/>).
         /// </summary>
         public static GameSession TryRestore(GameBalance balance, SaveData save, out string error)
         {
@@ -367,7 +374,9 @@ namespace SpaceCleaner.Core
                 return null;
             }
 
-            if (!SafeMath.IsFinite(save.OxygenSeconds) || !SafeMath.IsFinite(save.PlayTimeSeconds) || !save.PlayerPosition.IsFinite)
+            // M11: a broken player position no longer rejects the whole save (it only says where the player
+            // floats); SavedPoseUsable is false and the game respawns the player at the capsule instead.
+            if (!SafeMath.IsFinite(save.OxygenSeconds) || !SafeMath.IsFinite(save.PlayTimeSeconds))
             {
                 error = "Save has non-finite numbers.";
                 return null;
@@ -547,6 +556,12 @@ namespace SpaceCleaner.Core
                 : CapsuleLocation.DebrisField;
             int capsuleSector = string.IsNullOrEmpty(save.CapsuleSectorId) ? 0 : session.FindSector(save.CapsuleSectorId);
             session.CapsuleSector = capsuleSector > 0 ? capsuleSector : 0;
+
+            // The saved pose is only meaningful where the capsule was: if its sector is gone from the config the
+            // capsule moves to the landing zone and the player, ~1.5 km away without air, must come with it.
+            bool capsuleMoved = !string.IsNullOrEmpty(save.CapsuleSectorId) && capsuleSector <= 0;
+            session.SavedPoseUsable = save.PlayerPosition.IsFinite && SafeMath.IsFinite(save.PlayerYaw)
+                                      && SafeMath.IsFinite(save.PlayerPitch) && !capsuleMoved;
             session._unlockedCount = session.CountUnlocked();
             session.RestoreStory(save);
             session.Deaths = save.Deaths;

@@ -614,7 +614,63 @@ namespace SpaceCleaner.Core
                 {
                     errors.Add($"{owner}: condition refers to unknown secret '{c.Arg}'.");
                 }
+
+                // M11: a typo in a flag or relationship name parsed fine and was silently never true.
+                if (c.Kind == "flag" && !db.Messages.Exists(msg => msg.Options.Exists(o => o.SetFlags.Contains(c.Arg))))
+                {
+                    errors.Add($"{owner}: no answer sets flag '{c.Arg}'.");
+                }
+
+                if (c.Kind == "relation" && !db.Messages.Exists(msg => msg.Options.Exists(o => o.Relations.ContainsKey(c.Arg))))
+                {
+                    errors.Add($"{owner}: no answer changes relationship '{c.Arg}'.");
+                }
             }
+        }
+
+        /// <summary>
+        /// M11: sector and upgrade ids used by conditions and black boxes that the config does not have (the parser
+        /// cannot know the config). Such a message or ending would silently never come. Empty when all is fine.
+        /// </summary>
+        public List<string> FindUnknownConfigIds(ICollection<string> sectorIds, ICollection<string> upgradeIds)
+        {
+            var problems = new List<string>();
+            void Check(List<StoryCondition> when, string owner)
+            {
+                foreach (var c in when)
+                {
+                    bool sector = c.Kind == "unlocked" || c.Kind == "sector";
+                    if (sector && c.Arg != LandingSectorId && !sectorIds.Contains(c.Arg))
+                    {
+                        problems.Add($"{owner}: unknown sector '{c.Arg}'.");
+                    }
+
+                    if (c.Kind == "upgrade" && !upgradeIds.Contains(c.Arg))
+                    {
+                        problems.Add($"{owner}: unknown upgrade '{c.Arg}'.");
+                    }
+                }
+            }
+
+            foreach (var m in Messages)
+            {
+                Check(m.When, "Message '" + m.Id + "'");
+            }
+
+            foreach (var e in Endings)
+            {
+                Check(e.When, "Ending '" + e.Id + "'");
+            }
+
+            foreach (var x in Secrets)
+            {
+                if (x.SectorId != LandingSectorId && !sectorIds.Contains(x.SectorId))
+                {
+                    problems.Add($"Secret '{x.Id}': unknown sector '{x.SectorId}'.");
+                }
+            }
+
+            return problems;
         }
     }
 }

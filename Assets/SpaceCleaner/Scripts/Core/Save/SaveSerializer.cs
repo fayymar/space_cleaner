@@ -228,8 +228,9 @@ namespace SpaceCleaner.Core
                 data = d;
                 return true;
             }
-            catch (Exception e) when (e is FormatException || e is OverflowException || e is KeyNotFoundException)
+            catch (Exception e) when (e is FormatException || e is OverflowException || e is KeyNotFoundException || e is ArgumentException)
             {
+                // ArgumentException (M11): "1,,2" in a range list made IndexOf throw past this handler.
                 error = "Malformed save: " + e.Message;
                 return false;
             }

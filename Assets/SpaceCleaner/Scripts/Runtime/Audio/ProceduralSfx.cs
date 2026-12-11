@@ -168,6 +168,29 @@ namespace SpaceCleaner.Gameplay
             _loopClips[(int)SfxLoop.Magnet] = Make("loop_magnet", 0.5f, t => (Tone(t, 110f) * 0.4f + Tone(t, 220f) * 0.15f) * (0.75f + 0.25f * Tone(t, 4f)));
         }
 
+        /// <summary>M11: the generated clips (about 2 MB) are freed with the component (every PlayMode test made new ones).</summary>
+        private void OnDestroy()
+        {
+            foreach (var set in new[] { _clips, _loopClips })
+            {
+                if (set == null)
+                {
+                    continue;
+                }
+
+                foreach (var clip in set)
+                {
+                    if (clip != null)
+                    {
+                        Destroy(clip);
+                    }
+                }
+            }
+
+            _clips = null;
+            _loopClips = null;
+        }
+
         private static AudioClip Make(string name, float seconds, System.Func<float, float> wave)
         {
             int samples = Mathf.CeilToInt(seconds * SampleRate);

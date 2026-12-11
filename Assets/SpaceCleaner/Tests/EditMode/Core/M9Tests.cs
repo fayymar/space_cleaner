@@ -64,10 +64,15 @@ namespace SpaceCleaner.Tests.Core
         {
             var m4 = BalanceMigration.M4Defaults();
             Assert.That(m4.CargoSpeedPenalty, Is.EqualTo(0));
+            // M11: the name promised kept owner edits, but there were none. Two M4-era edits:
+            m4.Sectors.Find(x => x.Id == "rocket_graveyard").UnitMultiplier = 12;
+            m4.FindUpgrade("capacity_3").CostCredits = 333;
             var migrated = BalanceMigration.Migrate(m4, 4, new List<string>());
             Assert.That(migrated.CargoSpeedPenalty, Is.EqualTo(0.3));
             Assert.That(migrated.Sectors.Find(x => x.Id == "rocket_graveyard").PieceScale, Is.EqualTo(1.35f));
             Assert.That(migrated.Sectors.Find(x => x.Id == "satellite_belt").PieceScale, Is.EqualTo(1.7f));
+            Assert.That(migrated.Sectors.Find(x => x.Id == "rocket_graveyard").UnitMultiplier, Is.EqualTo(12), "Owner edit kept.");
+            Assert.That(migrated.FindUpgrade("capacity_3").CostCredits, Is.EqualTo(333), "Owner edit kept.");
             Assert.That(migrated.Validate(), Is.Empty);
         }
     }

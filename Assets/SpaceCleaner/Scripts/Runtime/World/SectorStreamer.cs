@@ -51,6 +51,7 @@ namespace SpaceCleaner.Gameplay
         private readonly List<long> _toUnload = new List<long>();
         private readonly List<GameObject> _beacons = new List<GameObject>();
         private readonly List<Material> _beaconMaterials = new List<Material>();
+        private readonly HashSet<long> _reloadScratch = new HashSet<long>();
 
         private GameSession _session;
         private bool _farDirty = true;
@@ -109,6 +110,9 @@ namespace SpaceCleaner.Gameplay
                 return;
             }
 
+            // M11: each loaded chunk is reloaded once, not once per returned piece (30 pieces of one chunk
+            // used to rebuild that chunk 30 times in the frame of the death).
+            _reloadScratch.Clear();
             foreach (int id in ids)
             {
                 int sector = _session.SectorOf(id);
@@ -118,14 +122,16 @@ namespace SpaceCleaner.Gameplay
                     continue;
                 }
 
-                long key = Key(sector, layout.ChunkOfId(id));
-                if (_loaded.ContainsKey(key))
+                int chunk = layout.ChunkOfId(id);
+                long key = Key(sector, chunk);
+                if (_loaded.ContainsKey(key) && _reloadScratch.Add(key))
                 {
                     Unload(key);
-                    Load(sector, layout.ChunkOfId(id));
+                    Load(sector, chunk);
                 }
             }
 
+            _reloadScratch.Clear();
             _farDirty = true;
         }
 
@@ -520,6 +526,19 @@ namespace SpaceCleaner.Gameplay
             }
 
             _beacons.Clear();
+
+            // M11: the materials of the previous session go too. They used to stay in the list, so after
+            // "New game" UpdateBeacons coloured the old materials (index i) and the new beacons kept the
+            // "open" colour forever; every new game also leaked one material per sector.
+            foreach (var m in _beaconMaterials)
+            {
+                if (m != null)
+                {
+                    Destroy(m);
+                }
+            }
+
+            _beaconMaterials.Clear();
             for (int k = 1; k < _session.SectorCount; k++)
             {
                 var layout = _session.GetSectorLayout(k);
