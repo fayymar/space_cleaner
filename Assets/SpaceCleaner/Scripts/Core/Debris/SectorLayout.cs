@@ -65,6 +65,9 @@ namespace SpaceCleaner.Core
         public int ChunkCount => _chunkCells.Length;
         public int PiecesPerChunk { get; }
 
+        /// <summary>M9: size multiplier of this sector's small debris (<see cref="SectorDefinition.PieceScale"/>, 0 = 1).</summary>
+        public float PieceScale => Definition.PieceScale > 0f ? Definition.PieceScale : 1f;
+
         /// <summary>Debris type index of each slot of a chunk.</summary>
         public int[] SlotTypes { get; }
 
@@ -345,7 +348,7 @@ namespace SpaceCleaner.Core
 
                 var euler = new Float3(rng.Range(0f, 360f), rng.Range(0f, 360f), rng.Range(0f, 360f));
                 var spin = rng.OnUnitSphere() * rng.Range(3f, 18f);
-                float scale = rng.Range(type.MinScale, type.MaxScale);
+                float scale = rng.Range(type.MinScale, type.MaxScale) * PieceScale;
                 result[slot] = new DebrisSpawn(IdOf(chunk, slot), typeIndex, position, euler, spin, scale, SlotUnits[slot]);
             }
 

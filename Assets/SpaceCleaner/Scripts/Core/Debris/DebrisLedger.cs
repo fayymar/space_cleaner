@@ -17,6 +17,12 @@ namespace SpaceCleaner.Core
 
         /// <summary>Still part of a large wreck: becomes <see cref="World"/> when its attachment point is cut.</summary>
         Attached = 3,
+
+        /// <summary>
+        /// M5: picked up by a drone and on its way to the capsule incinerator. Becomes <see cref="Recycled"/>
+        /// on delivery. Saves do not record it, so after loading such a piece floats in the world again.
+        /// </summary>
+        Hauled = 4,
     }
 
     /// <summary>
@@ -71,11 +77,11 @@ namespace SpaceCleaner.Core
     /// </summary>
     public sealed class DebrisLedger
     {
-        private const int LocationCount = 4;
+        private const int LocationCount = 5;
 
         private readonly Seg[] _segments;
         private readonly long[] _groupTotals;
-        private readonly long[] _groupUnits; // [group * 4 + location]
+        private readonly long[] _groupUnits; // [group * LocationCount + location]
 
         private sealed class Seg
         {
@@ -177,6 +183,7 @@ namespace SpaceCleaner.Core
         public long CarriedUnits { get; private set; }
         public long RecycledUnits { get; private set; }
         public long AttachedUnits { get; private set; }
+        public long HauledUnits { get; private set; }
 
         public int RecycledCount { get; private set; }
 
@@ -287,7 +294,9 @@ namespace SpaceCleaner.Core
             return (from == DebrisLocation.World && to == DebrisLocation.Carried)
                 || (from == DebrisLocation.Carried && to == DebrisLocation.World)
                 || (from == DebrisLocation.Carried && to == DebrisLocation.Recycled)
-                || (from == DebrisLocation.Attached && to == DebrisLocation.World);
+                || (from == DebrisLocation.Attached && to == DebrisLocation.World)
+                || (from == DebrisLocation.World && to == DebrisLocation.Hauled)
+                || (from == DebrisLocation.Hauled && to == DebrisLocation.Recycled);
         }
 
         /// <summary>
@@ -322,7 +331,7 @@ namespace SpaceCleaner.Core
                 sums[seg.Group * LocationCount + (int)seg.Initial] += seg.TotalUnits - touchedUnits;
             }
 
-            long w = 0, c = 0, r = 0, a = 0;
+            long w = 0, c = 0, r = 0, a = 0, h = 0;
             for (int g = 0; g < GroupCount; g++)
             {
                 long groupSum = 0;
@@ -346,11 +355,12 @@ namespace SpaceCleaner.Core
                 c += sums[g * LocationCount + (int)DebrisLocation.Carried];
                 r += sums[g * LocationCount + (int)DebrisLocation.Recycled];
                 a += sums[g * LocationCount + (int)DebrisLocation.Attached];
+                h += sums[g * LocationCount + (int)DebrisLocation.Hauled];
             }
 
-            return w == WorldUnits && c == CarriedUnits && r == RecycledUnits && a == AttachedUnits
-                && checked(WorldUnits + CarriedUnits + RecycledUnits + AttachedUnits) == TotalUnits
-                && WorldUnits >= 0 && CarriedUnits >= 0 && RecycledUnits >= 0 && AttachedUnits >= 0;
+            return w == WorldUnits && c == CarriedUnits && r == RecycledUnits && a == AttachedUnits && h == HauledUnits
+                && checked(WorldUnits + CarriedUnits + RecycledUnits + AttachedUnits + HauledUnits) == TotalUnits
+                && WorldUnits >= 0 && CarriedUnits >= 0 && RecycledUnits >= 0 && AttachedUnits >= 0 && HauledUnits >= 0;
         }
 
         public List<int> GetIds(DebrisLocation location) => GetIds(location, 0, Count);
@@ -451,6 +461,7 @@ namespace SpaceCleaner.Core
             CarriedUnits = 0;
             RecycledUnits = 0;
             AttachedUnits = 0;
+            HauledUnits = 0;
             RecycledCount = 0;
             Array.Clear(_groupUnits, 0, _groupUnits.Length);
             foreach (var seg in _segments)
@@ -572,6 +583,7 @@ namespace SpaceCleaner.Core
                 case DebrisLocation.Carried: CarriedUnits = checked(CarriedUnits + delta); break;
                 case DebrisLocation.Recycled: RecycledUnits = checked(RecycledUnits + delta); break;
                 case DebrisLocation.Attached: AttachedUnits = checked(AttachedUnits + delta); break;
+                case DebrisLocation.Hauled: HauledUnits = checked(HauledUnits + delta); break;
             }
         }
 

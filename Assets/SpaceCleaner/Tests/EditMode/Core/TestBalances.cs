@@ -13,11 +13,34 @@ namespace SpaceCleaner.Tests.Core
         /// </summary>
         public static GameBalance Prototype() => Landing(GameBalance.CreatePrototypeDefaults());
 
-        /// <summary>Removes the M4 sectors and the cargo levels made for them.</summary>
+        /// <summary>Removes the M4 sectors and the cargo levels made for them, and everything from M5 on (paid by the sectors).</summary>
         public static GameBalance Landing(GameBalance b)
         {
             b.Sectors.Clear();
             b.Upgrades.RemoveAll(u => u.Effect == UpgradeEffectKind.InventoryCapacity && u.EffectValue > 45);
+            b.Upgrades.RemoveAll(u => u.Effect > UpgradeEffectKind.CutterTier);
+            b.FuelReturnTarget = 1_000_000; // M1–M4 value: the landing zone alone never reaches it
+            return b;
+        }
+
+        /// <summary>
+        /// M5: the landing zone with cheap drones (1 credit each) so tests can buy them at once.
+        /// Pieces are worth 1 unit; no wrecks.
+        /// </summary>
+        public static GameBalance LandingWithDrones()
+        {
+            var b = Prototype();
+            foreach (var t in b.DebrisTypes)
+            {
+                t.Units = 1;
+            }
+
+            b.Wrecks.Count = 0;
+            b.Upgrades.Clear();
+            b.Upgrades.Add(new UpgradeDefinition { Id = "d1", DisplayName = "D1", CostCredits = 1, Effect = UpgradeEffectKind.DroneCount, EffectValue = 1 });
+            b.Upgrades.Add(new UpgradeDefinition { Id = "d2", DisplayName = "D2", CostCredits = 1, Effect = UpgradeEffectKind.DroneCount, EffectValue = 3, RequiresUpgradeId = "d1" });
+            b.Upgrades.Add(new UpgradeDefinition { Id = "t2", DisplayName = "T2", CostCredits = 1, Effect = UpgradeEffectKind.DroneTier, EffectValue = 2, RequiresUpgradeId = "d1" });
+            b.Upgrades.Add(new UpgradeDefinition { Id = "t3", DisplayName = "T3", CostCredits = 1, Effect = UpgradeEffectKind.DroneTier, EffectValue = 3, RequiresUpgradeId = "t2" });
             return b;
         }
 
@@ -51,6 +74,7 @@ namespace SpaceCleaner.Tests.Core
             }
 
             b.InventoryBaseCapacityUnits = 3;
+            b.FuelReturnTarget = 10; // M7: reachable, so sectors added to this world stay valid
             b.CreditsPerUnit = 2;
             b.FuelPerUnit = 1;
             b.OxygenCapacitySeconds = 10;

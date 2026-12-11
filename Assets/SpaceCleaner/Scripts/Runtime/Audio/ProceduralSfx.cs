@@ -17,6 +17,24 @@ namespace SpaceCleaner.Gameplay
 
         /// <summary>A large wreck falls apart.</summary>
         WreckBreak = 8,
+
+        /// <summary>M6: one Geiger counter click (radiation).</summary>
+        Geiger = 9,
+
+        /// <summary>M6: a debris stream is coming.</summary>
+        StormAlarm = 10,
+
+        /// <summary>M6: a debris fragment hits the suit.</summary>
+        SuitHit = 11,
+
+        /// <summary>M7: an incoming radio message (two-tone chirp with static).</summary>
+        Radio = 12,
+
+        /// <summary>M7: a black box was taken.</summary>
+        BlackBox = 13,
+
+        /// <summary>M7: the ending screen opens (slow rising chord).</summary>
+        Ending = 14,
     }
 
     /// <summary>Sounds that play while a tool is working.</summary>
@@ -39,7 +57,22 @@ namespace SpaceCleaner.Gameplay
 
         private AudioSource _source;
         private AudioClip[] _clips;
+        private AudioClip[] _loopClips;
         private AudioSource[] _loops;
+        private float _scale = 1f;
+
+        /// <summary>M8: the "sound effects" volume from the settings (0–1), on top of the component's own volume.</summary>
+        public void SetVolumeScale(float scale)
+        {
+            _scale = Mathf.Clamp01(scale);
+            if (_loops != null)
+            {
+                foreach (var src in _loops)
+                {
+                    src.volume = volume * 0.5f * _scale;
+                }
+            }
+        }
 
         public void Play(SfxKind kind)
         {
@@ -52,7 +85,7 @@ namespace SpaceCleaner.Gameplay
             var clip = _clips[(int)kind];
             if (clip != null)
             {
-                _source.PlayOneShot(clip, volume);
+                _source.PlayOneShot(clip, volume * _scale);
             }
         }
 
@@ -74,12 +107,12 @@ namespace SpaceCleaner.Gameplay
                     src.playOnAwake = false;
                     src.loop = true;
                     src.spatialBlend = 0f;
-                    src.volume = volume * 0.5f;
+                    src.volume = volume * 0.5f * _scale;
                     _loops[i] = src;
                 }
 
-                _loops[(int)SfxLoop.Cutter].clip = _clips[_clips.Length - 2];
-                _loops[(int)SfxLoop.Magnet].clip = _clips[_clips.Length - 1];
+                _loops[(int)SfxLoop.Cutter].clip = _loopClips[(int)SfxLoop.Cutter];
+                _loops[(int)SfxLoop.Magnet].clip = _loopClips[(int)SfxLoop.Magnet];
             }
 
             var source = _loops[(int)loop];
@@ -110,8 +143,8 @@ namespace SpaceCleaner.Gameplay
                 return;
             }
 
-            // Seven one-shots from M1/M2, two from M3, then the two loops (cutter, magnet) at the end.
-            _clips = new AudioClip[11];
+            // One clip per SfxKind (M1–M3, M6, M7); the looping tool sounds are kept apart.
+            _clips = new AudioClip[System.Enum.GetValues(typeof(SfxKind)).Length];
             _clips[(int)SfxKind.Pickup] = Make("sfx_pickup", 0.14f, t => Tone(t, Mathf.Lerp(520f, 1040f, t / 0.14f)) * Env(t, 0.14f, 0.005f));
             _clips[(int)SfxKind.Recycle] = Make("sfx_recycle", 0.8f, t => (Noise(t) * 0.6f + Tone(t, Mathf.Lerp(180f, 60f, t / 0.8f)) * 0.4f) * Env(t, 0.8f, 0.02f));
             _clips[(int)SfxKind.Purchase] = Make("sfx_purchase", 0.45f, t => (Tone(t, 660f) + Tone(t, t < 0.15f ? 880f : 1320f)) * 0.5f * Env(t, 0.45f, 0.01f));
@@ -121,9 +154,18 @@ namespace SpaceCleaner.Gameplay
             _clips[(int)SfxKind.Denied] = Make("sfx_denied", 0.2f, t => Square(t, 140f) * 0.4f * Env(t, 0.2f, 0.005f));
             _clips[(int)SfxKind.CutDone] = Make("sfx_cut_done", 0.35f, t => (Noise(t) * 0.7f + Tone(t, Mathf.Lerp(900f, 300f, t / 0.35f)) * 0.3f) * Env(t, 0.35f, 0.002f));
             _clips[(int)SfxKind.WreckBreak] = Make("sfx_wreck_break", 1.4f, t => (Noise(t) * 0.5f + Tone(t, Mathf.Lerp(120f, 35f, t / 1.4f)) * 0.6f) * Env(t, 1.4f, 0.01f));
+            _clips[(int)SfxKind.Geiger] = Make("sfx_geiger", 0.012f, t => Noise(t) * Env(t, 0.012f, 0.0005f));
+            _clips[(int)SfxKind.StormAlarm] = Make("sfx_storm_alarm", 1.2f, t => Tone(t, t % 0.6f < 0.3f ? 620f : 470f) * 0.4f * Env(t, 1.2f, 0.01f));
+            _clips[(int)SfxKind.SuitHit] = Make("sfx_suit_hit", 0.18f, t => (Noise(t) * 0.6f + Tone(t, 95f) * 0.5f) * Env(t, 0.18f, 0.002f));
+
+            _clips[(int)SfxKind.Radio] = Make("sfx_radio", 0.55f, t => (Tone(t, t < 0.12f ? 1250f : t < 0.24f ? 1650f : 0f) * 0.35f + Noise(t) * 0.12f) * Env(t, 0.55f, 0.004f));
+            _clips[(int)SfxKind.BlackBox] = Make("sfx_black_box", 0.9f, t => (Tone(t, 523f) * 0.3f + Tone(t, t < 0.3f ? 659f : 784f) * 0.3f + Noise(t) * 0.05f) * Env(t, 0.9f, 0.01f));
+            _clips[(int)SfxKind.Ending] = Make("sfx_ending", 3f, t => (Tone(t, 262f) + Tone(t, 330f) * Mathf.Clamp01(t - 0.5f) + Tone(t, 392f) * Mathf.Clamp01(t - 1f) + Tone(t, 523f) * Mathf.Clamp01(t - 1.5f)) * 0.18f * Env(t, 3f, 0.2f));
+
             // Loops: whole number of periods so they repeat without clicks.
-            _clips[9] = Make("loop_cutter", 0.5f, t => (Noise(t) * 0.35f + Square(t, 220f) * 0.12f) * (0.8f + 0.2f * Tone(t, 16f)));
-            _clips[10] = Make("loop_magnet", 0.5f, t => (Tone(t, 110f) * 0.4f + Tone(t, 220f) * 0.15f) * (0.75f + 0.25f * Tone(t, 4f)));
+            _loopClips = new AudioClip[2];
+            _loopClips[(int)SfxLoop.Cutter] = Make("loop_cutter", 0.5f, t => (Noise(t) * 0.35f + Square(t, 220f) * 0.12f) * (0.8f + 0.2f * Tone(t, 16f)));
+            _loopClips[(int)SfxLoop.Magnet] = Make("loop_magnet", 0.5f, t => (Tone(t, 110f) * 0.4f + Tone(t, 220f) * 0.15f) * (0.75f + 0.25f * Tone(t, 4f)));
         }
 
         private static AudioClip Make(string name, float seconds, System.Func<float, float> wave)

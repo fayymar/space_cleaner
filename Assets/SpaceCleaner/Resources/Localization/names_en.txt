@@ -1,0 +1,56 @@
+# English names for things defined in the balance config (SpaceCleanerConfig.asset).
+# Format: kind.id = English name. Kinds: debris, wreck, sector, upgrade.
+# The Russian name stays in the config; this file is used only when the language is English.
+# An id that is missing here keeps its config name (so new config items never break anything).
+
+sector.landing = Landing Zone
+sector.rocket_graveyard = Rocket Graveyard
+sector.satellite_belt = Satellite Belt
+
+debris.bolt = Bolt
+debris.wire = Wire
+debris.board = Circuit board
+debris.panel = Hull plate
+debris.tank = Tank fragment
+debris.solar_panel = Solar panel
+debris.hull_section = Hull section
+debris.engine_block = Engine block
+
+wreck.satellite = Satellite
+wreck.fuel_tank = Fuel tank
+wreck.rocket_stage = Rocket stage
+
+upgrade.capacity_1 = Cargo Net Mk II
+upgrade.capacity_2 = Cargo Net Mk III
+upgrade.capacity_3 = Cargo Container
+upgrade.capacity_4 = Cargo Module
+upgrade.capacity_5 = Cargo Bay "Barge"
+upgrade.capacity_6 = Hold "Whale"
+upgrade.capacity_7 = Hold "Leviathan"
+upgrade.capacity_8 = Hold "Graviton"
+upgrade.oxygen_1 = Large Oxygen Tank
+upgrade.oxygen_2 = Twin Oxygen Tank
+upgrade.oxygen_3 = Oxygen Regenerator
+upgrade.jetpack_1 = Jetpack Nozzles
+upgrade.jetpack_2 = Reinforced Jetpack
+upgrade.jetpack_3 = Jetpack "Comet"
+upgrade.magnet_1 = Magnet
+upgrade.magnet_2 = Magnet Mk II
+upgrade.magnet_3 = Magnetic Trap
+upgrade.cutter_1 = Plasma Cutter
+upgrade.cutter_2 = Cutter Mk II
+upgrade.cutter_3 = Cutter "Supernova"
+upgrade.drones_1 = Collector Drone
+upgrade.drones_2 = Second Drone
+upgrade.drones_3 = Drone Flight
+upgrade.drones_4 = Drone Swarm
+upgrade.drone_tier_2 = Drones Mk II
+upgrade.drone_tier_3 = Drones "Swift"
+upgrade.rad_shield_1 = Lead Lining
+upgrade.rad_shield_2 = Radiation Screen
+upgrade.rad_shield_3 = Field "Cocoon"
+upgrade.armor_1 = Armour Plates
+upgrade.armor_2 = Kevlar Layer
+upgrade.armor_3 = Shield "Turtle"
+upgrade.lamp_1 = Bright Flashlight
+upgrade.lamp_2 = Helmet Floodlight

@@ -107,7 +107,7 @@ namespace SpaceCleaner.Core
     /// debris to the world but keeps money and upgrades.</item>
     /// </list>
     /// </summary>
-    public sealed class GameSession
+    public sealed partial class GameSession
     {
         private readonly GameBalance _balance;
         private readonly DebrisSpawn[] _spawns;
@@ -237,6 +237,21 @@ namespace SpaceCleaner.Core
             UpgradeEffectKind.CutterTier,
         };
 
+        /// <summary>Shop tab "Защита" (M6): protection branches in display order.</summary>
+        public static readonly UpgradeEffectKind[] ProtectionShopBranches =
+        {
+            UpgradeEffectKind.RadiationShieldTier,
+            UpgradeEffectKind.ArmorTier,
+            UpgradeEffectKind.FlashlightTier,
+        };
+
+        /// <summary>Shop tab "Дроны" (M5): drone branches in display order.</summary>
+        public static readonly UpgradeEffectKind[] DroneShopBranches =
+        {
+            UpgradeEffectKind.DroneCount,
+            UpgradeEffectKind.DroneTier,
+        };
+
         /// <summary>Hotbar order: key 1 = hands, 2 = magnet, 3 = cutter.</summary>
         public static readonly ToolKind[] Hotbar = { ToolKind.Hands, ToolKind.Magnet, ToolKind.Cutter };
 
@@ -260,6 +275,9 @@ namespace SpaceCleaner.Core
         public Wallet Wallet { get; }
         public UpgradeState Upgrades { get; }
 
+        /// <summary>What the player has seen and decided in the story (M7). Run by <see cref="StoryDirector"/>.</summary>
+        public StoryState Story { get; } = new StoryState();
+
         public long Deaths { get; private set; }
         public double PlayTimeSeconds { get; private set; }
         public OxygenStatus LastOxygenStatus { get; private set; }
@@ -275,6 +293,19 @@ namespace SpaceCleaner.Core
 
         /// <summary>Jetpack speed factor from upgrades: 1 = base, 1.25 = 25 % faster.</summary>
         public double JetpackSpeedMultiplier { get; private set; } = 1.0;
+
+        /// <summary>M9: 1 with an empty hold, down to 1 − CargoSpeedPenalty with a full one.</summary>
+        public double CargoSpeedFactor
+        {
+            get
+            {
+                double fill = Inventory.CapacityUnits > 0 ? Math.Min(1.0, (double)Inventory.UsedUnits / Inventory.CapacityUnits) : 0.0;
+                return 1.0 - _balance.CargoSpeedPenalty * fill;
+            }
+        }
+
+        /// <summary>Speed multiplier the player actually flies with: jetpack upgrades times the cargo load.</summary>
+        public double FlightSpeedMultiplier => JetpackSpeedMultiplier * CargoSpeedFactor;
 
         /// <summary>Owned magnet tier (0 = not bought).</summary>
         public int MagnetTier { get; private set; }
@@ -517,6 +548,7 @@ namespace SpaceCleaner.Core
             int capsuleSector = string.IsNullOrEmpty(save.CapsuleSectorId) ? 0 : session.FindSector(save.CapsuleSectorId);
             session.CapsuleSector = capsuleSector > 0 ? capsuleSector : 0;
             session._unlockedCount = session.CountUnlocked();
+            session.RestoreStory(save);
             session.Deaths = save.Deaths;
             session.PlayTimeSeconds = Math.Max(0, save.PlayTimeSeconds);
             session.LastOxygenStatus = session.Oxygen.Status;
@@ -549,7 +581,66 @@ namespace SpaceCleaner.Core
                 SelectedTool = (int)SelectedTool,
                 CapsuleSectorId = CapsuleSector > 0 ? _layouts[CapsuleSector].Definition.Id : string.Empty,
                 Sectors = CreateSectorSaves(),
+                StoryDelivered = new List<string>(Story.Delivered),
+                StoryRead = new List<string>(Story.Read),
+                StoryChoices = StoryChoicesForSave(),
+                StorySecrets = new List<string>(Story.SecretsFound),
+                StoryEndings = new List<string>(Story.EndingsSeen),
             };
+        }
+
+        private List<string> StoryChoicesForSave()
+        {
+            var list = new List<string>();
+            foreach (var pair in Story.Choices)
+            {
+                list.Add(pair.Key + ":" + pair.Value);
+            }
+
+            list.Sort(string.CompareOrdinal);
+            return list;
+        }
+
+        private void RestoreStory(SaveData save)
+        {
+            Story.Clear();
+            foreach (var id in save.StoryDelivered ?? new List<string>())
+            {
+                if (!Story.Delivered.Contains(id))
+                {
+                    Story.Delivered.Add(id);
+                }
+            }
+
+            foreach (var id in save.StoryRead ?? new List<string>())
+            {
+                Story.Read.Add(id);
+            }
+
+            foreach (var pair in save.StoryChoices ?? new List<string>())
+            {
+                int colon = pair.IndexOf(':');
+                if (colon > 0)
+                {
+                    Story.Choices[pair.Substring(0, colon)] = pair.Substring(colon + 1);
+                }
+            }
+
+            foreach (var id in save.StorySecrets ?? new List<string>())
+            {
+                if (!Story.SecretsFound.Contains(id))
+                {
+                    Story.SecretsFound.Add(id);
+                }
+            }
+
+            foreach (var id in save.StoryEndings ?? new List<string>())
+            {
+                if (!Story.EndingsSeen.Contains(id))
+                {
+                    Story.EndingsSeen.Add(id);
+                }
+            }
         }
 
         private List<int> LandingCarried()
@@ -1059,7 +1150,14 @@ namespace SpaceCleaner.Core
         /// Advances time: drains oxygen outside the capsule, refills inside. Triggers death when
         /// oxygen runs out. Returns true if the player died during this step.
         /// </summary>
-        public bool Tick(double deltaSeconds, bool insideCapsule)
+        public bool Tick(double deltaSeconds, bool insideCapsule) => Tick(deltaSeconds, insideCapsule, -1);
+
+        /// <summary>
+        /// Advances time. <paramref name="insideCapsule"/> = in an oxygen zone (capsule or ship).
+        /// <paramref name="sector"/> is where the player floats (-1 = open space): its hazards apply
+        /// outside the oxygen zones (M6). Returns true if the player died during this step.
+        /// </summary>
+        public bool Tick(double deltaSeconds, bool insideCapsule, int sector)
         {
             if (!(deltaSeconds > 0) || !SafeMath.IsFinite(deltaSeconds))
             {
@@ -1076,9 +1174,18 @@ namespace SpaceCleaner.Core
                 Oxygen.Drain(deltaSeconds, _balance.OxygenDrainPerSecond);
             }
 
+            TickHazards(deltaSeconds, insideCapsule, sector);
+
             bool died = false;
             if (Oxygen.IsDepleted)
             {
+                LastDeathCause = DeathCause.Oxygen;
+                Die();
+                died = true;
+            }
+            else if (RadiationDose >= 1.0)
+            {
+                LastDeathCause = DeathCause.Radiation;
                 Die();
                 died = true;
             }
@@ -1100,7 +1207,9 @@ namespace SpaceCleaner.Core
             }
 
             Oxygen.FillToMax();
+            RadiationDose = 0;
             Deaths++;
+            InvalidateDroneTargets();
             UpdateOxygenStatus();
             PlayerDied?.Invoke(returned);
             return returned;
@@ -1140,6 +1249,7 @@ namespace SpaceCleaner.Core
         {
             if (Enum.IsDefined(typeof(CapsuleLocation), location))
             {
+                RecallDrones();
                 CapsuleLocation = location;
                 if (location == CapsuleLocation.DebrisField)
                 {
@@ -1154,6 +1264,11 @@ namespace SpaceCleaner.Core
             if (!IsValidSector(sector) || !IsSectorUnlocked(sector))
             {
                 return false;
+            }
+
+            if (CapsuleLocation != CapsuleLocation.DebrisField || CapsuleSector != sector)
+            {
+                RecallDrones();
             }
 
             CapsuleLocation = CapsuleLocation.DebrisField;
@@ -1299,6 +1414,22 @@ namespace SpaceCleaner.Core
                     break;
                 case UpgradeEffectKind.CutterTier:
                     CutterTier = (int)Math.Max(CutterTier, Math.Min(def.EffectValue, int.MaxValue));
+                    break;
+                case UpgradeEffectKind.DroneCount:
+                    SetDroneCount((int)Math.Max(DroneCount, Math.Min(def.EffectValue, int.MaxValue)));
+                    break;
+                case UpgradeEffectKind.DroneTier:
+                    DroneTier = (int)Math.Max(DroneTier, Math.Min(def.EffectValue, int.MaxValue));
+                    InvalidateDroneTargets();
+                    break;
+                case UpgradeEffectKind.RadiationShieldTier:
+                    RadiationShieldTier = (int)Math.Max(RadiationShieldTier, Math.Min(def.EffectValue, int.MaxValue));
+                    break;
+                case UpgradeEffectKind.ArmorTier:
+                    ArmorTier = (int)Math.Max(ArmorTier, Math.Min(def.EffectValue, int.MaxValue));
+                    break;
+                case UpgradeEffectKind.FlashlightTier:
+                    FlashlightTier = (int)Math.Max(FlashlightTier, Math.Min(def.EffectValue, int.MaxValue));
                     break;
             }
         }

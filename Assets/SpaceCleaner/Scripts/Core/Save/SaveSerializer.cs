@@ -55,6 +55,11 @@ namespace SpaceCleaner.Core
             Line(sb, "wreckParts", data.WreckChunkCount.ToString(Inv));
             Line(sb, "tool", data.SelectedTool.ToString(Inv));
             Line(sb, "capsuleSector", data.CapsuleSectorId ?? string.Empty);
+            Line(sb, "story.delivered", JoinIds(data.StoryDelivered));
+            Line(sb, "story.read", JoinIds(data.StoryRead));
+            Line(sb, "story.choices", JoinIds(data.StoryChoices));
+            Line(sb, "story.secrets", JoinIds(data.StorySecrets));
+            Line(sb, "story.endings", JoinIds(data.StoryEndings));
             foreach (var sector in data.Sectors ?? new List<SectorSaveData>())
             {
                 if (sector == null || !IsSafeId(sector.Id))
@@ -182,6 +187,12 @@ namespace SpaceCleaner.Core
                     return false;
                 }
 
+                d.StoryDelivered = StoryIds(values, "story.delivered");
+                d.StoryRead = StoryIds(values, "story.read");
+                d.StoryChoices = StoryIds(values, "story.choices");
+                d.StorySecrets = StoryIds(values, "story.secrets");
+                d.StoryEndings = StoryIds(values, "story.endings");
+
                 foreach (var pair in values)
                 {
                     if (!pair.Key.StartsWith(SectorPrefix, StringComparison.Ordinal))
@@ -240,6 +251,53 @@ namespace SpaceCleaner.Core
             }
 
             return hash.ToString("x16", Inv);
+        }
+
+        /// <summary>Story ids are latin letters, digits and '_'; a choice is "message:option".</summary>
+        private static string JoinIds(List<string> ids)
+        {
+            var safe = new List<string>();
+            foreach (var id in ids ?? new List<string>())
+            {
+                if (IsStoryToken(id))
+                {
+                    safe.Add(id);
+                }
+            }
+
+            return string.Join(",", safe);
+        }
+
+        private static List<string> StoryIds(Dictionary<string, string> values, string key)
+        {
+            var result = new List<string>();
+            if (!values.TryGetValue(key, out var text) || text.Length == 0)
+            {
+                return result;
+            }
+
+            foreach (var id in text.Split(','))
+            {
+                if (!IsStoryToken(id))
+                {
+                    throw new FormatException($"Invalid story id in '{key}'.");
+                }
+
+                result.Add(id);
+            }
+
+            return result;
+        }
+
+        private static bool IsStoryToken(string token)
+        {
+            if (string.IsNullOrEmpty(token))
+            {
+                return false;
+            }
+
+            int colon = token.IndexOf(':');
+            return colon < 0 ? StoryDatabase.IsId(token) : StoryDatabase.IsId(token.Substring(0, colon)) && StoryDatabase.IsId(token.Substring(colon + 1));
         }
 
         private static void Line(StringBuilder sb, string key, string value)

@@ -20,11 +20,16 @@ namespace SpaceCleaner.Gameplay
         private GUIStyle _labelCenter;
         private GUIStyle _box;
         private GUIStyle _button;
+        private GUIStyle _toggle;
+        private GUIStyle _titleStyle;
         private Texture2D _white;
         private float _startTime;
         private bool _confirmNewGame;
         private float _fps;
         private int _shopTab;
+        private string _journalSelected;
+        private Vector2 _journalListScroll;
+        private Vector2 _journalTextScroll;
 
         public void Setup(GameRoot gameRoot) => root = gameRoot;
 
@@ -42,7 +47,12 @@ namespace SpaceCleaner.Gameplay
                 _fps = Mathf.Lerp(_fps, 1f / dt, 0.05f);
             }
 
-            if (root != null && !root.IsPaused)
+            if (root != null && root.TitleOpen)
+            {
+                _startTime = Time.unscaledTime; // the controls hint starts counting when the game does
+            }
+
+            if (root != null && !root.IsPaused && !root.TitleOpen)
             {
                 _confirmNewGame = false;
             }
@@ -61,18 +71,34 @@ namespace SpaceCleaner.Gameplay
             float width = Screen.width / scale;
             var s = root.Session;
 
+            if (root.TitleOpen)
+            {
+                if (root.SettingsOpen)
+                {
+                    DrawSettings(width, true);
+                }
+                else
+                {
+                    DrawTitleScreen(width);
+                }
+
+                GUI.matrix = Matrix4x4.identity;
+                return;
+            }
+
             DrawOxygenVignette(s, width);
             DrawStatusPanel(s);
             DrawCrosshairAndPrompt(width);
             DrawMessages(width);
             DrawAutopilot(width);
-            if (!root.ShopOpen && !root.NavigationOpen && !root.IsPaused && !root.IsTraveling)
+            bool modal = root.ShopOpen || root.NavigationOpen || root.IsPaused || root.JournalOpen || root.EndingOpen;
+            if (!modal && !root.IsTraveling)
             {
                 DrawHotbar(s, width);
                 DrawToolStatus(s, width);
             }
 
-            if (Time.unscaledTime - _startTime < controlsHintSeconds && !root.IsPaused && !root.ShopOpen && !root.NavigationOpen)
+            if (Time.unscaledTime - _startTime < controlsHintSeconds && !modal)
             {
                 GUI.Label(new Rect(20, RefHeight - 100, width - 40, 90), UiText.Controls, _label);
             }
@@ -92,9 +118,26 @@ namespace SpaceCleaner.Gameplay
                 DrawInventory(s, width);
             }
 
+            if (root.JournalOpen)
+            {
+                DrawJournal(s, width);
+            }
+
+            if (root.EndingOpen)
+            {
+                DrawEnding(s, width);
+            }
+
             if (root.IsPaused)
             {
-                DrawPauseMenu(width);
+                if (root.SettingsOpen)
+                {
+                    DrawSettings(width, false);
+                }
+                else
+                {
+                    DrawPauseMenu(width);
+                }
             }
 
             if (root.DebugOpen)
@@ -107,7 +150,14 @@ namespace SpaceCleaner.Gameplay
 
         private void DrawStatusPanel(GameSession s)
         {
-            var panel = new Rect(20, 20, 470, 262);
+            bool drones = s.DroneCount > 0;
+            int hazardSector = root.CurrentSector;
+            var hazardDef = s.GetSectorHazards(hazardSector);
+            bool radiation = s.RadiationDose > 0 || (hazardDef != null && hazardDef.RadiationPerSecond > 0);
+            bool storms = hazardDef != null && hazardDef.HasStorms;
+            var story = root.Story;
+            bool journal = story != null && s.Story.Delivered.Count > 0;
+            var panel = new Rect(20, 20, 470, 262 + (drones ? 30 : 0) + (radiation ? 36 : 0) + (storms ? 30 : 0) + (journal ? 30 : 0));
             GUI.Box(panel, GUIContent.none, _box);
 
             Color oxygenColor;
@@ -128,7 +178,7 @@ namespace SpaceCleaner.Gameplay
             Bar(new Rect(35, 35, 440, 28), (float)s.Oxygen.Fraction, oxygenColor, UiText.Oxygen(s.Oxygen.Current));
             float cargo = s.Inventory.CapacityUnits > 0 ? (float)s.Inventory.UsedUnits / s.Inventory.CapacityUnits : 0f;
             Bar(new Rect(35, 72, 440, 28), cargo, s.Inventory.IsFull ? new Color(1f, 0.55f, 0.2f) : new Color(0.55f, 0.85f, 0.45f),
-                UiText.Cargo(s.Inventory.UsedUnits, s.Inventory.CapacityUnits));
+                UiText.Cargo(s.Inventory.UsedUnits, s.Inventory.CapacityUnits, s.CargoSpeedFactor));
 
             GUI.Label(new Rect(35, 110, 440, 28), UiText.Credits(s.Wallet.Credits), _label);
             GUI.Label(new Rect(35, 140, 440, 28), UiText.Fuel(s.Wallet.Fuel, s.Balance.FuelReturnTarget), _label);
@@ -137,11 +187,44 @@ namespace SpaceCleaner.Gameplay
             var (_, wreckCount) = s.GetSectorWrecks(sector);
             GUI.Label(new Rect(35, 170, 440, 28), UiText.SectorCleaned(s.GetSectorName(sector), s.GetSectorCleanedFraction(sector)), _label);
             GUI.Label(new Rect(35, 200, 440, 28), UiText.Wrecks(s.DestroyedWreckCountIn(sector), wreckCount), _label);
+            float y = 235f;
+            if (drones)
+            {
+                GUI.Label(new Rect(35, y - 5, 440, 28), UiText.DroneStatus(s.BusyDroneCount, s.DroneCount, s.DronesCanWork, root.IsTraveling, s.DroneDeliveredUnits), _label);
+                y += 30f;
+            }
+
+            if (radiation)
+            {
+                var radColor = s.RadiationWarning ? (Blink() ? new Color(0.9f, 1f, 0.2f) : new Color(0.5f, 0.6f, 0.1f)) : new Color(0.55f, 0.9f, 0.3f);
+                Bar(new Rect(35, y - 3, 440, 28), (float)s.RadiationDose, radColor, UiText.Radiation(s.RadiationDose));
+                y += 36f;
+            }
+
+            if (storms)
+            {
+                var storm = s.GetStormState(hazardSector);
+                GUI.color = storm.Phase == StormPhase.Active ? new Color(1f, 0.45f, 0.3f) : storm.Phase == StormPhase.Warning ? new Color(1f, 0.8f, 0.3f) : Color.white;
+                GUI.Label(new Rect(35, y - 5, 440, 28), UiText.StormStatus(storm), _label);
+                GUI.color = Color.white;
+                y += 30f;
+            }
+
+            if (journal)
+            {
+                bool pending = story.PendingChoice != null;
+                int unread = story.UnreadCount;
+                GUI.color = pending || unread > 0 ? (Blink() ? new Color(1f, 0.85f, 0.35f) : new Color(1f, 0.7f, 0.2f)) : new Color(0.75f, 0.75f, 0.75f);
+                GUI.Label(new Rect(35, y - 5, 440, 28), UiText.JournalStatus(unread, pending), _label);
+                GUI.color = Color.white;
+                y += 30f;
+            }
+
             var zone = root.CurrentOxygenZone;
             if (zone != null)
             {
                 GUI.color = new Color(0.5f, 0.9f, 1f);
-                GUI.Label(new Rect(35, 235, 440, 28), UiText.InZone(zone.Label), _label);
+                GUI.Label(new Rect(35, y, 440, 28), UiText.InZone(zone.Label), _label);
                 GUI.color = Color.white;
             }
         }
@@ -256,7 +339,7 @@ namespace SpaceCleaner.Gameplay
             var rect = new Rect(width * 0.5f - 300, 230, 600, 520);
             GUI.Box(rect, GUIContent.none, _box);
             GUILayout.BeginArea(new Rect(rect.x + 25, rect.y + 20, rect.width - 50, rect.height - 40));
-            GUILayout.Label(UiText.InventoryTitle + "   " + UiText.Cargo(s.Inventory.UsedUnits, s.Inventory.CapacityUnits), _labelBig);
+            GUILayout.Label(UiText.InventoryTitle + "   " + UiText.Cargo(s.Inventory.UsedUnits, s.Inventory.CapacityUnits, s.CargoSpeedFactor), _labelBig);
             var summary = root.GetCarriedSummary();
             if (summary.Count == 0)
             {
@@ -329,29 +412,43 @@ namespace SpaceCleaner.Gameplay
             GUILayout.Space(8);
 
             GUILayout.BeginHorizontal();
-            if (GUILayout.Toggle(_shopTab == 0, UiText.ShopTabSuit, _button, GUILayout.Height(44), GUILayout.Width(260)))
+            if (GUILayout.Toggle(_shopTab == 0, UiText.ShopTabSuit, _button, GUILayout.Height(44), GUILayout.Width(200)))
             {
-                _shopTab = 0;
+                SetShopTab(0);
             }
 
-            if (GUILayout.Toggle(_shopTab == 1, UiText.ShopTabTools, _button, GUILayout.Height(44), GUILayout.Width(260)))
+            if (GUILayout.Toggle(_shopTab == 1, UiText.ShopTabTools, _button, GUILayout.Height(44), GUILayout.Width(200)))
             {
-                _shopTab = 1;
+                SetShopTab(1);
+            }
+
+            if (GUILayout.Toggle(_shopTab == 2, UiText.ShopTabDrones, _button, GUILayout.Height(44), GUILayout.Width(200)))
+            {
+                SetShopTab(2);
+            }
+
+            if (GUILayout.Toggle(_shopTab == 3, UiText.ShopTabProtection, _button, GUILayout.Height(44), GUILayout.Width(200)))
+            {
+                SetShopTab(3);
             }
 
             GUILayout.EndHorizontal();
             GUILayout.Space(10);
 
-            bool toolsTab = _shopTab == 1;
-            foreach (var branch in toolsTab ? GameSession.ToolShopBranches : GameSession.ShopBranches)
+            var branches = _shopTab == 1 ? GameSession.ToolShopBranches
+                : _shopTab == 2 ? GameSession.DroneShopBranches
+                : _shopTab == 3 ? GameSession.ProtectionShopBranches
+                : GameSession.ShopBranches;
+            foreach (var branch in branches)
             {
+                bool toolsTab = IsTierBranch(branch);
                 var offer = s.GetShopOffer(branch);
                 GUILayout.BeginVertical(_box);
                 GUILayout.BeginHorizontal();
                 GUILayout.Label(UiText.BranchName(branch) + "   " + UiText.ShopLevel(offer.OwnedLevels, offer.TotalLevels), _labelBig);
                 GUILayout.FlexibleSpace();
                 string now = toolsTab ? UiText.ToolTierEffect(branch, CurrentTier(s, branch), s.Balance) : UiText.BranchEffect(branch, CurrentValue(s, branch));
-                GUILayout.Label("сейчас: " + now, _label, GUILayout.Width(380));
+                GUILayout.Label(UiText.ShopNow(now), _label, GUILayout.Width(380));
                 GUILayout.EndHorizontal();
 
                 GUILayout.BeginHorizontal();
@@ -387,9 +484,217 @@ namespace SpaceCleaner.Gameplay
             }
 
             GUILayout.FlexibleSpace();
+            DrawReturnHome(s);
             if (GUILayout.Button(UiText.ShopClose, _button, GUILayout.Height(52)))
             {
                 root.SetShopOpen(false);
+            }
+
+            GUILayout.EndArea();
+        }
+
+        /// <summary>
+        /// Switches the shop tab. The tabs have different numbers of rows, so the GUI pass is restarted
+        /// (otherwise IMGUI reports a layout mismatch for the rest of this event).
+        /// </summary>
+        private void SetShopTab(int tab)
+        {
+            if (_shopTab != tab)
+            {
+                _shopTab = tab;
+                GUIUtility.ExitGUI();
+            }
+        }
+
+        /// <summary>M7: "return to Earth" row at the bottom of the ship terminal.</summary>
+        private void DrawReturnHome(GameSession s)
+        {
+            var story = root.Story;
+            if (story == null)
+            {
+                return;
+            }
+
+            GUILayout.BeginHorizontal(_box);
+            if (story.CanReturnHome)
+            {
+                GUILayout.Label(UiText.ReturnHomeHint, _label);
+                GUILayout.FlexibleSpace();
+                GUI.color = new Color(0.6f, 1f, 0.6f);
+                if (GUILayout.Button(UiText.ReturnHomeButton, _button, GUILayout.Width(380), GUILayout.Height(48)))
+                {
+                    root.ReturnHome();
+                    GUI.color = Color.white;
+                    GUIUtility.ExitGUI(); // the ending screen replaces this window: restart the GUI pass
+                }
+
+                GUI.color = Color.white;
+            }
+            else
+            {
+                GUILayout.Label(UiText.ReturnHomeLocked(s.Wallet.Fuel, s.Balance.FuelReturnTarget), _label);
+            }
+
+            GUILayout.EndHorizontal();
+            GUILayout.Space(8);
+        }
+
+        /// <summary>M7: journal window (J): message list on the left, the text and answers on the right.</summary>
+        private void DrawJournal(GameSession s, float width)
+        {
+            var story = root.Story;
+            if (story == null)
+            {
+                return;
+            }
+
+            GUI.color = new Color(0f, 0f, 0f, 0.6f);
+            GUI.DrawTexture(new Rect(0, 0, width, RefHeight), _white);
+            GUI.color = Color.white;
+            var rect = new Rect(width * 0.5f - 640, 120, 1280, 840);
+            GUI.Box(rect, GUIContent.none, _box);
+            GUILayout.BeginArea(new Rect(rect.x + 30, rect.y + 20, rect.width - 60, rect.height - 40));
+            GUILayout.BeginHorizontal();
+            GUILayout.Label(UiText.JournalTitle, _labelBig);
+            GUILayout.FlexibleSpace();
+            GUILayout.Label(UiText.SecretsProgress(story.SecretsFound, story.SecretsTotal), _label, GUILayout.Width(320));
+            GUILayout.EndHorizontal();
+            GUILayout.Space(8);
+
+            var delivered = s.Story.Delivered;
+            if (delivered.Count == 0)
+            {
+                GUILayout.Label(UiText.JournalEmpty, _label);
+            }
+            else
+            {
+                // Default selection: the message waiting for an answer, else the newest one.
+                if (_journalSelected == null || !s.Story.IsDelivered(_journalSelected))
+                {
+                    var pending = story.PendingChoice;
+                    _journalSelected = pending != null ? pending.Id : delivered[delivered.Count - 1];
+                }
+
+                GUILayout.BeginHorizontal();
+                _journalListScroll = GUILayout.BeginScrollView(_journalListScroll, GUILayout.Width(440), GUILayout.Height(660));
+                for (int i = delivered.Count - 1; i >= 0; i--)
+                {
+                    var m = story.Database.FindMessage(delivered[i]);
+                    if (m == null)
+                    {
+                        continue;
+                    }
+
+                    bool unread = !s.Story.Read.Contains(m.Id);
+                    bool waiting = m.HasChoice && !s.Story.Choices.ContainsKey(m.Id);
+                    GUI.color = waiting ? new Color(1f, 0.8f, 0.3f) : unread ? Color.white : new Color(0.7f, 0.7f, 0.7f);
+                    if (GUILayout.Toggle(_journalSelected == m.Id, UiText.JournalEntry(m, unread || waiting), _button, GUILayout.Height(44)))
+                    {
+                        if (_journalSelected != m.Id)
+                        {
+                            _journalTextScroll = Vector2.zero;
+                            _journalSelected = m.Id;
+                            GUI.color = Color.white;
+                            GUIUtility.ExitGUI(); // the right pane changes its controls: restart the GUI pass
+                        }
+                    }
+                }
+
+                GUI.color = Color.white;
+                GUILayout.EndScrollView();
+                GUILayout.Space(16);
+                GUILayout.BeginVertical(_box, GUILayout.Height(660));
+                DrawJournalMessage(story, s.Story, story.Database.FindMessage(_journalSelected));
+                GUILayout.EndVertical();
+                GUILayout.EndHorizontal();
+            }
+
+            GUILayout.FlexibleSpace();
+            if (GUILayout.Button(UiText.JournalClose, _button, GUILayout.Height(52)))
+            {
+                root.SetJournalOpen(false);
+            }
+
+            GUILayout.EndArea();
+        }
+
+        private void DrawJournalMessage(StoryDirector story, StoryState state, StoryMessage m)
+        {
+            if (m == null)
+            {
+                return;
+            }
+
+            // Reading happens on open; answers are recorded by Choose.
+            if (!m.HasChoice)
+            {
+                root.MarkStoryRead(m.Id);
+            }
+
+            if (!string.IsNullOrEmpty(m.Title))
+            {
+                GUILayout.Label(m.Title, _labelBig);
+            }
+
+            GUI.color = new Color(0.6f, 0.85f, 1f);
+            GUILayout.Label(UiText.JournalFrom(m), _label);
+            GUI.color = Color.white;
+            GUILayout.Space(6);
+            _journalTextScroll = GUILayout.BeginScrollView(_journalTextScroll, GUILayout.ExpandHeight(true));
+            GUILayout.Label(m.Text, _label);
+            GUILayout.EndScrollView();
+            if (!m.HasChoice)
+            {
+                return;
+            }
+
+            GUILayout.Space(8);
+            if (state.Choices.TryGetValue(m.Id, out string chosen))
+            {
+                var option = m.Options.Find(o => o.Id == chosen);
+                GUI.color = new Color(0.6f, 1f, 0.6f);
+                GUILayout.Label(UiText.JournalChosen(option != null ? option.Text : chosen), _label);
+                GUI.color = Color.white;
+                return;
+            }
+
+            GUILayout.Label(UiText.JournalAnswer + "  (" + UiText.JournalChoiceFinal + ")", _label);
+            foreach (var option in m.Options)
+            {
+                if (GUILayout.Button(option.Text, _button, GUILayout.MinHeight(46)))
+                {
+                    root.ChooseStoryOption(m.Id, option.Id);
+                }
+            }
+        }
+
+        /// <summary>M7: the ending screen after "return to Earth".</summary>
+        private void DrawEnding(GameSession s, float width)
+        {
+            var ending = root.ShownEnding;
+            var story = root.Story;
+            GUI.color = new Color(0f, 0f, 0.02f, 0.92f);
+            GUI.DrawTexture(new Rect(0, 0, width, RefHeight), _white);
+            GUI.color = Color.white;
+            var rect = new Rect(width * 0.5f - 560, 110, 1120, 860);
+            GUILayout.BeginArea(rect);
+            GUI.color = new Color(1f, 0.85f, 0.45f);
+            GUILayout.Label(UiText.EndingTitle, _labelCenter);
+            GUI.color = Color.white;
+            GUILayout.Label(ending.Title, _labelBig);
+            GUILayout.Space(12);
+            _journalTextScroll = GUILayout.BeginScrollView(_journalTextScroll, GUILayout.Height(430));
+            GUILayout.Label(ending.Text, _label);
+            GUILayout.EndScrollView();
+            GUILayout.Space(16);
+            int seen = s.Story.EndingsSeen.Count + (s.Story.EndingsSeen.Contains(ending.Id) ? 0 : 1);
+            GUI.color = new Color(0.75f, 0.85f, 1f);
+            GUILayout.Label(UiText.EndingStats(s, story.SecretsFound, story.SecretsTotal, seen, story.Database.Endings.Count), _label);
+            GUI.color = Color.white;
+            GUILayout.FlexibleSpace();
+            if (GUILayout.Button(UiText.EndingContinue, _button, GUILayout.Height(56)))
+            {
+                root.CloseEnding();
             }
 
             GUILayout.EndArea();
@@ -462,7 +767,16 @@ namespace SpaceCleaner.Gameplay
         }
 
         private static int CurrentTier(GameSession s, UpgradeEffectKind branch)
-            => branch == UpgradeEffectKind.MagnetTier ? s.MagnetTier : branch == UpgradeEffectKind.CutterTier ? s.CutterTier : 0;
+            => branch == UpgradeEffectKind.MagnetTier ? s.MagnetTier
+                : branch == UpgradeEffectKind.CutterTier ? s.CutterTier
+                : branch == UpgradeEffectKind.DroneTier ? s.DroneTier
+                : branch == UpgradeEffectKind.RadiationShieldTier ? s.RadiationShieldTier
+                : branch == UpgradeEffectKind.ArmorTier ? s.ArmorTier
+                : branch == UpgradeEffectKind.FlashlightTier ? s.FlashlightTier : 0;
+
+        private static bool IsTierBranch(UpgradeEffectKind branch)
+            => branch == UpgradeEffectKind.MagnetTier || branch == UpgradeEffectKind.CutterTier || branch == UpgradeEffectKind.DroneTier
+               || branch == UpgradeEffectKind.RadiationShieldTier || branch == UpgradeEffectKind.ArmorTier || branch == UpgradeEffectKind.FlashlightTier;
 
         private static double CurrentValue(GameSession s, UpgradeEffectKind branch)
         {
@@ -471,6 +785,7 @@ namespace SpaceCleaner.Gameplay
                 case UpgradeEffectKind.InventoryCapacity: return s.Inventory.CapacityUnits;
                 case UpgradeEffectKind.OxygenCapacity: return s.Oxygen.Capacity;
                 case UpgradeEffectKind.JetpackSpeedPercent: return s.JetpackSpeedMultiplier;
+                case UpgradeEffectKind.DroneCount: return s.DroneCount;
                 default: return 0;
             }
         }
@@ -481,7 +796,7 @@ namespace SpaceCleaner.Gameplay
             GUI.DrawTexture(new Rect(0, 0, width, RefHeight), _white);
             GUI.color = Color.white;
 
-            var rect = new Rect(width * 0.5f - 280, 250, 560, 520);
+            var rect = new Rect(width * 0.5f - 280, 230, 560, 580);
             GUI.Box(rect, GUIContent.none, _box);
             GUILayout.BeginArea(new Rect(rect.x + 30, rect.y + 25, rect.width - 60, rect.height - 50));
             GUILayout.Label(UiText.Paused, _labelBig);
@@ -494,6 +809,11 @@ namespace SpaceCleaner.Gameplay
             if (GUILayout.Button(UiText.SaveGame, _button, GUILayout.Height(54)))
             {
                 root.SaveNow(announce: true);
+            }
+
+            if (GUILayout.Button(UiText.TitleSettings, _button, GUILayout.Height(54)))
+            {
+                root.SetSettingsOpen(true);
             }
 
             if (GUILayout.Button(_confirmNewGame ? UiText.ConfirmNewGame : UiText.NewGame, _button, GUILayout.Height(54)))
@@ -517,16 +837,145 @@ namespace SpaceCleaner.Gameplay
             GUILayout.Space(14);
             GUILayout.Label(UiText.Controls, _label);
             GUILayout.EndArea();
-            GUI.Label(new Rect(width * 0.5f - 280, 780, 560, 30), UiText.Title, _labelCenter);
+            GUI.Label(new Rect(width * 0.5f - 280, 820, 560, 30), UiText.Title, _labelCenter);
+        }
+
+        /// <summary>M8: title screen over the frozen world (the Earth and the capsule stay visible behind it).</summary>
+        private void DrawTitleScreen(float width)
+        {
+            GUI.color = new Color(0f, 0.01f, 0.03f, 0.7f);
+            GUI.DrawTexture(new Rect(0, 0, width, RefHeight), _white);
+            GUI.color = Color.white;
+
+            GUI.Label(new Rect(0, 170, width, 110), "SPACE CLEANER", _titleStyle);
+            GUI.color = new Color(0.75f, 0.85f, 1f);
+            GUI.Label(new Rect(0, 280, width, 40), UiText.TitleTagline, _labelCenter);
+            GUI.color = Color.white;
+
+            var area = new Rect(width * 0.5f - 240, 380, 480, 420);
+            GUILayout.BeginArea(area);
+            if (root.LoadedFromSave && GUILayout.Button(UiText.TitleContinue, _button, GUILayout.Height(60)))
+            {
+                root.CloseTitle();
+            }
+
+            string newGame = root.LoadedFromSave ? (_confirmNewGame ? UiText.ConfirmNewGame : UiText.NewGame) : UiText.TitleNewGame;
+            if (GUILayout.Button(newGame, _button, GUILayout.Height(60)))
+            {
+                if (!root.LoadedFromSave)
+                {
+                    root.CloseTitle();
+                }
+                else if (_confirmNewGame)
+                {
+                    _confirmNewGame = false;
+                    root.StartNewGame();
+                }
+                else
+                {
+                    _confirmNewGame = true;
+                }
+            }
+
+            if (GUILayout.Button(UiText.TitleSettings, _button, GUILayout.Height(60)))
+            {
+                _confirmNewGame = false;
+                root.SetSettingsOpen(true);
+            }
+
+            if (GUILayout.Button(UiText.Quit, _button, GUILayout.Height(60)))
+            {
+                root.QuitGame();
+            }
+
+            GUILayout.EndArea();
+            GUI.color = new Color(1f, 1f, 1f, 0.5f);
+            GUI.Label(new Rect(20, RefHeight - 44, width - 40, 34), UiText.Title + "   v" + Application.version, _label);
+            GUI.color = Color.white;
+        }
+
+        /// <summary>M8: settings window (volumes, mouse, field of view, fullscreen, language).</summary>
+        private void DrawSettings(float width, bool fromTitle)
+        {
+            GUI.color = new Color(0f, 0f, 0f, fromTitle ? 0.75f : 0.6f);
+            GUI.DrawTexture(new Rect(0, 0, width, RefHeight), _white);
+            GUI.color = Color.white;
+
+            var rect = new Rect(width * 0.5f - 420, 140, 840, 800);
+            GUI.Box(rect, GUIContent.none, _box);
+            GUILayout.BeginArea(new Rect(rect.x + 30, rect.y + 20, rect.width - 60, rect.height - 40));
+            GUILayout.Label(UiText.SettingsTitle, _labelBig);
+            GUILayout.Space(10);
+
+            GameSettings.MasterVolume = SliderRow(UiText.SettingsMaster, GameSettings.MasterVolume, 0f, 1f, UiText.SettingsValuePercent(GameSettings.MasterVolume));
+            GameSettings.MusicVolume = SliderRow(UiText.SettingsMusic, GameSettings.MusicVolume, 0f, 1f, UiText.SettingsValuePercent(GameSettings.MusicVolume));
+            GameSettings.EffectsVolume = SliderRow(UiText.SettingsEffects, GameSettings.EffectsVolume, 0f, 1f, UiText.SettingsValuePercent(GameSettings.EffectsVolume));
+            GameSettings.MouseScale = SliderRow(UiText.SettingsMouse, GameSettings.MouseScale, GameSettings.MinMouseScale, GameSettings.MaxMouseScale, UiText.SettingsValueScale(GameSettings.MouseScale));
+            GameSettings.FieldOfView = Mathf.Round(SliderRow(UiText.SettingsFov, GameSettings.FieldOfView, GameSettings.MinFov, GameSettings.MaxFov, UiText.SettingsValueDegrees(GameSettings.FieldOfView)));
+
+            GUILayout.Space(6);
+            GameSettings.InvertY = GUILayout.Toggle(GameSettings.InvertY, "  " + UiText.SettingsInvertY, _toggle, GUILayout.Height(40));
+            bool full = GUILayout.Toggle(Screen.fullScreen, "  " + UiText.SettingsFullscreen, _toggle, GUILayout.Height(40));
+            if (full != Screen.fullScreen)
+            {
+                Screen.fullScreen = full;
+            }
+
+            GUILayout.Space(10);
+            GUILayout.BeginHorizontal();
+            GUILayout.Label(UiText.SettingsLanguage, _label, GUILayout.Width(320));
+            foreach (GameLanguage language in new[] { GameLanguage.Russian, GameLanguage.English })
+            {
+                if (GUILayout.Toggle(GameSettings.Language == language, UiText.LanguageName(language), _button, GUILayout.Height(44), GUILayout.Width(200)))
+                {
+                    GameSettings.Language = language;
+                }
+            }
+
+            GUILayout.EndHorizontal();
+            GUILayout.FlexibleSpace();
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button(UiText.SettingsReset, _button, GUILayout.Height(52), GUILayout.Width(320)))
+            {
+                GameSettings.ResetAll();
+            }
+
+            GUILayout.FlexibleSpace();
+            if (GUILayout.Button(UiText.SettingsBack, _button, GUILayout.Height(52), GUILayout.Width(320)))
+            {
+                root.SetSettingsOpen(false);
+            }
+
+            GUILayout.EndHorizontal();
+            GUILayout.EndArea();
+        }
+
+        private float SliderRow(string label, float value, float min, float max, string shown)
+        {
+            GUILayout.BeginHorizontal(GUILayout.Height(46));
+            GUILayout.Label(label, _label, GUILayout.Width(320));
+            GUILayout.BeginVertical();
+            GUILayout.Space(16);
+            float v = GUILayout.HorizontalSlider(value, min, max, GUILayout.Width(300));
+            GUILayout.EndVertical();
+            GUILayout.Space(20);
+            GUILayout.Label(shown, _label, GUILayout.Width(110));
+            GUILayout.EndHorizontal();
+            return v;
         }
 
         private void DrawDebug(GameSession s)
         {
-            var rect = new Rect(20, 300, 470, 720);
+            var rect = new Rect(20, 260, 470, 800);
             GUI.Box(rect, GUIContent.none, _box);
             GUILayout.BeginArea(new Rect(rect.x + 20, rect.y + 15, rect.width - 40, rect.height - 30));
             GUILayout.Label("ОТЛАДКА (только редактор / dev-сборка)", _label);
             GUILayout.Label("FPS ≈ " + Mathf.RoundToInt(_fps) + "   Видимого мусора: " + (root.Field != null ? root.Field.VisibleCount : 0), _label);
+            if (root.Perf != null)
+            {
+                GUILayout.Label(root.Perf.Describe(), _label);
+            }
+
             bool ok = s.CheckInvariants(out string problem);
             GUILayout.Label("Инварианты: " + (ok ? "OK" : "ОШИБКА: " + problem), _label);
             GUILayout.Label("Мир/груз/сожжено/на обломках: " + s.Ledger.WorldUnits + " / " + s.Ledger.CarriedUnits + " / " + s.Ledger.RecycledUnits + " / " + s.Ledger.AttachedUnits, _label);
@@ -566,6 +1015,15 @@ namespace SpaceCleaner.Gameplay
             if (GUILayout.Button("Открыть все сектора (до перезапуска)", _button))
             {
                 root.DebugUnlockAllSectors();
+            }
+
+            if (GUILayout.Button("Топливо до Земли: заполнить (финал)", _button))
+            {
+                long missing = s.Balance.FuelReturnTarget - s.Wallet.Fuel;
+                if (missing > 0)
+                {
+                    s.Wallet.TryAdd(ResourceKind.Fuel, missing);
+                }
             }
 
             if (GUILayout.Button("Сохранить сейчас", _button))
@@ -611,6 +1069,11 @@ namespace SpaceCleaner.Gameplay
             _labelCenter = new GUIStyle(_label) { alignment = TextAnchor.MiddleCenter, fontSize = 24 };
             _box = new GUIStyle(GUI.skin.box);
             _button = new GUIStyle(GUI.skin.button) { fontSize = 22 };
+            _toggle = new GUIStyle(GUI.skin.toggle) { fontSize = 22 };
+            _toggle.normal.textColor = Color.white;
+            _toggle.onNormal.textColor = Color.white;
+            _titleStyle = new GUIStyle(_label) { fontSize = 86, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+            _titleStyle.normal.textColor = new Color(0.85f, 0.95f, 1f);
         }
     }
 }

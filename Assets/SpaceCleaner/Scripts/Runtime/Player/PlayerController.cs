@@ -184,7 +184,9 @@ namespace SpaceCleaner.Gameplay
             }
 
             var frame = input.Frame;
-            _look.Apply(frame.LookDelta.x, frame.LookDelta.y, config.MouseSensitivity);
+            // M8: the player's own sensitivity multiplier and Y inversion (settings menu).
+            float lookY = GameSettings.InvertY ? -frame.LookDelta.y : frame.LookDelta.y;
+            _look.Apply(frame.LookDelta.x, lookY, config.MouseSensitivity * GameSettings.MouseScale);
             if (frame.JumpPressed)
             {
                 _jumpQueued = true;

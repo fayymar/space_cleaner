@@ -15,8 +15,9 @@ namespace SpaceCleaner.Core
         /// <summary>
         /// Version 0/1 = M1 (one upgrade, all debris worth 1 unit). Version 2 = M2 (3×3 suit shop).
         /// Version 3 = M3 (tools, wreck parts, large wrecks). Version 4 = M4 (sectors, bigger cargo levels).
+        /// Version 5 = M5–M9 (drones, hazards and protection, story, balance pass).
         /// </summary>
-        public const int CurrentVersion = 4;
+        public const int CurrentVersion = 5;
 
         /// <summary>The M1 defaults exactly as they shipped, frozen for comparison.</summary>
         public static GameBalance M1Defaults()
@@ -83,9 +84,70 @@ namespace SpaceCleaner.Core
             return b;
         }
 
+        /// <summary>The M4 defaults exactly as they shipped (data version 4), frozen for comparison.</summary>
+        public static GameBalance M4Defaults()
+        {
+            var b = M3Defaults();
+            var cargo = new List<UpgradeDefinition>();
+            foreach (var u in b.Upgrades)
+            {
+                if (u.Effect == UpgradeEffectKind.InventoryCapacity)
+                {
+                    cargo.Add(u);
+                }
+            }
+
+            int at = b.Upgrades.IndexOf(cargo[cargo.Count - 1]) + 1;
+            var more = new GameBalance();
+            Chain(more, UpgradeEffectKind.InventoryCapacity,
+                ("capacity_4", "Грузовой модуль", 300, 300),
+                ("capacity_5", "Грузовой отсек «Баржа»", 1500, 1200),
+                ("capacity_6", "Трюм «Кит»", 6000, 4000),
+                ("capacity_7", "Трюм «Левиафан»", 30000, 15000),
+                ("capacity_8", "Трюм «Гравитон»", 120000, 50000));
+            more.Upgrades[0].RequiresUpgradeId = "capacity_3";
+            b.Upgrades.InsertRange(at, more.Upgrades);
+            b.Sectors.Add(new SectorDefinition
+            {
+                Id = "rocket_graveyard",
+                DisplayName = "Ракетное кладбище",
+                CenterX = -1100f, CenterY = 60f, CenterZ = 900f,
+                RadiusMeters = 140f, HalfHeightMeters = 35f, ChunkSizeMeters = 28f, SafeRadiusMeters = 15f,
+                PiecesPerChunk = 12, UnitMultiplier = 10, UnlockCleanFraction = 0.6,
+                Debris = Mix(("bolt", 3), ("wire", 2), ("board", 1), ("panel", 3), ("tank", 3)),
+                WreckCount = 18, WreckTypeIds = new List<string> { "rocket_stage", "fuel_tank" }, WreckMinSpacingMeters = 16f,
+                TintR = 1f, TintG = 0.55f, TintB = 0.25f,
+            });
+            b.Sectors.Add(new SectorDefinition
+            {
+                Id = "satellite_belt",
+                DisplayName = "Пояс спутников",
+                CenterX = 1300f, CenterY = -80f, CenterZ = 1500f,
+                RadiusMeters = 170f, HalfHeightMeters = 45f, ChunkSizeMeters = 30f, SafeRadiusMeters = 15f,
+                PiecesPerChunk = 20, UnitMultiplier = 100, UnlockCleanFraction = 0.6,
+                Debris = Mix(("bolt", 6), ("wire", 4), ("board", 5), ("panel", 5)),
+                WreckCount = 24, WreckTypeIds = new List<string> { "satellite" }, WreckMinSpacingMeters = 14f,
+                TintR = 0.35f, TintG = 0.8f, TintB = 1f,
+            });
+            b.Drones = null; // did not exist yet
+            b.Protection = null;
+            return b;
+        }
+
+        private static List<SectorDebrisEntry> Mix(params (string id, double weight)[] entries)
+        {
+            var list = new List<SectorDebrisEntry>();
+            foreach (var (id, weight) in entries)
+            {
+                list.Add(new SectorDebrisEntry { TypeId = id, Weight = weight });
+            }
+
+            return list;
+        }
+
         /// <summary>The defaults a config of <paramref name="version"/> was created from.</summary>
         public static GameBalance DefaultsOfVersion(int version)
-            => version <= 1 ? M1Defaults() : version == 2 ? M2Defaults() : M3Defaults();
+            => version <= 1 ? M1Defaults() : version == 2 ? M2Defaults() : version == 3 ? M3Defaults() : M4Defaults();
 
         private static void Chain(GameBalance b, UpgradeEffectKind effect, params (string id, string name, long cost, long value)[] levels)
         {
@@ -159,7 +221,78 @@ namespace SpaceCleaner.Core
                 result.Sectors, oldDefaults.Sectors, current.Sectors,
                 x => x.Id, x => x.Clone(), "Sector", notes);
 
+            // M5 additions: drones. Unity creates the block with its field defaults when an old asset lacks it.
+            result.Drones = result.Drones ?? current.Drones.Clone();
+            MergeFields(result.Drones, oldDefaults.Drones, current.Drones, "Drones", notes);
+            if (result.Drones.SpeedByTier == null || result.Drones.SpeedByTier.Length == 0)
+            {
+                result.Drones.SpeedByTier = (float[])current.Drones.SpeedByTier.Clone();
+            }
+
+            if (result.Drones.RangeByTier == null || result.Drones.RangeByTier.Length == 0)
+            {
+                result.Drones.RangeByTier = (float[])current.Drones.RangeByTier.Clone();
+            }
+
+            // M6 additions: protection. Sector hazard fields are merged with the sectors above.
+            result.Protection = result.Protection ?? current.Protection.Clone();
+            MergeFields(result.Protection, oldDefaults.Protection, current.Protection, "Protection", notes);
+            if (result.Protection.RadiationShieldByTier == null || result.Protection.RadiationShieldByTier.Length == 0)
+            {
+                result.Protection.RadiationShieldByTier = (float[])current.Protection.RadiationShieldByTier.Clone();
+            }
+
+            if (result.Protection.ArmorByTier == null || result.Protection.ArmorByTier.Length == 0)
+            {
+                result.Protection.ArmorByTier = (float[])current.Protection.ArmorByTier.Clone();
+            }
+
+            if (result.Protection.FlashlightRangeByTier == null || result.Protection.FlashlightRangeByTier.Length == 0)
+            {
+                result.Protection.FlashlightRangeByTier = (float[])current.Protection.FlashlightRangeByTier.Clone();
+            }
+
+            if (fromVersion < 5)
+            {
+                FitStormsToTheOxygenTank(result, notes);
+            }
+
             return result;
+        }
+
+        /// <summary>
+        /// Debris streams (M6) are new to configs older than version 5. Their defaults assume the default
+        /// oxygen tank; when the designer made the tank smaller, a stream would drain it completely, which the
+        /// validation forbids, and the whole migration would be refused. The new storm numbers are made gentler
+        /// instead, so one stream takes at most 80 % of the designer's full tank; the designer's own values stay.
+        /// </summary>
+        private static void FitStormsToTheOxygenTank(GameBalance balance, List<string> notes)
+        {
+            double tank = balance.OxygenCapacitySeconds;
+            double drain = balance.OxygenDrainPerSecond;
+            if (!(tank > 0) || !SafeMath.IsFinite(tank) || !(drain >= 0) || !SafeMath.IsFinite(drain) || balance.Sectors == null)
+            {
+                return; // the validation reports the broken tank itself
+            }
+
+            double budget = tank * 0.8;
+            foreach (var sector in balance.Sectors)
+            {
+                if (sector == null || !sector.HasStorms
+                    || sector.StormOxygenDamagePerSecond * sector.StormSeconds + sector.StormSeconds * drain < tank)
+                {
+                    continue;
+                }
+
+                if (sector.StormSeconds * drain >= budget)
+                {
+                    sector.StormSeconds = (float)(tank * 0.5 / drain);
+                }
+
+                sector.StormOxygenDamagePerSecond = Math.Max(0.0, (budget - sector.StormSeconds * drain) / sector.StormSeconds);
+                notes.Add("Sector '" + sector.Id + "': debris streams made gentler to fit your oxygen tank of "
+                          + tank.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " s.");
+            }
         }
 
         private static List<T> MergeById<T>(List<T> existing, List<T> oldDefaults, List<T> newDefaults,

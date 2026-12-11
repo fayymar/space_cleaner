@@ -298,6 +298,7 @@ namespace SpaceCleaner.Tests.Core
 
             var notes = new List<string>();
             var migrated = BalanceMigration.Migrate(mine, 0, notes);
+            Assert.That(migrated.Validate(), Is.Empty, "The editor refuses an invalid migration, so it must stay valid.");
             Assert.That(migrated.OxygenCapacitySeconds, Is.EqualTo(77));
             Assert.That(migrated.DebrisTypes.Find(t => t.Id == "panel").Units, Is.EqualTo(4));
             Assert.That(migrated.DebrisTypes.Find(t => t.Id == "tank").Units, Is.EqualTo(3), "Untouched values take the new default.");

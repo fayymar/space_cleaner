@@ -21,7 +21,8 @@ MonoBehaviour:
     InventoryBaseCapacityUnits: 10
     CreditsPerUnit: 1
     FuelPerUnit: 1
-    FuelReturnTarget: 1000000
+    FuelReturnTarget: 250000
+    CargoSpeedPenalty: 0.3
     DebrisCount: 300
     WorldSeed: 20261207
     Field:
@@ -208,6 +209,92 @@ MonoBehaviour:
       Effect: 4
       EffectValue: 3
       RequiresUpgradeId: cutter_2
+    - Id: drones_1
+      DisplayName: "\u0414\u0440\u043E\u043D-\u0441\u0431\u043E\u0440\u0449\u0438\u043A"
+      CostCredits: 400
+      Effect: 5
+      EffectValue: 1
+      RequiresUpgradeId: 
+    - Id: drones_2
+      DisplayName: "\u0412\u0442\u043E\u0440\u043E\u0439 \u0434\u0440\u043E\u043D"
+      CostCredits: 1500
+      Effect: 5
+      EffectValue: 2
+      RequiresUpgradeId: drones_1
+    - Id: drones_3
+      DisplayName: "\u0417\u0432\u0435\u043D\u043E \u0434\u0440\u043E\u043D\u043E\u0432"
+      CostCredits: 6000
+      Effect: 5
+      EffectValue: 3
+      RequiresUpgradeId: drones_2
+    - Id: drones_4
+      DisplayName: "\u0420\u043E\u0439 \u0434\u0440\u043E\u043D\u043E\u0432"
+      CostCredits: 25000
+      Effect: 5
+      EffectValue: 5
+      RequiresUpgradeId: drones_3
+    - Id: drone_tier_2
+      DisplayName: "\u0414\u0440\u043E\u043D\u044B Mk II"
+      CostCredits: 2500
+      Effect: 6
+      EffectValue: 2
+      RequiresUpgradeId: drones_1
+    - Id: drone_tier_3
+      DisplayName: "\u0414\u0440\u043E\u043D\u044B \xAB\u0421\u0442\u0440\u0438\u0436\xBB"
+      CostCredits: 15000
+      Effect: 6
+      EffectValue: 3
+      RequiresUpgradeId: drone_tier_2
+    - Id: rad_shield_1
+      DisplayName: "\u0421\u0432\u0438\u043D\u0446\u043E\u0432\u0430\u044F \u043F\u043E\u0434\u043A\u043B\u0430\u0434\u043A\u0430"
+      CostCredits: 500
+      Effect: 7
+      EffectValue: 1
+      RequiresUpgradeId: 
+    - Id: rad_shield_2
+      DisplayName: "\u0420\u0430\u0434\u0438\u0430\u0446\u0438\u043E\u043D\u043D\u044B\u0439
+        \u044D\u043A\u0440\u0430\u043D"
+      CostCredits: 2500
+      Effect: 7
+      EffectValue: 2
+      RequiresUpgradeId: rad_shield_1
+    - Id: rad_shield_3
+      DisplayName: "\u041F\u043E\u043B\u0435 \xAB\u041A\u043E\u043A\u043E\u043D\xBB"
+      CostCredits: 10000
+      Effect: 7
+      EffectValue: 3
+      RequiresUpgradeId: rad_shield_2
+    - Id: armor_1
+      DisplayName: "\u0411\u0440\u043E\u043D\u0435\u043F\u043B\u0430\u0441\u0442\u0438\u043D\u044B"
+      CostCredits: 400
+      Effect: 8
+      EffectValue: 1
+      RequiresUpgradeId: 
+    - Id: armor_2
+      DisplayName: "\u041A\u0435\u0432\u043B\u0430\u0440\u043E\u0432\u044B\u0439
+        \u0441\u043B\u043E\u0439"
+      CostCredits: 2000
+      Effect: 8
+      EffectValue: 2
+      RequiresUpgradeId: armor_1
+    - Id: armor_3
+      DisplayName: "\u0429\u0438\u0442 \xAB\u0427\u0435\u0440\u0435\u043F\u0430\u0445\u0430\xBB"
+      CostCredits: 8000
+      Effect: 8
+      EffectValue: 3
+      RequiresUpgradeId: armor_2
+    - Id: lamp_1
+      DisplayName: "\u041C\u043E\u0449\u043D\u044B\u0439 \u0444\u043E\u043D\u0430\u0440\u044C"
+      CostCredits: 200
+      Effect: 9
+      EffectValue: 1
+      RequiresUpgradeId: 
+    - Id: lamp_2
+      DisplayName: "\u041F\u0440\u043E\u0436\u0435\u043A\u0442\u043E\u0440 \u0448\u043B\u0435\u043C\u0430"
+      CostCredits: 1500
+      Effect: 9
+      EffectValue: 2
+      RequiresUpgradeId: lamp_1
     Wrecks:
       Count: 10
       MinDistance: 80
@@ -252,6 +339,32 @@ MonoBehaviour:
       - 1
       - 1.6
       - 2.5
+    Drones:
+      SpeedByTier:
+      - 4
+      - 6
+      - 9
+      RangeByTier:
+      - 45
+      - 70
+      - 110
+      PickupSeconds: 1.5
+      MaxDrones: 8
+    Protection:
+      RadiationShieldByTier:
+      - 0.4
+      - 0.7
+      - 0.9
+      ArmorByTier:
+      - 0.35
+      - 0.6
+      - 0.85
+      FlashlightRangeByTier:
+      - 45
+      - 70
+      BaseFlashlightRange: 28
+      RadiationRecoveryPerSecond: 0.05
+      RadiationWarningFraction: 0.6
     LandingSectorName: "\u0417\u043E\u043D\u0430 \u0432\u044B\u0441\u0430\u0434\u043A\u0438"
     Sectors:
     - Id: rocket_graveyard
@@ -282,6 +395,13 @@ MonoBehaviour:
       - rocket_stage
       - fuel_tank
       WreckMinSpacingMeters: 16
+      RadiationPerSecond: 0.002
+      StormEverySeconds: 180
+      StormSeconds: 20
+      StormWarningSeconds: 15
+      StormOxygenDamagePerSecond: 2
+      Darkness: 0
+      PieceScale: 1.35
       TintR: 1
       TintG: 0.55
       TintB: 0.25
@@ -310,6 +430,13 @@ MonoBehaviour:
       WreckTypeIds:
       - satellite
       WreckMinSpacingMeters: 14
+      RadiationPerSecond: 0.008
+      StormEverySeconds: 150
+      StormSeconds: 25
+      StormWarningSeconds: 15
+      StormOxygenDamagePerSecond: 3
+      Darkness: 0.65
+      PieceScale: 1.7
       TintR: 0.35
       TintG: 0.8
       TintB: 1
@@ -326,11 +453,11 @@ MonoBehaviour:
     Gravity: 9.81
     JumpSpeed: 4.5
     MaxFallSpeed: 25
-  autopilotSeconds: 12
-  autopilotSecondsPerKm: 4
+  autopilotSeconds: 9.6
+  autopilotSecondsPerKm: 3.2
   mouseSensitivity: 0.12
   interactRange: 5
   interactAimRadius: 0.3
   collectFlightSeconds: 0.3
   autosaveIntervalSeconds: 60
-  dataVersion: 4
+  dataVersion: 5

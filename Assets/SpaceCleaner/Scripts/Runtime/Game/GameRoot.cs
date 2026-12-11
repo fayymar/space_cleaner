@@ -31,6 +31,8 @@ namespace SpaceCleaner.Gameplay
         [SerializeField] private WreckField wreckField;
         [SerializeField] private ToolController tools;
         [SerializeField] private SectorStreamer streamer;
+        [SerializeField] private DroneSwarm drones;
+        [SerializeField] private HazardView hazards;
 
         /// <summary>Autopilot destination code for the mother ship; sectors are 0 (landing zone), 1, 2…</summary>
         public const int ShipDestination = -1;
@@ -48,6 +50,14 @@ namespace SpaceCleaner.Gameplay
         private CapsuleLocation _travelTo;
         private int _travelTarget = ShipDestination;
         private float _lockedMessageTimer;
+        private float _storyTimer;
+        private StoryView _storyView;
+        private AmbientMusic _music;
+        private PerfMonitor _perf;
+        private PlatformBridge _platform;
+        private static readonly Dictionary<GameLanguage, StoryDatabase> StoryDatabases = new Dictionary<GameLanguage, StoryDatabase>();
+        private Dictionary<string, string> _originalNames;
+        private GameLanguage _appliedLanguage;
         private Vector3 _fromPosition;
         private Vector3 _toPosition;
         private Quaternion _fromRotation;
@@ -69,6 +79,8 @@ namespace SpaceCleaner.Gameplay
         public WreckField Wrecks => wreckField;
         public ToolController Tools => tools;
         public SectorStreamer Streamer => streamer;
+        public DroneSwarm Drones => drones;
+        public HazardView Hazards => hazards;
         public CapsuleVessel Capsule => capsule;
         public MotherShip Ship => motherShip;
         public Transform FieldDock => fieldDock;
@@ -76,6 +88,42 @@ namespace SpaceCleaner.Gameplay
         public Transform SpawnPoint => capsule != null ? capsule.SpawnPoint : null;
 
         public bool IsPaused { get; private set; }
+
+        /// <summary>M8: the title screen (Continue / New game / Settings / Quit) shown at start.</summary>
+        public bool TitleOpen { get; private set; }
+
+        /// <summary>M8: the settings window (from the title screen or the pause menu).</summary>
+        public bool SettingsOpen { get; private set; }
+
+        /// <summary>True when this run was loaded from a save file (the title screen offers "Continue").</summary>
+        public bool LoadedFromSave { get; private set; }
+
+        /// <summary>
+        /// Whether the title screen appears at start. Off when tests redirect the save folder, so automated runs
+        /// start playing at once.
+        /// </summary>
+        public static bool ShowTitleScreen => string.IsNullOrEmpty(SaveDirectoryOverride);
+
+        /// <summary>M7: story director (radio messages, black boxes, endings); null if the story file is missing.</summary>
+        public StoryDirector Story { get; private set; }
+
+        /// <summary>M7: the journal window (J) is open. The game is paused while it is.</summary>
+        public bool JournalOpen { get; private set; }
+
+        /// <summary>M7: the ending screen shown after returning to Earth, or null.</summary>
+        public StoryEnding ShownEnding { get; private set; }
+
+        public bool EndingOpen => ShownEnding != null;
+
+        public StoryView StoryView => _storyView;
+
+        public AmbientMusic Music => _music;
+
+        /// <summary>M9: frame time and allocation counters (debug panel, performance test).</summary>
+        public PerfMonitor Perf => _perf;
+
+        /// <summary>M10: store platform bridge (offline for now) and achievements.</summary>
+        public PlatformBridge Platform => _platform;
         public bool InventoryOpen { get; private set; }
         public bool DebugOpen { get; private set; }
         public bool ShopOpen { get; private set; }
@@ -155,7 +203,8 @@ namespace SpaceCleaner.Gameplay
             var outcome = Session.TryCollect(debrisId);
             if (outcome == CollectOutcome.InventoryFull)
             {
-                PostMessage(UiText.InventoryFull, true);
+                bool heavierThanTheHold = Session.Ledger.IsValidId(debrisId) && Session.Ledger.GetUnits(debrisId) > Session.Inventory.CapacityUnits;
+                PostMessage(heavierThanTheHold ? UiText.PieceHeavierThanTheHold : UiText.InventoryFull, true);
                 Play(SfxKind.Denied);
             }
             else if (outcome == CollectOutcome.SectorLocked)
@@ -363,6 +412,7 @@ namespace SpaceCleaner.Gameplay
             {
                 ShopOpen = false;
                 InventoryOpen = false;
+                CloseJournalQuietly();
                 if (!was)
                 {
                     Play(SfxKind.Click);
@@ -406,6 +456,7 @@ namespace SpaceCleaner.Gameplay
             {
                 InventoryOpen = false;
                 NavigationOpen = false;
+                CloseJournalQuietly();
                 Play(SfxKind.Click);
             }
 
@@ -458,12 +509,48 @@ namespace SpaceCleaner.Gameplay
         public void SetPaused(bool paused)
         {
             IsPaused = paused;
-            Time.timeScale = paused ? 0f : 1f;
+            if (!paused)
+            {
+                SettingsOpen = false;
+            }
+
             if (paused)
             {
                 InventoryOpen = false;
                 ShopOpen = false;
                 NavigationOpen = false;
+                JournalOpen = false;
+            }
+
+            ApplyTimeScale();
+            UpdateInputMode();
+        }
+
+        /// <summary>The world stands still in the pause menu, the journal and on the ending screen.</summary>
+        private void ApplyTimeScale() => Time.timeScale = IsPaused || JournalOpen || EndingOpen || TitleOpen ? 0f : 1f;
+
+        /// <summary>Leaves the title screen and starts playing (the loaded save or the new game).</summary>
+        public void CloseTitle()
+        {
+            if (!TitleOpen)
+            {
+                return;
+            }
+
+            TitleOpen = false;
+            SettingsOpen = false;
+            Play(SfxKind.Click);
+            ApplyTimeScale();
+            UpdateInputMode();
+        }
+
+        public void SetSettingsOpen(bool open)
+        {
+            SettingsOpen = open && (TitleOpen || IsPaused);
+            Play(SfxKind.Click);
+            if (!SettingsOpen)
+            {
+                GameSettings.Save();
             }
 
             UpdateInputMode();
@@ -471,7 +558,7 @@ namespace SpaceCleaner.Gameplay
 
         public void SetInventoryOpen(bool open)
         {
-            InventoryOpen = open && !IsPaused && !ShopOpen && !NavigationOpen;
+            InventoryOpen = open && !IsPaused && !ShopOpen && !NavigationOpen && !JournalOpen;
         }
 
         public void SetDebugOpen(bool open)
@@ -512,6 +599,9 @@ namespace SpaceCleaner.Gameplay
         {
             _store?.DeleteAll();
             StartSession(GameSession.CreateNew(_balance), null);
+            LoadedFromSave = false;
+            TitleOpen = false;
+            SettingsOpen = false;
             SetPaused(false);
         }
 
@@ -556,6 +646,9 @@ namespace SpaceCleaner.Gameplay
             }
 
             _balance = ResolveBalance(config);
+            _originalNames = LocalizedNames.Capture(_balance);
+            GameSettings.Changed -= ApplySettings;
+            GameSettings.Changed += ApplySettings;
 
             string dir = string.IsNullOrEmpty(SaveDirectoryOverride) ? Application.persistentDataPath : SaveDirectoryOverride;
             _store = new SaveFileStore(Path.Combine(dir, SaveFileName));
@@ -568,6 +661,7 @@ namespace SpaceCleaner.Gameplay
                 session = GameSession.TryRestore(_balance, data, out string restoreError);
                 if (session != null)
                 {
+                    LoadedFromSave = true;
                     pose = new PlayerPose(data.PlayerPosition, data.PlayerYaw, data.PlayerPitch);
                     if (source == SaveLoadSource.Backup)
                     {
@@ -589,6 +683,8 @@ namespace SpaceCleaner.Gameplay
 
             StartSession(session ?? GameSession.CreateNew(_balance), pose);
             _initialized = true;
+            TitleOpen = ShowTitleScreen;
+            ApplySettings();
             SetPaused(false);
         }
 
@@ -604,7 +700,7 @@ namespace SpaceCleaner.Gameplay
                 var notes = new List<string>();
                 balance = BalanceMigration.Migrate(cfg.Balance, cfg.DataVersion, notes);
                 Debug.LogWarning("[SpaceCleaner] Config '" + cfg.name + "' is from an older version (data version " + cfg.DataVersion
-                                 + "); migrated in memory. Run Space Cleaner → Generate Prototype to update the asset. " + string.Join(" ", notes));
+                                 + "); migrated in memory. Run Space Cleaner → 1. Generate or Update Prototype to update the asset. " + string.Join(" ", notes));
             }
 
             var errors = balance.Validate();
@@ -632,6 +728,15 @@ namespace SpaceCleaner.Gameplay
             Session.WreckPartCut += OnWreckPartCut;
             Session.ToolSelected += OnToolSelected;
             Session.SectorUnlocked += OnSectorUnlocked;
+            Session.DronePickedUp += OnDronePickedUp;
+            Session.DroneDelivered += OnDroneDelivered;
+            JournalOpen = false;
+            ShownEnding = null;
+            ApplyTimeScale();
+            Story = null;
+            ApplyLanguage(GameSettings.Language);
+            _storyTimer = 0f;
+            EnsureRuntimeHelpers();
 
             if (debrisField != null)
             {
@@ -685,11 +790,33 @@ namespace SpaceCleaner.Gameplay
             }
 
             var frame = input.Frame;
+            if (TitleOpen)
+            {
+                if (frame.PausePressed && SettingsOpen)
+                {
+                    SetSettingsOpen(false);
+                }
+
+                return;
+            }
+
             if (frame.PausePressed)
             {
-                if (DebugOpen)
+                if (SettingsOpen)
+                {
+                    SetSettingsOpen(false);
+                }
+                else if (DebugOpen)
                 {
                     SetDebugOpen(false);
+                }
+                else if (EndingOpen)
+                {
+                    // The ending screen closes only with its button.
+                }
+                else if (JournalOpen)
+                {
+                    SetJournalOpen(false);
                 }
                 else if (ShopOpen)
                 {
@@ -715,6 +842,11 @@ namespace SpaceCleaner.Gameplay
                 return;
             }
 
+            if (frame.JournalPressed && !EndingOpen)
+            {
+                SetJournalOpen(!JournalOpen);
+            }
+
             if (frame.InventoryPressed)
             {
                 SetInventoryOpen(!InventoryOpen);
@@ -730,7 +862,7 @@ namespace SpaceCleaner.Gameplay
 
             if (player != null)
             {
-                player.FlightSpeedMultiplier = (float)Session.JetpackSpeedMultiplier;
+                player.FlightSpeedMultiplier = (float)Session.FlightSpeedMultiplier;
                 CurrentOxygenZone = OxygenZone.FindContaining(player.transform.position);
                 CurrentSector = FindSector(player.transform.position);
             }
@@ -740,7 +872,10 @@ namespace SpaceCleaner.Gameplay
                 CurrentSector = -1;
             }
 
-            Session.Tick(Time.deltaTime, PlayerInOxygenZone);
+            Session.Tick(Time.deltaTime, PlayerInOxygenZone, CurrentSector);
+            Session.TickDrones(Time.deltaTime, !_traveling);
+            TickHazardMessages();
+            TickStory(Time.deltaTime);
 
             TickOxygenAlarm(Time.deltaTime);
 
@@ -773,8 +908,9 @@ namespace SpaceCleaner.Gameplay
 
         private void OnDestroy()
         {
+            GameSettings.Changed -= ApplySettings;
             Unsubscribe();
-            if (IsPaused)
+            if (IsPaused || JournalOpen || EndingOpen || TitleOpen)
             {
                 Time.timeScale = 1f;
             }
@@ -944,7 +1080,7 @@ namespace SpaceCleaner.Gameplay
             }
 
             RespawnPlayer();
-            PostMessage(UiText.Respawned, true, 7f);
+            PostMessage(Session.LastDeathCause == DeathCause.Radiation ? UiText.RespawnedRadiation : UiText.Respawned, true, 7f);
             Play(SfxKind.Death);
             SaveNow();
         }
@@ -952,8 +1088,373 @@ namespace SpaceCleaner.Gameplay
         private void OnUpgradePurchased(UpgradeDefinition upgrade)
         {
             PostMessage(UiText.Purchased(upgrade.DisplayName), true);
+            if (upgrade.Effect == UpgradeEffectKind.DroneCount)
+            {
+                PostMessage(UiText.DronesBought(Session.DroneCount), false, 6f);
+            }
+
             Play(SfxKind.Purchase);
             SaveNow();
+        }
+
+        /// <summary>Components added in M5+ that older generated scenes do not have yet.</summary>
+        private void EnsureRuntimeHelpers()
+        {
+            if (drones == null)
+            {
+                drones = new GameObject("DroneSwarm").AddComponent<DroneSwarm>();
+                drones.transform.SetParent(transform, false);
+            }
+
+            drones.Bind(this);
+            if (hazards == null)
+            {
+                hazards = new GameObject("HazardView").AddComponent<HazardView>();
+                hazards.transform.SetParent(transform, false);
+            }
+
+            hazards.Bind(this);
+            if (_storyView == null)
+            {
+                _storyView = new GameObject("StoryView").AddComponent<StoryView>();
+                _storyView.transform.SetParent(transform, false);
+            }
+
+            _storyView.Bind(this);
+            if (_music == null)
+            {
+                _music = new GameObject("AmbientMusic").AddComponent<AmbientMusic>();
+                _music.transform.SetParent(transform, false);
+                _music.SetVolume(GameSettings.MusicVolume);
+            }
+
+            _music.Bind(this);
+            if (_perf == null)
+            {
+                _perf = new GameObject("PerfMonitor").AddComponent<PerfMonitor>();
+                _perf.transform.SetParent(transform, false);
+            }
+
+            if (_platform == null)
+            {
+                _platform = new GameObject("PlatformBridge").AddComponent<PlatformBridge>();
+                _platform.transform.SetParent(transform, false);
+            }
+
+            _platform.Bind(this);
+        }
+
+        // ---------------------------------------------------------------- M7 story
+
+        /// <summary>
+        /// Loads Resources/Story/story_ru.txt (or story_en.txt) once per language. Errors are logged; an English
+        /// file that is missing or broken falls back to Russian, a broken Russian file runs the game without a story.
+        /// </summary>
+        private static StoryDatabase LoadStoryDatabase(GameLanguage language)
+        {
+            if (StoryDatabases.TryGetValue(language, out var cached))
+            {
+                return cached;
+            }
+
+            StoryDatabase db = null;
+            string path = StoryResourcePath(language);
+            var asset = Resources.Load<TextAsset>(path);
+            if (asset == null)
+            {
+                Debug.LogWarning("[SpaceCleaner] Story file not found: Resources/" + path);
+            }
+            else
+            {
+                var errors = new List<string>();
+                db = StoryDatabase.Parse(asset.text, errors);
+                foreach (string e in errors)
+                {
+                    Debug.LogError("[SpaceCleaner] Story (" + path + "): " + e);
+                }
+
+                if (errors.Count > 0)
+                {
+                    db = null;
+                }
+            }
+
+            if (db == null && language != GameLanguage.Russian)
+            {
+                db = LoadStoryDatabase(GameLanguage.Russian);
+            }
+
+            StoryDatabases[language] = db;
+            return db;
+        }
+
+        /// <summary>Resource path of the story text (without extension).</summary>
+        public static string StoryResourcePath(GameLanguage language) => language == GameLanguage.English ? "Story/story_en" : "Story/story_ru";
+
+        /// <summary>
+        /// M8: applies the settings (volume, field of view, language). Called at start and whenever a setting changes.
+        /// A language switch renames the config items and reloads the story texts; the story progress stays.
+        /// </summary>
+        public void ApplySettings()
+        {
+            AudioListener.volume = GameSettings.MasterVolume;
+            if (sfx != null)
+            {
+                sfx.SetVolumeScale(GameSettings.EffectsVolume);
+            }
+
+            if (_music != null)
+            {
+                _music.SetVolume(GameSettings.MusicVolume);
+            }
+
+            if (player != null && player.Head != null)
+            {
+                var cam = player.Head.GetComponent<Camera>();
+                if (cam != null)
+                {
+                    cam.fieldOfView = GameSettings.FieldOfView;
+                }
+            }
+
+            var language = GameSettings.Language;
+            if (Session != null && language != _appliedLanguage)
+            {
+                ApplyLanguage(language);
+            }
+        }
+
+        private void ApplyLanguage(GameLanguage language)
+        {
+            _appliedLanguage = language;
+            LocalizedNames.Apply(Session.Balance, _originalNames, language);
+            if (Story != null)
+            {
+                Story.MessageDelivered -= OnStoryMessage;
+            }
+
+            var db = LoadStoryDatabase(language);
+            Story = db != null ? new StoryDirector(Session, db) : null;
+            if (Story != null)
+            {
+                Story.MessageDelivered += OnStoryMessage;
+            }
+
+            streamer?.MarkFarDirty();
+        }
+
+        public void SetJournalOpen(bool open)
+        {
+            bool was = JournalOpen;
+            JournalOpen = open && !IsPaused && Session != null && Story != null && !EndingOpen;
+            if (JournalOpen)
+            {
+                InventoryOpen = false;
+                ShopOpen = false;
+                NavigationOpen = false;
+            }
+
+            if (JournalOpen != was)
+            {
+                Play(SfxKind.Click);
+            }
+
+            ApplyTimeScale();
+            UpdateInputMode();
+        }
+
+        private void CloseJournalQuietly()
+        {
+            if (JournalOpen)
+            {
+                JournalOpen = false;
+                ApplyTimeScale();
+            }
+        }
+
+        private void TickStory(float dt)
+        {
+            if (Story == null)
+            {
+                return;
+            }
+
+            _storyTimer -= dt;
+            if (_storyTimer <= 0f)
+            {
+                _storyTimer = 1f;
+                Story.Update();
+            }
+        }
+
+        private void OnStoryMessage(StoryMessage message)
+        {
+            PostMessage(UiText.StoryIncoming(message, Story.PendingChoice != null), true, 7f);
+            Play(SfxKind.Radio);
+        }
+
+        /// <summary>Marks a journal entry as read (when the player opens it).</summary>
+        public void MarkStoryRead(string messageId) => Story?.MarkRead(messageId);
+
+        /// <summary>Answers a story message from the journal; saves right away (a choice is final).</summary>
+        public bool ChooseStoryOption(string messageId, string optionId)
+        {
+            if (Story == null || !Story.Choose(messageId, optionId))
+            {
+                Play(SfxKind.Denied);
+                return false;
+            }
+
+            Play(SfxKind.Purchase);
+            SaveNow();
+            return true;
+        }
+
+        /// <summary>Takes a black box (called by <see cref="BlackBox"/>).</summary>
+        public void CollectBlackBox(string secretId)
+        {
+            if (Story == null)
+            {
+                return;
+            }
+
+            var message = Story.FindSecret(secretId);
+            if (message == null)
+            {
+                return;
+            }
+
+            PostMessage(UiText.BlackBoxFound(Story.SecretsFound, Story.SecretsTotal), true, 6f);
+            Play(SfxKind.BlackBox);
+            _storyView?.Refresh();
+            SaveNow();
+        }
+
+        /// <summary>
+        /// "Return to Earth" (ship terminal, enough fuel): shows the ending the player earned. The game goes on
+        /// afterwards, so the remaining sectors, secrets and other endings stay reachable.
+        /// </summary>
+        public bool ReturnHome()
+        {
+            if (Story == null || !Story.CanReturnHome || EndingOpen || _traveling)
+            {
+                Play(SfxKind.Denied);
+                return false;
+            }
+
+            var ending = Story.EvaluateEnding();
+            if (ending == null)
+            {
+                return false;
+            }
+
+            ShopOpen = false;
+            NavigationOpen = false;
+            InventoryOpen = false;
+            JournalOpen = false;
+            ShownEnding = ending;
+            Play(SfxKind.Ending);
+            SaveNow();
+            ApplyTimeScale();
+            UpdateInputMode();
+            return true;
+        }
+
+        /// <summary>Closes the ending screen, records the ending as seen and lets the player keep cleaning.</summary>
+        public void CloseEnding()
+        {
+            if (ShownEnding == null)
+            {
+                return;
+            }
+
+            Story?.MarkEndingSeen(ShownEnding.Id);
+            ShownEnding = null;
+            ApplyTimeScale();
+            UpdateInputMode();
+            SaveNow();
+        }
+
+        /// <summary>Plays a one-shot sound (used by runtime helpers such as <see cref="HazardView"/>).</summary>
+        public void PlaySound(SfxKind kind) => Play(kind);
+
+        private StormPhase _lastStormPhase;
+        private int _lastStormSector = -2;
+        private int _lastDarkSector = -2;
+        private float _radiationAlarmTimer;
+
+        /// <summary>M6: warnings about streams, radiation and darkness in the sector the player is in.</summary>
+        private void TickHazardMessages()
+        {
+            int sector = CurrentSector;
+            var storm = Session.GetStormState(sector);
+            if (sector != _lastStormSector)
+            {
+                _lastStormSector = sector;
+                _lastStormPhase = storm.Phase;
+                var def = Session.GetSectorHazards(sector);
+                if (def != null && (def.RadiationPerSecond > 0 || def.HasStorms))
+                {
+                    PostMessage(UiText.SectorHazards(def), false, 7f);
+                }
+            }
+            else if (storm.Phase != _lastStormPhase)
+            {
+                _lastStormPhase = storm.Phase;
+                if (storm.Phase == StormPhase.Warning)
+                {
+                    PostMessage(UiText.StormWarning(storm.SecondsLeft), true, 6f);
+                    Play(SfxKind.StormAlarm);
+                }
+                else if (storm.Phase == StormPhase.Active)
+                {
+                    PostMessage(UiText.StormStarted, true, 5f);
+                }
+                else
+                {
+                    PostMessage(UiText.StormEnded, false, 4f);
+                }
+            }
+
+            if (Session.GetDarkness(sector) >= 0.5f && sector != _lastDarkSector)
+            {
+                _lastDarkSector = sector;
+                if (flashlight != null && !flashlight.IsOn)
+                {
+                    PostMessage(UiText.DarkSector, false, 6f);
+                }
+            }
+            else if (Session.GetDarkness(sector) < 0.5f)
+            {
+                _lastDarkSector = -2;
+            }
+
+            _radiationAlarmTimer -= Time.deltaTime;
+            if (Session.RadiationWarning && !PlayerInOxygenZone && _radiationAlarmTimer <= 0f)
+            {
+                _radiationAlarmTimer = 6f;
+                PostMessage(UiText.RadiationWarning(Session.RadiationDose), true, 4f);
+                Play(SfxKind.Warning);
+            }
+        }
+
+        private void OnDronePickedUp(int drone, int id)
+        {
+            var piece = FindPiece(id);
+            if (piece != null)
+            {
+                piece.PlayCollected(drones != null ? drones.GetDroneTransform(drone) : null, 0.35f);
+            }
+        }
+
+        private void OnDroneDelivered(DroneDelivery delivery)
+        {
+            // Quiet: drones deliver often. Only a soft click when the player is near the capsule.
+            if (sfx != null && player != null && capsule != null
+                && (player.transform.position - capsule.transform.position).sqrMagnitude < 30f * 30f)
+            {
+                sfx.Play(SfxKind.Click);
+            }
         }
 
         private void OnWreckPartCut(WreckCutResult result)
@@ -1067,7 +1568,7 @@ namespace SpaceCleaner.Gameplay
         {
             if (input != null)
             {
-                input.SetGameplayEnabled(!IsPaused && !DebugOpen && !ShopOpen && !NavigationOpen);
+                input.SetGameplayEnabled(!IsPaused && !DebugOpen && !ShopOpen && !NavigationOpen && !JournalOpen && !EndingOpen && !TitleOpen);
             }
         }
 
@@ -1094,6 +1595,12 @@ namespace SpaceCleaner.Gameplay
             Session.WreckPartCut -= OnWreckPartCut;
             Session.ToolSelected -= OnToolSelected;
             Session.SectorUnlocked -= OnSectorUnlocked;
+            Session.DronePickedUp -= OnDronePickedUp;
+            Session.DroneDelivered -= OnDroneDelivered;
+            if (Story != null)
+            {
+                Story.MessageDelivered -= OnStoryMessage;
+            }
         }
     }
 }

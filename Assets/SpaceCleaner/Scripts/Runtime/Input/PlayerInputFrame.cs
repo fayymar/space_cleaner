@@ -33,6 +33,9 @@ namespace SpaceCleaner.Gameplay
         public bool PausePressed;
         public bool DebugPressed;
 
+        /// <summary>J pressed this frame: open or close the journal (M7). Works in menus too.</summary>
+        public bool JournalPressed;
+
         /// <summary>1–5 when a tool key was pressed this frame, otherwise 0.</summary>
         public int ToolSlotPressed;
     }
@@ -77,6 +80,7 @@ namespace SpaceCleaner.Gameplay
             f.InventoryPressed |= _oneShot.InventoryPressed;
             f.PausePressed |= _oneShot.PausePressed;
             f.DebugPressed |= _oneShot.DebugPressed;
+            f.JournalPressed |= _oneShot.JournalPressed;
             if (_oneShot.ToolSlotPressed != 0)
             {
                 f.ToolSlotPressed = _oneShot.ToolSlotPressed;
@@ -87,9 +91,11 @@ namespace SpaceCleaner.Gameplay
             {
                 bool pause = f.PausePressed;
                 bool debug = f.DebugPressed;
+                bool journal = f.JournalPressed;
                 f = default;
                 f.PausePressed = pause;
                 f.DebugPressed = debug;
+                f.JournalPressed = journal;
             }
 
             return f;

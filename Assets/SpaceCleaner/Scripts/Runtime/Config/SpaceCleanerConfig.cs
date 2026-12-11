@@ -22,10 +22,10 @@ namespace SpaceCleaner.Gameplay
 
         [Header("Travel")]
         [Tooltip("Seconds the capsule autopilot takes between the debris field and the mother ship.")]
-        [SerializeField, Range(1f, 60f)] private float autopilotSeconds = 12f;
+        [SerializeField, Range(1f, 60f)] private float autopilotSeconds = 9.6f;
 
         [Tooltip("Extra autopilot seconds per kilometre beyond the first 400 m (flights to far sectors take longer).")]
-        [SerializeField, Range(0f, 30f)] private float autopilotSecondsPerKm = 4f;
+        [SerializeField, Range(0f, 30f)] private float autopilotSecondsPerKm = 3.2f;
 
         [Header("Look")]
         [Tooltip("Degrees of rotation per pixel of mouse movement.")]
