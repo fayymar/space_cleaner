@@ -1,0 +1,537 @@
+{
+ "size": 2048,
+ "grid": 8,
+ "inset": 0.06,
+ "materials": {
+  "paint_white": {
+   "index": 0,
+   "rect": [
+    0.0075,
+    0.8825,
+    0.1175,
+    0.9925
+   ],
+   "kind": "paint"
+  },
+  "paint_white_worn": {
+   "index": 1,
+   "rect": [
+    0.1325,
+    0.8825,
+    0.2425,
+    0.9925
+   ],
+   "kind": "paint"
+  },
+  "paint_orange": {
+   "index": 2,
+   "rect": [
+    0.2575,
+    0.8825,
+    0.3675,
+    0.9925
+   ],
+   "kind": "paint"
+  },
+  "paint_orange_worn": {
+   "index": 3,
+   "rect": [
+    0.3825,
+    0.8825,
+    0.4925,
+    0.9925
+   ],
+   "kind": "paint"
+  },
+  "paint_charcoal": {
+   "index": 4,
+   "rect": [
+    0.5075,
+    0.8825,
+    0.6175,
+    0.9925
+   ],
+   "kind": "paint"
+  },
+  "paint_yellow": {
+   "index": 5,
+   "rect": [
+    0.6325,
+    0.8825,
+    0.7425,
+    0.9925
+   ],
+   "kind": "paint"
+  },
+  "paint_blue": {
+   "index": 6,
+   "rect": [
+    0.7575,
+    0.8825,
+    0.8675,
+    0.9925
+   ],
+   "kind": "paint"
+  },
+  "paint_red": {
+   "index": 7,
+   "rect": [
+    0.8825,
+    0.8825,
+    0.9925,
+    0.9925
+   ],
+   "kind": "paint"
+  },
+  "aluminum": {
+   "index": 8,
+   "rect": [
+    0.0075,
+    0.7575,
+    0.1175,
+    0.8675
+   ],
+   "kind": "brushed"
+  },
+  "aluminum_raw": {
+   "index": 9,
+   "rect": [
+    0.1325,
+    0.7575,
+    0.2425,
+    0.8675
+   ],
+   "kind": "metal"
+  },
+  "titanium": {
+   "index": 10,
+   "rect": [
+    0.2575,
+    0.7575,
+    0.3675,
+    0.8675
+   ],
+   "kind": "titanium"
+  },
+  "dark_metal": {
+   "index": 11,
+   "rect": [
+    0.3825,
+    0.7575,
+    0.4925,
+    0.8675
+   ],
+   "kind": "metal"
+  },
+  "steel": {
+   "index": 12,
+   "rect": [
+    0.5075,
+    0.7575,
+    0.6175,
+    0.8675
+   ],
+   "kind": "brushed"
+  },
+  "burnt_metal": {
+   "index": 13,
+   "rect": [
+    0.6325,
+    0.7575,
+    0.7425,
+    0.8675
+   ],
+   "kind": "burnt"
+  },
+  "copper": {
+   "index": 14,
+   "rect": [
+    0.7575,
+    0.7575,
+    0.8675,
+    0.8675
+   ],
+   "kind": "brushed"
+  },
+  "chrome": {
+   "index": 15,
+   "rect": [
+    0.8825,
+    0.7575,
+    0.9925,
+    0.8675
+   ],
+   "kind": "metal"
+  },
+  "rubber": {
+   "index": 16,
+   "rect": [
+    0.0075,
+    0.6325,
+    0.1175,
+    0.7425
+   ],
+   "kind": "rubber"
+  },
+  "rubber_grip": {
+   "index": 17,
+   "rect": [
+    0.1325,
+    0.6325,
+    0.2425,
+    0.7425
+   ],
+   "kind": "grip"
+  },
+  "composite": {
+   "index": 18,
+   "rect": [
+    0.2575,
+    0.6325,
+    0.3675,
+    0.7425
+   ],
+   "kind": "weave"
+  },
+  "plastic_white": {
+   "index": 19,
+   "rect": [
+    0.3825,
+    0.6325,
+    0.4925,
+    0.7425
+   ],
+   "kind": "plastic"
+  },
+  "plastic_dark": {
+   "index": 20,
+   "rect": [
+    0.5075,
+    0.6325,
+    0.6175,
+    0.7425
+   ],
+   "kind": "plastic"
+  },
+  "fabric_white": {
+   "index": 21,
+   "rect": [
+    0.6325,
+    0.6325,
+    0.7425,
+    0.7425
+   ],
+   "kind": "fabric"
+  },
+  "fabric_orange": {
+   "index": 22,
+   "rect": [
+    0.7575,
+    0.6325,
+    0.8675,
+    0.7425
+   ],
+   "kind": "fabric"
+  },
+  "rubber_seal": {
+   "index": 23,
+   "rect": [
+    0.8825,
+    0.6325,
+    0.9925,
+    0.7425
+   ],
+   "kind": "rubber"
+  },
+  "gold_foil": {
+   "index": 24,
+   "rect": [
+    0.0075,
+    0.5075,
+    0.1175,
+    0.6175
+   ],
+   "kind": "foil"
+  },
+  "silver_foil": {
+   "index": 25,
+   "rect": [
+    0.1325,
+    0.5075,
+    0.2425,
+    0.6175
+   ],
+   "kind": "foil"
+  },
+  "solar_cell": {
+   "index": 26,
+   "rect": [
+    0.2575,
+    0.5075,
+    0.3675,
+    0.6175
+   ],
+   "kind": "solar"
+  },
+  "solar_cell_damaged": {
+   "index": 27,
+   "rect": [
+    0.3825,
+    0.5075,
+    0.4925,
+    0.6175
+   ],
+   "kind": "solar"
+  },
+  "pcb_green": {
+   "index": 28,
+   "rect": [
+    0.5075,
+    0.5075,
+    0.6175,
+    0.6175
+   ],
+   "kind": "pcb"
+  },
+  "pcb_dark": {
+   "index": 29,
+   "rect": [
+    0.6325,
+    0.5075,
+    0.7425,
+    0.6175
+   ],
+   "kind": "pcb"
+  },
+  "radiator": {
+   "index": 30,
+   "rect": [
+    0.7575,
+    0.5075,
+    0.8675,
+    0.6175
+   ],
+   "kind": "radiator"
+  },
+  "vent_grille": {
+   "index": 31,
+   "rect": [
+    0.8825,
+    0.5075,
+    0.9925,
+    0.6175
+   ],
+   "kind": "grille"
+  },
+  "hazard_stripes": {
+   "index": 32,
+   "rect": [
+    0.0075,
+    0.3825,
+    0.1175,
+    0.4925
+   ],
+   "kind": "stripes"
+  },
+  "hazard_stripes_worn": {
+   "index": 33,
+   "rect": [
+    0.1325,
+    0.3825,
+    0.2425,
+    0.4925
+   ],
+   "kind": "stripes"
+  },
+  "marking_chevrons": {
+   "index": 34,
+   "rect": [
+    0.2575,
+    0.3825,
+    0.3675,
+    0.4925
+   ],
+   "kind": "chevrons"
+  },
+  "marking_panel_lines": {
+   "index": 35,
+   "rect": [
+    0.3825,
+    0.3825,
+    0.4925,
+    0.4925
+   ],
+   "kind": "panel_lines"
+  },
+  "floor_plate": {
+   "index": 36,
+   "rect": [
+    0.5075,
+    0.3825,
+    0.6175,
+    0.4925
+   ],
+   "kind": "tread"
+  },
+  "floor_grating": {
+   "index": 37,
+   "rect": [
+    0.6325,
+    0.3825,
+    0.7425,
+    0.4925
+   ],
+   "kind": "grating"
+  },
+  "glass_dark": {
+   "index": 38,
+   "rect": [
+    0.7575,
+    0.3825,
+    0.8675,
+    0.4925
+   ],
+   "kind": "glass"
+  },
+  "insulation_white": {
+   "index": 39,
+   "rect": [
+    0.8825,
+    0.3825,
+    0.9925,
+    0.4925
+   ],
+   "kind": "quilt"
+  },
+  "emissive_cyan": {
+   "index": 40,
+   "rect": [
+    0.0075,
+    0.2575,
+    0.1175,
+    0.3675
+   ],
+   "kind": "emissive"
+  },
+  "emissive_amber": {
+   "index": 41,
+   "rect": [
+    0.1325,
+    0.2575,
+    0.2425,
+    0.3675
+   ],
+   "kind": "emissive"
+  },
+  "emissive_red": {
+   "index": 42,
+   "rect": [
+    0.2575,
+    0.2575,
+    0.3675,
+    0.3675
+   ],
+   "kind": "emissive"
+  },
+  "emissive_white": {
+   "index": 43,
+   "rect": [
+    0.3825,
+    0.2575,
+    0.4925,
+    0.3675
+   ],
+   "kind": "emissive"
+  },
+  "emissive_orange": {
+   "index": 44,
+   "rect": [
+    0.5075,
+    0.2575,
+    0.6175,
+    0.3675
+   ],
+   "kind": "emissive"
+  },
+  "screen_cyan": {
+   "index": 45,
+   "rect": [
+    0.6325,
+    0.2575,
+    0.7425,
+    0.3675
+   ],
+   "kind": "screen"
+  },
+  "screen_amber": {
+   "index": 46,
+   "rect": [
+    0.7575,
+    0.2575,
+    0.8675,
+    0.3675
+   ],
+   "kind": "screen_amber"
+  },
+  "led_strip": {
+   "index": 47,
+   "rect": [
+    0.8825,
+    0.2575,
+    0.9925,
+    0.3675
+   ],
+   "kind": "leds"
+  },
+  "glass_clear": {
+   "index": 48,
+   "rect": [
+    0.0075,
+    0.1325,
+    0.1175,
+    0.2425
+   ],
+   "kind": "glass"
+  },
+  "concrete_dark": {
+   "index": 49,
+   "rect": [
+    0.1325,
+    0.1325,
+    0.2425,
+    0.2425
+   ],
+   "kind": "rubber"
+  },
+  "paint_white_scorched": {
+   "index": 50,
+   "rect": [
+    0.2575,
+    0.1325,
+    0.3675,
+    0.2425
+   ],
+   "kind": "paint"
+  },
+  "paint_orange_scorched": {
+   "index": 51,
+   "rect": [
+    0.3825,
+    0.1325,
+    0.4925,
+    0.2425
+   ],
+   "kind": "paint"
+  },
+  "foil_scorched": {
+   "index": 52,
+   "rect": [
+    0.5075,
+    0.1325,
+    0.6175,
+    0.2425
+   ],
+   "kind": "foil"
+  }
+ }
+}

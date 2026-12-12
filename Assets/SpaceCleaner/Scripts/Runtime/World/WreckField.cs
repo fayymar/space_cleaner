@@ -175,8 +175,18 @@ namespace SpaceCleaner.Gameplay
             body.layer = root.layer;
             body.transform.SetParent(rt, false);
             body.transform.localScale = Vector3.one * type.Radius;
-            body.AddComponent<MeshFilter>().sharedMesh = BodyMesh(wreck.TypeIndex);
-            body.AddComponent<MeshRenderer>().sharedMaterial = bodyMaterial != null ? bodyMaterial : RuntimeMaterials.Debris(6);
+            var art = ArtLibrary.Active;
+            var artBody = art != null ? art.MeshFor(ArtLibrary.WreckBodyRole(wreck.TypeIndex), wreck.Id) : null;
+            if (artBody != null)
+            {
+                // Art pass: the factory body (same unit-radius convention), with LODs for the distance.
+                AddLodGroup(body, art, ArtLibrary.WreckBodyRole(wreck.TypeIndex), wreck.Id);
+            }
+            else
+            {
+                body.AddComponent<MeshFilter>().sharedMesh = BodyMesh(wreck.TypeIndex);
+                body.AddComponent<MeshRenderer>().sharedMaterial = bodyMaterial != null ? bodyMaterial : RuntimeMaterials.Debris(6);
+            }
             var col = body.AddComponent<CapsuleCollider>();
             col.direction = 1;
             col.radius = ProceduralMeshes.WreckColliderRadius;
@@ -201,8 +211,12 @@ namespace SpaceCleaner.Gameplay
                 part.transform.localPosition = WreckFieldGenerator.AttachedPartLocal(type, p, chunk.Scale).ToVector3();
                 part.transform.localRotation = Quaternion.Euler(0f, angle, 0f);
                 part.transform.localScale = Vector3.one * chunk.Scale;
-                part.AddComponent<MeshFilter>().sharedMesh = debrisField != null ? debrisField.MeshFor(chunk.TypeIndex) : ProceduralMeshes.Fallback(chunk.TypeIndex);
-                part.AddComponent<MeshRenderer>().sharedMaterial = debrisField != null ? debrisField.MaterialFor(chunk.TypeIndex) : RuntimeMaterials.Debris(chunk.TypeIndex);
+                // The attached copy looks exactly like the piece that will float away when it is cut (same id → same variant).
+                var partMesh = debrisField != null ? debrisField.MeshFor(chunk.TypeIndex, chunk.Id) : ProceduralMeshes.Fallback(chunk.TypeIndex);
+                part.AddComponent<MeshFilter>().sharedMesh = partMesh;
+                part.AddComponent<MeshRenderer>().sharedMaterials = debrisField != null
+                    ? debrisField.MaterialsFor(chunk.TypeIndex, partMesh)
+                    : new[] { RuntimeMaterials.Debris(chunk.TypeIndex) };
                 view.Parts[p] = part;
 
                 var point = new GameObject("AttachmentPoint_" + p);
@@ -229,6 +243,43 @@ namespace SpaceCleaner.Gameplay
             }
 
             return view;
+        }
+
+        /// <summary>
+        /// Renderers for each LOD of an art mesh under <paramref name="target"/> plus a LODGroup. The LOD0
+        /// renderer sits on the target itself (so code that looks for a MeshFilter on it keeps working).
+        /// </summary>
+        public static void AddLodGroup(GameObject target, ArtLibrary art, string role, int id)
+        {
+            var family = art.Find(role);
+            var variant = family.Variants[ArtLibrary.VariantIndex(id, family.Variants.Length)];
+            int count = variant.Lods.Length;
+            var lods = new LOD[count];
+            float[] heights = { 0.25f, 0.08f, 0.015f, 0.005f };
+            for (int i = 0; i < count; i++)
+            {
+                GameObject holder = target;
+                if (i > 0)
+                {
+                    holder = new GameObject("LOD" + i);
+                    holder.layer = target.layer;
+                    holder.transform.SetParent(target.transform, false);
+                }
+
+                holder.AddComponent<MeshFilter>().sharedMesh = variant.Lods[i];
+                var r = holder.AddComponent<MeshRenderer>();
+                r.sharedMaterials = art.MaterialsFor(variant.Lods[i]);
+                if (i == count - 1)
+                {
+                    r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                }
+
+                lods[i] = new LOD(heights[Mathf.Min(i, heights.Length - 1)], new Renderer[] { r });
+            }
+
+            var group = target.AddComponent<LODGroup>();
+            group.SetLODs(lods);
+            group.RecalculateBounds();
         }
 
         private Mesh BodyMesh(int typeIndex)

@@ -38,6 +38,10 @@ namespace SpaceCleaner.Gameplay
 
         private LineRenderer _cutterBeam;
         private ParticleSystem _cutSparks;
+        private ToolViewModel _viewModel;
+
+        /// <summary>The first-person tool model (art pass), or null before Start / without a head.</summary>
+        public ToolViewModel ViewModel => _viewModel;
         private float _sparkTimer;
         private float _fullMessageTimer;
 
@@ -64,6 +68,14 @@ namespace SpaceCleaner.Gameplay
             cutterBeamMaterial = cutterBeam;
             magnetBeamMaterial = magnetBeam;
             sparkMaterial = sparks;
+        }
+
+        private void Start()
+        {
+            if (head != null && _viewModel == null)
+            {
+                _viewModel = ToolViewModel.Create(head, root, this);
+            }
         }
 
         private void Update()
@@ -221,7 +233,8 @@ namespace SpaceCleaner.Gameplay
                 return;
             }
 
-            Vector3 muzzle = head.position + head.right * 0.25f - head.up * 0.25f + head.forward * 0.4f;
+            var emitter = _viewModel != null ? _viewModel.Muzzle : null;
+            Vector3 muzzle = emitter != null ? emitter.position : head.position + head.right * 0.25f - head.up * 0.25f + head.forward * 0.4f;
 
             if (_cutterBeam == null && IsCutting)
             {

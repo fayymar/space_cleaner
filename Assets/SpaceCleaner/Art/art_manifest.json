@@ -1,0 +1,3401 @@
+{
+ "families": {
+  "Debris_Board": {
+   "category": "Debris",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Debris/Debris_Board.fbx",
+   "name": "Debris_Board",
+   "notes": "",
+   "preview": "docs/art/renders/Debris_Board.jpg",
+   "role": "debris:2",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "burnt_metal",
+        "pcb_green",
+        "plastic_dark",
+        "steel",
+        "titanium",
+        "vent_grille"
+       ],
+       "name": "Debris_Board_V0_LOD0",
+       "size_unity": [
+        1.2,
+        0.15,
+        0.8
+       ],
+       "tris": 1164,
+       "verts": 612,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "burnt_metal",
+        "pcb_green",
+        "plastic_dark",
+        "steel",
+        "titanium",
+        "vent_grille"
+       ],
+       "name": "Debris_Board_V0_LOD1",
+       "size_unity": [
+        1.199,
+        0.15,
+        0.799
+       ],
+       "tris": 522,
+       "verts": 291,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "burnt_metal",
+        "pcb_green",
+        "plastic_dark",
+        "steel",
+        "titanium",
+        "vent_grille"
+       ],
+       "name": "Debris_Board_V0_LOD2",
+       "size_unity": [
+        1.199,
+        0.149,
+        0.799
+       ],
+       "tris": 208,
+       "verts": 134,
+       "warnings": []
+      }
+     ],
+     "name": "Debris_Board_V0"
+    },
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "led_strip",
+        "marking_chevrons",
+        "paint_white_scorched",
+        "paint_white_worn",
+        "steel",
+        "titanium"
+       ],
+       "name": "Debris_Board_V1_LOD0",
+       "size_unity": [
+        1.2,
+        0.593,
+        0.86
+       ],
+       "tris": 768,
+       "verts": 408,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "led_strip",
+        "marking_chevrons",
+        "paint_white_scorched",
+        "paint_white_worn",
+        "steel",
+        "titanium"
+       ],
+       "name": "Debris_Board_V1_LOD1",
+       "size_unity": [
+        1.2,
+        0.591,
+        0.86
+       ],
+       "tris": 344,
+       "verts": 196,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "led_strip",
+        "marking_chevrons",
+        "paint_white_scorched",
+        "paint_white_worn",
+        "steel",
+        "titanium"
+       ],
+       "name": "Debris_Board_V1_LOD2",
+       "size_unity": [
+        1.182,
+        0.584,
+        0.85
+       ],
+       "tris": 138,
+       "verts": 93,
+       "warnings": []
+      }
+     ],
+     "name": "Debris_Board_V1"
+    },
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "copper",
+        "paint_blue",
+        "paint_charcoal",
+        "paint_orange",
+        "steel"
+       ],
+       "name": "Debris_Board_V2_LOD0",
+       "size_unity": [
+        1.2,
+        0.619,
+        0.632
+       ],
+       "tris": 2116,
+       "verts": 1096,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "copper",
+        "paint_blue",
+        "paint_charcoal",
+        "paint_orange",
+        "steel"
+       ],
+       "name": "Debris_Board_V2_LOD1",
+       "size_unity": [
+        1.196,
+        0.616,
+        0.629
+       ],
+       "tris": 952,
+       "verts": 514,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "copper",
+        "paint_blue",
+        "paint_charcoal",
+        "paint_orange",
+        "steel"
+       ],
+       "name": "Debris_Board_V2_LOD2",
+       "size_unity": [
+        1.192,
+        0.609,
+        0.622
+       ],
+       "tris": 380,
+       "verts": 228,
+       "warnings": []
+      }
+     ],
+     "name": "Debris_Board_V2"
+    },
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "pcb_green",
+        "plastic_dark",
+        "steel",
+        "titanium",
+        "vent_grille"
+       ],
+       "name": "Debris_Board_V3_LOD0",
+       "size_unity": [
+        1.2,
+        0.15,
+        0.801
+       ],
+       "tris": 1224,
+       "verts": 642,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "pcb_green",
+        "plastic_dark",
+        "steel",
+        "titanium",
+        "vent_grille"
+       ],
+       "name": "Debris_Board_V3_LOD1",
+       "size_unity": [
+        1.197,
+        0.15,
+        0.798
+       ],
+       "tris": 550,
+       "verts": 305,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "pcb_green",
+        "plastic_dark",
+        "steel",
+        "titanium",
+        "vent_grille"
+       ],
+       "name": "Debris_Board_V3_LOD2",
+       "size_unity": [
+        1.197,
+        0.149,
+        0.798
+       ],
+       "tris": 220,
+       "verts": 140,
+       "warnings": []
+      }
+     ],
+     "name": "Debris_Board_V3"
+    },
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "copper",
+        "gold_foil",
+        "plastic_dark",
+        "rubber"
+       ],
+       "name": "Debris_Board_V4_LOD0",
+       "size_unity": [
+        1.2,
+        0.868,
+        1.005
+       ],
+       "tris": 692,
+       "verts": 364,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "copper",
+        "gold_foil",
+        "plastic_dark",
+        "rubber"
+       ],
+       "name": "Debris_Board_V4_LOD1",
+       "size_unity": [
+        1.201,
+        0.866,
+        1.009
+       ],
+       "tris": 310,
+       "verts": 173,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "copper",
+        "gold_foil",
+        "plastic_dark",
+        "rubber"
+       ],
+       "name": "Debris_Board_V4_LOD2",
+       "size_unity": [
+        1.196,
+        0.851,
+        0.999
+       ],
+       "tris": 124,
+       "verts": 80,
+       "warnings": []
+      }
+     ],
+     "name": "Debris_Board_V4"
+    }
+   ]
+  },
+  "Debris_Bolt": {
+   "category": "Debris",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Debris/Debris_Bolt.fbx",
+   "name": "Debris_Bolt",
+   "notes": "",
+   "preview": "docs/art/renders/Debris_Bolt.jpg",
+   "role": "debris:0",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "steel"
+       ],
+       "name": "Debris_Bolt_V0_LOD0",
+       "size_unity": [
+        0.832,
+        1.1,
+        0.832
+       ],
+       "tris": 1404,
+       "verts": 708,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "steel"
+       ],
+       "name": "Debris_Bolt_V0_LOD1",
+       "size_unity": [
+        0.829,
+        1.09,
+        0.828
+       ],
+       "tris": 630,
+       "verts": 321,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "steel"
+       ],
+       "name": "Debris_Bolt_V0_LOD2",
+       "size_unity": [
+        0.821,
+        1.09,
+        0.822
+       ],
+       "tris": 252,
+       "verts": 132,
+       "warnings": []
+      }
+     ],
+     "name": "Debris_Bolt_V0"
+    },
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "dark_metal",
+        "steel"
+       ],
+       "name": "Debris_Bolt_V1_LOD0",
+       "size_unity": [
+        0.967,
+        0.402,
+        1.1
+       ],
+       "tris": 732,
+       "verts": 366,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "dark_metal",
+        "steel"
+       ],
+       "name": "Debris_Bolt_V1_LOD1",
+       "size_unity": [
+        0.945,
+        0.402,
+        1.089
+       ],
+       "tris": 328,
+       "verts": 164,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "dark_metal",
+        "steel"
+       ],
+       "name": "Debris_Bolt_V1_LOD2",
+       "size_unity": [
+        0.984,
+        0.58,
+        0.992
+       ],
+       "tris": 132,
+       "verts": 66,
+       "warnings": []
+      }
+     ],
+     "name": "Debris_Bolt_V1"
+    },
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "copper",
+        "steel"
+       ],
+       "name": "Debris_Bolt_V2_LOD0",
+       "size_unity": [
+        1.1,
+        0.713,
+        1.1
+       ],
+       "tris": 1696,
+       "verts": 852,
+       "warnings": [
+        "triangles 1696 above budget 1600"
+       ]
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "copper",
+        "steel"
+       ],
+       "name": "Debris_Bolt_V2_LOD1",
+       "size_unity": [
+        1.1,
+        0.706,
+        1.1
+       ],
+       "tris": 762,
+       "verts": 385,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "copper",
+        "steel"
+       ],
+       "name": "Debris_Bolt_V2_LOD2",
+       "size_unity": [
+        1.1,
+        0.705,
+        1.101
+       ],
+       "tris": 304,
+       "verts": 156,
+       "warnings": []
+      }
+     ],
+     "name": "Debris_Bolt_V2"
+    },
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "paint_charcoal",
+        "steel"
+       ],
+       "name": "Debris_Bolt_V3_LOD0",
+       "size_unity": [
+        1.1,
+        1.029,
+        0.503
+       ],
+       "tris": 696,
+       "verts": 362,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "paint_charcoal",
+        "steel"
+       ],
+       "name": "Debris_Bolt_V3_LOD1",
+       "size_unity": [
+        1.105,
+        1.032,
+        0.508
+       ],
+       "tris": 312,
+       "verts": 170,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "paint_charcoal",
+        "steel"
+       ],
+       "name": "Debris_Bolt_V3_LOD2",
+       "size_unity": [
+        1.105,
+        1.026,
+        0.508
+       ],
+       "tris": 124,
+       "verts": 76,
+       "warnings": []
+      }
+     ],
+     "name": "Debris_Bolt_V3"
+    },
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum_raw",
+        "paint_orange",
+        "steel"
+       ],
+       "name": "Debris_Bolt_V4_LOD0",
+       "size_unity": [
+        1.1,
+        0.22,
+        0.733
+       ],
+       "tris": 1076,
+       "verts": 558,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum_raw",
+        "paint_orange",
+        "steel"
+       ],
+       "name": "Debris_Bolt_V4_LOD1",
+       "size_unity": [
+        1.099,
+        0.216,
+        0.732
+       ],
+       "tris": 484,
+       "verts": 262,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum_raw",
+        "paint_orange",
+        "steel"
+       ],
+       "name": "Debris_Bolt_V4_LOD2",
+       "size_unity": [
+        1.099,
+        0.216,
+        0.732
+       ],
+       "tris": 192,
+       "verts": 116,
+       "warnings": []
+      }
+     ],
+     "name": "Debris_Bolt_V4"
+    },
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "dark_metal"
+       ],
+       "name": "Debris_Bolt_V5_LOD0",
+       "size_unity": [
+        0.513,
+        1.1,
+        0.537
+       ],
+       "tris": 1240,
+       "verts": 624,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "dark_metal"
+       ],
+       "name": "Debris_Bolt_V5_LOD1",
+       "size_unity": [
+        0.505,
+        1.103,
+        0.537
+       ],
+       "tris": 558,
+       "verts": 283,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "dark_metal"
+       ],
+       "name": "Debris_Bolt_V5_LOD2",
+       "size_unity": [
+        0.538,
+        1.125,
+        0.554
+       ],
+       "tris": 222,
+       "verts": 115,
+       "warnings": []
+      }
+     ],
+     "name": "Debris_Bolt_V5"
+    }
+   ]
+  },
+  "Debris_EngineBlock": {
+   "category": "Debris",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Debris/Debris_EngineBlock.fbx",
+   "name": "Debris_EngineBlock",
+   "notes": "",
+   "preview": "docs/art/renders/Debris_EngineBlock.jpg",
+   "role": "debris:7",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "burnt_metal",
+        "copper",
+        "dark_metal",
+        "paint_charcoal",
+        "paint_orange",
+        "steel",
+        "titanium"
+       ],
+       "name": "Debris_EngineBlock_V0_LOD0",
+       "size_unity": [
+        0.756,
+        1.0,
+        0.756
+       ],
+       "tris": 2276,
+       "verts": 1244,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "burnt_metal",
+        "copper",
+        "dark_metal",
+        "paint_charcoal",
+        "paint_orange",
+        "steel",
+        "titanium"
+       ],
+       "name": "Debris_EngineBlock_V0_LOD1",
+       "size_unity": [
+        0.752,
+        1.0,
+        0.752
+       ],
+       "tris": 1024,
+       "verts": 604,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "burnt_metal",
+        "copper",
+        "dark_metal",
+        "paint_charcoal",
+        "paint_orange",
+        "steel",
+        "titanium"
+       ],
+       "name": "Debris_EngineBlock_V0_LOD2",
+       "size_unity": [
+        0.752,
+        1.0,
+        0.752
+       ],
+       "tris": 408,
+       "verts": 276,
+       "warnings": []
+      }
+     ],
+     "name": "Debris_EngineBlock_V0"
+    },
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "burnt_metal",
+        "copper",
+        "dark_metal",
+        "paint_charcoal",
+        "paint_orange",
+        "steel"
+       ],
+       "name": "Debris_EngineBlock_V1_LOD0",
+       "size_unity": [
+        0.756,
+        1.0,
+        0.756
+       ],
+       "tris": 2276,
+       "verts": 1244,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "burnt_metal",
+        "copper",
+        "dark_metal",
+        "paint_charcoal",
+        "paint_orange",
+        "steel"
+       ],
+       "name": "Debris_EngineBlock_V1_LOD1",
+       "size_unity": [
+        0.752,
+        1.0,
+        0.752
+       ],
+       "tris": 1024,
+       "verts": 604,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "burnt_metal",
+        "copper",
+        "dark_metal",
+        "paint_charcoal",
+        "paint_orange",
+        "steel"
+       ],
+       "name": "Debris_EngineBlock_V1_LOD2",
+       "size_unity": [
+        0.752,
+        1.0,
+        0.752
+       ],
+       "tris": 408,
+       "verts": 276,
+       "warnings": []
+      }
+     ],
+     "name": "Debris_EngineBlock_V1"
+    },
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "burnt_metal",
+        "dark_metal",
+        "paint_charcoal",
+        "paint_white_worn",
+        "titanium"
+       ],
+       "name": "Debris_EngineBlock_V2_LOD0",
+       "size_unity": [
+        0.874,
+        0.931,
+        1.0
+       ],
+       "tris": 2372,
+       "verts": 1316,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "burnt_metal",
+        "dark_metal",
+        "paint_charcoal",
+        "paint_white_worn",
+        "titanium"
+       ],
+       "name": "Debris_EngineBlock_V2_LOD1",
+       "size_unity": [
+        0.869,
+        0.933,
+        1.002
+       ],
+       "tris": 1066,
+       "verts": 637,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "burnt_metal",
+        "dark_metal",
+        "paint_charcoal",
+        "paint_white_worn",
+        "titanium"
+       ],
+       "name": "Debris_EngineBlock_V2_LOD2",
+       "size_unity": [
+        0.869,
+        0.924,
+        0.996
+       ],
+       "tris": 425,
+       "verts": 276,
+       "warnings": []
+      }
+     ],
+     "name": "Debris_EngineBlock_V2"
+    }
+   ]
+  },
+  "Debris_HullSection": {
+   "category": "Debris",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Debris/Debris_HullSection.fbx",
+   "name": "Debris_HullSection",
+   "notes": "",
+   "preview": "docs/art/renders/Debris_HullSection.jpg",
+   "role": "debris:6",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum_raw",
+        "dark_metal",
+        "marking_chevrons",
+        "paint_charcoal",
+        "paint_orange_worn",
+        "paint_white_worn",
+        "steel"
+       ],
+       "name": "Debris_HullSection_V0_LOD0",
+       "size_unity": [
+        0.785,
+        0.155,
+        1.0
+       ],
+       "tris": 2370,
+       "verts": 1223,
+       "warnings": [
+        "31 degenerate faces"
+       ]
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum_raw",
+        "dark_metal",
+        "marking_chevrons",
+        "paint_charcoal",
+        "paint_orange_worn",
+        "paint_white_worn",
+        "steel"
+       ],
+       "name": "Debris_HullSection_V0_LOD1",
+       "size_unity": [
+        0.785,
+        0.155,
+        1.0
+       ],
+       "tris": 1066,
+       "verts": 571,
+       "warnings": [
+        "40 degenerate faces"
+       ]
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum_raw",
+        "dark_metal",
+        "marking_chevrons",
+        "paint_charcoal",
+        "paint_orange_worn",
+        "paint_white_worn",
+        "steel"
+       ],
+       "name": "Debris_HullSection_V0_LOD2",
+       "size_unity": [
+        0.785,
+        0.154,
+        0.996
+       ],
+       "tris": 426,
+       "verts": 251,
+       "warnings": [
+        "39 degenerate faces"
+       ]
+      }
+     ],
+     "name": "Debris_HullSection_V0"
+    },
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum_raw",
+        "burnt_metal",
+        "copper",
+        "dark_metal",
+        "paint_charcoal",
+        "paint_white_scorched",
+        "paint_white_worn",
+        "plastic_dark",
+        "rubber",
+        "steel",
+        "titanium"
+       ],
+       "name": "Debris_HullSection_V1_LOD0",
+       "size_unity": [
+        0.697,
+        0.155,
+        1.0
+       ],
+       "tris": 2386,
+       "verts": 1231,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum_raw",
+        "burnt_metal",
+        "copper",
+        "dark_metal",
+        "paint_charcoal",
+        "paint_white_scorched",
+        "paint_white_worn",
+        "plastic_dark",
+        "rubber",
+        "steel",
+        "titanium"
+       ],
+       "name": "Debris_HullSection_V1_LOD1",
+       "size_unity": [
+        0.697,
+        0.154,
+        1.0
+       ],
+       "tris": 1072,
+       "verts": 574,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum_raw",
+        "burnt_metal",
+        "copper",
+        "dark_metal",
+        "paint_charcoal",
+        "paint_white_scorched",
+        "paint_white_worn",
+        "plastic_dark",
+        "rubber",
+        "steel",
+        "titanium"
+       ],
+       "name": "Debris_HullSection_V1_LOD2",
+       "size_unity": [
+        0.697,
+        0.151,
+        0.997
+       ],
+       "tris": 428,
+       "verts": 252,
+       "warnings": []
+      }
+     ],
+     "name": "Debris_HullSection_V1"
+    },
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "aluminum_raw",
+        "dark_metal",
+        "glass_dark",
+        "marking_chevrons",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "steel"
+       ],
+       "name": "Debris_HullSection_V2_LOD0",
+       "size_unity": [
+        0.785,
+        0.162,
+        1.0
+       ],
+       "tris": 3102,
+       "verts": 1597,
+       "warnings": [
+        "41 degenerate faces"
+       ]
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "aluminum_raw",
+        "dark_metal",
+        "glass_dark",
+        "marking_chevrons",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "steel"
+       ],
+       "name": "Debris_HullSection_V2_LOD1",
+       "size_unity": [
+        0.785,
+        0.161,
+        1.0
+       ],
+       "tris": 1394,
+       "verts": 743,
+       "warnings": [
+        "28 degenerate faces"
+       ]
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "aluminum_raw",
+        "dark_metal",
+        "glass_dark",
+        "marking_chevrons",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "steel"
+       ],
+       "name": "Debris_HullSection_V2_LOD2",
+       "size_unity": [
+        0.785,
+        0.16,
+        0.996
+       ],
+       "tris": 558,
+       "verts": 325,
+       "warnings": [
+        "27 degenerate faces"
+       ]
+      }
+     ],
+     "name": "Debris_HullSection_V2"
+    },
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum_raw",
+        "burnt_metal",
+        "copper",
+        "dark_metal",
+        "foil_scorched",
+        "gold_foil",
+        "insulation_white",
+        "paint_charcoal",
+        "paint_white_scorched",
+        "plastic_dark",
+        "rubber",
+        "steel",
+        "titanium"
+       ],
+       "name": "Debris_HullSection_V3_LOD0",
+       "size_unity": [
+        0.696,
+        0.155,
+        1.0
+       ],
+       "tris": 2650,
+       "verts": 1367,
+       "warnings": [
+        "3 degenerate faces"
+       ]
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum_raw",
+        "burnt_metal",
+        "copper",
+        "dark_metal",
+        "foil_scorched",
+        "gold_foil",
+        "insulation_white",
+        "paint_charcoal",
+        "paint_white_scorched",
+        "plastic_dark",
+        "rubber",
+        "steel",
+        "titanium"
+       ],
+       "name": "Debris_HullSection_V3_LOD1",
+       "size_unity": [
+        0.695,
+        0.154,
+        1.0
+       ],
+       "tris": 1192,
+       "verts": 638,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum_raw",
+        "burnt_metal",
+        "copper",
+        "dark_metal",
+        "foil_scorched",
+        "gold_foil",
+        "insulation_white",
+        "paint_charcoal",
+        "paint_white_scorched",
+        "plastic_dark",
+        "rubber",
+        "steel",
+        "titanium"
+       ],
+       "name": "Debris_HullSection_V3_LOD2",
+       "size_unity": [
+        0.695,
+        0.154,
+        0.996
+       ],
+       "tris": 476,
+       "verts": 280,
+       "warnings": []
+      }
+     ],
+     "name": "Debris_HullSection_V3"
+    }
+   ]
+  },
+  "Debris_Panel": {
+   "category": "Debris",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Debris/Debris_Panel.fbx",
+   "name": "Debris_Panel",
+   "notes": "",
+   "preview": "docs/art/renders/Debris_Panel.jpg",
+   "role": "debris:3",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum_raw",
+        "dark_metal",
+        "hazard_stripes",
+        "marking_panel_lines",
+        "steel"
+       ],
+       "name": "Debris_Panel_V0_LOD0",
+       "size_unity": [
+        1.45,
+        0.111,
+        1.037
+       ],
+       "tris": 1636,
+       "verts": 840,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum_raw",
+        "dark_metal",
+        "hazard_stripes",
+        "marking_panel_lines",
+        "steel"
+       ],
+       "name": "Debris_Panel_V0_LOD1",
+       "size_unity": [
+        1.45,
+        0.111,
+        1.036
+       ],
+       "tris": 736,
+       "verts": 390,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum_raw",
+        "dark_metal",
+        "hazard_stripes",
+        "marking_panel_lines",
+        "steel"
+       ],
+       "name": "Debris_Panel_V0_LOD2",
+       "size_unity": [
+        1.448,
+        0.108,
+        1.035
+       ],
+       "tris": 294,
+       "verts": 169,
+       "warnings": []
+      }
+     ],
+     "name": "Debris_Panel_V0"
+    },
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum_raw",
+        "dark_metal",
+        "paint_orange_worn",
+        "steel"
+       ],
+       "name": "Debris_Panel_V1_LOD0",
+       "size_unity": [
+        1.45,
+        0.168,
+        1.049
+       ],
+       "tris": 1626,
+       "verts": 833,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum_raw",
+        "dark_metal",
+        "paint_orange_worn",
+        "steel"
+       ],
+       "name": "Debris_Panel_V1_LOD1",
+       "size_unity": [
+        1.45,
+        0.168,
+        1.049
+       ],
+       "tris": 730,
+       "verts": 385,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum_raw",
+        "dark_metal",
+        "paint_orange_worn",
+        "steel"
+       ],
+       "name": "Debris_Panel_V1_LOD2",
+       "size_unity": [
+        1.45,
+        0.167,
+        1.049
+       ],
+       "tris": 292,
+       "verts": 166,
+       "warnings": []
+      }
+     ],
+     "name": "Debris_Panel_V1"
+    },
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "fabric_white",
+        "gold_foil",
+        "silver_foil"
+       ],
+       "name": "Debris_Panel_V2_LOD0",
+       "size_unity": [
+        1.45,
+        0.062,
+        1.036
+       ],
+       "tris": 1712,
+       "verts": 860,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "fabric_white",
+        "gold_foil",
+        "silver_foil"
+       ],
+       "name": "Debris_Panel_V2_LOD1",
+       "size_unity": [
+        1.45,
+        0.062,
+        1.036
+       ],
+       "tris": 770,
+       "verts": 389,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "fabric_white",
+        "gold_foil",
+        "silver_foil"
+       ],
+       "name": "Debris_Panel_V2_LOD2",
+       "size_unity": [
+        1.449,
+        0.062,
+        1.035
+       ],
+       "tris": 308,
+       "verts": 158,
+       "warnings": []
+      }
+     ],
+     "name": "Debris_Panel_V2"
+    },
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "dark_metal",
+        "radiator"
+       ],
+       "name": "Debris_Panel_V3_LOD0",
+       "size_unity": [
+        1.45,
+        0.109,
+        1.058
+       ],
+       "tris": 420,
+       "verts": 228,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "dark_metal",
+        "radiator"
+       ],
+       "name": "Debris_Panel_V3_LOD1",
+       "size_unity": [
+        1.447,
+        0.105,
+        1.053
+       ],
+       "tris": 188,
+       "verts": 112,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "dark_metal",
+        "radiator"
+       ],
+       "name": "Debris_Panel_V3_LOD2",
+       "size_unity": [
+        1.446,
+        0.108,
+        1.051
+       ],
+       "tris": 74,
+       "verts": 55,
+       "warnings": []
+      }
+     ],
+     "name": "Debris_Panel_V3"
+    },
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "paint_charcoal",
+        "paint_orange_worn"
+       ],
+       "name": "Debris_Panel_V4_LOD0",
+       "size_unity": [
+        1.45,
+        0.334,
+        0.377
+       ],
+       "tris": 1332,
+       "verts": 708,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "paint_charcoal",
+        "paint_orange_worn"
+       ],
+       "name": "Debris_Panel_V4_LOD1",
+       "size_unity": [
+        1.448,
+        0.333,
+        0.374
+       ],
+       "tris": 598,
+       "verts": 341,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "paint_charcoal",
+        "paint_orange_worn"
+       ],
+       "name": "Debris_Panel_V4_LOD2",
+       "size_unity": [
+        1.445,
+        0.335,
+        0.372
+       ],
+       "tris": 238,
+       "verts": 161,
+       "warnings": []
+      }
+     ],
+     "name": "Debris_Panel_V4"
+    }
+   ]
+  },
+  "Debris_SolarPanel": {
+   "category": "Debris",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Debris/Debris_SolarPanel.fbx",
+   "name": "Debris_SolarPanel",
+   "notes": "",
+   "preview": "docs/art/renders/Debris_SolarPanel.jpg",
+   "role": "debris:5",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "composite",
+        "dark_metal",
+        "paint_orange",
+        "solar_cell",
+        "solar_cell_damaged",
+        "steel"
+       ],
+       "name": "Debris_SolarPanel_V0_LOD0",
+       "size_unity": [
+        0.855,
+        0.095,
+        1.05
+       ],
+       "tris": 1884,
+       "verts": 980,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "composite",
+        "dark_metal",
+        "paint_orange",
+        "solar_cell",
+        "solar_cell_damaged",
+        "steel"
+       ],
+       "name": "Debris_SolarPanel_V0_LOD1",
+       "size_unity": [
+        0.855,
+        0.095,
+        1.05
+       ],
+       "tris": 846,
+       "verts": 461,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "composite",
+        "dark_metal",
+        "paint_orange",
+        "solar_cell",
+        "solar_cell_damaged",
+        "steel"
+       ],
+       "name": "Debris_SolarPanel_V0_LOD2",
+       "size_unity": [
+        0.852,
+        0.092,
+        1.047
+       ],
+       "tris": 338,
+       "verts": 207,
+       "warnings": []
+      }
+     ],
+     "name": "Debris_SolarPanel_V0"
+    },
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "composite",
+        "dark_metal",
+        "paint_orange",
+        "solar_cell",
+        "solar_cell_damaged",
+        "steel",
+        "titanium"
+       ],
+       "name": "Debris_SolarPanel_V1_LOD0",
+       "size_unity": [
+        0.855,
+        0.095,
+        1.05
+       ],
+       "tris": 1864,
+       "verts": 968,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "composite",
+        "dark_metal",
+        "paint_orange",
+        "solar_cell",
+        "solar_cell_damaged",
+        "steel",
+        "titanium"
+       ],
+       "name": "Debris_SolarPanel_V1_LOD1",
+       "size_unity": [
+        0.855,
+        0.093,
+        1.05
+       ],
+       "tris": 838,
+       "verts": 455,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "composite",
+        "dark_metal",
+        "paint_orange",
+        "solar_cell",
+        "solar_cell_damaged",
+        "steel"
+       ],
+       "name": "Debris_SolarPanel_V1_LOD2",
+       "size_unity": [
+        0.852,
+        0.092,
+        1.047
+       ],
+       "tris": 334,
+       "verts": 203,
+       "warnings": []
+      }
+     ],
+     "name": "Debris_SolarPanel_V1"
+    },
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "composite",
+        "dark_metal",
+        "paint_orange",
+        "solar_cell_damaged",
+        "steel"
+       ],
+       "name": "Debris_SolarPanel_V2_LOD0",
+       "size_unity": [
+        0.874,
+        0.095,
+        1.05
+       ],
+       "tris": 1308,
+       "verts": 682,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "composite",
+        "dark_metal",
+        "paint_orange",
+        "solar_cell_damaged",
+        "steel"
+       ],
+       "name": "Debris_SolarPanel_V2_LOD1",
+       "size_unity": [
+        0.874,
+        0.095,
+        1.05
+       ],
+       "tris": 588,
+       "verts": 322,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "composite",
+        "dark_metal",
+        "paint_orange",
+        "solar_cell_damaged",
+        "steel"
+       ],
+       "name": "Debris_SolarPanel_V2_LOD2",
+       "size_unity": [
+        0.872,
+        0.092,
+        1.047
+       ],
+       "tris": 234,
+       "verts": 145,
+       "warnings": []
+      }
+     ],
+     "name": "Debris_SolarPanel_V2"
+    },
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "composite",
+        "copper",
+        "dark_metal",
+        "paint_orange",
+        "plastic_dark",
+        "rubber",
+        "solar_cell_damaged",
+        "steel",
+        "titanium"
+       ],
+       "name": "Debris_SolarPanel_V3_LOD0",
+       "size_unity": [
+        0.855,
+        0.168,
+        1.05
+       ],
+       "tris": 2192,
+       "verts": 1140,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "composite",
+        "copper",
+        "dark_metal",
+        "paint_orange",
+        "plastic_dark",
+        "rubber",
+        "solar_cell_damaged",
+        "steel",
+        "titanium"
+       ],
+       "name": "Debris_SolarPanel_V3_LOD1",
+       "size_unity": [
+        0.855,
+        0.168,
+        1.05
+       ],
+       "tris": 986,
+       "verts": 537,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "composite",
+        "copper",
+        "dark_metal",
+        "paint_orange",
+        "plastic_dark",
+        "rubber",
+        "solar_cell_damaged",
+        "steel",
+        "titanium"
+       ],
+       "name": "Debris_SolarPanel_V3_LOD2",
+       "size_unity": [
+        0.853,
+        0.169,
+        1.049
+       ],
+       "tris": 394,
+       "verts": 241,
+       "warnings": []
+      }
+     ],
+     "name": "Debris_SolarPanel_V3"
+    }
+   ]
+  },
+  "Debris_Tank": {
+   "category": "Debris",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Debris/Debris_Tank.fbx",
+   "name": "Debris_Tank",
+   "notes": "",
+   "preview": "docs/art/renders/Debris_Tank.jpg",
+   "role": "debris:4",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "burnt_metal",
+        "dark_metal",
+        "paint_orange",
+        "paint_white_scorched",
+        "paint_white_worn"
+       ],
+       "name": "Debris_Tank_V0_LOD0",
+       "size_unity": [
+        1.059,
+        1.25,
+        1.059
+       ],
+       "tris": 2644,
+       "verts": 1326,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "burnt_metal",
+        "dark_metal",
+        "paint_orange",
+        "paint_white_scorched",
+        "paint_white_worn"
+       ],
+       "name": "Debris_Tank_V0_LOD1",
+       "size_unity": [
+        1.056,
+        1.249,
+        1.054
+       ],
+       "tris": 1188,
+       "verts": 598,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "burnt_metal",
+        "dark_metal",
+        "paint_orange",
+        "paint_white_scorched",
+        "paint_white_worn"
+       ],
+       "name": "Debris_Tank_V0_LOD2",
+       "size_unity": [
+        1.061,
+        1.251,
+        1.061
+       ],
+       "tris": 474,
+       "verts": 241,
+       "warnings": []
+      }
+     ],
+     "name": "Debris_Tank_V0"
+    },
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "composite",
+        "paint_charcoal",
+        "paint_orange",
+        "steel"
+       ],
+       "name": "Debris_Tank_V1_LOD0",
+       "size_unity": [
+        0.961,
+        1.25,
+        0.961
+       ],
+       "tris": 1812,
+       "verts": 914,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "composite",
+        "paint_charcoal",
+        "paint_orange",
+        "steel"
+       ],
+       "name": "Debris_Tank_V1_LOD1",
+       "size_unity": [
+        0.961,
+        1.252,
+        0.961
+       ],
+       "tris": 814,
+       "verts": 415,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "composite",
+        "paint_charcoal",
+        "paint_orange",
+        "steel"
+       ],
+       "name": "Debris_Tank_V1_LOD2",
+       "size_unity": [
+        0.956,
+        1.253,
+        0.947
+       ],
+       "tris": 326,
+       "verts": 171,
+       "warnings": []
+      }
+     ],
+     "name": "Debris_Tank_V1"
+    },
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "hazard_stripes",
+        "paint_red",
+        "paint_white_scorched",
+        "paint_yellow",
+        "steel"
+       ],
+       "name": "Debris_Tank_V2_LOD0",
+       "size_unity": [
+        0.573,
+        1.25,
+        0.573
+       ],
+       "tris": 788,
+       "verts": 402,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "hazard_stripes",
+        "paint_red",
+        "paint_white_scorched",
+        "paint_yellow",
+        "steel"
+       ],
+       "name": "Debris_Tank_V2_LOD1",
+       "size_unity": [
+        0.574,
+        1.25,
+        0.573
+       ],
+       "tris": 354,
+       "verts": 185,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "hazard_stripes",
+        "paint_red",
+        "paint_white_scorched",
+        "paint_yellow",
+        "steel"
+       ],
+       "name": "Debris_Tank_V2_LOD2",
+       "size_unity": [
+        0.565,
+        1.249,
+        0.562
+       ],
+       "tris": 140,
+       "verts": 78,
+       "warnings": []
+      }
+     ],
+     "name": "Debris_Tank_V2"
+    },
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "burnt_metal",
+        "dark_metal",
+        "steel"
+       ],
+       "name": "Debris_Tank_V3_LOD0",
+       "size_unity": [
+        1.203,
+        1.25,
+        1.203
+       ],
+       "tris": 1296,
+       "verts": 712,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "burnt_metal",
+        "dark_metal",
+        "steel"
+       ],
+       "name": "Debris_Tank_V3_LOD1",
+       "size_unity": [
+        1.203,
+        1.249,
+        1.203
+       ],
+       "tris": 583,
+       "verts": 351,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "burnt_metal",
+        "dark_metal",
+        "steel"
+       ],
+       "name": "Debris_Tank_V3_LOD2",
+       "size_unity": [
+        1.198,
+        1.249,
+        1.198
+       ],
+       "tris": 232,
+       "verts": 146,
+       "warnings": []
+      }
+     ],
+     "name": "Debris_Tank_V3"
+    }
+   ]
+  },
+  "Debris_Wire": {
+   "category": "Debris",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Debris/Debris_Wire.fbx",
+   "name": "Debris_Wire",
+   "notes": "",
+   "preview": "docs/art/renders/Debris_Wire.jpg",
+   "role": "debris:1",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "copper",
+        "paint_orange",
+        "plastic_dark"
+       ],
+       "name": "Debris_Wire_V0_LOD0",
+       "size_unity": [
+        1.9,
+        0.587,
+        0.391
+       ],
+       "tris": 544,
+       "verts": 280,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "copper",
+        "paint_orange",
+        "plastic_dark"
+       ],
+       "name": "Debris_Wire_V0_LOD1",
+       "size_unity": [
+        1.893,
+        0.576,
+        0.391
+       ],
+       "tris": 244,
+       "verts": 130,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "copper",
+        "paint_orange",
+        "plastic_dark"
+       ],
+       "name": "Debris_Wire_V0_LOD2",
+       "size_unity": [
+        1.893,
+        0.569,
+        0.391
+       ],
+       "tris": 96,
+       "verts": 56,
+       "warnings": []
+      }
+     ],
+     "name": "Debris_Wire_V0"
+    },
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "copper",
+        "paint_orange",
+        "paint_red",
+        "plastic_dark",
+        "plastic_white"
+       ],
+       "name": "Debris_Wire_V1_LOD0",
+       "size_unity": [
+        1.9,
+        0.468,
+        0.409
+       ],
+       "tris": 1496,
+       "verts": 764,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "copper",
+        "paint_orange",
+        "paint_red",
+        "plastic_dark",
+        "plastic_white"
+       ],
+       "name": "Debris_Wire_V1_LOD1",
+       "size_unity": [
+        1.896,
+        0.465,
+        0.405
+       ],
+       "tris": 672,
+       "verts": 352,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "copper",
+        "paint_orange",
+        "paint_red",
+        "plastic_dark",
+        "plastic_white"
+       ],
+       "name": "Debris_Wire_V1_LOD2",
+       "size_unity": [
+        1.893,
+        0.452,
+        0.402
+       ],
+       "tris": 268,
+       "verts": 150,
+       "warnings": []
+      }
+     ],
+     "name": "Debris_Wire_V1"
+    },
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "dark_metal",
+        "paint_charcoal",
+        "paint_red",
+        "steel"
+       ],
+       "name": "Debris_Wire_V2_LOD0",
+       "size_unity": [
+        1.9,
+        0.534,
+        1.127
+       ],
+       "tris": 1340,
+       "verts": 692,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "dark_metal",
+        "paint_charcoal",
+        "paint_red",
+        "steel"
+       ],
+       "name": "Debris_Wire_V2_LOD1",
+       "size_unity": [
+        1.898,
+        0.532,
+        1.126
+       ],
+       "tris": 602,
+       "verts": 323,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "dark_metal",
+        "paint_charcoal",
+        "paint_red",
+        "steel"
+       ],
+       "name": "Debris_Wire_V2_LOD2",
+       "size_unity": [
+        1.902,
+        0.532,
+        1.125
+       ],
+       "tris": 240,
+       "verts": 142,
+       "warnings": []
+      }
+     ],
+     "name": "Debris_Wire_V2"
+    },
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "rubber",
+        "steel"
+       ],
+       "name": "Debris_Wire_V3_LOD0",
+       "size_unity": [
+        1.9,
+        0.865,
+        1.806
+       ],
+       "tris": 776,
+       "verts": 392,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "rubber",
+        "steel"
+       ],
+       "name": "Debris_Wire_V3_LOD1",
+       "size_unity": [
+        1.899,
+        0.86,
+        1.799
+       ],
+       "tris": 348,
+       "verts": 178,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "rubber",
+        "steel"
+       ],
+       "name": "Debris_Wire_V3_LOD2",
+       "size_unity": [
+        1.859,
+        0.861,
+        1.813
+       ],
+       "tris": 138,
+       "verts": 73,
+       "warnings": []
+      }
+     ],
+     "name": "Debris_Wire_V3"
+    },
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "led_strip",
+        "paint_orange",
+        "paint_yellow",
+        "plastic_dark",
+        "plastic_white"
+       ],
+       "name": "Debris_Wire_V4_LOD0",
+       "size_unity": [
+        1.9,
+        0.474,
+        0.797
+       ],
+       "tris": 540,
+       "verts": 280,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "led_strip",
+        "paint_orange",
+        "paint_yellow",
+        "plastic_dark",
+        "plastic_white"
+       ],
+       "name": "Debris_Wire_V4_LOD1",
+       "size_unity": [
+        1.886,
+        0.475,
+        0.798
+       ],
+       "tris": 242,
+       "verts": 131,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "led_strip",
+        "paint_orange",
+        "paint_yellow",
+        "plastic_dark",
+        "plastic_white"
+       ],
+       "name": "Debris_Wire_V4_LOD2",
+       "size_unity": [
+        1.88,
+        0.491,
+        0.785
+       ],
+       "tris": 96,
+       "verts": 58,
+       "warnings": []
+      }
+     ],
+     "name": "Debris_Wire_V4"
+    }
+   ]
+  },
+  "Decor_AntennaArray": {
+   "category": "Decor",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Decor/Decor_AntennaArray.fbx",
+   "name": "Decor_AntennaArray",
+   "notes": "",
+   "preview": "docs/art/renders/Decor_AntennaArray.jpg",
+   "role": "decor:antenna",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "dark_metal",
+        "emissive_red",
+        "gold_foil",
+        "paint_white",
+        "paint_white_worn"
+       ],
+       "name": "Decor_AntennaArray_V0_LOD0",
+       "size_unity": [
+        7.0,
+        5.883,
+        6.628
+       ],
+       "tris": 2344,
+       "verts": 1238,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "dark_metal",
+        "emissive_red",
+        "gold_foil",
+        "paint_white",
+        "paint_white_worn"
+       ],
+       "name": "Decor_AntennaArray_V0_LOD1",
+       "size_unity": [
+        6.997,
+        5.866,
+        6.627
+       ],
+       "tris": 820,
+       "verts": 476,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "dark_metal",
+        "emissive_red",
+        "gold_foil",
+        "paint_white",
+        "paint_white_worn"
+       ],
+       "name": "Decor_AntennaArray_V0_LOD2",
+       "size_unity": [
+        7.011,
+        5.86,
+        6.677
+       ],
+       "tris": 280,
+       "verts": 206,
+       "warnings": []
+      }
+     ],
+     "name": "Decor_AntennaArray_V0"
+    }
+   ]
+  },
+  "Decor_DockingRing": {
+   "category": "Decor",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Decor/Decor_DockingRing.fbx",
+   "name": "Decor_DockingRing",
+   "notes": "",
+   "preview": "docs/art/renders/Decor_DockingRing.jpg",
+   "role": "decor:docking_ring",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "dark_metal",
+        "emissive_amber",
+        "paint_charcoal"
+       ],
+       "name": "Decor_DockingRing_V0_LOD0",
+       "size_unity": [
+        6.0,
+        0.641,
+        6.0
+       ],
+       "tris": 1428,
+       "verts": 760,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "dark_metal",
+        "emissive_amber",
+        "paint_charcoal"
+       ],
+       "name": "Decor_DockingRing_V0_LOD1",
+       "size_unity": [
+        6.0,
+        0.627,
+        6.0
+       ],
+       "tris": 498,
+       "verts": 295,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "dark_metal",
+        "emissive_amber",
+        "paint_charcoal"
+       ],
+       "name": "Decor_DockingRing_V0_LOD2",
+       "size_unity": [
+        6.0,
+        0.615,
+        6.0
+       ],
+       "tris": 170,
+       "verts": 131,
+       "warnings": []
+      }
+     ],
+     "name": "Decor_DockingRing_V0"
+    }
+   ]
+  },
+  "Decor_StationModule": {
+   "category": "Decor",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Decor/Decor_StationModule.fbx",
+   "name": "Decor_StationModule",
+   "notes": "",
+   "preview": "docs/art/renders/Decor_StationModule.jpg",
+   "role": "decor:station_module",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "burnt_metal",
+        "dark_metal",
+        "glass_dark",
+        "insulation_white",
+        "paint_white",
+        "paint_white_scorched",
+        "paint_white_worn",
+        "paint_yellow",
+        "radiator",
+        "titanium"
+       ],
+       "name": "Decor_StationModule_V0_LOD0",
+       "size_unity": [
+        9.423,
+        3.793,
+        14.0
+       ],
+       "tris": 6404,
+       "verts": 3256,
+       "warnings": [
+        "24 degenerate faces"
+       ]
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "burnt_metal",
+        "dark_metal",
+        "glass_dark",
+        "insulation_white",
+        "paint_white",
+        "paint_white_scorched",
+        "paint_white_worn",
+        "paint_yellow",
+        "radiator",
+        "titanium"
+       ],
+       "name": "Decor_StationModule_V0_LOD1",
+       "size_unity": [
+        9.423,
+        3.79,
+        14.0
+       ],
+       "tris": 2240,
+       "verts": 1174,
+       "warnings": [
+        "48 degenerate faces"
+       ]
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "burnt_metal",
+        "dark_metal",
+        "glass_dark",
+        "insulation_white",
+        "paint_white",
+        "paint_white_scorched",
+        "paint_white_worn",
+        "paint_yellow",
+        "radiator",
+        "titanium"
+       ],
+       "name": "Decor_StationModule_V0_LOD2",
+       "size_unity": [
+        9.418,
+        3.803,
+        14.0
+       ],
+       "tris": 768,
+       "verts": 438,
+       "warnings": [
+        "48 degenerate faces"
+       ]
+      }
+     ],
+     "name": "Decor_StationModule_V0"
+    },
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "burnt_metal",
+        "dark_metal",
+        "glass_dark",
+        "insulation_white",
+        "paint_white_scorched",
+        "paint_white_worn",
+        "paint_yellow",
+        "radiator",
+        "titanium"
+       ],
+       "name": "Decor_StationModule_V1_LOD0",
+       "size_unity": [
+        11.575,
+        4.659,
+        14.0
+       ],
+       "tris": 6404,
+       "verts": 3256,
+       "warnings": [
+        "24 degenerate faces"
+       ]
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "burnt_metal",
+        "dark_metal",
+        "glass_dark",
+        "insulation_white",
+        "paint_white_scorched",
+        "paint_white_worn",
+        "paint_yellow",
+        "radiator",
+        "titanium"
+       ],
+       "name": "Decor_StationModule_V1_LOD1",
+       "size_unity": [
+        11.575,
+        4.656,
+        14.0
+       ],
+       "tris": 2240,
+       "verts": 1174,
+       "warnings": [
+        "48 degenerate faces"
+       ]
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "burnt_metal",
+        "dark_metal",
+        "glass_dark",
+        "insulation_white",
+        "paint_white_scorched",
+        "paint_white_worn",
+        "paint_yellow",
+        "radiator",
+        "titanium"
+       ],
+       "name": "Decor_StationModule_V1_LOD2",
+       "size_unity": [
+        11.57,
+        4.656,
+        14.0
+       ],
+       "tris": 768,
+       "verts": 438,
+       "warnings": [
+        "48 degenerate faces"
+       ]
+      }
+     ],
+     "name": "Decor_StationModule_V1"
+    }
+   ]
+  },
+  "Tool_Magnet": {
+   "category": "Tools",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Tools/Tool_Magnet.fbx",
+   "name": "Tool_Magnet",
+   "notes": "V0 = base tool, V1 = upgraded (range), V2 = top tier: visual only, same stats.",
+   "preview": "docs/art/renders/Tool_Magnet.jpg",
+   "role": "tool:magnet",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "chrome",
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "paint_charcoal",
+        "paint_orange",
+        "plastic_dark",
+        "plastic_white",
+        "rubber",
+        "rubber_grip",
+        "screen_cyan",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Tool_Magnet_V0_LOD0",
+       "size_unity": [
+        0.123,
+        0.542,
+        0.623
+       ],
+       "tris": 5302,
+       "verts": 2831,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "chrome",
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "paint_charcoal",
+        "paint_orange",
+        "plastic_dark",
+        "plastic_white",
+        "rubber",
+        "rubber_grip",
+        "screen_cyan",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Tool_Magnet_V0_LOD1",
+       "size_unity": [
+        0.123,
+        0.541,
+        0.623
+       ],
+       "tris": 2651,
+       "verts": 1468,
+       "warnings": []
+      }
+     ],
+     "name": "Tool_Magnet_V0"
+    },
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "chrome",
+        "dark_metal",
+        "emissive_cyan",
+        "paint_charcoal",
+        "paint_orange",
+        "plastic_dark",
+        "plastic_white",
+        "rubber",
+        "rubber_grip",
+        "screen_cyan",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Tool_Magnet_V1_LOD0",
+       "size_unity": [
+        0.123,
+        0.542,
+        0.623
+       ],
+       "tris": 5358,
+       "verts": 2887,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "chrome",
+        "dark_metal",
+        "emissive_cyan",
+        "paint_charcoal",
+        "paint_orange",
+        "plastic_dark",
+        "plastic_white",
+        "rubber",
+        "rubber_grip",
+        "screen_cyan",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Tool_Magnet_V1_LOD1",
+       "size_unity": [
+        0.123,
+        0.541,
+        0.623
+       ],
+       "tris": 2678,
+       "verts": 1498,
+       "warnings": []
+      }
+     ],
+     "name": "Tool_Magnet_V1"
+    },
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "chrome",
+        "dark_metal",
+        "emissive_cyan",
+        "paint_charcoal",
+        "paint_white",
+        "paint_yellow",
+        "plastic_dark",
+        "rubber",
+        "rubber_grip",
+        "screen_cyan",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Tool_Magnet_V2_LOD0",
+       "size_unity": [
+        0.14,
+        0.542,
+        0.634
+       ],
+       "tris": 5574,
+       "verts": 2999,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "chrome",
+        "dark_metal",
+        "emissive_cyan",
+        "paint_charcoal",
+        "paint_white",
+        "paint_yellow",
+        "plastic_dark",
+        "rubber",
+        "rubber_grip",
+        "screen_cyan",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Tool_Magnet_V2_LOD1",
+       "size_unity": [
+        0.138,
+        0.541,
+        0.634
+       ],
+       "tris": 2786,
+       "verts": 1556,
+       "warnings": []
+      }
+     ],
+     "name": "Tool_Magnet_V2"
+    }
+   ]
+  },
+  "Wreck_FuelTank": {
+   "category": "Wrecks",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Wrecks/Wreck_FuelTank.fbx",
+   "name": "Wreck_FuelTank",
+   "notes": "",
+   "preview": "docs/art/renders/Wreck_FuelTank.jpg",
+   "role": "wreck_body:1",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "burnt_metal",
+        "dark_metal",
+        "hazard_stripes_worn",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_orange_scorched",
+        "paint_orange_worn",
+        "paint_white_scorched",
+        "paint_white_worn",
+        "steel",
+        "titanium"
+       ],
+       "name": "Wreck_FuelTank_V0_LOD0",
+       "size_unity": [
+        1.832,
+        3.25,
+        1.89
+       ],
+       "tris": 8420,
+       "verts": 4268,
+       "warnings": [
+        "46 degenerate faces"
+       ]
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "burnt_metal",
+        "dark_metal",
+        "hazard_stripes_worn",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_orange_scorched",
+        "paint_orange_worn",
+        "paint_white_scorched",
+        "paint_white_worn",
+        "steel",
+        "titanium"
+       ],
+       "name": "Wreck_FuelTank_V0_LOD1",
+       "size_unity": [
+        1.83,
+        3.249,
+        1.888
+       ],
+       "tris": 3368,
+       "verts": 1742,
+       "warnings": [
+        "90 degenerate faces"
+       ]
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "burnt_metal",
+        "dark_metal",
+        "hazard_stripes_worn",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_orange_scorched",
+        "paint_orange_worn",
+        "paint_white_scorched",
+        "paint_white_worn",
+        "steel",
+        "titanium"
+       ],
+       "name": "Wreck_FuelTank_V0_LOD2",
+       "size_unity": [
+        1.825,
+        3.247,
+        1.88
+       ],
+       "tris": 1262,
+       "verts": 689,
+       "warnings": [
+        "90 degenerate faces"
+       ]
+      }
+     ],
+     "name": "Wreck_FuelTank_V0"
+    },
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "burnt_metal",
+        "dark_metal",
+        "hazard_stripes",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white_scorched",
+        "paint_white_worn",
+        "steel",
+        "titanium"
+       ],
+       "name": "Wreck_FuelTank_V1_LOD0",
+       "size_unity": [
+        1.832,
+        3.25,
+        2.07
+       ],
+       "tris": 12002,
+       "verts": 6073,
+       "warnings": [
+        "48 degenerate faces"
+       ]
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "burnt_metal",
+        "dark_metal",
+        "hazard_stripes",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white_scorched",
+        "paint_white_worn",
+        "steel",
+        "titanium"
+       ],
+       "name": "Wreck_FuelTank_V1_LOD1",
+       "size_unity": [
+        1.83,
+        3.249,
+        2.07
+       ],
+       "tris": 4800,
+       "verts": 2472,
+       "warnings": [
+        "96 degenerate faces"
+       ]
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "burnt_metal",
+        "dark_metal",
+        "hazard_stripes",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white_scorched",
+        "paint_white_worn",
+        "steel",
+        "titanium"
+       ],
+       "name": "Wreck_FuelTank_V1_LOD2",
+       "size_unity": [
+        1.825,
+        3.247,
+        2.064
+       ],
+       "tris": 1800,
+       "verts": 972,
+       "warnings": [
+        "96 degenerate faces"
+       ]
+      }
+     ],
+     "name": "Wreck_FuelTank_V1"
+    }
+   ]
+  },
+  "Wreck_RocketStage": {
+   "category": "Wrecks",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Wrecks/Wreck_RocketStage.fbx",
+   "name": "Wreck_RocketStage",
+   "notes": "",
+   "preview": "docs/art/renders/Wreck_RocketStage.jpg",
+   "role": "wreck_body:2",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "burnt_metal",
+        "dark_metal",
+        "hazard_stripes_worn",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_orange_scorched",
+        "paint_white",
+        "paint_white_scorched",
+        "steel"
+       ],
+       "name": "Wreck_RocketStage_V0_LOD0",
+       "size_unity": [
+        1.94,
+        3.6,
+        1.909
+       ],
+       "tris": 7040,
+       "verts": 3644,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "burnt_metal",
+        "dark_metal",
+        "hazard_stripes_worn",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_orange_scorched",
+        "paint_white",
+        "paint_white_scorched",
+        "steel"
+       ],
+       "name": "Wreck_RocketStage_V0_LOD1",
+       "size_unity": [
+        1.943,
+        3.6,
+        1.905
+       ],
+       "tris": 2816,
+       "verts": 1532,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "burnt_metal",
+        "dark_metal",
+        "hazard_stripes_worn",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_orange_scorched",
+        "paint_white",
+        "paint_white_scorched",
+        "steel"
+       ],
+       "name": "Wreck_RocketStage_V0_LOD2",
+       "size_unity": [
+        1.938,
+        3.599,
+        1.903
+       ],
+       "tris": 1056,
+       "verts": 616,
+       "warnings": []
+      }
+     ],
+     "name": "Wreck_RocketStage_V0"
+    },
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "burnt_metal",
+        "dark_metal",
+        "hazard_stripes_worn",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white_scorched",
+        "paint_white_worn",
+        "steel"
+       ],
+       "name": "Wreck_RocketStage_V1_LOD0",
+       "size_unity": [
+        1.94,
+        3.6,
+        1.909
+       ],
+       "tris": 6828,
+       "verts": 3534,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "burnt_metal",
+        "dark_metal",
+        "hazard_stripes_worn",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white_scorched",
+        "paint_white_worn",
+        "steel"
+       ],
+       "name": "Wreck_RocketStage_V1_LOD1",
+       "size_unity": [
+        1.943,
+        3.6,
+        1.905
+       ],
+       "tris": 2730,
+       "verts": 1485,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "burnt_metal",
+        "dark_metal",
+        "hazard_stripes_worn",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white_scorched",
+        "paint_white_worn",
+        "steel"
+       ],
+       "name": "Wreck_RocketStage_V1_LOD2",
+       "size_unity": [
+        1.938,
+        3.599,
+        1.903
+       ],
+       "tris": 1024,
+       "verts": 592,
+       "warnings": []
+      }
+     ],
+     "name": "Wreck_RocketStage_V1"
+    }
+   ]
+  },
+  "Wreck_Satellite": {
+   "category": "Wrecks",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Wrecks/Wreck_Satellite.fbx",
+   "name": "Wreck_Satellite",
+   "notes": "Body only; solar panels are separate cuttable parts (Debris_SolarPanel) at the 4 drives.",
+   "preview": "docs/art/renders/Wreck_Satellite.jpg",
+   "role": "wreck_body:0",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "burnt_metal",
+        "dark_metal",
+        "emissive_red",
+        "glass_dark",
+        "gold_foil",
+        "marking_panel_lines",
+        "paint_orange",
+        "paint_orange_worn",
+        "paint_white",
+        "paint_white_scorched",
+        "paint_white_worn",
+        "plastic_dark",
+        "radiator",
+        "steel"
+       ],
+       "name": "Wreck_Satellite_V0_LOD0",
+       "size_unity": [
+        2.0,
+        2.315,
+        2.0
+       ],
+       "tris": 9756,
+       "verts": 5178,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "burnt_metal",
+        "dark_metal",
+        "emissive_red",
+        "glass_dark",
+        "gold_foil",
+        "marking_panel_lines",
+        "paint_orange",
+        "paint_orange_worn",
+        "paint_white",
+        "paint_white_scorched",
+        "paint_white_worn",
+        "plastic_dark",
+        "radiator",
+        "steel"
+       ],
+       "name": "Wreck_Satellite_V0_LOD1",
+       "size_unity": [
+        1.996,
+        2.315,
+        1.996
+       ],
+       "tris": 3902,
+       "verts": 2217,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "burnt_metal",
+        "dark_metal",
+        "emissive_red",
+        "glass_dark",
+        "gold_foil",
+        "marking_panel_lines",
+        "paint_orange",
+        "paint_orange_worn",
+        "paint_white",
+        "paint_white_worn",
+        "plastic_dark",
+        "radiator",
+        "steel"
+       ],
+       "name": "Wreck_Satellite_V0_LOD2",
+       "size_unity": [
+        1.996,
+        2.317,
+        1.996
+       ],
+       "tris": 1462,
+       "verts": 965,
+       "warnings": []
+      }
+     ],
+     "name": "Wreck_Satellite_V0"
+    },
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "burnt_metal",
+        "composite",
+        "dark_metal",
+        "gold_foil",
+        "hazard_stripes",
+        "paint_orange",
+        "paint_orange_scorched",
+        "paint_orange_worn",
+        "paint_white",
+        "paint_white_worn",
+        "silver_foil"
+       ],
+       "name": "Wreck_Satellite_V1_LOD0",
+       "size_unity": [
+        2.0,
+        2.765,
+        2.0
+       ],
+       "tris": 7908,
+       "verts": 4176,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "burnt_metal",
+        "composite",
+        "dark_metal",
+        "gold_foil",
+        "hazard_stripes",
+        "paint_orange",
+        "paint_orange_scorched",
+        "paint_orange_worn",
+        "paint_white",
+        "paint_white_worn",
+        "silver_foil"
+       ],
+       "name": "Wreck_Satellite_V1_LOD1",
+       "size_unity": [
+        1.996,
+        2.765,
+        1.996
+       ],
+       "tris": 3162,
+       "verts": 1769,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "burnt_metal",
+        "composite",
+        "dark_metal",
+        "gold_foil",
+        "hazard_stripes",
+        "paint_orange",
+        "paint_orange_scorched",
+        "paint_orange_worn",
+        "paint_white",
+        "paint_white_worn",
+        "silver_foil"
+       ],
+       "name": "Wreck_Satellite_V1_LOD2",
+       "size_unity": [
+        1.996,
+        2.764,
+        1.996
+       ],
+       "tris": 1186,
+       "verts": 714,
+       "warnings": []
+      }
+     ],
+     "name": "Wreck_Satellite_V1"
+    }
+   ]
+  }
+ },
+ "generator": {
+  "atlas": "SC_Atlas 2048 / 8x8",
+  "blender": "5.3.1"
+ }
+}

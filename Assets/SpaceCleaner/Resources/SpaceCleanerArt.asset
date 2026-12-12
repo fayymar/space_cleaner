@@ -1,0 +1,255 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26eddcc2a7fadf947a59195407e8990f, type: 3}
+  m_Name: SpaceCleanerArt
+  m_EditorClassIdentifier: SpaceCleaner.Runtime::SpaceCleaner.Gameplay.ArtLibrary
+  Atlas: {fileID: 2100000, guid: d435d08f0c114ba40bfcd7084caea08d, type: 2}
+  Glass: {fileID: 2100000, guid: e1b845366b076fe4e853a8682857437d, type: 2}
+  Families:
+  - Name: Debris_Board
+    Role: debris:2
+    Variants:
+    - Lods:
+      - {fileID: 756465478948295747, guid: 105fa5c1764d5b940a659dd29abab846, type: 3}
+      - {fileID: 1052129891735398236, guid: 105fa5c1764d5b940a659dd29abab846, type: 3}
+      - {fileID: 8210351935338875479, guid: 105fa5c1764d5b940a659dd29abab846, type: 3}
+    - Lods:
+      - {fileID: 264875368333734783, guid: 105fa5c1764d5b940a659dd29abab846, type: 3}
+      - {fileID: 7884688230961367925, guid: 105fa5c1764d5b940a659dd29abab846, type: 3}
+      - {fileID: -3619949166228711945, guid: 105fa5c1764d5b940a659dd29abab846, type: 3}
+    - Lods:
+      - {fileID: 4303357073144111501, guid: 105fa5c1764d5b940a659dd29abab846, type: 3}
+      - {fileID: -5107053422099683829, guid: 105fa5c1764d5b940a659dd29abab846, type: 3}
+      - {fileID: -3970569259273555347, guid: 105fa5c1764d5b940a659dd29abab846, type: 3}
+    - Lods:
+      - {fileID: 5567853995071077213, guid: 105fa5c1764d5b940a659dd29abab846, type: 3}
+      - {fileID: 3605612282499487248, guid: 105fa5c1764d5b940a659dd29abab846, type: 3}
+      - {fileID: 3222627529762598633, guid: 105fa5c1764d5b940a659dd29abab846, type: 3}
+    - Lods:
+      - {fileID: -2797738620267478643, guid: 105fa5c1764d5b940a659dd29abab846, type: 3}
+      - {fileID: -1014566472696724114, guid: 105fa5c1764d5b940a659dd29abab846, type: 3}
+      - {fileID: -4510023899252945805, guid: 105fa5c1764d5b940a659dd29abab846, type: 3}
+  - Name: Debris_Bolt
+    Role: debris:0
+    Variants:
+    - Lods:
+      - {fileID: -2749457525280712038, guid: 9e74b6ec932b8c440a0a0a4997f957e3, type: 3}
+      - {fileID: 936360529639388741, guid: 9e74b6ec932b8c440a0a0a4997f957e3, type: 3}
+      - {fileID: -8290526859361106544, guid: 9e74b6ec932b8c440a0a0a4997f957e3, type: 3}
+    - Lods:
+      - {fileID: 3411714438164977282, guid: 9e74b6ec932b8c440a0a0a4997f957e3, type: 3}
+      - {fileID: -5238138047303232110, guid: 9e74b6ec932b8c440a0a0a4997f957e3, type: 3}
+      - {fileID: -4121135475746980194, guid: 9e74b6ec932b8c440a0a0a4997f957e3, type: 3}
+    - Lods:
+      - {fileID: -3339732446174958234, guid: 9e74b6ec932b8c440a0a0a4997f957e3, type: 3}
+      - {fileID: -1636529446584550645, guid: 9e74b6ec932b8c440a0a0a4997f957e3, type: 3}
+      - {fileID: 8563734375562134686, guid: 9e74b6ec932b8c440a0a0a4997f957e3, type: 3}
+    - Lods:
+      - {fileID: 523661196681707019, guid: 9e74b6ec932b8c440a0a0a4997f957e3, type: 3}
+      - {fileID: 1222594971847163841, guid: 9e74b6ec932b8c440a0a0a4997f957e3, type: 3}
+      - {fileID: -2315172819644583007, guid: 9e74b6ec932b8c440a0a0a4997f957e3, type: 3}
+    - Lods:
+      - {fileID: 670964565125589627, guid: 9e74b6ec932b8c440a0a0a4997f957e3, type: 3}
+      - {fileID: -6042138980944488031, guid: 9e74b6ec932b8c440a0a0a4997f957e3, type: 3}
+      - {fileID: 5086944861774964620, guid: 9e74b6ec932b8c440a0a0a4997f957e3, type: 3}
+    - Lods:
+      - {fileID: 8287398483718135253, guid: 9e74b6ec932b8c440a0a0a4997f957e3, type: 3}
+      - {fileID: 8310851084276752617, guid: 9e74b6ec932b8c440a0a0a4997f957e3, type: 3}
+      - {fileID: -6943382605222398408, guid: 9e74b6ec932b8c440a0a0a4997f957e3, type: 3}
+  - Name: Debris_EngineBlock
+    Role: debris:7
+    Variants:
+    - Lods:
+      - {fileID: 8003591454415846774, guid: fb04497fd9e1dfd4b972a12586f6f7a1, type: 3}
+      - {fileID: -2827971896313135247, guid: fb04497fd9e1dfd4b972a12586f6f7a1, type: 3}
+      - {fileID: -3357306246635274280, guid: fb04497fd9e1dfd4b972a12586f6f7a1, type: 3}
+    - Lods:
+      - {fileID: 7009735457199458797, guid: fb04497fd9e1dfd4b972a12586f6f7a1, type: 3}
+      - {fileID: -2093937045213219954, guid: fb04497fd9e1dfd4b972a12586f6f7a1, type: 3}
+      - {fileID: 7279441357686551976, guid: fb04497fd9e1dfd4b972a12586f6f7a1, type: 3}
+    - Lods:
+      - {fileID: -6367148646195319464, guid: fb04497fd9e1dfd4b972a12586f6f7a1, type: 3}
+      - {fileID: 7268872282818501852, guid: fb04497fd9e1dfd4b972a12586f6f7a1, type: 3}
+      - {fileID: -3924377766424139655, guid: fb04497fd9e1dfd4b972a12586f6f7a1, type: 3}
+  - Name: Debris_HullSection
+    Role: debris:6
+    Variants:
+    - Lods:
+      - {fileID: 7209053071236248248, guid: 7722e93942ff3574a81761edc9ca544b, type: 3}
+      - {fileID: 3410262805789469215, guid: 7722e93942ff3574a81761edc9ca544b, type: 3}
+      - {fileID: 8066117280655460894, guid: 7722e93942ff3574a81761edc9ca544b, type: 3}
+    - Lods:
+      - {fileID: 3364717593411315632, guid: 7722e93942ff3574a81761edc9ca544b, type: 3}
+      - {fileID: 60549812358078972, guid: 7722e93942ff3574a81761edc9ca544b, type: 3}
+      - {fileID: -5952383588271860069, guid: 7722e93942ff3574a81761edc9ca544b, type: 3}
+    - Lods:
+      - {fileID: -3399784584016874059, guid: 7722e93942ff3574a81761edc9ca544b, type: 3}
+      - {fileID: 5605844021920240506, guid: 7722e93942ff3574a81761edc9ca544b, type: 3}
+      - {fileID: -5408041057134130735, guid: 7722e93942ff3574a81761edc9ca544b, type: 3}
+    - Lods:
+      - {fileID: 5883265625293929532, guid: 7722e93942ff3574a81761edc9ca544b, type: 3}
+      - {fileID: -3047995470504269743, guid: 7722e93942ff3574a81761edc9ca544b, type: 3}
+      - {fileID: -273045070866306624, guid: 7722e93942ff3574a81761edc9ca544b, type: 3}
+  - Name: Debris_Panel
+    Role: debris:3
+    Variants:
+    - Lods:
+      - {fileID: 3257501017536590838, guid: 45011ff2d6a7a4c4dbf6c400904dda4c, type: 3}
+      - {fileID: 3516850539927977651, guid: 45011ff2d6a7a4c4dbf6c400904dda4c, type: 3}
+      - {fileID: -487658561954239155, guid: 45011ff2d6a7a4c4dbf6c400904dda4c, type: 3}
+    - Lods:
+      - {fileID: -8400289515821451265, guid: 45011ff2d6a7a4c4dbf6c400904dda4c, type: 3}
+      - {fileID: 5685267769323299084, guid: 45011ff2d6a7a4c4dbf6c400904dda4c, type: 3}
+      - {fileID: 4908927410997324274, guid: 45011ff2d6a7a4c4dbf6c400904dda4c, type: 3}
+    - Lods:
+      - {fileID: 1366438761062001760, guid: 45011ff2d6a7a4c4dbf6c400904dda4c, type: 3}
+      - {fileID: 5207778398009687166, guid: 45011ff2d6a7a4c4dbf6c400904dda4c, type: 3}
+      - {fileID: 8568474376193316210, guid: 45011ff2d6a7a4c4dbf6c400904dda4c, type: 3}
+    - Lods:
+      - {fileID: -3883304080676031382, guid: 45011ff2d6a7a4c4dbf6c400904dda4c, type: 3}
+      - {fileID: 6499638608756625334, guid: 45011ff2d6a7a4c4dbf6c400904dda4c, type: 3}
+      - {fileID: -3388302088629869625, guid: 45011ff2d6a7a4c4dbf6c400904dda4c, type: 3}
+    - Lods:
+      - {fileID: 3030463620599023583, guid: 45011ff2d6a7a4c4dbf6c400904dda4c, type: 3}
+      - {fileID: -6909035958258344901, guid: 45011ff2d6a7a4c4dbf6c400904dda4c, type: 3}
+      - {fileID: 5098945563879302207, guid: 45011ff2d6a7a4c4dbf6c400904dda4c, type: 3}
+  - Name: Debris_SolarPanel
+    Role: debris:5
+    Variants:
+    - Lods:
+      - {fileID: -1267566288005829319, guid: 6d05b93b657c15441a27e059ec309c9e, type: 3}
+      - {fileID: 4121754163544629009, guid: 6d05b93b657c15441a27e059ec309c9e, type: 3}
+      - {fileID: -2632892759420862250, guid: 6d05b93b657c15441a27e059ec309c9e, type: 3}
+    - Lods:
+      - {fileID: 1215227983271554235, guid: 6d05b93b657c15441a27e059ec309c9e, type: 3}
+      - {fileID: 1310401471273402649, guid: 6d05b93b657c15441a27e059ec309c9e, type: 3}
+      - {fileID: 558347829207079751, guid: 6d05b93b657c15441a27e059ec309c9e, type: 3}
+    - Lods:
+      - {fileID: 8493802570859383317, guid: 6d05b93b657c15441a27e059ec309c9e, type: 3}
+      - {fileID: -3190353647547191477, guid: 6d05b93b657c15441a27e059ec309c9e, type: 3}
+      - {fileID: -2914492424817715577, guid: 6d05b93b657c15441a27e059ec309c9e, type: 3}
+    - Lods:
+      - {fileID: -2406197868568700186, guid: 6d05b93b657c15441a27e059ec309c9e, type: 3}
+      - {fileID: -727195573657621006, guid: 6d05b93b657c15441a27e059ec309c9e, type: 3}
+      - {fileID: -4915457544461184344, guid: 6d05b93b657c15441a27e059ec309c9e, type: 3}
+  - Name: Debris_Tank
+    Role: debris:4
+    Variants:
+    - Lods:
+      - {fileID: 2697880333145098309, guid: acee607dc58d3f2498af1fadaf7e2c92, type: 3}
+      - {fileID: -848220523197358176, guid: acee607dc58d3f2498af1fadaf7e2c92, type: 3}
+      - {fileID: -3421136003404104508, guid: acee607dc58d3f2498af1fadaf7e2c92, type: 3}
+    - Lods:
+      - {fileID: 8996703209926677169, guid: acee607dc58d3f2498af1fadaf7e2c92, type: 3}
+      - {fileID: -3517884883579297750, guid: acee607dc58d3f2498af1fadaf7e2c92, type: 3}
+      - {fileID: 3788487536347590035, guid: acee607dc58d3f2498af1fadaf7e2c92, type: 3}
+    - Lods:
+      - {fileID: -6242363836720269343, guid: acee607dc58d3f2498af1fadaf7e2c92, type: 3}
+      - {fileID: 2227371358792517382, guid: acee607dc58d3f2498af1fadaf7e2c92, type: 3}
+      - {fileID: 4092747856450646375, guid: acee607dc58d3f2498af1fadaf7e2c92, type: 3}
+    - Lods:
+      - {fileID: -7992426239157137361, guid: acee607dc58d3f2498af1fadaf7e2c92, type: 3}
+      - {fileID: -1125755396884041303, guid: acee607dc58d3f2498af1fadaf7e2c92, type: 3}
+      - {fileID: -2741654661338725421, guid: acee607dc58d3f2498af1fadaf7e2c92, type: 3}
+  - Name: Debris_Wire
+    Role: debris:1
+    Variants:
+    - Lods:
+      - {fileID: -6427323966250064300, guid: 022cfaf95e3f2e346b0d6281210dd852, type: 3}
+      - {fileID: 1733387179408191290, guid: 022cfaf95e3f2e346b0d6281210dd852, type: 3}
+      - {fileID: -5860932595401137169, guid: 022cfaf95e3f2e346b0d6281210dd852, type: 3}
+    - Lods:
+      - {fileID: 8380089079078746752, guid: 022cfaf95e3f2e346b0d6281210dd852, type: 3}
+      - {fileID: -8652884684365875493, guid: 022cfaf95e3f2e346b0d6281210dd852, type: 3}
+      - {fileID: -1547847178849474196, guid: 022cfaf95e3f2e346b0d6281210dd852, type: 3}
+    - Lods:
+      - {fileID: -5273195318206784612, guid: 022cfaf95e3f2e346b0d6281210dd852, type: 3}
+      - {fileID: -4908684786770119851, guid: 022cfaf95e3f2e346b0d6281210dd852, type: 3}
+      - {fileID: 415444804730089767, guid: 022cfaf95e3f2e346b0d6281210dd852, type: 3}
+    - Lods:
+      - {fileID: 2750039067448573832, guid: 022cfaf95e3f2e346b0d6281210dd852, type: 3}
+      - {fileID: -2318532489324980811, guid: 022cfaf95e3f2e346b0d6281210dd852, type: 3}
+      - {fileID: 3773832591109638179, guid: 022cfaf95e3f2e346b0d6281210dd852, type: 3}
+    - Lods:
+      - {fileID: -6856602908918212544, guid: 022cfaf95e3f2e346b0d6281210dd852, type: 3}
+      - {fileID: 8317470066697084267, guid: 022cfaf95e3f2e346b0d6281210dd852, type: 3}
+      - {fileID: 127450757818627483, guid: 022cfaf95e3f2e346b0d6281210dd852, type: 3}
+  - Name: Decor_AntennaArray
+    Role: decor:antenna
+    Variants:
+    - Lods:
+      - {fileID: 3152751914174566017, guid: 23f1480330c424841a144801eb8a3c6a, type: 3}
+      - {fileID: 7492786718117355112, guid: 23f1480330c424841a144801eb8a3c6a, type: 3}
+      - {fileID: -1909792700666124338, guid: 23f1480330c424841a144801eb8a3c6a, type: 3}
+  - Name: Decor_DockingRing
+    Role: decor:docking_ring
+    Variants:
+    - Lods:
+      - {fileID: 663513854671504758, guid: 97aecdb500ec21c469fa2d99db54043a, type: 3}
+      - {fileID: -9007289645357229556, guid: 97aecdb500ec21c469fa2d99db54043a, type: 3}
+      - {fileID: -2332046361011354800, guid: 97aecdb500ec21c469fa2d99db54043a, type: 3}
+  - Name: Decor_StationModule
+    Role: decor:station_module
+    Variants:
+    - Lods:
+      - {fileID: 1153504327972955275, guid: f8282f777963fe94bb0902311c7f9fb6, type: 3}
+      - {fileID: 3897508034643766098, guid: f8282f777963fe94bb0902311c7f9fb6, type: 3}
+      - {fileID: -6881498793640437804, guid: f8282f777963fe94bb0902311c7f9fb6, type: 3}
+    - Lods:
+      - {fileID: -866386370758861405, guid: f8282f777963fe94bb0902311c7f9fb6, type: 3}
+      - {fileID: 2540417372905293901, guid: f8282f777963fe94bb0902311c7f9fb6, type: 3}
+      - {fileID: 6317772169101524188, guid: f8282f777963fe94bb0902311c7f9fb6, type: 3}
+  - Name: Tool_Magnet
+    Role: tool:magnet
+    Variants:
+    - Lods:
+      - {fileID: 6703900959435321777, guid: 013ac9113b0933d46aab3be8663dc75f, type: 3}
+      - {fileID: -3294386117834935233, guid: 013ac9113b0933d46aab3be8663dc75f, type: 3}
+    - Lods:
+      - {fileID: 1975498285840852257, guid: 013ac9113b0933d46aab3be8663dc75f, type: 3}
+      - {fileID: 5603499817253703299, guid: 013ac9113b0933d46aab3be8663dc75f, type: 3}
+    - Lods:
+      - {fileID: -2347457872649366177, guid: 013ac9113b0933d46aab3be8663dc75f, type: 3}
+      - {fileID: -6931814578756774099, guid: 013ac9113b0933d46aab3be8663dc75f, type: 3}
+  - Name: Wreck_FuelTank
+    Role: wreck_body:1
+    Variants:
+    - Lods:
+      - {fileID: -7449507601961517266, guid: 0913f4acb31f8bf429ee38319a317f80, type: 3}
+      - {fileID: 4982741633595216362, guid: 0913f4acb31f8bf429ee38319a317f80, type: 3}
+      - {fileID: -2111848096387578969, guid: 0913f4acb31f8bf429ee38319a317f80, type: 3}
+    - Lods:
+      - {fileID: -7683490018427130798, guid: 0913f4acb31f8bf429ee38319a317f80, type: 3}
+      - {fileID: -8770911392848497766, guid: 0913f4acb31f8bf429ee38319a317f80, type: 3}
+      - {fileID: 6977034153664100313, guid: 0913f4acb31f8bf429ee38319a317f80, type: 3}
+  - Name: Wreck_RocketStage
+    Role: wreck_body:2
+    Variants:
+    - Lods:
+      - {fileID: 2204293159236925206, guid: 3420ca45a61628644a656359dcf9c164, type: 3}
+      - {fileID: 6888043313938552154, guid: 3420ca45a61628644a656359dcf9c164, type: 3}
+      - {fileID: 6416206606238453041, guid: 3420ca45a61628644a656359dcf9c164, type: 3}
+    - Lods:
+      - {fileID: 3933783613558513750, guid: 3420ca45a61628644a656359dcf9c164, type: 3}
+      - {fileID: -9017837290888467263, guid: 3420ca45a61628644a656359dcf9c164, type: 3}
+      - {fileID: 2989787409682141906, guid: 3420ca45a61628644a656359dcf9c164, type: 3}
+  - Name: Wreck_Satellite
+    Role: wreck_body:0
+    Variants:
+    - Lods:
+      - {fileID: -6461514610323493373, guid: 238ea3a691abe1f4280ab8c32f006278, type: 3}
+      - {fileID: 404118862086695519, guid: 238ea3a691abe1f4280ab8c32f006278, type: 3}
+      - {fileID: -4283448417148137631, guid: 238ea3a691abe1f4280ab8c32f006278, type: 3}
+    - Lods:
+      - {fileID: -4973859271419972630, guid: 238ea3a691abe1f4280ab8c32f006278, type: 3}
+      - {fileID: -1144316839925806597, guid: 238ea3a691abe1f4280ab8c32f006278, type: 3}
+      - {fileID: -1183158260348480448, guid: 238ea3a691abe1f4280ab8c32f006278, type: 3}

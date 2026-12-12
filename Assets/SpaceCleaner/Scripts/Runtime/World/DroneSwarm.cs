@@ -121,14 +121,25 @@ namespace SpaceCleaner.Gameplay
 
             v.CargoId = d.TargetId;
             int type = s.GetDebrisTypeIndex(d.TargetId);
-            if (!_debrisMeshes.TryGetValue(type, out var mesh) || mesh == null)
+            var field = _root.Field;
+            if (field != null && ArtLibrary.Active != null)
             {
-                mesh = ProceduralMeshes.CreateDebris(Mathf.Max(0, type));
-                _debrisMeshes[type] = mesh;
+                // Art pass: the drone carries the very variant that floated in space.
+                var artMesh = field.MeshFor(Mathf.Max(0, type), d.TargetId);
+                v.CargoMesh.sharedMesh = artMesh;
+                v.CargoRenderer.sharedMaterials = field.MaterialsFor(Mathf.Max(0, type), artMesh);
             }
+            else
+            {
+                if (!_debrisMeshes.TryGetValue(type, out var mesh) || mesh == null)
+                {
+                    mesh = ProceduralMeshes.CreateDebris(Mathf.Max(0, type));
+                    _debrisMeshes[type] = mesh;
+                }
 
-            v.CargoMesh.sharedMesh = mesh;
-            v.CargoRenderer.sharedMaterial = RuntimeMaterials.Debris(Mathf.Max(0, type));
+                v.CargoMesh.sharedMesh = mesh;
+                v.CargoRenderer.sharedMaterial = RuntimeMaterials.Debris(Mathf.Max(0, type));
+            }
             float scale = Mathf.Clamp(s.GetSpawn(d.TargetId).Scale, 0.2f, 0.7f);
             v.Cargo.localScale = Vector3.one * scale;
         }

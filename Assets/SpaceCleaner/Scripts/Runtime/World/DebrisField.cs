@@ -63,9 +63,9 @@ namespace SpaceCleaner.Gameplay
                 t.localScale = Vector3.one * s.Scale;
 
                 var filter = go.AddComponent<MeshFilter>();
-                filter.sharedMesh = MeshFor(s.TypeIndex);
+                filter.sharedMesh = MeshFor(s.TypeIndex, s.Id);
                 var renderer = go.AddComponent<MeshRenderer>();
-                renderer.sharedMaterial = MaterialFor(s.TypeIndex);
+                renderer.sharedMaterials = MaterialsFor(s.TypeIndex, filter.sharedMesh);
 
                 var col = go.AddComponent<SphereCollider>();
                 col.isTrigger = true;
@@ -97,8 +97,62 @@ namespace SpaceCleaner.Gameplay
             _byId.Clear();
         }
 
+        /// <summary>
+        /// Art pass: the visual variant of a piece (chosen from its id, so the same piece always looks the
+        /// same) at a LOD level, from the <see cref="ArtLibrary"/>; the prototype mesh when there is no art.
+        /// </summary>
+        public Mesh MeshFor(int typeIndex, int id, int lod = 0)
+        {
+            var art = ArtLibrary.Active;
+            if (art != null)
+            {
+                var m = art.MeshFor(ArtLibrary.DebrisRole(typeIndex), id, lod);
+                if (m != null)
+                {
+                    return m;
+                }
+            }
+
+            return MeshFor(typeIndex);
+        }
+
+        /// <summary>Number of visual variants of a type (1 without art).</summary>
+        public int VariantCount(int typeIndex)
+        {
+            var art = ArtLibrary.Active;
+            int n = art != null ? art.VariantCount(ArtLibrary.DebrisRole(typeIndex)) : 0;
+            return Mathf.Max(1, n);
+        }
+
+        /// <summary>Mesh of a specific variant (far instanced batches are grouped per variant).</summary>
+        public Mesh VariantMesh(int typeIndex, int variant, int lod)
+        {
+            var art = ArtLibrary.Active;
+            var m = art != null ? art.VariantMesh(ArtLibrary.DebrisRole(typeIndex), variant, lod) : null;
+            return m != null ? m : MeshFor(typeIndex);
+        }
+
+        /// <summary>Materials matching <see cref="MeshFor(int,int,int)"/> (shared atlas for art meshes).</summary>
+        public Material[] MaterialsFor(int typeIndex, Mesh mesh)
+        {
+            var art = ArtLibrary.Active;
+            if (art != null && art.Atlas != null && art.Find(ArtLibrary.DebrisRole(typeIndex)) != null)
+            {
+                return art.MaterialsFor(mesh);
+            }
+
+            return new[] { MaterialFor(typeIndex) };
+        }
+
         public Mesh MeshFor(int typeIndex)
         {
+            var art = ArtLibrary.Active;
+            var artMesh = art != null ? art.VariantMesh(ArtLibrary.DebrisRole(typeIndex), 0, 0) : null;
+            if (artMesh != null)
+            {
+                return artMesh;
+            }
+
             if (typeMeshes != null && typeMeshes.Length > 0)
             {
                 var m = typeMeshes[Mathf.Clamp(typeIndex, 0, typeMeshes.Length - 1)];
@@ -113,6 +167,12 @@ namespace SpaceCleaner.Gameplay
 
         public Material MaterialFor(int typeIndex)
         {
+            var art = ArtLibrary.Active;
+            if (art != null && art.Atlas != null && art.Find(ArtLibrary.DebrisRole(typeIndex)) != null)
+            {
+                return art.Atlas;
+            }
+
             if (typeMaterials != null && typeMaterials.Length > 0)
             {
                 var m = typeMaterials[Mathf.Clamp(typeIndex, 0, typeMaterials.Length - 1)];

@@ -268,7 +268,8 @@ namespace SpaceCleaner.Gameplay
                 t.localPosition = s.Position.ToVector3();
                 t.localRotation = Quaternion.Euler(s.EulerDegrees.ToVector3());
                 t.localScale = Vector3.one * s.Scale;
-                piece.GetComponent<MeshFilter>().sharedMesh = MeshFor(s.TypeIndex);
+                var mesh = field != null ? field.MeshFor(s.TypeIndex, s.Id) : ProceduralMeshes.Fallback(s.TypeIndex);
+                piece.GetComponent<MeshFilter>().sharedMesh = mesh;
                 piece.GetComponent<MeshRenderer>().sharedMaterial = MaterialFor(sector, s.TypeIndex);
                 piece.name = "Streamed_" + s.Id;
                 piece.Setup(s.Id, s.SpinDegreesPerSecond.ToVector3());
@@ -438,7 +439,7 @@ namespace SpaceCleaner.Gameplay
                             continue;
                         }
 
-                        var batch = Batch(k, s.TypeIndex);
+                        var batch = Batch(k, s.TypeIndex, ArtLibrary.VariantIndex(s.Id, VariantCount(s.TypeIndex)));
                         if (batch.Count == batch.Matrices.Length)
                         {
                             System.Array.Resize(ref batch.Matrices, batch.Matrices.Length * 2);
@@ -451,17 +452,27 @@ namespace SpaceCleaner.Gameplay
             }
         }
 
-        private FarBatch Batch(int sector, int type)
+        /// <summary>
+        /// One instanced batch per sector, type and visual variant. Far pieces use the variant's LOD1 mesh
+        /// (they are at least <see cref="NearRadius"/> away), which roughly halves the far triangle count.
+        /// </summary>
+        private FarBatch Batch(int sector, int type, int variant)
         {
-            long key = Key(sector, type);
+            long key = Key(sector, type * 64 + variant);
             if (!_far.TryGetValue(key, out var batch))
             {
-                batch = new FarBatch { Mesh = MeshFor(type), Material = MaterialFor(sector, type) };
+                var mesh = field != null ? field.VariantMesh(type, variant, FarLod) : ProceduralMeshes.Fallback(type);
+                batch = new FarBatch { Mesh = mesh, Material = MaterialFor(sector, type) };
                 _far[key] = batch;
             }
 
             return batch;
         }
+
+        /// <summary>LOD level of the meshes drawn in the far ring.</summary>
+        public const int FarLod = 1;
+
+        private int VariantCount(int type) => field != null ? field.VariantCount(type) : 1;
 
         private DebrisSpawn[] Spawns(int sector, int chunk)
         {
@@ -481,8 +492,6 @@ namespace SpaceCleaner.Gameplay
         }
 
         // ------------------------------------------------------------------ look
-
-        private Mesh MeshFor(int type) => field != null ? field.MeshFor(type) : ProceduralMeshes.Fallback(type);
 
         /// <summary>Runtime copy of the debris material, tinted with the sector colour and set up for instancing.</summary>
         private Material MaterialFor(int sector, int type)
