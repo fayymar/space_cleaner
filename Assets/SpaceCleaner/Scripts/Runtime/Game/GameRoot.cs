@@ -58,6 +58,7 @@ namespace SpaceCleaner.Gameplay
         private AmbientMusic _music;
         private PerfMonitor _perf;
         private EnvironmentArt _environmentArt;
+        private GraphicsPresets _graphics;
         private PlatformBridge _platform;
         private static readonly Dictionary<GameLanguage, StoryDatabase> StoryDatabases = new Dictionary<GameLanguage, StoryDatabase>();
         private Dictionary<string, string> _originalNames;
@@ -106,7 +107,10 @@ namespace SpaceCleaner.Gameplay
         /// Whether the title screen appears at start. Off when tests redirect the save folder, so automated runs
         /// start playing at once.
         /// </summary>
-        public static bool ShowTitleScreen => string.IsNullOrEmpty(SaveDirectoryOverride);
+        public static bool ShowTitleScreen => ForceTitleScreen || string.IsNullOrEmpty(SaveDirectoryOverride);
+
+        /// <summary>Art QA capture (ArtCaptureDriver): show the title screen even with a sandbox save folder.</summary>
+        public static bool ForceTitleScreen;
 
         /// <summary>M7: story director (radio messages, black boxes, endings); null if the story file is missing.</summary>
         public StoryDirector Story { get; private set; }
@@ -1213,6 +1217,14 @@ namespace SpaceCleaner.Gameplay
             {
                 ArtFx.Create(transform, this);
             }
+
+            if (_graphics == null)
+            {
+                _graphics = new GameObject("GraphicsPresets").AddComponent<GraphicsPresets>();
+                _graphics.transform.SetParent(transform, false);
+            }
+
+            _graphics.Bind(this);
             if (drones == null)
             {
                 drones = new GameObject("DroneSwarm").AddComponent<DroneSwarm>();

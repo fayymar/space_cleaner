@@ -56,6 +56,18 @@ namespace SpaceCleaner.Gameplay
         public static string SettingsInvertY => T("Инвертировать мышь по вертикали", "Invert mouse Y");
         public static string SettingsFov => T("Угол обзора", "Field of view");
         public static string SettingsFullscreen => T("Полный экран", "Fullscreen");
+        public static string SettingsGraphics => T("Качество графики", "Graphics quality");
+
+        public static string GraphicsName(GraphicsQuality q)
+        {
+            switch (q)
+            {
+                case GraphicsQuality.Low: return T("Низкое", "Low");
+                case GraphicsQuality.Medium: return T("Среднее", "Medium");
+                case GraphicsQuality.Ultra: return T("Ультра", "Ultra");
+                default: return T("Высокое", "High");
+            }
+        }
         public static string SettingsLanguage => T("Язык / Language", "Language / Язык");
         public static string LanguageName(GameLanguage language) => language == GameLanguage.English ? "English" : "Русский";
         public static string SettingsValuePercent(float v) => Mathf.RoundToInt(v * 100f).ToString(C) + " %";

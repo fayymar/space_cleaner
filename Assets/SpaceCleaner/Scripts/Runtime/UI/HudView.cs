@@ -181,13 +181,17 @@ namespace SpaceCleaner.Gameplay
                     break;
             }
 
-            Bar(new Rect(35, 35, 440, 28), (float)s.Oxygen.Fraction, oxygenColor, UiText.Oxygen(s.Oxygen.Current));
+            // A8: header accent, icons for the four core resources (colour is never the only cue).
+            GUI.DrawTexture(new Rect(panel.x + 14, panel.y + 2, 90, 3), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, UiTheme.Orange, 0f, 1.5f);
+            Bar(new Rect(72, 35, 403, 28), (float)s.Oxygen.Fraction, oxygenColor, UiText.Oxygen(s.Oxygen.Current), UiTheme.IconOxygen);
             float cargo = s.Inventory.CapacityUnits > 0 ? (float)s.Inventory.UsedUnits / s.Inventory.CapacityUnits : 0f;
-            Bar(new Rect(35, 72, 440, 28), cargo, s.Inventory.IsFull ? new Color(1f, 0.55f, 0.2f) : new Color(0.55f, 0.85f, 0.45f),
-                UiText.Cargo(s.Inventory.UsedUnits, s.Inventory.CapacityUnits, s.CargoSpeedFactor));
+            Bar(new Rect(72, 72, 403, 28), cargo, s.Inventory.IsFull ? UiTheme.Orange : UiTheme.Green,
+                UiText.Cargo(s.Inventory.UsedUnits, s.Inventory.CapacityUnits, s.CargoSpeedFactor), UiTheme.IconCargo);
 
-            GUI.Label(new Rect(35, 110, 440, 28), UiText.Credits(s.Wallet.Credits), _label);
-            GUI.Label(new Rect(35, 140, 440, 28), UiText.Fuel(s.Wallet.Fuel, s.Balance.FuelReturnTarget), _label);
+            GUI.DrawTexture(new Rect(38, 112, 24, 24), UiTheme.IconCredits, ScaleMode.ScaleToFit, true, 0f, UiTheme.Yellow, 0f, 0f);
+            GUI.Label(new Rect(72, 110, 403, 28), UiText.Credits(s.Wallet.Credits), _label);
+            GUI.DrawTexture(new Rect(38, 142, 24, 24), UiTheme.IconFuel, ScaleMode.ScaleToFit, true, 0f, UiTheme.Cyan, 0f, 0f);
+            GUI.Label(new Rect(72, 140, 403, 28), UiText.Fuel(s.Wallet.Fuel, s.Balance.FuelReturnTarget), _label);
             // M4: cleaning and wrecks of the sector the player is in (or where the capsule is parked).
             int sector = root.CurrentSector >= 0 ? root.CurrentSector : root.CapsulePlace >= 0 ? root.CapsulePlace : 0;
             var (_, wreckCount) = s.GetSectorWrecks(sector);
@@ -203,7 +207,7 @@ namespace SpaceCleaner.Gameplay
             if (radiation)
             {
                 var radColor = s.RadiationWarning ? (Blink() ? new Color(0.9f, 1f, 0.2f) : new Color(0.5f, 0.6f, 0.1f)) : new Color(0.55f, 0.9f, 0.3f);
-                Bar(new Rect(35, y - 3, 440, 28), (float)s.RadiationDose, radColor, UiText.Radiation(s.RadiationDose));
+                Bar(new Rect(72, y - 3, 403, 28), (float)s.RadiationDose, radColor, UiText.Radiation(s.RadiationDose), UiTheme.IconRadiation);
                 y += 36f;
             }
 
@@ -239,9 +243,15 @@ namespace SpaceCleaner.Gameplay
         {
             float cx = width * 0.5f, cy = RefHeight * 0.5f;
             var target = root.Interactor != null ? root.Interactor.Target : null;
-            GUI.color = target != null ? new Color(1f, 0.85f, 0.3f) : new Color(1f, 1f, 1f, 0.7f);
-            float size = target != null ? 10f : 6f;
-            GUI.DrawTexture(new Rect(cx - size * 0.5f, cy - size * 0.5f, size, size), _white);
+            // A8: reticle - quiet when idle, orange and slightly larger on an interactive target.
+            GUI.color = target != null ? UiTheme.Orange : new Color(1f, 1f, 1f, 0.75f);
+            float size = target != null ? 34f : 26f;
+            GUI.DrawTexture(new Rect(cx - size * 0.5f, cy - size * 0.5f, size, size), target != null ? UiTheme.ReticleActive : UiTheme.Reticle);
+            if (target != null)
+            {
+                GUI.DrawTexture(new Rect(cx - 3, cy - 3, 6, 6), UiTheme.Knob);
+            }
+
             GUI.color = Color.white;
 
             if (target != null)
@@ -267,9 +277,16 @@ namespace SpaceCleaner.Gameplay
                 var r = new Rect(x + i * (slotW + gap), y, slotW, slotH);
                 bool owned = s.OwnsTool(tool);
                 bool selected = s.SelectedTool == tool;
-                GUI.color = selected ? new Color(1f, 0.8f, 0.3f, 0.9f) : new Color(0f, 0f, 0f, 0.55f);
-                GUI.DrawTexture(r, _white);
-                GUI.color = selected ? Color.black : owned ? Color.white : new Color(1f, 1f, 1f, 0.4f);
+                // A8: themed slots, the selected one in safety orange with a raised look.
+                GUI.color = Color.white;
+                GUI.DrawTexture(selected ? new Rect(r.x, r.y - 6, r.width, r.height) : r, selected ? UiTheme.SlotSelected : UiTheme.Slot,
+                    ScaleMode.StretchToFill, true, 0f, Color.white, Vector4.zero, new Vector4(8, 8, 8, 8));
+                if (selected)
+                {
+                    r.y -= 6;
+                }
+
+                GUI.color = selected ? UiTheme.Orange * 0.4f + Color.white * 0.6f : owned ? UiTheme.Text : new Color(1f, 1f, 1f, 0.4f);
                 string text = UiText.HotbarSlot(i + 1, tool) + (owned ? string.Empty : "  (" + UiText.ToolLocked + ")");
                 GUI.Label(new Rect(r.x + 10, r.y, r.width - 12, r.height), text, _labelCenter);
             }
@@ -871,16 +888,27 @@ namespace SpaceCleaner.Gameplay
         /// <summary>M8: title screen over the frozen world (the Earth and the capsule stay visible behind it).</summary>
         private void DrawTitleScreen(float width)
         {
-            GUI.color = new Color(0f, 0.01f, 0.03f, 0.7f);
+            // A8: the world stays visible behind a top/bottom gradient instead of a flat dim.
+            GUI.color = new Color(0f, 0.01f, 0.03f, 0.35f);
             GUI.DrawTexture(new Rect(0, 0, width, RefHeight), _white);
+            GUI.color = new Color(0.01f, 0.015f, 0.03f, 0.85f);
+            GUI.DrawTexture(new Rect(0, RefHeight * 0.55f, width, RefHeight * 0.45f), UiTheme.Gradient, ScaleMode.StretchToFill);
             GUI.color = Color.white;
 
-            GUI.Label(new Rect(0, 170, width, 110), "SPACE CLEANER", _titleStyle);
-            GUI.color = new Color(0.75f, 0.85f, 1f);
-            GUI.Label(new Rect(0, 280, width, 40), UiText.TitleTagline, _labelCenter);
+            // Two-tone logo after the approved art board: SPACE in off-white, CLEANER in safety orange.
+            GUI.color = new Color(0f, 0f, 0f, 0.6f);
+            GUI.Label(new Rect(4, 134, width, 110), "SPACE", _titleStyle);
+            GUI.Label(new Rect(4, 224, width, 110), "CLEANER", _titleStyle);
+            GUI.color = UiTheme.Text;
+            GUI.Label(new Rect(0, 130, width, 110), "SPACE", _titleStyle);
+            GUI.color = UiTheme.Orange;
+            GUI.Label(new Rect(0, 220, width, 110), "CLEANER", _titleStyle);
+            GUI.DrawTexture(new Rect(width * 0.5f - 160, 334, 320, 3), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, UiTheme.Orange, 0f, 1.5f);
+            GUI.color = new Color(0.85f, 0.88f, 0.92f);
+            Shadowed(new Rect(0, 342, width, 40), UiText.TitleTagline, _labelCenter);
             GUI.color = Color.white;
 
-            var area = new Rect(width * 0.5f - 240, 380, 480, 420);
+            var area = new Rect(width * 0.5f - 240, 410, 480, 420);
             GUILayout.BeginArea(area);
             if (root.LoadedFromSave && GUILayout.Button(UiText.TitleContinue, _button, GUILayout.Height(60)))
             {
@@ -957,6 +985,20 @@ namespace SpaceCleaner.Gameplay
                 if (GUILayout.Toggle(GameSettings.Language == language, UiText.LanguageName(language), _button, GUILayout.Height(44), GUILayout.Width(200)))
                 {
                     GameSettings.Language = language;
+                }
+            }
+
+            GUILayout.EndHorizontal();
+
+            // A9: graphics presets (visual quality only; gameplay ranges are unchanged).
+            GUILayout.Space(10);
+            GUILayout.BeginHorizontal();
+            GUILayout.Label(UiText.SettingsGraphics, _label, GUILayout.Width(320));
+            foreach (GraphicsQuality q in new[] { GraphicsQuality.Low, GraphicsQuality.Medium, GraphicsQuality.High, GraphicsQuality.Ultra })
+            {
+                if (GUILayout.Toggle(GameSettings.Graphics == q, UiText.GraphicsName(q), _button, GUILayout.Height(44), GUILayout.Width(118)))
+                {
+                    GameSettings.Graphics = q;
                 }
             }
 
@@ -1064,14 +1106,11 @@ namespace SpaceCleaner.Gameplay
             GUILayout.EndArea();
         }
 
-        private void Bar(Rect r, float fraction, Color color, string text)
+        private void Bar(Rect r, float fraction, Color color, string text, Texture2D icon = null)
         {
-            GUI.color = new Color(0f, 0f, 0f, 0.6f);
-            GUI.DrawTexture(r, _white);
-            GUI.color = color;
-            GUI.DrawTexture(new Rect(r.x, r.y, r.width * Mathf.Clamp01(fraction), r.height), _white);
+            UiTheme.Bar(r, fraction, color, icon);
             GUI.color = Color.white;
-            Shadowed(new Rect(r.x + 10, r.y, r.width - 10, r.height), text, _label);
+            Shadowed(new Rect(r.x + 12, r.y - 1, r.width - 14, r.height), text, _label);
         }
 
         private void Shadowed(Rect r, string text, GUIStyle style)
@@ -1092,17 +1131,18 @@ namespace SpaceCleaner.Gameplay
                 return;
             }
 
-            _label = new GUIStyle(GUI.skin.label) { fontSize = 22, wordWrap = true };
-            _label.normal.textColor = Color.white;
-            _labelBig = new GUIStyle(_label) { fontSize = 30, fontStyle = FontStyle.Bold };
-            _labelCenter = new GUIStyle(_label) { alignment = TextAnchor.MiddleCenter, fontSize = 24 };
-            _box = new GUIStyle(GUI.skin.box);
-            _button = new GUIStyle(GUI.skin.button) { fontSize = 22 };
-            _toggle = new GUIStyle(GUI.skin.toggle) { fontSize = 22 };
-            _toggle.normal.textColor = Color.white;
-            _toggle.onNormal.textColor = Color.white;
-            _titleStyle = new GUIStyle(_label) { fontSize = 86, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-            _titleStyle.normal.textColor = new Color(0.85f, 0.95f, 1f);
+            // A8: styles come from the UiTheme design system (font, palette, 9-slice panels, button states).
+            _label = UiTheme.Label(GUI.skin.label, 22);
+            _labelBig = UiTheme.Label(GUI.skin.label, 30, bold: true);
+            _labelCenter = UiTheme.Label(GUI.skin.label, 24);
+            _labelCenter.alignment = TextAnchor.MiddleCenter;
+            _box = UiTheme.Box(GUI.skin.box);
+            _button = UiTheme.Button(GUI.skin.button, 22);
+            _toggle = UiTheme.Toggle(GUI.skin.toggle, 22);
+            _titleStyle = UiTheme.Label(GUI.skin.label, 92, bold: true);
+            _titleStyle.alignment = TextAnchor.MiddleCenter;
+            _titleStyle.wordWrap = false;
+            UiTheme.ThemeSkin(GUI.skin);
         }
     }
 }

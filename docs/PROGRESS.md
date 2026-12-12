@@ -664,3 +664,15 @@ M1 нужно принять владельцу: открыть проект в 
 
 ## 2026-12-07 — подготовка Cloud-first
 Исходный репозиторий содержал README; добавлены инструкции и адаптированная документация. Unity-проект, сцена, код игры, CI, тесты и Windows build ещё не созданы и не проверены. Следующий шаг: M0/M1 в Claude Code Web. Лицензия и доступность Unity Editor требуют проверки. Рабочее название SPACE CLEANER. Все конкретные значения прототипа — гипотезы.
+
+---
+
+## Art pass A1–A10 (ветка `claude/art-a1-a10`)
+
+Полная визуальная переработка без изменения механик, баланса и сохранений. Подробности: `docs/art/ART_PROGRESS.md`,
+решения — `ART_DECISIONS.md`, ассеты — `ART_ASSET_REGISTER.md`, замеры — `ART_PERFORMANCE.md`, QA — `ART_QA.md`,
+продолжение — `ART_HANDOVER.md`. Генерация ассетов — `Tools/AssetFactory/README.md`.
+
+* Результаты: EditMode 271/271, PlayMode 64/64, ArtIntegrityTests 1/1, сборка Windows x64 Succeeded (`Builds/Windows64/SpaceCleaner.exe`).
+* Производительность (1920×1080, GTX 1660 SUPER): 252–437 FPS средних по ракурсам на всех пресетах.
+* Как проверить: запустить сборку или сцену `Assets/SpaceCleaner/Generated/Scenes/M4_Prototype.unity`; см. `docs/art/ART_QA.md` (раздел «Ручная проверка»).

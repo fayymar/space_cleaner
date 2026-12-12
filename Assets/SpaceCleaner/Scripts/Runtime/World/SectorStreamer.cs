@@ -79,6 +79,14 @@ namespace SpaceCleaner.Gameplay
             viewer = viewerTransform;
         }
 
+        /// <summary>A9 graphics presets: how far / how many non-interactive far pieces are drawn (near radius untouched).</summary>
+        public void SetFarDrawing(float far, int maxInstances)
+        {
+            farRadius = Mathf.Max(nearRadius, far);
+            maxFarInstances = Mathf.Max(1000, maxInstances);
+            _farDirty = true;
+        }
+
         public void SetRadii(float near, float far)
         {
             nearRadius = Mathf.Max(1f, near);
@@ -496,13 +504,16 @@ namespace SpaceCleaner.Gameplay
         /// <summary>Runtime copy of the debris material, tinted with the sector colour and set up for instancing.</summary>
         private Material MaterialFor(int sector, int type)
         {
-            long key = Key(sector, type);
+            var source = field != null ? field.MaterialFor(type) : RuntimeMaterials.Debris(type);
+            // A9: with the shared art atlas every type uses the same source material, so one tinted copy per
+            // sector is enough (fewer materials, better SRP batching); prototype materials stay per type.
+            var art = ArtLibrary.Active;
+            long key = art != null && source == art.Atlas ? Key(sector, int.MaxValue) : Key(sector, type);
             if (_materials.TryGetValue(key, out var mat) && mat != null)
             {
                 return mat;
             }
 
-            var source = field != null ? field.MaterialFor(type) : RuntimeMaterials.Debris(type);
             mat = new Material(source) { name = source.name + "_" + sector, enableInstancing = true, hideFlags = HideFlags.DontSave };
             var tint = SectorColor(sector);
             if (mat.HasProperty("_BaseColor"))

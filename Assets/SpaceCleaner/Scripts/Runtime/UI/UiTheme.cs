@@ -1,0 +1,451 @@
+using UnityEngine;
+
+namespace SpaceCleaner.Gameplay
+{
+    /// <summary>
+    /// Art pass A8: the Space Cleaner UI design system for the immediate-mode HUD.
+    /// One palette, one typeface (Play, SIL OFL - Art/Fonts), 9-slice panels and buttons with hover/pressed
+    /// states, glossy rounded progress bars, icon glyphs and a reticle. Textures are generated in code once
+    /// (no image assets to keep in sync) and are resolution independent thanks to 9-slicing.
+    /// Purely visual: every screen keeps its layout logic and behaviour.
+    /// </summary>
+    public static class UiTheme
+    {
+        // ---- palette (approved art palette, tuned for dark translucent panels)
+        public static readonly Color Text = new Color(0.91f, 0.9f, 0.87f);
+        public static readonly Color TextMuted = new Color(0.62f, 0.66f, 0.71f);
+        public static readonly Color Orange = new Color(0.957f, 0.467f, 0.129f);
+        public static readonly Color Cyan = new Color(0.22f, 0.867f, 0.922f);
+        public static readonly Color Yellow = new Color(0.957f, 0.741f, 0.216f);
+        public static readonly Color Red = new Color(0.906f, 0.302f, 0.302f);
+        public static readonly Color Green = new Color(0.45f, 0.86f, 0.5f);
+        public static readonly Color PanelFill = new Color(0.065f, 0.075f, 0.095f, 0.86f);
+        public static readonly Color PanelBorder = new Color(0.27f, 0.3f, 0.35f, 1f);
+        public static readonly Color Dim = new Color(0.01f, 0.015f, 0.03f, 0.72f);
+
+        public static Font Regular { get; private set; }
+        public static Font Bold { get; private set; }
+        public static Texture2D Panel { get; private set; }
+        public static Texture2D PanelHeader { get; private set; }
+        public static Texture2D ButtonNormal { get; private set; }
+        public static Texture2D ButtonHover { get; private set; }
+        public static Texture2D ButtonActive { get; private set; }
+        public static Texture2D Slot { get; private set; }
+        public static Texture2D SlotSelected { get; private set; }
+        public static Texture2D BarTrack { get; private set; }
+        public static Texture2D BarFill { get; private set; }
+        public static Texture2D BarGloss { get; private set; }
+        public static Texture2D Reticle { get; private set; }
+        public static Texture2D ReticleActive { get; private set; }
+        public static Texture2D Knob { get; private set; }
+        public static Texture2D Check { get; private set; }
+        public static Texture2D ToggleOff { get; private set; }
+        public static Texture2D ToggleOn { get; private set; }
+        public static Texture2D Gradient { get; private set; }
+        public static Texture2D IconOxygen { get; private set; }
+        public static Texture2D IconCargo { get; private set; }
+        public static Texture2D IconCredits { get; private set; }
+        public static Texture2D IconFuel { get; private set; }
+        public static Texture2D IconRadiation { get; private set; }
+
+        public static readonly RectOffset NineSlice = new RectOffset(14, 14, 14, 14);
+
+        private static bool _built;
+
+        public static void Ensure()
+        {
+            if (_built)
+            {
+                return;
+            }
+
+            _built = true;
+            var art = ArtLibrary.Active;
+            Regular = art != null ? art.UiFont : null;
+            Bold = art != null && art.UiFontBold != null ? art.UiFontBold : Regular;
+            Panel = RoundRect(48, 12, PanelFill, PanelBorder, 1.5f, 0.06f);
+            PanelHeader = RoundRect(48, 12, new Color(0.1f, 0.11f, 0.14f, 0.95f), Orange * new Color(1, 1, 1, 0.9f), 2f, 0.1f);
+            ButtonNormal = RoundRect(48, 10, new Color(0.13f, 0.145f, 0.175f, 0.95f), new Color(0.32f, 0.35f, 0.41f), 1.5f, 0.12f);
+            ButtonHover = RoundRect(48, 10, new Color(0.17f, 0.19f, 0.23f, 0.98f), Orange, 2f, 0.14f);
+            ButtonActive = RoundRect(48, 10, Orange, new Color(1f, 0.7f, 0.45f), 2f, 0.2f);
+            Slot = RoundRect(48, 8, new Color(0.05f, 0.06f, 0.075f, 0.78f), new Color(0.3f, 0.33f, 0.38f, 0.9f), 1.5f, 0.08f);
+            SlotSelected = RoundRect(48, 8, new Color(0.2f, 0.12f, 0.06f, 0.92f), Orange, 3f, 0.15f);
+            BarTrack = RoundRect(32, 7, new Color(0.02f, 0.025f, 0.035f, 0.85f), new Color(0.25f, 0.28f, 0.32f, 0.9f), 1f, 0f);
+            BarFill = RoundRect(32, 6, Color.white, Color.white, 0f, 0f);
+            BarGloss = VerticalGloss(32);
+            Reticle = Ring(64, 0.62f, 0.07f, true);
+            ReticleActive = Ring(64, 0.7f, 0.1f, false);
+            Knob = Disc(32, Color.white, Orange);
+            Check = RoundRect(32, 6, Orange, Color.white, 0f, 0.2f);
+            ToggleOff = ToggleTex(false);
+            ToggleOn = ToggleTex(true);
+            Gradient = VerticalFade(64);
+            IconOxygen = Icon(IconKind.Oxygen);
+            IconCargo = Icon(IconKind.Cargo);
+            IconCredits = Icon(IconKind.Credits);
+            IconFuel = Icon(IconKind.Fuel);
+            IconRadiation = Icon(IconKind.Radiation);
+        }
+
+        /// <summary>Applies the theme to a label style (font, colour).</summary>
+        public static GUIStyle Label(GUIStyle baseStyle, int size, bool bold = false)
+        {
+            Ensure();
+            var s = new GUIStyle(baseStyle) { fontSize = size, wordWrap = true, richText = true };
+            var f = bold ? Bold : Regular;
+            if (f != null)
+            {
+                s.font = f;
+                s.fontStyle = FontStyle.Normal;
+            }
+            else if (bold)
+            {
+                s.fontStyle = FontStyle.Bold;
+            }
+
+            s.normal.textColor = Text;
+            return s;
+        }
+
+        public static GUIStyle Box(GUIStyle baseStyle)
+        {
+            Ensure();
+            var s = new GUIStyle(baseStyle);
+            s.normal.background = Panel;
+            s.border = NineSlice;
+            s.padding = new RectOffset(baseStyle.padding.left, baseStyle.padding.right, baseStyle.padding.top, baseStyle.padding.bottom);
+            return s;
+        }
+
+        public static GUIStyle Button(GUIStyle baseStyle, int size)
+        {
+            Ensure();
+            var s = new GUIStyle(baseStyle) { fontSize = size, alignment = TextAnchor.MiddleCenter, richText = true };
+            if (Bold != null)
+            {
+                s.font = Bold;
+            }
+
+            s.border = new RectOffset(12, 12, 12, 12);
+            s.padding = new RectOffset(10, 10, 4, 4);
+            s.margin = new RectOffset(4, 4, 3, 3);
+            s.normal.background = ButtonNormal;
+            s.hover.background = ButtonHover;
+            s.focused.background = ButtonHover;
+            s.active.background = ButtonActive;
+            s.onNormal.background = ButtonActive;
+            s.onHover.background = ButtonActive;
+            s.normal.textColor = Text;
+            s.hover.textColor = Color.white;
+            s.focused.textColor = Color.white;
+            s.active.textColor = new Color(0.08f, 0.06f, 0.04f);
+            s.onNormal.textColor = new Color(0.08f, 0.06f, 0.04f);
+            return s;
+        }
+
+        public static GUIStyle Toggle(GUIStyle baseStyle, int size)
+        {
+            Ensure();
+            var s = new GUIStyle(baseStyle) { fontSize = size };
+            if (Regular != null)
+            {
+                s.font = Regular;
+            }
+
+            s.normal.textColor = Text;
+            s.onNormal.textColor = Text;
+            s.hover.textColor = Color.white;
+            s.onHover.textColor = Color.white;
+            // themed check box: dark rounded box, orange when on
+            s.normal.background = ToggleOff;
+            s.hover.background = ToggleOff;
+            s.active.background = ToggleOn;
+            s.onNormal.background = ToggleOn;
+            s.onHover.background = ToggleOn;
+            s.onActive.background = ToggleOn;
+            // left 38 px (the box) is never stretched; the transparent right column stretches under the text
+            s.border = new RectOffset(38, 1, 15, 15);
+            s.overflow = new RectOffset(0, 0, 0, 0);
+            s.padding = new RectOffset(40, 0, 0, 0);
+            s.fixedHeight = 0;
+            s.alignment = TextAnchor.MiddleLeft;
+            s.imagePosition = ImagePosition.TextOnly;
+            return s;
+        }
+
+        /// <summary>Themes the shared skin parts drawn by GUILayout without explicit styles (sliders, scrollbars).</summary>
+        public static void ThemeSkin(GUISkin skin)
+        {
+            Ensure();
+            skin.horizontalSlider.normal.background = BarTrack;
+            skin.horizontalSlider.border = new RectOffset(8, 8, 8, 8);
+            skin.horizontalSlider.fixedHeight = 14;
+            skin.horizontalSliderThumb.normal.background = Knob;
+            skin.horizontalSliderThumb.hover.background = Knob;
+            skin.horizontalSliderThumb.active.background = Knob;
+            skin.horizontalSliderThumb.fixedWidth = 24;
+            skin.horizontalSliderThumb.fixedHeight = 24;
+            skin.horizontalSliderThumb.margin = new RectOffset(0, 0, -5, 0);
+            skin.verticalScrollbar.normal.background = BarTrack;
+            skin.verticalScrollbar.border = new RectOffset(6, 6, 6, 6);
+            skin.verticalScrollbar.fixedWidth = 12;
+            skin.verticalScrollbarThumb.normal.background = ButtonHover;
+            skin.verticalScrollbarThumb.border = new RectOffset(6, 6, 6, 6);
+            skin.verticalScrollbarThumb.fixedWidth = 12;
+            if (Regular != null)
+            {
+                skin.font = Regular;
+            }
+        }
+
+        /// <summary>Rounded progress bar with track, gradient fill, gloss, end cap and an optional icon.</summary>
+        public static void Bar(Rect r, float fraction, Color color, Texture2D icon = null)
+        {
+            Ensure();
+            var c = GUI.color;
+            GUI.color = c;
+            GUI.DrawTexture(r, BarTrack, ScaleMode.StretchToFill, true, 0f, Color.white * c, Vector4.one * 0f, new Vector4(7, 7, 7, 7));
+            float f = Mathf.Clamp01(fraction);
+            if (f > 0.001f)
+            {
+                var fill = new Rect(r.x + 2, r.y + 2, Mathf.Max(10f, (r.width - 4) * f), r.height - 4);
+                // darker fill keeps the white label readable on bright colours (cyan oxygen)
+                var fc = new Color(color.r * 0.62f, color.g * 0.62f, color.b * 0.62f, c.a);
+                GUI.DrawTexture(fill, BarFill, ScaleMode.StretchToFill, true, 0f, fc, 0f, 6f);
+                GUI.DrawTexture(new Rect(fill.xMax - 4, fill.y, 4, fill.height), BarFill, ScaleMode.StretchToFill, true, 0f, color * new Color(1, 1, 1, c.a), 0f, 2f);
+                GUI.DrawTexture(fill, BarGloss, ScaleMode.StretchToFill, true, 0f, new Color(1, 1, 1, 0.35f * c.a), 0f, 6f);
+            }
+
+            // tick marks every 10 % for a "gauge" read
+            for (int i = 1; i < 10; i++)
+            {
+                float x = r.x + r.width * i / 10f;
+                GUI.DrawTexture(new Rect(x, r.y + r.height - 6, 1, 4), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, new Color(0, 0, 0, 0.45f * c.a), 0f, 0f);
+            }
+
+            if (icon != null)
+            {
+                GUI.DrawTexture(new Rect(r.x - r.height - 6, r.y, r.height, r.height), icon, ScaleMode.ScaleToFit, true, 0f, color * new Color(1, 1, 1, c.a), 0f, 0f);
+            }
+        }
+
+        // ---------------------------------------------------------------- texture generation
+
+        private static Texture2D New(int w, int h)
+        {
+            return new Texture2D(w, h, TextureFormat.RGBA32, false)
+            {
+                hideFlags = HideFlags.DontSave,
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear,
+            };
+        }
+
+        /// <summary>Rounded rectangle with anti-aliased border and a subtle top-to-bottom sheen.</summary>
+        private static Texture2D RoundRect(int size, float radius, Color fill, Color border, float borderWidth, float sheen)
+        {
+            var t = New(size, size);
+            var px = new Color[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float d = RoundRectDistance(x + 0.5f, y + 0.5f, size, size, radius);
+                    float inside = Mathf.Clamp01(0.5f - d);
+                    float edge = borderWidth > 0f ? Mathf.Clamp01(1f - Mathf.Abs(d + borderWidth * 0.5f) / (borderWidth * 0.5f + 0.5f)) : 0f;
+                    float sh = 1f + sheen * (y / (float)size - 0.5f);
+                    var c = new Color(fill.r * sh, fill.g * sh, fill.b * sh, fill.a);
+                    c = Color.Lerp(c, border, edge * border.a);
+                    c.a = Mathf.Max(c.a * inside, edge * border.a * inside);
+                    px[y * size + x] = c;
+                }
+            }
+
+            t.SetPixels(px);
+            t.Apply(false, true);
+            return t;
+        }
+
+        private static float RoundRectDistance(float x, float y, float w, float h, float r)
+        {
+            float qx = Mathf.Abs(x - w * 0.5f) - (w * 0.5f - r);
+            float qy = Mathf.Abs(y - h * 0.5f) - (h * 0.5f - r);
+            float outside = new Vector2(Mathf.Max(qx, 0f), Mathf.Max(qy, 0f)).magnitude;
+            return outside + Mathf.Min(Mathf.Max(qx, qy), 0f) - r;
+        }
+
+        /// <summary>Wide strip: a 26 px check box on the left (the rest transparent), 9-sliced on the right edge only.</summary>
+        private static Texture2D ToggleTex(bool on)
+        {
+            const int w = 40, h = 32;
+            var t = New(w, h);
+            var px = new Color[w * h];
+            for (int y = 0; y < h; y++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    float d = RoundRectDistance(x + 0.5f - 3f, y + 0.5f - 3f, 26f, 26f, 6f);
+                    float inside = Mathf.Clamp01(0.5f - d);
+                    float edge = Mathf.Clamp01(1f - Mathf.Abs(d + 1f) / 1.5f);
+                    var c = on ? Orange : new Color(0.06f, 0.07f, 0.09f, 0.95f);
+                    c = Color.Lerp(c, on ? new Color(1f, 0.75f, 0.5f) : PanelBorder, edge);
+                    if (on)
+                    {
+                        // check mark
+                        float u = (x - 3f) / 26f, v = (y - 3f) / 26f;
+                        float a = Mathf.Abs((v - 0.25f) - (u - 0.38f) * -1f) < 0.08f && u > 0.2f && u < 0.42f ? 1f : 0f;
+                        float b = Mathf.Abs((v - 0.25f) - (u - 0.38f) * 1.5f) < 0.09f && u > 0.38f && u < 0.8f ? 1f : 0f;
+                        c = Color.Lerp(c, new Color(0.08f, 0.06f, 0.04f), Mathf.Max(a, b));
+                    }
+
+                    c.a *= inside;
+                    px[y * w + x] = c;
+                }
+            }
+
+            t.SetPixels(px);
+            t.Apply(false, true);
+            return t;
+        }
+
+        private static Texture2D VerticalGloss(int size)
+        {
+            var t = New(4, size);
+            for (int y = 0; y < size; y++)
+            {
+                float v = y / (float)(size - 1);
+                float a = v > 0.55f ? Mathf.SmoothStep(0f, 1f, (v - 0.55f) / 0.45f) * 0.8f : 0f;
+                for (int x = 0; x < 4; x++)
+                {
+                    t.SetPixel(x, y, new Color(1, 1, 1, a));
+                }
+            }
+
+            t.Apply(false, true);
+            return t;
+        }
+
+        private static Texture2D VerticalFade(int size)
+        {
+            var t = New(4, size);
+            for (int y = 0; y < size; y++)
+            {
+                // GUI draws texture row 0 at the BOTTOM of the rect: opaque bottom, transparent top.
+                float v = 1f - y / (float)(size - 1);
+                for (int x = 0; x < 4; x++)
+                {
+                    t.SetPixel(x, y, new Color(1, 1, 1, v));
+                }
+            }
+
+            t.Apply(false, true);
+            return t;
+        }
+
+        private static Texture2D Ring(int size, float radius, float width, bool ticks)
+        {
+            var t = New(size, size);
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float u = (x + 0.5f) / size * 2f - 1f, v = (y + 0.5f) / size * 2f - 1f;
+                    float r = Mathf.Sqrt(u * u + v * v);
+                    float ring = Mathf.Clamp01(1f - Mathf.Abs(r - radius) / width);
+                    float a = Mathf.Atan2(v, u);
+                    if (ticks)
+                    {
+                        // four short gaps (N/E/S/W) make it read as a reticle, centre dot
+                        float gap = Mathf.Abs(Mathf.Sin(a * 2f));
+                        ring *= Mathf.SmoothStep(0.1f, 0.35f, gap);
+                        ring = Mathf.Max(ring, Mathf.Clamp01(1f - r / 0.12f));
+                    }
+
+                    t.SetPixel(x, y, new Color(1, 1, 1, ring));
+                }
+            }
+
+            t.Apply(false, true);
+            return t;
+        }
+
+        private static Texture2D Disc(int size, Color fill, Color border)
+        {
+            var t = New(size, size);
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float u = (x + 0.5f) / size * 2f - 1f, v = (y + 0.5f) / size * 2f - 1f;
+                    float r = Mathf.Sqrt(u * u + v * v);
+                    float a = Mathf.Clamp01((1f - r) * size * 0.5f);
+                    var c = Color.Lerp(fill, border, Mathf.SmoothStep(0.55f, 0.75f, r));
+                    c.a = a;
+                    t.SetPixel(x, y, c);
+                }
+            }
+
+            t.Apply(false, true);
+            return t;
+        }
+
+        private enum IconKind { Oxygen, Cargo, Credits, Fuel, Radiation }
+
+        /// <summary>Simple white glyphs (tinted when drawn) built from signed distances.</summary>
+        private static Texture2D Icon(IconKind kind)
+        {
+            const int n = 64;
+            var t = New(n, n);
+            for (int y = 0; y < n; y++)
+            {
+                for (int x = 0; x < n; x++)
+                {
+                    float u = (x + 0.5f) / n * 2f - 1f, v = (y + 0.5f) / n * 2f - 1f;
+                    float d;
+                    switch (kind)
+                    {
+                        case IconKind.Oxygen: // bottle: rounded body + neck
+                            d = Mathf.Min(RoundRectDistance((u + 1) * 32, (v + 1) * 32, 64, 64, 0) * 0f + Box(u, v + 0.15f, 0.42f, 0.62f, 0.3f), Box(u, v - 0.7f, 0.16f, 0.14f, 0.05f));
+                            break;
+                        case IconKind.Cargo: // crate with a band
+                            d = Box(u, v, 0.78f, 0.7f, 0.12f);
+                            d = Mathf.Max(d, -Box(u, v, 0.9f, 0.08f, 0f));
+                            break;
+                        case IconKind.Credits: // hex coin with a hole
+                            d = Mathf.Max(Hex(u, v, 0.82f), -(Mathf.Sqrt(u * u + v * v) - 0.28f));
+                            break;
+                        case IconKind.Fuel: // drop
+                            d = Mathf.Min(Mathf.Sqrt(u * u + (v + 0.2f) * (v + 0.2f)) - 0.55f, Mathf.Max(Mathf.Abs(u) * 1.6f + (v - 0.15f) - 0.7f, -(v + 0.2f)));
+                            break;
+                        default: // radiation trefoil
+                            float r = Mathf.Sqrt(u * u + v * v);
+                            float a = Mathf.Atan2(v, u);
+                            float blade = Mathf.Cos(a * 3f) > 0.35f ? 0f : 1f;
+                            d = Mathf.Max(Mathf.Max(r - 0.85f, 0.3f - r), blade - 0.5f);
+                            d = Mathf.Min(d, r - 0.18f);
+                            break;
+                    }
+
+                    float alpha = Mathf.Clamp01(0.5f - d * n * 0.5f);
+                    t.SetPixel(x, y, new Color(1, 1, 1, alpha));
+                }
+            }
+
+            t.Apply(false, true);
+            return t;
+        }
+
+        private static float Box(float u, float v, float hw, float hh, float r)
+        {
+            float qx = Mathf.Abs(u) - hw + r, qy = Mathf.Abs(v) - hh + r;
+            return new Vector2(Mathf.Max(qx, 0), Mathf.Max(qy, 0)).magnitude + Mathf.Min(Mathf.Max(qx, qy), 0) - r;
+        }
+
+        private static float Hex(float u, float v, float r)
+        {
+            u = Mathf.Abs(u);
+            v = Mathf.Abs(v);
+            return Mathf.Max(u * 0.866f + v * 0.5f, v) - r;
+        }
+    }
+}

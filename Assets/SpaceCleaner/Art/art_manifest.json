@@ -47,6 +47,7 @@
    "fbx": "Assets/SpaceCleaner/Art/Models/Vessels/Capsule_Exterior.fbx",
    "name": "Capsule_Exterior",
    "notes": "",
+   "preview": "docs/art/renders/Capsule_Exterior.jpg",
    "role": "capsule:exterior",
    "variants": [
     {
@@ -193,6 +194,7 @@
    "fbx": "Assets/SpaceCleaner/Art/Models/Vessels/Capsule_Interior.fbx",
    "name": "Capsule_Interior",
    "notes": "",
+   "preview": "docs/art/renders/Capsule_Interior.jpg",
    "role": "capsule:interior",
    "variants": [
     {
@@ -3418,6 +3420,7 @@
    "fbx": "Assets/SpaceCleaner/Art/Models/Vessels/Ship_Exterior.fbx",
    "name": "Ship_Exterior",
    "notes": "Industrial base hull around the hall/corridor.",
+   "preview": "docs/art/renders/Ship_Exterior.jpg",
    "role": "ship:exterior",
    "variants": [
     {
@@ -3522,6 +3525,7 @@
    "fbx": "Assets/SpaceCleaner/Art/Models/Vessels/Ship_Interior.fbx",
    "name": "Ship_Interior",
    "notes": "Hall and corridor lining in ship local space.",
+   "preview": "docs/art/renders/Ship_Interior.jpg",
    "role": "ship:interior",
    "variants": [
     {

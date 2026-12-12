@@ -29,3 +29,28 @@
 | Decor_StationModule | декор секторов | 2 | 6.4k |
 | Decor_DockingRing | декор секторов | 1 | 1.4k |
 | Decor_AntennaArray | декор секторов | 1 | 2.3k |
+
+## A3–A10
+| Семейство | Роль | Варианты | LOD0, треуг. |
+|---|---|---|---|
+| Capsule_Exterior / Interior / Console / Seat / Incinerator | капсула | по 1 | 21.8k / 8.0k / 0.7k / 1.5k / 0.8k |
+| Ship_Exterior / Interior / Terminal | корабль | по 1 | 14.8k / 18.1k / 0.6k |
+| Ship_Crate | ящики зала | 3 | 0.8k |
+| Tool_Cutter | резак в руке, 3 уровня (вид) | 3 | 2.9k–3.3k |
+| Gear_HandRight | перчатка + рукав | 1 | 3.8k |
+| Gear_Jetpack, Gear_CargoContainer | декор кабины | 1+1 | 2.2k / 1.0k |
+| Drone_Collector | дроны, 3 уровня (вид) | 3 | 4.1k–4.5k |
+
+**Итого:** 29 семейств, 69 уникальных вариантов моделей, 179 мешей с LOD, 238k треугольников во всех LOD0 вместе.
+
+## Окружение, эффекты, UI
+| Ассет | Файлы | Источник/лицензия |
+|---|---|---|
+| Небо | `Art/Textures/Environment/SC_Sky_Equirect.png` 4096×2048 | процедурно (`textures/env.py`) |
+| Земля | `SC_Earth_Day.png` 4096×2048 (RGB + маска океана), `SC_Earth_Night.png`, `SC_Earth_Clouds.png` 2048×1024 | процедурно |
+| Спрайты FX | `SC_FX_Glow/Sun/Streak/Beam/Ring/Puff.png` | процедурно |
+| Шейдеры | `Art/Shaders/SC_Earth`, `SC_Atmosphere`, `SC_AdditiveFX` | написаны в проекте |
+| Материалы | `SC_Atlas`, `SC_Glass`, `SC_Sky`, `SC_Earth`, `SC_Atmosphere`, `SC_SunGlow`, 6 × `SC_FX_*` | генерируются `ArtLibraryBuilder` |
+| Профили постобработки | `Art/Settings/SC_Post_Global`, `SC_Post_Sector0..2` | генерируются |
+| Шрифт | `Art/Fonts/Play-Regular.ttf`, `Play-Bold.ttf` | Play © Jonas Hecksher, **SIL OFL 1.1** (`OFL.txt`), github.com/google/fonts/ofl/play |
+| Текстуры UI | генерируются в коде (`UiTheme`) | проект |

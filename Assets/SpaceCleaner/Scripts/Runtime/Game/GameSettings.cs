@@ -8,6 +8,14 @@ namespace SpaceCleaner.Gameplay
         English = 1,
     }
 
+    public enum GraphicsQuality
+    {
+        Low = 0,
+        Medium = 1,
+        High = 2,
+        Ultra = 3,
+    }
+
     /// <summary>
     /// M8: player settings (not part of the save: they belong to the computer, not to the run).
     /// Stored in PlayerPrefs. Values are clamped on read, so a hand-edited registry cannot break the game.
@@ -62,6 +70,13 @@ namespace SpaceCleaner.Gameplay
             set => SetFloat("fov", ClampOr(value, MinFov, MaxFov, DefaultFov));
         }
 
+        /// <summary>A9: graphics preset (render scale, MSAA, shadows, LOD, far debris drawing, post effects).</summary>
+        public static GraphicsQuality Graphics
+        {
+            get => (GraphicsQuality)Mathf.Clamp(GetInt("graphics_quality", (int)GraphicsQuality.High), 0, 3);
+            set => SetInt("graphics_quality", Mathf.Clamp((int)value, 0, 3));
+        }
+
         public static GameLanguage Language
         {
             get
@@ -86,7 +101,7 @@ namespace SpaceCleaner.Gameplay
         {
             if (!_inMemory)
             {
-                foreach (string key in new[] { "master_volume", "music_volume", "sfx_volume", "mouse_scale", "invert_y", "fov", "language" })
+                foreach (string key in new[] { "master_volume", "music_volume", "sfx_volume", "mouse_scale", "invert_y", "fov", "language", "graphics_quality" })
                 {
                     PlayerPrefs.DeleteKey(Prefix + key);
                 }
