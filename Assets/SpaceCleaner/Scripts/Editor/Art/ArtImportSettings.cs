@@ -60,9 +60,23 @@ namespace SpaceCleaner.EditorTools.Art
             t.anisoLevel = 4;
             t.filterMode = FilterMode.Trilinear;
             t.alphaSource = file.EndsWith("_MetallicSmoothness") ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None;
-            if (file.StartsWith("SC_Sky") || file.StartsWith("SC_Earth"))
+            if (file.StartsWith("SC_Sky"))
             {
-                t.wrapMode = TextureWrapMode.Clamp;
+                // equirectangular sky: no mips (a mip seam would show at the wrap), clamp vertically
+                t.wrapModeU = TextureWrapMode.Repeat;
+                t.wrapModeV = TextureWrapMode.Clamp;
+                t.mipmapEnabled = false;
+                t.streamingMipmaps = false;
+            }
+            else if (file.StartsWith("SC_Earth"))
+            {
+                t.wrapModeU = TextureWrapMode.Repeat;
+                t.wrapModeV = TextureWrapMode.Clamp;
+                t.streamingMipmaps = false;
+            }
+            else if (file.StartsWith("SC_FX"))
+            {
+                t.wrapMode = file.Contains("Beam") ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
                 t.streamingMipmaps = false;
             }
 

@@ -15,6 +15,33 @@ MonoBehaviour:
   Atlas: {fileID: 2100000, guid: d435d08f0c114ba40bfcd7084caea08d, type: 2}
   Glass: {fileID: 2100000, guid: e1b845366b076fe4e853a8682857437d, type: 2}
   Families:
+  - Name: Capsule_Console
+    Role: capsule:console
+    Variants:
+    - Lods:
+      - {fileID: 7251540691190930381, guid: 4bf14df224b02bc469ec6dd6b0a1e6f0, type: 3}
+  - Name: Capsule_Exterior
+    Role: capsule:exterior
+    Variants:
+    - Lods:
+      - {fileID: -2637830175828963202, guid: fd57024aee10cf64aa46e00f57fc6239, type: 3}
+      - {fileID: -2132478646703348542, guid: fd57024aee10cf64aa46e00f57fc6239, type: 3}
+      - {fileID: 3723352247095084875, guid: fd57024aee10cf64aa46e00f57fc6239, type: 3}
+  - Name: Capsule_Incinerator
+    Role: capsule:incinerator
+    Variants:
+    - Lods:
+      - {fileID: -2192424794329445002, guid: 0eb5baf8a936ce6439fca6faa2925167, type: 3}
+  - Name: Capsule_Interior
+    Role: capsule:interior
+    Variants:
+    - Lods:
+      - {fileID: -3291506959726760274, guid: baee07701d3362346b21e52515f9d334, type: 3}
+  - Name: Capsule_Seat
+    Role: capsule:seat
+    Variants:
+    - Lods:
+      - {fileID: 2953654646000043475, guid: c76bed4ab33ec794ca32ad1e8f918cb4, type: 3}
   - Name: Debris_Board
     Role: debris:2
     Variants:
@@ -208,6 +235,76 @@ MonoBehaviour:
       - {fileID: -866386370758861405, guid: f8282f777963fe94bb0902311c7f9fb6, type: 3}
       - {fileID: 2540417372905293901, guid: f8282f777963fe94bb0902311c7f9fb6, type: 3}
       - {fileID: 6317772169101524188, guid: f8282f777963fe94bb0902311c7f9fb6, type: 3}
+  - Name: Drone_Collector
+    Role: drone:collector
+    Variants:
+    - Lods:
+      - {fileID: -2985187238273124666, guid: 3830ee67c84bf4c48aab34ed6d2eac83, type: 3}
+      - {fileID: -5663925351614380869, guid: 3830ee67c84bf4c48aab34ed6d2eac83, type: 3}
+    - Lods:
+      - {fileID: 3856833748678517410, guid: 3830ee67c84bf4c48aab34ed6d2eac83, type: 3}
+      - {fileID: -6201882360155426393, guid: 3830ee67c84bf4c48aab34ed6d2eac83, type: 3}
+    - Lods:
+      - {fileID: -6941746833926289581, guid: 3830ee67c84bf4c48aab34ed6d2eac83, type: 3}
+      - {fileID: -7805923807121725864, guid: 3830ee67c84bf4c48aab34ed6d2eac83, type: 3}
+  - Name: Gear_CargoContainer
+    Role: gear:cargo
+    Variants:
+    - Lods:
+      - {fileID: 6567424576218295579, guid: 1ac0f736eeb00ea4f87981237a1068ed, type: 3}
+      - {fileID: -7670262590678660585, guid: 1ac0f736eeb00ea4f87981237a1068ed, type: 3}
+  - Name: Gear_HandRight
+    Role: gear:hand_right
+    Variants:
+    - Lods:
+      - {fileID: 7796195925787596904, guid: a8b864d10217a644d90ea095e17e8f1a, type: 3}
+  - Name: Gear_Jetpack
+    Role: gear:jetpack
+    Variants:
+    - Lods:
+      - {fileID: 4413704413591075697, guid: c5dadafb79f1a08448b494e0c6a3eb19, type: 3}
+      - {fileID: 3219968878683197965, guid: c5dadafb79f1a08448b494e0c6a3eb19, type: 3}
+  - Name: Ship_Crate
+    Role: ship:crate
+    Variants:
+    - Lods:
+      - {fileID: -7923590254495544841, guid: 1481b32e73a422a44a6a1264cc5e33a2, type: 3}
+      - {fileID: -5445045332353788770, guid: 1481b32e73a422a44a6a1264cc5e33a2, type: 3}
+    - Lods:
+      - {fileID: 5358830640323180477, guid: 1481b32e73a422a44a6a1264cc5e33a2, type: 3}
+      - {fileID: -2592313361088855535, guid: 1481b32e73a422a44a6a1264cc5e33a2, type: 3}
+    - Lods:
+      - {fileID: 8890625035272538958, guid: 1481b32e73a422a44a6a1264cc5e33a2, type: 3}
+      - {fileID: -482553285931599385, guid: 1481b32e73a422a44a6a1264cc5e33a2, type: 3}
+  - Name: Ship_Exterior
+    Role: ship:exterior
+    Variants:
+    - Lods:
+      - {fileID: 7212643295879076117, guid: 405511e907dd3d74d89f5d51777d6c95, type: 3}
+      - {fileID: 4808820143692845073, guid: 405511e907dd3d74d89f5d51777d6c95, type: 3}
+      - {fileID: 8802205536517929487, guid: 405511e907dd3d74d89f5d51777d6c95, type: 3}
+  - Name: Ship_Interior
+    Role: ship:interior
+    Variants:
+    - Lods:
+      - {fileID: -1030359139620136868, guid: 7ccfed9e4712706469b379466904daf9, type: 3}
+  - Name: Ship_Terminal
+    Role: ship:terminal
+    Variants:
+    - Lods:
+      - {fileID: -3329883036070963568, guid: 4ef2ecec5e9ac5144894c7a6678c8a2c, type: 3}
+  - Name: Tool_Cutter
+    Role: tool:cutter
+    Variants:
+    - Lods:
+      - {fileID: -5679658774771960684, guid: 267bda2c5658ea740a4920d659babf0e, type: 3}
+      - {fileID: -3487134811022894436, guid: 267bda2c5658ea740a4920d659babf0e, type: 3}
+    - Lods:
+      - {fileID: -6689437329707650711, guid: 267bda2c5658ea740a4920d659babf0e, type: 3}
+      - {fileID: -5464305035840927413, guid: 267bda2c5658ea740a4920d659babf0e, type: 3}
+    - Lods:
+      - {fileID: -1837095460826561615, guid: 267bda2c5658ea740a4920d659babf0e, type: 3}
+      - {fileID: -8288617030754510210, guid: 267bda2c5658ea740a4920d659babf0e, type: 3}
   - Name: Tool_Magnet
     Role: tool:magnet
     Variants:
@@ -253,3 +350,18 @@ MonoBehaviour:
       - {fileID: -4973859271419972630, guid: 238ea3a691abe1f4280ab8c32f006278, type: 3}
       - {fileID: -1144316839925806597, guid: 238ea3a691abe1f4280ab8c32f006278, type: 3}
       - {fileID: -1183158260348480448, guid: 238ea3a691abe1f4280ab8c32f006278, type: 3}
+  Skybox: {fileID: 2100000, guid: 1114b8a4953f7db4b85a05151a60a33b, type: 2}
+  Earth: {fileID: 2100000, guid: 3e6460173b9d48143aa4da1336e1c56f, type: 2}
+  Atmosphere: {fileID: 2100000, guid: 1963cf786fd053a40bb84ea2b9102f0f, type: 2}
+  SunGlow: {fileID: 2100000, guid: 333bb9b1484933d45ae678caedbe5a04, type: 2}
+  PostProfile: {fileID: 11400000, guid: 3810beb00b7da33408ec42c6602d5628, type: 2}
+  SectorProfiles:
+  - {fileID: 11400000, guid: ff2e0bde8811b3c4cafef802ec32175e, type: 2}
+  - {fileID: 11400000, guid: 627b6ceb1c9230246944ffd2d461ceb2, type: 2}
+  - {fileID: 11400000, guid: 5302a2b5ce66666449f1687103dcc395, type: 2}
+  FxGlow: {fileID: 2100000, guid: 870cd5ad47ffc0e43a4c33436c3214cf, type: 2}
+  FxBeamMagnet: {fileID: 2100000, guid: 0bbe5ed271bb7344db37c5b01ce9549b, type: 2}
+  FxBeamCutter: {fileID: 2100000, guid: 235c7ce5050107f4a88d7ba3d082a784, type: 2}
+  FxSpark: {fileID: 2100000, guid: 2122cb75434463f4c86ad825626a7c3a, type: 2}
+  FxRing: {fileID: 2100000, guid: b8613fc5a94719b4a9f2bb02993c92ec, type: 2}
+  FxPuff: {fileID: 2100000, guid: abe4fbbca874bbd479a46851c3a3c8b5, type: 2}

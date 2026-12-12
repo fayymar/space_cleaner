@@ -120,10 +120,9 @@ namespace SpaceCleaner.EditorTools.Art
             {
                 AssetDatabase.CreateAsset(lib, LibraryPath);
             }
-            else
-            {
-                EditorUtility.SetDirty(lib);
-            }
+
+            ArtEnvironmentBuilder.Build(lib, forceMaterials, sb);
+            EditorUtility.SetDirty(lib);
 
             AssetDatabase.SaveAssets();
             ArtLibrary.ResetActive();

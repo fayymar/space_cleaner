@@ -57,6 +57,7 @@ namespace SpaceCleaner.Gameplay
         private StoryView _storyView;
         private AmbientMusic _music;
         private PerfMonitor _perf;
+        private EnvironmentArt _environmentArt;
         private PlatformBridge _platform;
         private static readonly Dictionary<GameLanguage, StoryDatabase> StoryDatabases = new Dictionary<GameLanguage, StoryDatabase>();
         private Dictionary<string, string> _originalNames;
@@ -1198,6 +1199,20 @@ namespace SpaceCleaner.Gameplay
         /// <summary>Components added in M5+ that older generated scenes do not have yet.</summary>
         private void EnsureRuntimeHelpers()
         {
+            // Art pass: dress vessels of scenes generated before the art existed (no-op when already dressed).
+            ArtDressing.DressCapsule(capsule != null ? capsule.transform : null);
+            ArtDressing.DressShip(motherShip != null ? motherShip.transform : null);
+            if (_environmentArt == null)
+            {
+                _environmentArt = new GameObject("EnvironmentArt").AddComponent<EnvironmentArt>();
+                _environmentArt.transform.SetParent(transform, false);
+            }
+
+            _environmentArt.Bind(this);
+            if (ArtFx.Instance == null)
+            {
+                ArtFx.Create(transform, this);
+            }
             if (drones == null)
             {
                 drones = new GameObject("DroneSwarm").AddComponent<DroneSwarm>();

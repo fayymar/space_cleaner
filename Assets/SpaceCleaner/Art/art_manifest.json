@@ -1,5 +1,271 @@
 {
  "families": {
+  "Capsule_Console": {
+   "category": "Vessels",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Vessels/Capsule_Console.fbx",
+   "name": "Capsule_Console",
+   "notes": "Pilot console: bounds of the gameplay box (2.2 x 1 x 0.5) at local (0, -0.7, 2.55).",
+   "preview": "docs/art/renders/Capsule_Console.jpg",
+   "role": "capsule:console",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "dark_metal",
+        "led_strip",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_red",
+        "paint_white",
+        "paint_yellow",
+        "screen_amber",
+        "screen_cyan"
+       ],
+       "name": "Capsule_Console_V0_LOD0",
+       "size_unity": [
+        2.24,
+        1.185,
+        0.612
+       ],
+       "tris": 744,
+       "verts": 394,
+       "warnings": [
+        "triangles 744 below budget 1500"
+       ]
+      }
+     ],
+     "name": "Capsule_Console_V0"
+    }
+   ]
+  },
+  "Capsule_Exterior": {
+   "category": "Vessels",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Vessels/Capsule_Exterior.fbx",
+   "name": "Capsule_Exterior",
+   "notes": "",
+   "role": "capsule:exterior",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "burnt_metal",
+        "dark_metal",
+        "emissive_cyan",
+        "emissive_red",
+        "emissive_white",
+        "glass_clear",
+        "hazard_stripes",
+        "marking_chevrons",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_orange_worn",
+        "paint_white",
+        "paint_yellow",
+        "plastic_dark",
+        "titanium"
+       ],
+       "name": "Capsule_Exterior_V0_LOD0",
+       "size_unity": [
+        4.363,
+        4.454,
+        7.055
+       ],
+       "tris": 21808,
+       "verts": 11516,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "burnt_metal",
+        "dark_metal",
+        "emissive_cyan",
+        "emissive_red",
+        "emissive_white",
+        "glass_clear",
+        "hazard_stripes",
+        "marking_chevrons",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_orange_worn",
+        "paint_white",
+        "paint_yellow",
+        "plastic_dark",
+        "titanium"
+       ],
+       "name": "Capsule_Exterior_V0_LOD1",
+       "size_unity": [
+        4.363,
+        4.453,
+        7.056
+       ],
+       "tris": 8722,
+       "verts": 4905,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "burnt_metal",
+        "dark_metal",
+        "emissive_cyan",
+        "emissive_red",
+        "emissive_white",
+        "glass_clear",
+        "hazard_stripes",
+        "marking_chevrons",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_orange_worn",
+        "paint_white",
+        "paint_yellow",
+        "plastic_dark",
+        "titanium"
+       ],
+       "name": "Capsule_Exterior_V0_LOD2",
+       "size_unity": [
+        4.359,
+        4.447,
+        7.044
+       ],
+       "tris": 3271,
+       "verts": 2012,
+       "warnings": []
+      }
+     ],
+     "name": "Capsule_Exterior_V0"
+    }
+   ]
+  },
+  "Capsule_Incinerator": {
+   "category": "Vessels",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Vessels/Capsule_Incinerator.fbx",
+   "name": "Capsule_Incinerator",
+   "notes": "Local space of the incinerator box (1.2 x 1.4 x 0.6, mouth towards local -Z).",
+   "preview": "docs/art/renders/Capsule_Incinerator.jpg",
+   "role": "capsule:incinerator",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "burnt_metal",
+        "dark_metal",
+        "emissive_orange",
+        "hazard_stripes",
+        "paint_charcoal",
+        "paint_orange",
+        "screen_amber",
+        "vent_grille"
+       ],
+       "name": "Capsule_Incinerator_V0_LOD0",
+       "size_unity": [
+        1.28,
+        1.67,
+        0.665
+       ],
+       "tris": 772,
+       "verts": 412,
+       "warnings": [
+        "triangles 772 below budget 1500",
+        "12 degenerate faces"
+       ]
+      }
+     ],
+     "name": "Capsule_Incinerator_V0"
+    }
+   ]
+  },
+  "Capsule_Interior": {
+   "category": "Vessels",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Vessels/Capsule_Interior.fbx",
+   "name": "Capsule_Interior",
+   "notes": "",
+   "role": "capsule:interior",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "floor_grating",
+        "floor_plate",
+        "hazard_stripes",
+        "insulation_white",
+        "paint_blue",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "paint_yellow",
+        "screen_cyan",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Capsule_Interior_V0_LOD0",
+       "size_unity": [
+        3.2,
+        2.66,
+        6.04
+       ],
+       "tris": 8036,
+       "verts": 4262,
+       "warnings": []
+      }
+     ],
+     "name": "Capsule_Interior_V0"
+    }
+   ]
+  },
+  "Capsule_Seat": {
+   "category": "Vessels",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Vessels/Capsule_Seat.fbx",
+   "name": "Capsule_Seat",
+   "notes": "",
+   "preview": "docs/art/renders/Capsule_Seat.jpg",
+   "role": "capsule:seat",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "dark_metal",
+        "paint_charcoal",
+        "paint_orange",
+        "rubber"
+       ],
+       "name": "Capsule_Seat_V0_LOD0",
+       "size_unity": [
+        0.82,
+        1.47,
+        0.8
+       ],
+       "tris": 1468,
+       "verts": 752,
+       "warnings": []
+      }
+     ],
+     "name": "Capsule_Seat_V0"
+    }
+   ]
+  },
   "Debris_Board": {
    "category": "Debris",
    "errors": [],
@@ -2682,6 +2948,852 @@
       }
      ],
      "name": "Decor_StationModule_V1"
+    }
+   ]
+  },
+  "Drone_Collector": {
+   "category": "Drones",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Drones/Drone_Collector.fbx",
+   "name": "Drone_Collector",
+   "notes": "V0..V2 = drone tiers (visual only). Forward = Unity +Z.",
+   "preview": "docs/art/renders/Drone_Collector.jpg",
+   "role": "drone:collector",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "dark_metal",
+        "emissive_cyan",
+        "glass_dark",
+        "led_strip",
+        "paint_orange",
+        "paint_white",
+        "plastic_dark",
+        "steel"
+       ],
+       "name": "Drone_Collector_V0_LOD0",
+       "size_unity": [
+        1.05,
+        0.49,
+        1.05
+       ],
+       "tris": 4056,
+       "verts": 2084,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "dark_metal",
+        "emissive_cyan",
+        "glass_dark",
+        "led_strip",
+        "paint_orange",
+        "paint_white",
+        "plastic_dark",
+        "steel"
+       ],
+       "name": "Drone_Collector_V0_LOD1",
+       "size_unity": [
+        1.05,
+        0.488,
+        1.05
+       ],
+       "tris": 1622,
+       "verts": 867,
+       "warnings": []
+      }
+     ],
+     "name": "Drone_Collector_V0"
+    },
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "dark_metal",
+        "emissive_cyan",
+        "glass_dark",
+        "paint_blue",
+        "paint_white",
+        "paint_yellow",
+        "plastic_dark",
+        "steel"
+       ],
+       "name": "Drone_Collector_V1_LOD0",
+       "size_unity": [
+        1.05,
+        0.49,
+        1.05
+       ],
+       "tris": 4336,
+       "verts": 2228,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "dark_metal",
+        "emissive_cyan",
+        "glass_dark",
+        "paint_blue",
+        "paint_white",
+        "paint_yellow",
+        "plastic_dark",
+        "steel"
+       ],
+       "name": "Drone_Collector_V1_LOD1",
+       "size_unity": [
+        1.05,
+        0.488,
+        1.05
+       ],
+       "tris": 1734,
+       "verts": 927,
+       "warnings": []
+      }
+     ],
+     "name": "Drone_Collector_V1"
+    },
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "dark_metal",
+        "emissive_cyan",
+        "glass_dark",
+        "paint_blue",
+        "paint_charcoal",
+        "paint_orange",
+        "plastic_dark",
+        "steel"
+       ],
+       "name": "Drone_Collector_V2_LOD0",
+       "size_unity": [
+        1.05,
+        0.687,
+        1.05
+       ],
+       "tris": 4512,
+       "verts": 2324,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "dark_metal",
+        "emissive_cyan",
+        "glass_dark",
+        "paint_blue",
+        "paint_charcoal",
+        "paint_orange",
+        "plastic_dark",
+        "steel"
+       ],
+       "name": "Drone_Collector_V2_LOD1",
+       "size_unity": [
+        1.05,
+        0.685,
+        1.05
+       ],
+       "tris": 1804,
+       "verts": 970,
+       "warnings": []
+      }
+     ],
+     "name": "Drone_Collector_V2"
+    }
+   ]
+  },
+  "Gear_CargoContainer": {
+   "category": "Tools",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Tools/Gear_CargoContainer.fbx",
+   "name": "Gear_CargoContainer",
+   "notes": "Cargo intake bin from the art board (decor / menu).",
+   "preview": "docs/art/renders/Gear_CargoContainer.jpg",
+   "role": "gear:cargo",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum_raw",
+        "dark_metal",
+        "emissive_cyan",
+        "marking_chevrons",
+        "paint_white",
+        "paint_yellow"
+       ],
+       "name": "Gear_CargoContainer_V0_LOD0",
+       "size_unity": [
+        0.9,
+        0.45,
+        0.69
+       ],
+       "tris": 988,
+       "verts": 512,
+       "warnings": [
+        "triangles 988 below budget 2000"
+       ]
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum_raw",
+        "dark_metal",
+        "emissive_cyan",
+        "marking_chevrons",
+        "paint_white",
+        "paint_yellow"
+       ],
+       "name": "Gear_CargoContainer_V0_LOD1",
+       "size_unity": [
+        0.9,
+        0.45,
+        0.69
+       ],
+       "tris": 494,
+       "verts": 265,
+       "warnings": []
+      }
+     ],
+     "name": "Gear_CargoContainer_V0"
+    }
+   ]
+  },
+  "Gear_HandRight": {
+   "category": "Tools",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Tools/Gear_HandRight.fbx",
+   "name": "Gear_HandRight",
+   "notes": "Right EVA glove wrapped around the tool grip.",
+   "preview": "docs/art/renders/Gear_HandRight.jpg",
+   "role": "gear:hand_right",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "emissive_cyan",
+        "fabric_orange",
+        "fabric_white",
+        "plastic_white",
+        "rubber",
+        "rubber_grip",
+        "rubber_seal"
+       ],
+       "name": "Gear_HandRight_V0_LOD0",
+       "size_unity": [
+        0.244,
+        0.402,
+        0.579
+       ],
+       "tris": 3780,
+       "verts": 1932,
+       "warnings": [
+        "48 degenerate faces"
+       ]
+      }
+     ],
+     "name": "Gear_HandRight_V0"
+    }
+   ]
+  },
+  "Gear_Jetpack": {
+   "category": "Tools",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Tools/Gear_Jetpack.fbx",
+   "name": "Gear_Jetpack",
+   "notes": "Backpack: 0.6 m tall, back plate towards -Y, thrusters at the bottom.",
+   "preview": "docs/art/renders/Gear_Jetpack.jpg",
+   "role": "gear:jetpack",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "burnt_metal",
+        "emissive_cyan",
+        "fabric_white",
+        "hazard_stripes",
+        "paint_blue",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "screen_cyan",
+        "steel",
+        "titanium"
+       ],
+       "name": "Gear_Jetpack_V0_LOD0",
+       "size_unity": [
+        0.48,
+        0.768,
+        0.355
+       ],
+       "tris": 2244,
+       "verts": 1200,
+       "warnings": [
+        "triangles 2244 below budget 3000"
+       ]
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "burnt_metal",
+        "emissive_cyan",
+        "fabric_white",
+        "hazard_stripes",
+        "paint_blue",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "screen_cyan",
+        "steel",
+        "titanium"
+       ],
+       "name": "Gear_Jetpack_V0_LOD1",
+       "size_unity": [
+        0.48,
+        0.769,
+        0.353
+       ],
+       "tris": 1122,
+       "verts": 623,
+       "warnings": []
+      }
+     ],
+     "name": "Gear_Jetpack_V0"
+    }
+   ]
+  },
+  "Ship_Crate": {
+   "category": "Vessels",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Vessels/Ship_Crate.fbx",
+   "name": "Ship_Crate",
+   "notes": "Unit cube (1 x 1 x 1) centred; the game scales it to each crate's collider.",
+   "preview": "docs/art/renders/Ship_Crate.jpg",
+   "role": "ship:crate",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "dark_metal",
+        "hazard_stripes",
+        "marking_chevrons",
+        "paint_orange"
+       ],
+       "name": "Ship_Crate_V0_LOD0",
+       "size_unity": [
+        1.02,
+        1.0,
+        1.077
+       ],
+       "tris": 808,
+       "verts": 424,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "dark_metal",
+        "hazard_stripes",
+        "marking_chevrons",
+        "paint_orange"
+       ],
+       "name": "Ship_Crate_V0_LOD1",
+       "size_unity": [
+        1.02,
+        1.0,
+        1.076
+       ],
+       "tris": 404,
+       "verts": 222,
+       "warnings": []
+      }
+     ],
+     "name": "Ship_Crate_V0"
+    },
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "dark_metal",
+        "marking_chevrons",
+        "paint_charcoal",
+        "paint_yellow"
+       ],
+       "name": "Ship_Crate_V1_LOD0",
+       "size_unity": [
+        1.02,
+        1.0,
+        1.077
+       ],
+       "tris": 808,
+       "verts": 424,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "dark_metal",
+        "marking_chevrons",
+        "paint_charcoal",
+        "paint_yellow"
+       ],
+       "name": "Ship_Crate_V1_LOD1",
+       "size_unity": [
+        1.02,
+        1.0,
+        1.076
+       ],
+       "tris": 404,
+       "verts": 222,
+       "warnings": []
+      }
+     ],
+     "name": "Ship_Crate_V1"
+    },
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "dark_metal",
+        "hazard_stripes",
+        "marking_chevrons",
+        "paint_white_worn"
+       ],
+       "name": "Ship_Crate_V2_LOD0",
+       "size_unity": [
+        1.02,
+        1.0,
+        1.077
+       ],
+       "tris": 808,
+       "verts": 424,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "dark_metal",
+        "hazard_stripes",
+        "marking_chevrons",
+        "paint_white_worn"
+       ],
+       "name": "Ship_Crate_V2_LOD1",
+       "size_unity": [
+        1.02,
+        1.0,
+        1.076
+       ],
+       "tris": 404,
+       "verts": 222,
+       "warnings": []
+      }
+     ],
+     "name": "Ship_Crate_V2"
+    }
+   ]
+  },
+  "Ship_Exterior": {
+   "category": "Vessels",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Vessels/Ship_Exterior.fbx",
+   "name": "Ship_Exterior",
+   "notes": "Industrial base hull around the hall/corridor.",
+   "role": "ship:exterior",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "burnt_metal",
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "emissive_red",
+        "led_strip",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_orange_worn",
+        "paint_white",
+        "paint_white_worn",
+        "plastic_dark",
+        "radiator",
+        "titanium"
+       ],
+       "name": "Ship_Exterior_V0_LOD0",
+       "size_unity": [
+        32.6,
+        15.71,
+        35.33
+       ],
+       "tris": 14832,
+       "verts": 7724,
+       "warnings": [
+        "triangles 14832 below budget 15000"
+       ]
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "burnt_metal",
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "emissive_red",
+        "led_strip",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_orange_worn",
+        "paint_white",
+        "paint_white_worn",
+        "plastic_dark",
+        "radiator",
+        "titanium"
+       ],
+       "name": "Ship_Exterior_V0_LOD1",
+       "size_unity": [
+        32.6,
+        15.696,
+        35.33
+       ],
+       "tris": 5191,
+       "verts": 2899,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "burnt_metal",
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "emissive_red",
+        "led_strip",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_orange_worn",
+        "paint_white",
+        "paint_white_worn",
+        "plastic_dark",
+        "radiator",
+        "titanium"
+       ],
+       "name": "Ship_Exterior_V0_LOD2",
+       "size_unity": [
+        32.608,
+        15.655,
+        35.363
+       ],
+       "tris": 1778,
+       "verts": 1070,
+       "warnings": []
+      }
+     ],
+     "name": "Ship_Exterior_V0"
+    }
+   ]
+  },
+  "Ship_Interior": {
+   "category": "Vessels",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Vessels/Ship_Interior.fbx",
+   "name": "Ship_Interior",
+   "notes": "Hall and corridor lining in ship local space.",
+   "role": "ship:interior",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "emissive_white",
+        "floor_grating",
+        "floor_plate",
+        "hazard_stripes",
+        "insulation_white",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "paint_white_worn",
+        "paint_yellow",
+        "rubber",
+        "vent_grille"
+       ],
+       "name": "Ship_Interior_V0_LOD0",
+       "size_unity": [
+        16.01,
+        6.255,
+        24.005
+       ],
+       "tris": 18056,
+       "verts": 10040,
+       "warnings": [
+        "269 degenerate faces"
+       ]
+      }
+     ],
+     "name": "Ship_Interior_V0"
+    }
+   ]
+  },
+  "Ship_Terminal": {
+   "category": "Vessels",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Vessels/Ship_Terminal.fbx",
+   "name": "Ship_Terminal",
+   "notes": "Shop terminal in ship local space; gameplay box 2.2 x 2.2 x 0.5 at (0, 1.1, 15.65).",
+   "preview": "docs/art/renders/Ship_Terminal.jpg",
+   "role": "ship:terminal",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "emissive_cyan",
+        "led_strip",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "screen_cyan"
+       ],
+       "name": "Ship_Terminal_V0_LOD0",
+       "size_unity": [
+        2.26,
+        2.23,
+        0.911
+       ],
+       "tris": 576,
+       "verts": 304,
+       "warnings": [
+        "triangles 576 below budget 1500",
+        "12 degenerate faces"
+       ]
+      }
+     ],
+     "name": "Ship_Terminal_V0"
+    }
+   ]
+  },
+  "Tool_Cutter": {
+   "category": "Tools",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Tools/Tool_Cutter.fbx",
+   "name": "Tool_Cutter",
+   "notes": "Emitter at Unity (0, 0.075, 0.36).",
+   "preview": "docs/art/renders/Tool_Cutter.jpg",
+   "role": "tool:cutter",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "chrome",
+        "copper",
+        "dark_metal",
+        "emissive_orange",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_red",
+        "paint_white",
+        "rubber",
+        "rubber_grip",
+        "screen_amber",
+        "titanium",
+        "vent_grille"
+       ],
+       "name": "Tool_Cutter_V0_LOD0",
+       "size_unity": [
+        0.117,
+        0.449,
+        0.616
+       ],
+       "tris": 2932,
+       "verts": 1542,
+       "warnings": [
+        "triangles 2932 below budget 3000"
+       ]
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "chrome",
+        "copper",
+        "dark_metal",
+        "emissive_orange",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_red",
+        "paint_white",
+        "rubber",
+        "rubber_grip",
+        "screen_amber",
+        "titanium",
+        "vent_grille"
+       ],
+       "name": "Tool_Cutter_V0_LOD1",
+       "size_unity": [
+        0.117,
+        0.449,
+        0.616
+       ],
+       "tris": 1465,
+       "verts": 799,
+       "warnings": []
+      }
+     ],
+     "name": "Tool_Cutter_V0"
+    },
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "chrome",
+        "copper",
+        "dark_metal",
+        "emissive_orange",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_red",
+        "paint_white",
+        "rubber",
+        "rubber_grip",
+        "screen_amber",
+        "titanium",
+        "vent_grille"
+       ],
+       "name": "Tool_Cutter_V1_LOD0",
+       "size_unity": [
+        0.117,
+        0.46,
+        0.616
+       ],
+       "tris": 3104,
+       "verts": 1630,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "chrome",
+        "copper",
+        "dark_metal",
+        "emissive_orange",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_red",
+        "paint_white",
+        "rubber",
+        "rubber_grip",
+        "screen_amber",
+        "titanium",
+        "vent_grille"
+       ],
+       "name": "Tool_Cutter_V1_LOD1",
+       "size_unity": [
+        0.117,
+        0.46,
+        0.616
+       ],
+       "tris": 1551,
+       "verts": 842,
+       "warnings": []
+      }
+     ],
+     "name": "Tool_Cutter_V1"
+    },
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "chrome",
+        "copper",
+        "dark_metal",
+        "emissive_cyan",
+        "emissive_orange",
+        "paint_red",
+        "paint_white",
+        "paint_yellow",
+        "rubber",
+        "rubber_grip",
+        "screen_amber",
+        "titanium",
+        "vent_grille"
+       ],
+       "name": "Tool_Cutter_V2_LOD0",
+       "size_unity": [
+        0.121,
+        0.46,
+        0.616
+       ],
+       "tris": 3288,
+       "verts": 1726,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "chrome",
+        "copper",
+        "dark_metal",
+        "emissive_cyan",
+        "emissive_orange",
+        "paint_red",
+        "paint_white",
+        "paint_yellow",
+        "rubber",
+        "rubber_grip",
+        "screen_amber",
+        "titanium",
+        "vent_grille"
+       ],
+       "name": "Tool_Cutter_V2_LOD1",
+       "size_unity": [
+        0.121,
+        0.46,
+        0.616
+       ],
+       "tris": 1643,
+       "verts": 889,
+       "warnings": []
+      }
+     ],
+     "name": "Tool_Cutter_V2"
     }
    ]
   },

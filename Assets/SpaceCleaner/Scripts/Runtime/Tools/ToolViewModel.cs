@@ -29,6 +29,7 @@ namespace SpaceCleaner.Gameplay
         private ToolController _tools;
         private MeshFilter _filter;
         private MeshRenderer _renderer;
+        private MeshRenderer _handRenderer;
         private Transform _model;
         private Transform _muzzle;
         private ToolKind _shown = ToolKind.Hands;
@@ -70,6 +71,22 @@ namespace SpaceCleaner.Gameplay
             var muzzle = new GameObject("Emitter");
             _muzzle = muzzle.transform;
             _muzzle.SetParent(_model, false);
+
+            // A4: the right EVA glove and sleeve wrapped around the grip (same origin as the tools).
+            var art = ArtLibrary.Active;
+            var handMesh = art != null ? art.VariantMesh("gear:hand_right", 0, 0) : null;
+            if (handMesh != null)
+            {
+                var hand = new GameObject("Hand");
+                hand.layer = gameObject.layer;
+                hand.transform.SetParent(_model, false);
+                hand.AddComponent<MeshFilter>().sharedMesh = handMesh;
+                _handRenderer = hand.AddComponent<MeshRenderer>();
+                _handRenderer.sharedMaterials = art.MaterialsFor(handMesh);
+                _handRenderer.shadowCastingMode = ShadowCastingMode.Off;
+                _handRenderer.receiveShadows = false;
+                _handRenderer.lightProbeUsage = LightProbeUsage.Off;
+            }
             model.SetActive(false);
             _block = new MaterialPropertyBlock();
             transform.localPosition = RestPosition;
@@ -139,6 +156,10 @@ namespace SpaceCleaner.Gameplay
                 float glow = 3.2f * (1f + 1.4f * _work + 0.15f * Mathf.Sin(t * 3f));
                 _block.SetColor(EmissionColorId, new Color(glow, glow, glow, 1f));
                 _renderer.SetPropertyBlock(_block);
+                if (_handRenderer != null)
+                {
+                    _handRenderer.SetPropertyBlock(_block);
+                }
             }
         }
     }

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using SpaceCleaner.Core;
 using UnityEngine;
@@ -10,7 +10,7 @@ namespace SpaceCleaner.Gameplay
     /// the magnet pulls small debris inside a cone into the cargo, the cutter cuts the attachment
     /// point under the crosshair. Rules (what may be pulled, how long a cut takes, what it releases)
     /// live in <see cref="GameSession"/>; this class does the physics queries and the effects.
-    /// Tool keys 1–3 are handled by <see cref="GameRoot"/>.
+    /// Tool keys 1вЂ“3 are handled by <see cref="GameRoot"/>.
     /// </summary>
     public sealed class ToolController : MonoBehaviour
     {
@@ -159,9 +159,15 @@ namespace SpaceCleaner.Gameplay
 
                 _pulled.Add(piece);
                 piece.PullTowards(target, speed * dt);
+                piece.Spin(dt * 3f); // visual: pulled pieces tumble faster
                 if (Vector3.Distance(piece.transform.position, target) <= CollectDistance)
                 {
-                    root.TryMagnetCollect(piece.DebrisId);
+                    Vector3 at = piece.transform.position;
+                    if (root.TryMagnetCollect(piece.DebrisId) == CollectOutcome.Collected && ArtFx.Instance != null)
+                    {
+                        var emitter = _viewModel != null ? _viewModel.Muzzle : null;
+                        ArtFx.Instance.Collected(at, emitter != null ? emitter.position : at);
+                    }
                 }
             }
 
@@ -236,9 +242,18 @@ namespace SpaceCleaner.Gameplay
             var emitter = _viewModel != null ? _viewModel.Muzzle : null;
             Vector3 muzzle = emitter != null ? emitter.position : head.position + head.right * 0.25f - head.up * 0.25f + head.forward * 0.4f;
 
+            var art = ArtLibrary.Active;
+            var fx = ArtFx.Instance;
             if (_cutterBeam == null && IsCutting)
             {
-                _cutterBeam = EffectFactory.CreateBeam("CutterBeam", transform, cutterBeamMaterial, 0.05f);
+                bool artBeam = art != null && art.FxBeamCutter != null;
+                _cutterBeam = EffectFactory.CreateBeam("CutterBeam", transform, artBeam ? art.FxBeamCutter : cutterBeamMaterial, artBeam ? 0.09f : 0.05f);
+                if (artBeam)
+                {
+                    _cutterBeam.textureMode = LineTextureMode.Tile;
+                    _cutterBeam.numCapVertices = 4;
+                }
+
                 _cutSparks = EffectFactory.CreateSparks("CutterSparks", transform, sparkMaterial, new Color(1f, 0.8f, 0.35f));
             }
 
@@ -248,10 +263,24 @@ namespace SpaceCleaner.Gameplay
                 {
                     Vector3 hit = AimedPoint.transform.position;
                     EffectFactory.SetBeam(_cutterBeam, muzzle, hit);
+                    // plasma flicker (width only; no camera shake)
+                    float w = 0.07f + 0.03f * Mathf.PerlinNoise(Time.time * 25f, 0.3f);
+                    _cutterBeam.startWidth = w;
+                    _cutterBeam.endWidth = w * 0.45f;
                     _sparkTimer -= Time.deltaTime;
                     if (_sparkTimer <= 0f)
                     {
-                        EffectFactory.Burst(_cutSparks, hit, 6);
+                        if (fx != null)
+                        {
+                            Vector3 away = (head.position - hit).normalized;
+                            fx.Sparks(hit, Vector3.Reflect(-away, UnityEngine.Random.onUnitSphere) + away, 5, ArtFx.Amber, 5f);
+                            fx.Flash(hit, ArtFx.Orange, UnityEngine.Random.Range(0.35f, 0.55f), 0.06f);
+                        }
+                        else
+                        {
+                            EffectFactory.Burst(_cutSparks, hit, 6);
+                        }
+
                         _sparkTimer = 0.04f;
                     }
                 }
@@ -261,16 +290,31 @@ namespace SpaceCleaner.Gameplay
                 }
             }
 
+            bool artMagnet = art != null && art.FxBeamMagnet != null;
             for (int i = 0; i < _magnetBeams.Count || i < _pulled.Count; i++)
             {
                 if (i >= _magnetBeams.Count)
                 {
-                    _magnetBeams.Add(EffectFactory.CreateBeam("MagnetBeam_" + i, transform, magnetBeamMaterial, 0.025f));
+                    var beam = EffectFactory.CreateBeam("MagnetBeam_" + i, transform, artMagnet ? art.FxBeamMagnet : magnetBeamMaterial, artMagnet ? 0.08f : 0.025f);
+                    if (artMagnet)
+                    {
+                        beam.textureMode = LineTextureMode.Tile;
+                        beam.endWidth = 0.035f;
+                        beam.startColor = new Color(1f, 1f, 1f, 1f);
+                        beam.endColor = new Color(1f, 1f, 1f, 0.5f);
+                    }
+
+                    _magnetBeams.Add(beam);
                 }
 
                 if (i < _pulled.Count && _pulled[i] != null && _pulled[i].gameObject.activeInHierarchy)
                 {
-                    EffectFactory.SetBeam(_magnetBeams[i], muzzle, _pulled[i].transform.position);
+                    Vector3 p = _pulled[i].transform.position;
+                    EffectFactory.SetBeam(_magnetBeams[i], muzzle, p);
+                    if (fx != null && UnityEngine.Random.value < 0.35f)
+                    {
+                        fx.Motes(p, muzzle, 1);
+                    }
                 }
                 else
                 {

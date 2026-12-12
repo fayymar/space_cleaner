@@ -167,11 +167,16 @@ def _place_panel(pan, center2d, normal2d, z_unity):
 
 
 def _to_cap(plate, z_unity, flip=False):
-    """outline_plate is built in Blender XY with +Z outward; turn it into a cap facing Unity +z (or -z)."""
-    geo.transform(plate, rot=(90, 0, 0))   # XY -> XZ, +Z -> -Y
-    if not flip:
-        geo.transform(plate, rot=(0, 0, 180))
-        geo.transform(plate, scale=(-1, 1, 1))
+    """
+    outline_plate is built in Blender XY with +Z outward; turn it into a cap facing Unity +z (or -z when flip).
+    Rotations only (no mirroring): a negative scale would invert custom normals and the cap would render
+    dark in Unity. Outlines here are symmetric in x, so the 180-degree turn does not change them.
+    """
+    if flip:
+        geo.transform(plate, rot=(90, 0, 0))    # +Z -> -Y (Unity -z), outline y -> +Z
+    else:
+        geo.transform(plate, rot=(-90, 0, 0))   # +Z -> +Y, outline y -> -Z
+        geo.transform(plate, rot=(0, 180, 0))   # outline y -> +Z, normal stays +Y
     geo.transform(plate, loc=(0, z_unity, 0))
     return plate
 
@@ -204,11 +209,12 @@ def _ring_band(outline, z_unity, depth, proud, mat):
 def capsule_interior(v, seed):
     P = []
     w, f, t, l = CAB_W, CAB_F, CAB_T, CAB_L
-    # floor: tread plates with a grating centre strip
-    P.append(geo.box((w * 2, l * 2, 0.02), U(0, f + 0.01, 0), mat="floor_plate", name="floor", uv="box"))
-    P.append(geo.box((1.0, l * 2 - 0.4, 0.022), U(0, f + 0.012, 0), mat="floor_grating", name="grate"))
+    # floor: tread plates with a grating centre strip (tiled so the patterns keep their real scale)
+    for sx in (-1, 1):
+        P += geo.panel_grid(1.1, l * 2, 0.75, (sx * 1.05, 0, f + 0.01), "floor_plate")
+    P += geo.panel_grid(1.0, l * 2 - 0.4, 0.5, (0, 0, f + 0.012), "floor_grating", thickness=0.022)
     # ceiling panels and warm light strip
-    P.append(geo.box((w * 2, l * 2, 0.02), U(0, t - 0.01, 0), mat="paint_white", name="ceiling"))
+    P += geo.panel_grid(w * 2, l * 2, 1.0, (0, 0, t - 0.01), "paint_white")
     P.append(geo.box((0.5, l * 2 - 0.8, 0.03), U(0, t - 0.03, 0), mat="paint_charcoal", bevel=0.01, name="lamp_frame"))
     P.append(geo.box((0.36, l * 2 - 0.9, 0.02), U(0, t - 0.045, 0), mat="emissive_amber", name="lamp"))
     # wall lining: padded panels between ribs (thin, 3 cm from the wall)
@@ -350,8 +356,9 @@ CW, CH, CL = 1.5, 3.0, 8.0
 def ship_interior(v, seed):
     P = []
     # --- hall floor: plates with grating walkway and hazard edge around the terminal
-    P.append(geo.box((HW * 2, HL, 0.02), U(0, 0.01, HL / 2), mat="floor_plate", name="hall_floor"))
-    P.append(geo.box((3.0, HL - 1.0, 0.022), U(0, 0.012, HL / 2), mat="floor_grating", name="walkway"))
+    for sx in (-1, 1):
+        P += geo.panel_grid(6.5, HL, 1.0, (sx * 4.75, HL / 2, 0.01), "floor_plate", thickness=0.02)
+    P += geo.panel_grid(3.0, HL - 1.0, 0.75, (0, HL / 2, 0.012), "floor_grating", thickness=0.022)
     P.append(geo.box((3.4, 0.2, 0.023), U(0, 0.013, HL - 1.3), mat="hazard_stripes", name="terminal_line"))
     # --- hall walls: modular panels 2 m wide, pillars between modules, lower kick plates, cable trays
     for sx in (-1, 1):
@@ -398,9 +405,9 @@ def ship_interior(v, seed):
         P.append(geo.box((2.3, 2.3, 0.02), (x, z, HH - 0.09), mat="emissive_white", name="lamp"))
     for i in range(5):
         P.append(geo.box((HW * 2, 0.3, 0.35), (0, 0.4 + i * 3.8, HH - 0.17), mat="dark_metal", bevel=0.04, name="beam"))
-    P.append(geo.box((HW * 2, HL, 0.02), (0, HL / 2, HH - 0.01), mat="paint_white_worn", name="ceiling"))
+    P += geo.panel_grid(HW * 2, HL, 2.0, (0, HL / 2, HH - 0.01), "paint_white_worn")
     # --- corridor: ring frames every 2 m, floor grating, lit strip, wall padding
-    P.append(geo.box((CW * 2, CL, 0.02), (0, -CL / 2, 0.01), mat="floor_grating", name="corr_floor"))
+    P += geo.panel_grid(CW * 2, CL, 0.75, (0, -CL / 2, 0.01), "floor_grating")
     for k in range(5):
         y = -CL + 0.5 + k * 1.75
         ring = geo.outline_plate(geo.rounded_rect(CW * 2 + 0.02, CH + 0.02, 0.4, 4),
@@ -501,9 +508,7 @@ def ship_exterior(v, seed):
     holes.append(list(reversed([(x, y - 1.35) for x, y in geo.rounded_rect(3.4, 3.4, 0.3, 4)])))
     face = geo.outline_plate([(x, y + 2.85) for x, y in face_outline], 0.4,
                              None, mat="paint_white", holes=[[(x, y + 2.85) for x, y in hh] for hh in holes], density=1.0, name="back_face", bevel=0.05)
-    geo.transform(face, rot=(90, 0, 0))
-    geo.transform(face, rot=(0, 0, 180))
-    geo.transform(face, scale=(-1, 1, 1))
+    geo.transform(face, rot=(90, 0, 0))  # faces Unity -z (towards the debris field), outline y -> up
     geo.transform(face, loc=(0, -t - 0.05, 0))
     P.append(face)
     # corridor tube exterior with ribs

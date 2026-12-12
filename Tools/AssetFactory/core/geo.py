@@ -346,6 +346,24 @@ def sweep(points, radius, mat="rubber", sides=8, name="sweep", smooth=3, caps=Tr
     return finalize(ob, 0.0, 1, **kw)
 
 
+def panel_grid(width, length, tile, center=(0, 0, 0), mat="floor_plate", gap=0.012, thickness=0.02, name="tiles", bevel=0.0):
+    """
+    Large flat surface (XY plane, normal +Z) made of tile-sized plates. Keeps texel density constant
+    (one swatch per plate), so high-frequency materials (tread plate, grating) are not stretched, and
+    the seams read as real floor/wall panels.
+    """
+    nx = max(1, int(round(width / tile)))
+    ny = max(1, int(round(length / tile)))
+    tw, tl = width / nx, length / ny
+    parts = []
+    for i in range(nx):
+        for j in range(ny):
+            x = center[0] - width / 2 + tw * (i + 0.5)
+            y = center[1] - length / 2 + tl * (j + 0.5)
+            parts.append(box((tw - gap, tl - gap, thickness), (x, y, center[2]), mat=mat, bevel=bevel, seg=1, name=name))
+    return parts
+
+
 def hex_prism(r, depth, loc=(0, 0, 0), rot=(0, 0, 0), mat="steel", bevel=0.0, name="hex", **kw):
     return cyl(r, depth, loc, rot, mat, sides=6, bevel=bevel, name=name, **kw)
 

@@ -105,7 +105,16 @@ namespace SpaceCleaner.Gameplay
                     body.rotation = Quaternion.Slerp(body.rotation, Quaternion.LookRotation(dir.normalized, Vector3.up) * Quaternion.Euler(12f, 0f, 0f), 0.2f);
                 }
 
-                v.Body.localRotation = Quaternion.Euler(0f, Time.time * 40f, 0f) * Quaternion.identity;
+                if (_shownTier >= 0)
+                {
+                    // Art drones fly level with a gentle hover wobble (a ducted-fan drone does not spin).
+                    float tt = Time.time;
+                    v.Body.localRotation = Quaternion.Euler(Mathf.Sin(tt * 2.1f + i) * 4f, 0f, Mathf.Cos(tt * 1.7f + i * 0.7f) * 4f);
+                }
+                else
+                {
+                    v.Body.localRotation = Quaternion.Euler(0f, Time.time * 40f, 0f) * Quaternion.identity;
+                }
                 UpdateCargo(s, v, d);
             }
         }
@@ -168,14 +177,44 @@ namespace SpaceCleaner.Gameplay
             _debrisMeshes.Clear();
         }
 
+        private const string DroneRole = "drone:collector";
+        private int _shownTier = -1;
+
+        private int DroneVariant()
+        {
+            var s = _root != null ? _root.Session : null;
+            return Mathf.Clamp((s != null ? s.DroneTier : 1) - 1, 0, 2);
+        }
+
+        /// <summary>Upgraded drones change their look (art variants per tier).</summary>
+        private void RefreshTierLook()
+        {
+            var art = ArtLibrary.Active;
+            int tier = DroneVariant();
+            if (art == null || tier == _shownTier || art.Find(DroneRole) == null)
+            {
+                return;
+            }
+
+            _shownTier = tier;
+            var mesh = art.VariantMesh(DroneRole, tier, 0);
+            foreach (var v in _visuals)
+            {
+                v.Body.GetComponent<MeshFilter>().sharedMesh = mesh;
+            }
+        }
+
         private void EnsureVisuals(int count)
         {
+            RefreshTierLook();
             if (_visuals.Count >= count)
             {
                 return;
             }
 
-            if (_droneMesh == null)
+            var art = ArtLibrary.Active;
+            bool useArt = art != null && art.Find(DroneRole) != null;
+            if (_droneMesh == null && !useArt)
             {
                 _droneMesh = ProceduralMeshes.CreateDrone();
                 _droneMaterial = RuntimeMaterials.CreateLit("Drone_Mat", new Color(0.85f, 0.88f, 0.92f), new Color(0.1f, 0.6f, 0.9f) * 0.6f, 0.5f);
@@ -187,8 +226,19 @@ namespace SpaceCleaner.Gameplay
                 root.transform.SetParent(transform, false);
                 var body = new GameObject("Body");
                 body.transform.SetParent(root.transform, false);
-                body.AddComponent<MeshFilter>().sharedMesh = _droneMesh;
-                body.AddComponent<MeshRenderer>().sharedMaterial = _droneMaterial;
+                var bodyFilter = body.AddComponent<MeshFilter>();
+                var bodyRenderer = body.AddComponent<MeshRenderer>();
+                if (useArt)
+                {
+                    // Art pass A5: factory drone, variant = drone tier (visual only).
+                    bodyFilter.sharedMesh = art.VariantMesh(DroneRole, DroneVariant(), 0);
+                    bodyRenderer.sharedMaterials = art.MaterialsFor(bodyFilter.sharedMesh);
+                }
+                else
+                {
+                    bodyFilter.sharedMesh = _droneMesh;
+                    bodyRenderer.sharedMaterial = _droneMaterial;
+                }
 
                 var cargo = new GameObject("Cargo");
                 cargo.transform.SetParent(root.transform, false);

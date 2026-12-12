@@ -180,6 +180,10 @@ namespace SpaceCleaner.Gameplay
 
             var ship = BuildMotherShip(rootT, assets);
 
+            // Art pass: factory models over the prototype shapes (colliders and zones untouched).
+            ArtDressing.DressCapsule(capsule.transform);
+            ArtDressing.DressShip(ship.transform);
+
             // ---- debris
             var fieldGo = Child("DebrisField", rootT);
             var field = fieldGo.AddComponent<DebrisField>();

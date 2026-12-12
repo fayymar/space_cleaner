@@ -52,6 +52,29 @@ namespace SpaceCleaner.Gameplay
 
         public List<Family> Families = new List<Family>();
 
+        [Header("Environment (A6)")]
+        public Material Skybox;
+        public Material Earth;
+        public Material Atmosphere;
+        public Material SunGlow;
+        [Tooltip("Global look: bloom, tonemapping, colour grading, vignette.")]
+        public UnityEngine.Rendering.VolumeProfile PostProfile;
+        [Tooltip("Per-sector grading blended by distance (index = sector index).")]
+        public UnityEngine.Rendering.VolumeProfile[] SectorProfiles = new UnityEngine.Rendering.VolumeProfile[0];
+
+        [Header("UI (A8)")]
+        [Tooltip("Play Regular (SIL Open Font License, Art/Fonts/OFL.txt).")]
+        public Font UiFont;
+        public Font UiFontBold;
+
+        [Header("Effects (A7)")]
+        public Material FxGlow;
+        public Material FxBeamMagnet;
+        public Material FxBeamCutter;
+        public Material FxSpark;
+        public Material FxRing;
+        public Material FxPuff;
+
         [NonSerialized] private Dictionary<string, Family> _byRole;
         [NonSerialized] private Material[] _atlasOnly;
         [NonSerialized] private Material[] _atlasGlass;
