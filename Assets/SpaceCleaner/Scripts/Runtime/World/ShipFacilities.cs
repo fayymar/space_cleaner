@@ -174,7 +174,35 @@ namespace SpaceCleaner.Gameplay
     /// <summary>Shared procedural meshes and the hologram material instances of M12 (created once).</summary>
     public static class HoloMeshes
     {
-        private static Mesh _ring, _sphere, _quad, _diamond;
+        private static Mesh _ring, _sphere, _quad, _diamond, _beam;
+
+        /// <summary>Open cone (the projector's light), bottom radius 1 at y = 0 to top radius 1 at y = 1 scaled by the caller; outward normals.</summary>
+        public static Mesh Beam(float bottom, float top)
+        {
+            if (_beam == null)
+            {
+                const int n = 48;
+                var v = new Vector3[n * 2];
+                var nrm = new Vector3[n * 2];
+                var t = new int[n * 6];
+                for (int i = 0; i < n; i++)
+                {
+                    float a = i * Mathf.PI * 2f / n;
+                    var d = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                    v[i * 2] = d * bottom;
+                    v[i * 2 + 1] = d * top + Vector3.up;
+                    nrm[i * 2] = nrm[i * 2 + 1] = d;
+                    int j = (i + 1) % n;
+                    t[i * 6] = i * 2; t[i * 6 + 1] = i * 2 + 1; t[i * 6 + 2] = j * 2;
+                    t[i * 6 + 3] = j * 2; t[i * 6 + 4] = i * 2 + 1; t[i * 6 + 5] = j * 2 + 1;
+                }
+
+                _beam = new Mesh { name = "HoloBeam", vertices = v, normals = nrm, triangles = t, hideFlags = HideFlags.DontSave };
+                _beam.RecalculateBounds();
+            }
+
+            return _beam;
+        }
         private static Material _holo, _earth;
 
         public static Material Holo
@@ -228,7 +256,7 @@ namespace SpaceCleaner.Gameplay
                 if (_ring == null)
                 {
                     const int n = 96;
-                    const float w = 0.012f;
+                    const float w = 0.02f;
                     var v = new Vector3[n * 2];
                     var nrm = new Vector3[n * 2];
                     var t = new int[n * 6];
@@ -341,7 +369,7 @@ namespace SpaceCleaner.Gameplay
             public MeshRenderer Halo;
         }
 
-        public const float EarthRadius = 0.26f;
+        public const float EarthRadius = 0.3f;
 
         private GameRoot _root;
         private Transform _spin;
@@ -415,6 +443,12 @@ namespace SpaceCleaner.Gameplay
             _earth.localScale = Vector3.one * EarthRadius * 2f;
             _earth.localRotation = Quaternion.Euler(-23f, 0f, 0f);
 
+            // the projector's light from the table's emitter up to the globe (not part of the map camera's view)
+            var beam = HoloMeshes.Part("Beam", transform, HoloMeshes.Beam(0.18f, 0.62f), HoloMeshes.Holo, 0);
+            beam.transform.localPosition = new Vector3(0f, -0.6f, 0f);
+            beam.transform.localScale = new Vector3(1f, 0.42f, 1f);
+            HoloMeshes.Tint(beam, _block, new Color(0.22f, 0.87f, 0.92f, 0.16f));
+
             // equator grid ring
             var eq = HoloMeshes.Part("Equator", _spin, HoloMeshes.Ring, HoloMeshes.Holo, layer);
             eq.transform.localScale = Vector3.one * (EarthRadius * 1.18f);
@@ -486,7 +520,7 @@ namespace SpaceCleaner.Gameplay
                 bool open = s.IsSectorUnlocked(n.Sector);
                 Color c = open ? new Color(0.22f, 0.87f, 0.92f, 1f) : new Color(0.5f, 0.55f, 0.6f, 0.45f);
                 HoloMeshes.Tint(n.MarkerRenderer, _block, c);
-                HoloMeshes.Tint(n.RingRenderer, _block, open ? new Color(0.22f, 0.87f, 0.92f, 0.55f) : new Color(0.5f, 0.55f, 0.6f, 0.22f));
+                HoloMeshes.Tint(n.RingRenderer, _block, open ? new Color(0.22f, 0.87f, 0.92f, 0.85f) : new Color(0.5f, 0.55f, 0.6f, 0.3f));
                 bool capsule = _root.CapsulePlace == n.Sector;
                 HoloMeshes.Tint(n.Halo, _block, capsule ? new Color(0.87f, 0.86f, 0.83f, 0.9f) : new Color(0f, 0f, 0f, 0f));
             }
@@ -500,7 +534,7 @@ namespace SpaceCleaner.Gameplay
             foreach (var n in _nodes)
             {
                 bool dest = s.DestinationSector == n.Sector;
-                float scale = dest ? 0.085f + 0.015f * Mathf.Sin(t * 4f) : 0.07f;
+                float scale = dest ? 0.1f + 0.018f * Mathf.Sin(t * 4f) : 0.085f;
                 n.Marker.localScale = Vector3.one * scale;
                 n.Marker.localRotation = Quaternion.Euler(0f, t * 40f, 0f);
                 if (dest)

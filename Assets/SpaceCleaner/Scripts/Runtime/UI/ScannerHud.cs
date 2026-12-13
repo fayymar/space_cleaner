@@ -57,7 +57,7 @@ namespace SpaceCleaner.Gameplay
         {
             _root = root;
             // indicator (bottom left, inside the safe band, scales with the HUD)
-            _indicator = UiKit.At("Scanner", safe, new Vector2(0f, 0f), new Vector2(48f, 40f), new Vector2(330f, 66f), new Vector2(0f, 0f));
+            _indicator = UiKit.At("Scanner", safe, new Vector2(0f, 0f), new Vector2(48f, 40f), new Vector2(360f, 78f), new Vector2(0f, 0f));
             scaled.Add(_indicator);
             _frame = UiKit.Frame(_indicator, HudPalette.WithAlpha(HudPalette.EmissiveCyan, 0.5f), 0.32f, 8f, 1.3f);
             var cap = UiKit.At("Key", _indicator, new Vector2(0f, 0.5f), new Vector2(12f, 8f), new Vector2(30f, 26f), new Vector2(0f, 0.5f));
@@ -65,9 +65,11 @@ namespace SpaceCleaner.Gameplay
             _key = UiKit.Label(cap, "K", 15, HudPalette.OffWhite, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, bold: true);
             _key.text = "F";
             _icon = UiKit.Icon(_indicator, "Icon", HudIcon.Scanner, new Vector2(0f, 0.5f), new Vector2(64f, 8f), 24f, HudPalette.EmissiveCyan);
-            _name = UiKit.Label(_indicator, "Name", 16, HudPalette.OffWhite, TextAnchor.MiddleLeft, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(86f, -16f), new Vector2(240f, 22f), bold: true);
-            _state = UiKit.Label(_indicator, "State", 15, HudPalette.EmissiveCyan, TextAnchor.MiddleLeft, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(86f, -38f), new Vector2(240f, 20f));
-            var barRt = UiKit.At("Bar", _indicator, new Vector2(0f, 0f), new Vector2(86f, 7f), new Vector2(228f, 5f), new Vector2(0f, 0f));
+            _name = UiKit.Label(_indicator, "Name", 16, HudPalette.OffWhite, TextAnchor.MiddleLeft, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(86f, -12f), new Vector2(260f, 22f), bold: true);
+            _name.rectTransform.pivot = new Vector2(0f, 1f);
+            _state = UiKit.Label(_indicator, "State", 15, HudPalette.EmissiveCyan, TextAnchor.MiddleLeft, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(86f, -36f), new Vector2(260f, 20f));
+            _state.rectTransform.pivot = new Vector2(0f, 1f);
+            var barRt = UiKit.At("Bar", _indicator, new Vector2(0f, 0f), new Vector2(86f, 10f), new Vector2(258f, 5f), new Vector2(0f, 0f));
             _bar = barRt.gameObject.AddComponent<SegmentedBarGauge>();
             _bar.Vertical = false;
             _bar.Segments = 12;
@@ -184,7 +186,7 @@ namespace SpaceCleaner.Gameplay
             }
             else if (found > 0)
             {
-                state = UiText.ScannerFound(found) + (s.ScannerReady ? string.Empty : "   ·   " + UiText.ScannerCharging((float)s.ScannerCooldown));
+                state = UiText.ScannerFound(found) + (s.ScannerReady ? string.Empty : "  ·  " + Mathf.CeilToInt((float)s.ScannerCooldown) + (UiText.En ? " s" : " с"));
                 tone = HudPalette.HazardYellow;
             }
             else if (!s.ScannerReady)
@@ -264,6 +266,11 @@ namespace SpaceCleaner.Gameplay
                 }
 
                 var m = markers[index];
+                if (!m.Tracked && (m.Position - eye).sqrMagnitude < 16f)
+                {
+                    continue; // within reach the crosshair prompt explains it: no marker on top of it
+                }
+
                 Vector3 sp = cam.WorldToScreenPoint(m.Position);
                 bool front = sp.z > 0f;
                 Vector2 local = new Vector2((sp.x / Screen.width - 0.5f) * rect.width, (sp.y / Screen.height - 0.5f) * rect.height);

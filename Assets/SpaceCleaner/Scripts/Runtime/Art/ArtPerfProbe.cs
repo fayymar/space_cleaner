@@ -96,12 +96,20 @@ namespace SpaceCleaner.Gameplay
             // give the sandbox a full drone swarm for the "drones" scenario.
             root.DebugUnlockAllSectors();
             s.Wallet.TryAdd(ResourceKind.Credits, 10_000_000);
+            s.DebugCompleteAllResearch(); // M12 sandbox: everything researched, so the A11/A12 views keep their full setup
             foreach (var id in new[] { "drones_1", "drones_2", "drones_3", "drones_4", "drone_tier_2", "drone_tier_3" })
             {
                 s.TryPurchaseUpgrade(id);
             }
 
             // A12: the biggest hold (sandbox), so the heavy pieces of the far sectors can be collected en masse
+            // (M12: the sandbox researches everything, including the last scanner generation for the scan view)
+            s.DebugCompleteAllResearch();
+            for (int tier = 2; tier <= 6; tier++)
+            {
+                s.TryPurchaseUpgrade("scanner_" + tier);
+            }
+
             for (int i = 0; i < 32 && root.TryBuyBranch(UpgradeEffectKind.InventoryCapacity) == PurchaseOutcome.Purchased; i++)
             {
             }
@@ -119,6 +127,9 @@ namespace SpaceCleaner.Gameplay
                 ("drones", capsule + new Vector3(-6, 4, -8), capsule + new Vector3(8, -2, 30), Scenario.Static),
                 // A12: in the dense far sector (streamed pieces), so every preset has fresh debris to collect
                 ("mass_collect", MassCollectPos(s), MassCollectPos(s) + new Vector3(0, -2, 40), Scenario.MassCollect),
+                // M12: scanner pulses (Mk VI, 240 m) every 1.5 s in the dense far sector; the ship hall with the holo table and lab
+                ("scan_pulses", MassCollectPos(s) + new Vector3(0, 4, -10), MassCollectPos(s) + new Vector3(0, -2, 60), Scenario.Scan),
+                ("ship_hall_m12", ship + new Vector3(0.6f, 1.6f, 1.2f), ship + new Vector3(0.6f, 0.9f, 10.5f), Scenario.Static),
             };
 
             var results = new List<Sample>();
@@ -144,6 +155,7 @@ namespace SpaceCleaner.Gameplay
                     _collected = 0;
                     yield return Measure(head, v.look, r => sample = Fill(sample, r), v.mode, player.transform, v.pos, v.look, root);
                     sample.Note = v.mode == Scenario.MassCollect ? _collected + " pieces collected"
+                        : v.mode == Scenario.Scan ? _collected + " pulses, " + (root.Scanner != null ? root.Scanner.Markers.Count : 0) + " markers"
                         : v.name == "drones" ? s.BusyDroneCount + "/" + s.DroneCount + " drones busy"
                         : v.mode == Scenario.FlyThrough ? "30 m/s, chunks streamed" : string.Empty;
                     results.Add(sample);
@@ -159,6 +171,7 @@ namespace SpaceCleaner.Gameplay
             Static,
             FlyThrough,
             MassCollect,
+            Scan,
         }
 
         private int _collected;
@@ -265,6 +278,12 @@ namespace SpaceCleaner.Gameplay
                 if (mode == Scenario.MassCollect)
                 {
                     CollectStep(root, head.position, ref collectBudget);
+                }
+                else if (mode == Scenario.Scan && root.Scanner != null && root.Scanner.SincePulse > 1.5f)
+                {
+                    root.Session.DebugResetScanner();
+                    root.Scanner.Pulse();
+                    _collected++;
                 }
 
                 yield return null;

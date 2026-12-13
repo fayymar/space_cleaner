@@ -570,6 +570,13 @@ namespace SpaceCleaner.Gameplay
         /// Switches the shop tab. The tabs have different numbers of rows, so the GUI pass is restarted
         /// (otherwise IMGUI reports a layout mismatch for the rest of this event).
         /// </summary>
+        /// <summary>M12: shop tab (0 suit … 4 scanner and lab); the capture driver opens each.</summary>
+        public int ShopTab
+        {
+            get => _shopTab;
+            set => _shopTab = Mathf.Clamp(value, 0, 4);
+        }
+
         private void SetShopTab(int tab)
         {
             if (_shopTab != tab)

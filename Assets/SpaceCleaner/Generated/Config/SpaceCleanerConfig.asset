@@ -698,8 +698,8 @@ MonoBehaviour:
         - t_cargo_1
         Components: []
         ResearchSeconds: 0
-        Column: 1
-        Row: 0
+        Column: 0
+        Row: 1
       - Id: t_cargo_3
         DisplayName: "\u0413\u0440\u0443\u0437\u043E\u0432\u043E\u0439 \u043A\u043E\u043D\u0442\u0435\u0439\u043D\u0435\u0440"
         Description: "\u0416\u0451\u0441\u0442\u043A\u0438\u0439 \u043A\u043E\u043D\u0442\u0435\u0439\u043D\u0435\u0440
@@ -712,8 +712,8 @@ MonoBehaviour:
         - t_cargo_2
         Components: []
         ResearchSeconds: 0
-        Column: 2
-        Row: 0
+        Column: 0
+        Row: 2
       - Id: t_cargo_4
         DisplayName: "\u0413\u0440\u0443\u0437\u043E\u0432\u043E\u0439 \u043C\u043E\u0434\u0443\u043B\u044C"
         Description: "\u041C\u043E\u0434\u0443\u043B\u044C \u0441 \u044D\u043B\u0435\u043A\u0442\u0440\u043E\u043C\u0430\u0433\u043D\u0438\u0442\u043D\u044B\u043C\u0438
@@ -731,7 +731,7 @@ MonoBehaviour:
         - ComponentId: magnetic_coil
           Count: 1
         ResearchSeconds: 150
-        Column: 3
+        Column: 1
         Row: 0
       - Id: t_cargo_5
         DisplayName: "\u0413\u0440\u0443\u0437\u043E\u0432\u043E\u0439 \u043E\u0442\u0441\u0435\u043A
@@ -751,7 +751,7 @@ MonoBehaviour:
         - ComponentId: magnetic_coil
           Count: 1
         ResearchSeconds: 300
-        Column: 4
+        Column: 2
         Row: 0
       - Id: t_cargo_6
         DisplayName: "\u0422\u0440\u044E\u043C \xAB\u041A\u0438\u0442\xBB"
@@ -771,7 +771,7 @@ MonoBehaviour:
         - ComponentId: energy_core
           Count: 1
         ResearchSeconds: 600
-        Column: 5
+        Column: 3
         Row: 0
       - Id: t_cargo_7
         DisplayName: "\u0422\u0440\u044E\u043C \xAB\u041B\u0435\u0432\u0438\u0430\u0444\u0430\u043D\xBB"
@@ -791,7 +791,7 @@ MonoBehaviour:
         - ComponentId: quantum_module
           Count: 1
         ResearchSeconds: 1050
-        Column: 6
+        Column: 4
         Row: 0
       - Id: t_cargo_8
         DisplayName: "\u0422\u0440\u044E\u043C \xAB\u0413\u0440\u0430\u0432\u0438\u0442\u043E\u043D\xBB"
@@ -809,7 +809,7 @@ MonoBehaviour:
         - ComponentId: energy_core
           Count: 1
         ResearchSeconds: 1650
-        Column: 7
+        Column: 5
         Row: 0
       - Id: t_magnet_1
         DisplayName: "\u041C\u0430\u0433\u043D\u0438\u0442"

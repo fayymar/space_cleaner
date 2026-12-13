@@ -269,7 +269,7 @@ namespace SpaceCleaner.Tests.Core
         public const string PinnedV5 = "5e45ed03dc86519e";
 
         /// <summary>M12 (data version 6): technology tree, scanner generations, lab slots.</summary>
-        public const string PinnedV6 = "3372480c08d8200b";
+        public const string PinnedV6 = "733e681e32af5a89";
 
         /// <summary>Dump of every field; paths starting with <paramref name="skipPrefix"/> are left out (fields newer than a pin).</summary>
         public static string Of(object o, string skipPrefix = null)

@@ -16,7 +16,7 @@ namespace SpaceCleaner.Gameplay
     /// </summary>
     public sealed class TechTreeScreen : MonoBehaviour
     {
-        private const float NodeW = 250f, NodeH = 108f, ColStep = 290f, RowStep = 142f;
+        private const float NodeW = 214f, NodeH = 108f, ColStep = 246f, RowStep = 136f;
 
         private sealed class NodeView
         {
@@ -98,12 +98,14 @@ namespace SpaceCleaner.Gameplay
 
             UiKit.Icon(all, "TitleIcon", HudIcon.Research, new Vector2(0f, 1f), new Vector2(46f, -42f), 26f, HudPalette.EmissiveCyan);
             _title = UiKit.Label(all, "Title", 30, HudPalette.OffWhite, TextAnchor.MiddleLeft, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(70f, -42f), new Vector2(600f, 40f), bold: true);
-            _credits = UiKit.Label(all, "Credits", 22, HudPalette.HazardYellow, TextAnchor.MiddleRight, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-46f, -42f), new Vector2(500f, 32f), bold: true);
-            _slots = UiKit.Label(all, "Slots", 18, HudPalette.EmissiveCyan, TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(46f, -76f), new Vector2(1200f, 52f), wrap: true);
+            _credits = UiKit.Label(all, "Credits", 22, HudPalette.HazardYellow, TextAnchor.MiddleRight, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-46f, -36f), new Vector2(500f, 32f), bold: true);
+            _slots = UiKit.Label(all, "Slots", 17, HudPalette.EmissiveCyan, TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(46f, -72f), new Vector2(880f, 52f), wrap: true);
 
-            // component storage strip (top right)
-            var storage = UiKit.At("Storage", all, new Vector2(1f, 1f), new Vector2(-46f, -82f), new Vector2(9 * 86f, 46f));
-            UiKit.Label(storage, "Label", 13, HudPalette.Neutral, TextAnchor.LowerRight, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(0f, 22f), new Vector2(400f, 18f), bold: true).text = UiText.TreeStorage.ToUpperInvariant();
+            // component storage strip (top right, under the credits), its label to the left of the icons
+            var storage = UiKit.At("Storage", all, new Vector2(1f, 1f), new Vector2(-46f, -66f), new Vector2(9 * 86f, 46f));
+            var storageLabel = UiKit.Label(storage, "Label", 13, HudPalette.Neutral, TextAnchor.MiddleRight, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(-12f, 0f), new Vector2(300f, 18f), bold: true);
+            storageLabel.rectTransform.pivot = new Vector2(1f, 0.5f);
+            storageLabel.text = UiText.TreeStorage.ToUpperInvariant();
             for (int i = 0; i < 9; i++)
             {
                 var cell = UiKit.At("C" + i, storage, new Vector2(0f, 0.5f), new Vector2(i * 86f, 0f), new Vector2(82f, 44f), new Vector2(0f, 0.5f));
@@ -333,6 +335,11 @@ namespace SpaceCleaner.Gameplay
 
             _content.sizeDelta = new Vector2(72f + (maxCol + 1) * ColStep, 72f + (maxRow + 1) * RowStep);
             ((RectTransform)_links.transform).sizeDelta = _content.sizeDelta;
+            // fit the branch to the viewport (readable minimum); the wheel and drag still work
+            Canvas.ForceUpdateCanvases();
+            var viewSize = _viewport.rect.size;
+            _zoom = Mathf.Clamp(Mathf.Min(viewSize.x / _content.sizeDelta.x, viewSize.y / _content.sizeDelta.y), 0.72f, 1f);
+            _pan = Vector2.zero;
             if (_selected == null || _selected.Branch != _branch)
             {
                 _selected = _nodes.Count > 0 ? FirstInteresting() : null;
@@ -428,9 +435,17 @@ namespace SpaceCleaner.Gameplay
 
                     var fromStatus = s.GetTechStatus(from.Tech);
                     bool done = fromStatus == TechStatus.Purchased || fromStatus == TechStatus.MaxLevel || fromStatus == TechStatus.Researched;
+                    var c = done ? HudPalette.WithAlpha(HudPalette.EmissiveCyan, 0.75f) : HudPalette.WithAlpha(HudPalette.OffWhite, 0.22f);
+                    if (from.Tech.Column == n.Tech.Column)
+                    {
+                        // same tier (basic chains): straight down from the card above
+                        Vector2 top = NodePos(from.Tech) + new Vector2(NodeW * 0.5f, -NodeH);
+                        Add(top, NodePos(n.Tech) + new Vector2(NodeW * 0.5f, 0f), c);
+                        continue;
+                    }
+
                     Vector2 a = NodePos(from.Tech) + new Vector2(NodeW, -NodeH * 0.5f);
                     Vector2 b = NodePos(n.Tech) + new Vector2(0f, -NodeH * 0.5f);
-                    var c = done ? HudPalette.WithAlpha(HudPalette.EmissiveCyan, 0.75f) : HudPalette.WithAlpha(HudPalette.OffWhite, 0.22f);
                     float midX = (a.x + b.x) * 0.5f;
                     Add(a, new Vector2(midX, a.y), c);
                     Add(new Vector2(midX, a.y), new Vector2(midX, b.y), c);
@@ -531,7 +546,9 @@ namespace SpaceCleaner.Gameplay
             _dEquip.text = upgrade != null ? UiText.TreeEquipment + ": " + upgrade.DisplayName + " — " + UiText.Number(upgrade.CostCredits) + (UiText.En ? " cr" : " кр.") : string.Empty;
 
             _research.Rect.gameObject.SetActive(t.NeedsResearch && !s.IsTechResearched(t));
-            _research.Text.text = job != null ? UiText.StatusName(TechStatus.Researching) : UiText.TreeResearch + "  (" + UiText.Duration(t.ResearchSeconds) + ")";
+            _research.Text.text = job != null ? UiText.StatusName(TechStatus.Researching)
+                : st == TechStatus.Available && s.FreeLabSlots == 0 ? UiText.TreeSlotsBusy
+                : UiText.TreeResearch + "  (" + UiText.Duration(t.ResearchSeconds) + ")";
             _research.Interactable = st == TechStatus.Available && s.FreeLabSlots > 0;
             bool buyable = upgrade != null && !s.Upgrades.IsOwned(upgrade.Id);
             _buy.Rect.gameObject.SetActive(buyable);

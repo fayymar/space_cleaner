@@ -74,6 +74,14 @@ namespace SpaceCleaner.Gameplay
             yield return Shot("ui_controls_" + tag);
             root.SetControlsOpen(false);
 
+            if (Arg("-sc-scenario") == "m12")
+            {
+                yield return M12(root, tag);
+                Debug.Log("[ArtCapture] done: " + _dir);
+                Application.Quit(0);
+                yield break;
+            }
+
             if (Arg("-sc-scenario") == "a12")
             {
                 yield return A12(root, tag);
@@ -312,6 +320,212 @@ namespace SpaceCleaner.Gameplay
             GameSettings.HudHidden = false;
             yield return Frames(10);
             yield return Shot("a12_11_hud_sector_" + tag);
+        }
+
+        // ------------------------------------------------------------------ M12 acceptance shots
+
+        private IEnumerator WaitTravel(GameRoot root)
+        {
+            float limit = Time.realtimeSinceStartup + 60f;
+            while (root.IsTraveling && Time.realtimeSinceStartup < limit)
+            {
+                yield return null;
+            }
+
+            yield return Frames(20);
+        }
+
+        private static Vector3 V(Core.Float3 f) => new Vector3(f.X, f.Y, f.Z);
+
+        /// <summary>
+        /// M12 shots of the built game: scanner pulse and markers, a component container, the ship hall with the strategic
+        /// table and the lab, the strategic map, the technology tree (with real running researches), the autopilot
+        /// console, the shop and settings tabs, and a scan in the dark satellite belt with the last scanner generation.
+        /// The progress is set up through the real rules (purchases, researches with game time) where possible.
+        /// </summary>
+        private IEnumerator M12(GameRoot root, string tag)
+        {
+            if (root.TitleOpen)
+            {
+                root.CloseTitle();
+            }
+
+            _input = new ScriptedInputSource();
+            root.Input.SetSource(_input);
+            var s = root.Session;
+            var view = FindFirstObjectByType<HudView>();
+            s.Wallet.TryAdd(Core.ResourceKind.Credits, 3000);
+            foreach (string id in new[] { "capacity_1", "capacity_2", "capacity_3", "magnet_1", "cutter_1", "oxygen_1", "jetpack_1", "scanner_2" })
+            {
+                s.TryPurchaseUpgrade(id);
+            }
+
+            // components as if a few containers and wrecks were salvaged; two researches done in game time, two running
+            foreach (var (id, n) in new[] { ("satellite_cpu", 3), ("magnetic_coil", 2), ("data_block", 3), ("hydraulic_drive", 2), ("filter_module", 1), ("gyroscope", 1), ("energy_core", 1) })
+            {
+                s.DebugAddComponents(id, n);
+            }
+
+            s.TryStartResearch("t_lab_2");
+            s.Tick(160, insideCapsule: true);
+            s.TryPurchaseUpgrade("lab_slot_2");
+            s.TryStartResearch("t_scanner_3");
+            s.TryStartResearch("t_cargo_4");
+            s.Tick(310, insideCapsule: true);
+            s.TryPurchaseUpgrade("scanner_3");
+            s.TryPurchaseUpgrade("capacity_4");
+            s.TryStartResearch("t_scanner_4");
+            s.TryStartResearch("t_jetpack_2");
+            s.Tick(70, insideCapsule: true);
+            yield return Frames(30);
+
+            // 1–2. scanner pulse in the landing zone: the wave, then the markers (Mk III: names and distance)
+            root.SelectToolSlot(1);
+            var container = default(Core.ComponentSource);
+            foreach (var src in s.ComponentSources)
+            {
+                if (src.IsContainer && src.Sector == 0)
+                {
+                    container = src;
+                    break;
+                }
+            }
+
+            Vector3 cpos = V(container.Position);
+            Vector3 eye = cpos + (Vector3.zero - cpos).normalized * 18f + Vector3.up * 3f;
+            LookFrom(root, eye, cpos);
+            yield return Frames(60);
+            yield return Shot("m12_00_before_scan_" + tag);
+            root.Scanner.Pulse();
+            yield return Frames(14);
+            yield return Shot("m12_01_scan_wave_" + tag);
+            yield return new WaitForSeconds(1.2f);
+            yield return Shot("m12_02_scan_markers_" + tag);
+
+            // 3. the container up close (gold contour, prompt)
+            LookFrom(root, cpos + (eye - cpos).normalized * 2.2f, cpos);
+            yield return Frames(40);
+            yield return Shot("m12_03_container_" + tag);
+            root.OpenContainer(container.Index);
+            yield return Frames(50);
+            yield return Shot("m12_04_container_opened_" + tag);
+
+            // 5. autopilot console in a sector: only the ship
+            LookFrom(root, root.SpawnPoint.position + Vector3.up * PlayerController.EyeOffset, root.SpawnPoint.position + root.Capsule.transform.forward * 3f);
+            yield return Frames(20);
+            root.SetNavigationOpen(true);
+            yield return Shot("m12_05_console_sector_" + tag);
+            root.SetNavigationOpen(false);
+
+            // fly to the ship
+            root.Player.Teleport(root.SpawnPoint.position, root.Capsule.transform.eulerAngles.y, 0f);
+            root.StartAutopilotTo(GameRoot.ShipDestination);
+            yield return WaitTravel(root);
+
+            var ship = root.Ship.transform;
+            // 6. the hall: strategic table (left) and lab (right)
+            LookFrom(root, ship.TransformPoint(new Vector3(0.6f, 2.3f, 0.9f)), ship.TransformPoint(new Vector3(0.6f, 0.9f, 10.5f)));
+            yield return Frames(60);
+            yield return Shot("m12_06_ship_hall_" + tag);
+
+            // 7. the strategic table with its hologram
+            LookFrom(root, ship.TransformPoint(new Vector3(-1.4f, 2.0f, 6.4f)), ship.TransformPoint(new Vector3(-4.2f, 1.35f, 8f)));
+            yield return Frames(40);
+            yield return Shot("m12_07_holotable_" + tag);
+
+            // 8. the lab with the research indicators running
+            LookFrom(root, ship.TransformPoint(new Vector3(2.4f, 1.85f, 10.2f)), ship.TransformPoint(new Vector3(7.0f, 1.3f, 12.2f)));
+            yield return Frames(40);
+            yield return Shot("m12_08_lab_" + tag);
+
+            // 9–10. strategic map: closed sectors, then open ones and a chosen destination
+            root.SetMapOpen(true);
+            yield return Frames(30);
+            var map = FindFirstObjectByType<StrategicMapScreen>();
+            map.Select(1);
+            yield return Shot("m12_09_map_locked_" + tag);
+            root.DebugUnlockAllSectors();
+            map.Select(2);
+            root.SetDestination(2);
+            yield return Frames(20);
+            yield return Shot("m12_10_map_destination_" + tag);
+            root.SetMapOpen(false);
+
+            // 11–12. technology tree: logistics and the scanner line
+            root.SetResearchOpen(true);
+            yield return Frames(20);
+            var tree = FindFirstObjectByType<TechTreeScreen>();
+            tree.SetBranch(Core.TechBranch.Logistics);
+            tree.Select(s.Research.FindTech("t_cargo_5"));
+            yield return Shot("m12_11_tree_logistics_" + tag);
+            tree.SetBranch(Core.TechBranch.ScanningDefense);
+            tree.Select(s.Research.FindTech("t_scanner_4"));
+            yield return Shot("m12_12_tree_scanner_" + tag);
+            tree.SetBranch(Core.TechBranch.Automation);
+            tree.Select(s.Research.FindTech("t_drones_1"));
+            yield return Shot("m12_13_tree_automation_" + tag);
+            root.SetResearchOpen(false);
+
+            // 14. shop: the scanner & lab tab with research requirements
+            root.SetShopOpen(true);
+            if (view != null)
+            {
+                view.ShopTab = 4;
+            }
+
+            yield return Shot("m12_14_shop_scanner_" + tag);
+            if (view != null)
+            {
+                view.ShopTab = 0;
+            }
+
+            yield return Shot("m12_15_shop_suit_" + tag);
+            root.SetShopOpen(false);
+
+            // 16. capsule console at the ship: only the chosen sector
+            root.Player.Teleport(root.SpawnPoint.position, root.Capsule.transform.eulerAngles.y, 0f);
+            yield return Frames(10);
+            root.SetNavigationOpen(true);
+            yield return Shot("m12_16_console_ship_" + tag);
+            root.SetNavigationOpen(false);
+
+            // 17. settings: scanner tab
+            root.SetPaused(true);
+            root.SetSettingsOpen(true);
+            if (view != null)
+            {
+                view.SettingsTab = 3;
+            }
+
+            yield return Shot("m12_17_settings_scanner_" + tag);
+            if (view != null)
+            {
+                view.SettingsTab = 0;
+            }
+
+            root.SetSettingsOpen(false);
+            root.SetPaused(false);
+
+            // 18–19. the satellite belt with the last scanner generation (debug: everything researched and bought)
+            s.DebugCompleteAllResearch();
+            s.Wallet.TryAdd(Core.ResourceKind.Credits, 100_000);
+            for (int tier = 4; tier <= 6; tier++)
+            {
+                s.TryPurchaseUpgrade("scanner_" + tier);
+            }
+
+            root.Player.Teleport(root.SpawnPoint.position, root.Capsule.transform.eulerAngles.y, 0f);
+            root.StartAutopilotTo(2);
+            yield return WaitTravel(root);
+            Vector3 belt = V(s.GetSectorCenter(2));
+            LookFrom(root, belt + new Vector3(4f, 3f, 18f), belt + new Vector3(0f, -6f, 90f));
+            root.Streamer.StreamNow();
+            yield return Frames(60);
+            root.Scanner.Pulse();
+            yield return Frames(30);
+            yield return Shot("m12_18_scan_belt_wave_" + tag);
+            yield return new WaitForSeconds(3.2f);
+            yield return Shot("m12_19_scan_belt_markers_" + tag);
         }
 
         private static IEnumerator Frames(int n)

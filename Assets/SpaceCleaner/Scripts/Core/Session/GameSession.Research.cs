@@ -514,6 +514,9 @@ namespace SpaceCleaner.Core
             _jobs.Clear();
         }
 
+        /// <summary>Debug/perf aid: the scanner is ready again at once.</summary>
+        public void DebugResetScanner() => ScannerCooldown = 0;
+
         /// <summary>Debug/test aid: adds components to the storage.</summary>
         public void DebugAddComponents(string id, int count)
         {

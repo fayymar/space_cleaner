@@ -37,13 +37,13 @@ namespace SpaceCleaner.Core
 
             // ---------------------------------------------------------------- 3. logistics and capacity
             Tech(r, "t_cargo_1", "Грузовая сетка Mk II", "Сетка для мелкого мусора.", TechBranch.Logistics, TechTier.Basic, "capacity_1", 0, null, null);
-            Tech(r, "t_cargo_2", "Грузовая сетка Mk III", "Сетка большего объёма.", TechBranch.Logistics, TechTier.Basic, "capacity_2", 0, "t_cargo_1", null, column: 1);
-            Tech(r, "t_cargo_3", "Грузовой контейнер", "Жёсткий контейнер на ранце.", TechBranch.Logistics, TechTier.Basic, "capacity_3", 0, "t_cargo_2", null, column: 2);
-            Tech(r, "t_cargo_4", "Грузовой модуль", "Модуль с электромагнитными замками — для тяжёлых деталей кладбища.", TechBranch.Logistics, TechTier.AdvancedI, "capacity_4", 0, "t_cargo_3", "satellite_cpu+magnetic_coil", column: 3);
-            Tech(r, "t_cargo_5", "Грузовой отсек «Баржа»", "Гидравлическая рама для деталей пояса спутников.", TechBranch.Logistics, TechTier.AdvancedII, "capacity_5", 0, "t_cargo_4", "hydraulic_drive+magnetic_coil", column: 4);
-            Tech(r, "t_cargo_6", "Трюм «Кит»", "Промышленный трюм.", TechBranch.Logistics, TechTier.Industrial, "capacity_6", 0, "t_cargo_5", "hydraulic_drive+rare_alloy+energy_core", column: 5);
-            Tech(r, "t_cargo_7", "Трюм «Левиафан»", "Трюм со стабилизацией груза.", TechBranch.Logistics, TechTier.Experimental, "capacity_7", 0, "t_cargo_6", "rare_alloy+gyroscope+quantum_module", column: 6);
-            Tech(r, "t_cargo_8", "Трюм «Гравитон»", "Гравитационное сжатие груза.", TechBranch.Logistics, TechTier.Final, "capacity_8", 0, "t_cargo_7", "quantum_module+quantum_module+energy_core", column: 7);
+            Tech(r, "t_cargo_2", "Грузовая сетка Mk III", "Сетка большего объёма.", TechBranch.Logistics, TechTier.Basic, "capacity_2", 1, "t_cargo_1", null);
+            Tech(r, "t_cargo_3", "Грузовой контейнер", "Жёсткий контейнер на ранце.", TechBranch.Logistics, TechTier.Basic, "capacity_3", 2, "t_cargo_2", null);
+            Tech(r, "t_cargo_4", "Грузовой модуль", "Модуль с электромагнитными замками — для тяжёлых деталей кладбища.", TechBranch.Logistics, TechTier.AdvancedI, "capacity_4", 0, "t_cargo_3", "satellite_cpu+magnetic_coil");
+            Tech(r, "t_cargo_5", "Грузовой отсек «Баржа»", "Гидравлическая рама для деталей пояса спутников.", TechBranch.Logistics, TechTier.AdvancedII, "capacity_5", 0, "t_cargo_4", "hydraulic_drive+magnetic_coil");
+            Tech(r, "t_cargo_6", "Трюм «Кит»", "Промышленный трюм.", TechBranch.Logistics, TechTier.Industrial, "capacity_6", 0, "t_cargo_5", "hydraulic_drive+rare_alloy+energy_core");
+            Tech(r, "t_cargo_7", "Трюм «Левиафан»", "Трюм со стабилизацией груза.", TechBranch.Logistics, TechTier.Experimental, "capacity_7", 0, "t_cargo_6", "rare_alloy+gyroscope+quantum_module");
+            Tech(r, "t_cargo_8", "Трюм «Гравитон»", "Гравитационное сжатие груза.", TechBranch.Logistics, TechTier.Final, "capacity_8", 0, "t_cargo_7", "quantum_module+quantum_module+energy_core");
 
             // ---------------------------------------------------------------- 4. salvage and dismantling
             Tech(r, "t_magnet_1", "Магнит", "Притягивает мелкий мусор.", TechBranch.Salvage, TechTier.Basic, "magnet_1", 0, null, null);

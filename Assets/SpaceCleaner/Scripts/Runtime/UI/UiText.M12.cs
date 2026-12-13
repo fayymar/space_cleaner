@@ -35,7 +35,7 @@ namespace SpaceCleaner.Gameplay
         // ---------------------------------------------------------------- strategic table and navigation
 
         public static string TableTitle => T("Стратегический стол", "Strategic table");
-        public static string TablePrompt => T("[E] Стратегический стол: выбор сектора", "[E] Strategic table: choose a sector");
+        public static string TablePrompt => T("[E] Открыть карту и выбрать сектор", "[E] Open the map and choose a sector");
         public static string MapTitle => T("СТРАТЕГИЧЕСКАЯ КАРТА ОРБИТЫ", "ORBITAL STRATEGIC MAP");
         public static string MapHint => T("ЛКМ — выбрать сектор   перетаскивание — вращение   колесо — масштаб   Esc — закрыть",
             "LMB select a sector   drag rotate   wheel zoom   Esc close");
@@ -123,7 +123,7 @@ namespace SpaceCleaner.Gameplay
         // ---------------------------------------------------------------- lab and technologies
 
         public static string LabTitle => T("Исследовательский терминал", "Research terminal");
-        public static string LabPrompt => T("[E] Лаборатория: исследования и технологии", "[E] Lab: research and technologies");
+        public static string LabPrompt => T("[E] Исследования и технологии", "[E] Research and technologies");
         public static string TreeTitle => T("ТЕХНОЛОГИИ", "TECHNOLOGIES");
         public static string TreeHint => T("колесо — масштаб   перетаскивание — перемещение   ЛКМ — выбрать узел   Esc — закрыть",
             "wheel zoom   drag pan   LMB select a node   Esc close");
@@ -135,6 +135,7 @@ namespace SpaceCleaner.Gameplay
         public static string TreeResearchTime => T("Время исследования", "Research time");
         public static string TreeEquipment => T("Оборудование", "Equipment");
         public static string TreeNoResearch => T("без исследования", "no research");
+        public static string TreeSlotsBusy => T("Все слоты лаборатории заняты", "All lab slots are busy");
         public static string TreeResearch => T("Исследовать", "Research");
         public static string TreeBuy(long cost) => T("Купить за ", "Buy for ") + Number(cost) + T(" кр.", " cr");
         public static string TreeClose => T("Закрыть (Esc)", "Close (Esc)");
