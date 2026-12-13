@@ -25,8 +25,8 @@ MonoBehaviour:
   AimOutlinePixels: 3.4
   HaloPixels: 15
   RimPower: 2.4
-  RimIntensity: 1.15
-  HaloIntensity: 0.5
+  RimIntensity: 0.95
+  HaloIntensity: 0.36
   AimBoost: 2.2
   Collectable: {r: 0.22, g: 0.87, b: 0.92, a: 1}
   Dismantle: {r: 0.96, g: 0.47, b: 0.13, a: 1}

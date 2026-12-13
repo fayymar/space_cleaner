@@ -157,30 +157,35 @@ namespace SpaceCleaner.Gameplay
         public static float DoorZCenter => (DoorZMin + DoorZMax) * 0.5f;
 
         /// <summary>Hinge axis (vertical) at the forward edge, just outside the hull.</summary>
-        public static Vector3 HingeLocal = new Vector3(1.86f, -0.175f, 0.16f);
+        // Values below come from the Asset Factory build of Capsule_Exterior / Capsule_HatchDoor (a3_vessels.py,
+        // render_hatch.py): tunnel x 1.425 … 2.08, frame face x 2.22, door slab x 2.005 … 2.19.
+        public static Vector3 HingeLocal = new Vector3(2.33f, -0.175f, 0.14f);
 
-        /// <summary>Opening angle about +Y (negative = the leaf swings out, then forward).</summary>
-        public static float OpenAngle = -102f;
+        /// <summary>Opening angle about +Y (negative = the leaf swings out, then forward; clear of the hull up to −180°).</summary>
+        public static float OpenAngle = -105f;
 
-        /// <summary>Closed leaf collider, relative to the hinge.</summary>
-        public static Vector3 LeafCenterFromHinge = new Vector3(-0.13f, 0f, -0.61f);
-        public static Vector3 LeafSize = new Vector3(0.16f, 2.1f, 1.18f);
+        /// <summary>Closed leaf collider (the door slab), relative to the hinge.</summary>
+        public static Vector3 LeafCenterFromHinge = new Vector3(-0.2325f, 0f, -0.5675f);
+        public static Vector3 LeafSize = new Vector3(0.185f, 2.13f, 1.225f);
 
         /// <summary>Status lenses (capsule local): outer panel, inner panel, strip above the door outside / inside.</summary>
         public static Vector3[] LensPositions =
         {
-            new Vector3(1.86f, 0.2f, -1.32f),
-            new Vector3(1.57f, 0.22f, -1.27f),
-            new Vector3(1.84f, 0.98f, -0.45f),
-            new Vector3(1.57f, 0.98f, -0.45f),
+            new Vector3(2.305f, 0.285f, -1.28f),
+            new Vector3(1.367f, 0.31f, -1.26f),
+            new Vector3(2.226f, 1.065f, -0.45f),
+            new Vector3(1.464f, 0.975f, -0.45f),
         };
 
         public static Vector3[] LensNormals = { Vector3.right, Vector3.left, Vector3.right, Vector3.left };
-        public static Vector2[] LensSizes = { new Vector2(0.06f, 0.06f), new Vector2(0.06f, 0.06f), new Vector2(0.5f, 0.035f), new Vector2(0.5f, 0.035f) };
+        public static Vector2[] LensSizes = { new Vector2(0.04f, 0.04f), new Vector2(0.04f, 0.04f), new Vector2(0.62f, 0.035f), new Vector2(0.6f, 0.035f) };
 
-        /// <summary>Control panels (aim + E): outer and inner, capsule local centres and sizes.</summary>
-        public static Vector3 OuterPanel = new Vector3(1.86f, 0.12f, -1.32f);
-        public static Vector3 InnerPanel = new Vector3(1.55f, 0.15f, -1.27f);
+        /// <summary>Control panels (aim + E): outer and inner, capsule local centres.</summary>
+        public static Vector3 OuterPanel = new Vector3(2.2f, 0.11f, -1.28f);
+        public static Vector3 InnerPanel = new Vector3(1.42f, 0.15f, -1.26f);
+
+        /// <summary>Outer face of the door frame (capsule local x): the docking plane.</summary>
+        public const float FrameOuterX = 2.22f;
 
         public static readonly Color ReadyColor = new Color(0.22f, 0.87f, 0.92f);
         public static readonly Color MovingColor = new Color(0.96f, 0.47f, 0.13f);
@@ -254,7 +259,9 @@ namespace SpaceCleaner.Gameplay
             const float w = 1.6f, f = -1.2f, top = 1.4f, l = 3f, t = 0.2f;
             float x = w + t * 0.5f, outerL = (l + t) * 2f;
             var right = shell.Find("WallRight");
-            var template = right != null ? right.gameObject : shell.Find("WallLeft")?.gameObject;
+            // the left wall is never removed, so its material / visibility (hidden under the art) is the template
+            var left = shell.Find("WallLeft");
+            var template = left != null ? left.gameObject : null;
             if (right != null)
             {
                 Object.DestroyImmediate(right.gameObject);
@@ -263,6 +270,12 @@ namespace SpaceCleaner.Gameplay
                 Wall(shell, template, "WallRightFore", new Vector3(x, (top + f) * 0.5f, DoorZMax + foreLen * 0.5f), new Vector3(t, top - f, foreLen));
                 Wall(shell, template, "WallRightAboveDoor", new Vector3(x, (DoorYMax + top) * 0.5f, DoorZCenter), new Vector3(t, top - DoorYMax, DoorZMax - DoorZMin));
             }
+
+            // the art tunnel runs out to the frame (x ≈ 2.2): jambs so nobody slips around the closed door
+            float jx0 = w + t, jx1 = FrameOuterX, jcx = (jx0 + jx1) * 0.5f, jw = jx1 - jx0;
+            Wall(shell, template, "DoorJambAft", new Vector3(jcx, (top + f) * 0.5f, DoorZMin - 0.2f), new Vector3(jw, top - f, 0.4f));
+            Wall(shell, template, "DoorJambFore", new Vector3(jcx, (top + f) * 0.5f, DoorZMax + 0.2f), new Vector3(jw, top - f, 0.4f));
+            Wall(shell, template, "DoorJambHead", new Vector3(jcx, (DoorYMax + top) * 0.5f, DoorZCenter), new Vector3(jw, top - DoorYMax, DoorZMax - DoorZMin));
 
             if (shell.Find("BackClosed") == null && shell.Find("BackLeft") != null)
             {
@@ -297,6 +310,15 @@ namespace SpaceCleaner.Gameplay
             {
                 r.sharedMaterial = tr.sharedMaterial;
                 r.enabled = tr.enabled; // art-dressed capsules hide the prototype boxes
+            }
+            else
+            {
+                r.enabled = false; // never a default (pink in URP) box: collider only
+            }
+
+            if (ArtLibrary.Active != null && ArtDressing.IsDressed(shell.parent))
+            {
+                r.enabled = false;
             }
         }
 
@@ -336,9 +358,9 @@ namespace SpaceCleaner.Gameplay
             _leafCollider.size = LeafSize;
 
             // aim targets: the doorway itself and both control panels (triggers, so they never block)
-            Trigger("Doorway", new Vector3(1.7f, (DoorYMin + DoorYMax) * 0.5f, DoorZCenter), new Vector3(0.9f, DoorYMax - DoorYMin, DoorZMax - DoorZMin));
-            Trigger("OuterPanel", OuterPanel, new Vector3(0.25f, 0.45f, 0.4f));
-            Trigger("InnerPanel", InnerPanel, new Vector3(0.25f, 0.45f, 0.4f));
+            Trigger("Doorway", new Vector3(1.75f, (DoorYMin + DoorYMax) * 0.5f, DoorZCenter), new Vector3(0.6f, DoorYMax - DoorYMin, DoorZMax - DoorZMin));
+            Trigger("OuterPanel", OuterPanel, new Vector3(0.3f, 0.45f, 0.35f));
+            Trigger("InnerPanel", InnerPanel, new Vector3(0.3f, 0.45f, 0.35f));
 
             _block = new MaterialPropertyBlock();
             var lensMat = art != null ? art.HatchLens : null;
@@ -445,11 +467,11 @@ namespace SpaceCleaner.Gameplay
         public static bool IsInDoorZone(Vector3 local)
         {
             const float body = 0.4f;
-            bool tunnel = local.x > 1.15f && local.x < 2.25f
+            bool tunnel = local.x > 1.15f && local.x < FrameOuterX + 0.45f
                           && local.z > DoorZMin - body && local.z < DoorZMax + body
                           && local.y > DoorYMin - 1.2f && local.y < DoorYMax + 1.2f;
             Vector2 d = new Vector2(local.x - HingeLocal.x, local.z - HingeLocal.z);
-            bool swing = local.x > 1.75f && d.magnitude < LeafSize.z + 0.25f + body && local.y > DoorYMin - 1.2f && local.y < DoorYMax + 1.2f;
+            bool swing = local.x > 2.0f && d.magnitude < LeafSize.z + 0.25f + body && local.y > DoorYMin - 1.2f && local.y < DoorYMax + 1.2f;
             return tunnel || swing;
         }
 
@@ -476,7 +498,7 @@ namespace SpaceCleaner.Gameplay
 
             // inside the cabin / clearly outside / in between (the doorway is the only way between the first two)
             int side = InsideCabin(p) && p.x < 1.3f ? -1
-                : p.x > 2.3f || p.x < -1.9f || Mathf.Abs(p.z) > 3.5f || p.y > 1.8f || p.y < -1.7f ? 1 : 0;
+                : p.x > FrameOuterX + 0.5f || p.x < -1.9f || Mathf.Abs(p.z) > 3.5f || p.y > 1.8f || p.y < -1.7f ? 1 : 0;
             if (side == 0)
             {
                 return;

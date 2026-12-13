@@ -38,8 +38,8 @@ namespace SpaceCleaner.Gameplay
         public float HaloPixels = 15f;
         [Tooltip("Fresnel power of the contour (higher = thinner rim).")]
         public float RimPower = 2.4f;
-        public float RimIntensity = 1.15f;
-        public float HaloIntensity = 0.5f;
+        public float RimIntensity = 0.95f;
+        public float HaloIntensity = 0.36f;
         public float AimBoost = 2.2f;
 
         [Header("Colours")]

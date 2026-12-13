@@ -1,160 +1,166 @@
-# Rigged EVA gloves (A4) — rig & pose reference
+# Rigged EVA gloves (A4, rebuilt) — rig & pose reference
 
-Generator: `Tools/AssetFactory/build_hands.py` (standalone, does not touch the family registry)
+Generator: `Tools/AssetFactory/build_hands.py` (standalone; does not touch the family registry, `generate_all.py`,
+`textures/hero_bake.py` or `art_manifest.json` — it only imports helpers from them)
 
 ```
 blender -b --factory-startup --python Tools/AssetFactory/build_hands.py
-    -- --only R|L        build one hand only
-    -- --no-render       FBX only
-    -- --no-griptest     skip the tool grip test render
-    -- --grip-only       right hand + grip test only (fast iteration)
+    -- --no-render       FBX + textures only
+    -- --no-bake         keep the existing Gear_Hand_* textures (geometry / rig / pose iteration; UVs are deterministic)
+    -- --only R|L        export one hand only
+    -- --fast            fewer render samples
+    -- --tex-size N      bake size (default 2048)
+    -- --clay DIR        shape iteration: clay renders of the high-res SDF glove, nothing written
 ```
 
-Outputs
+Runtime ≈ 8 min (surface nets 35 s, UV/weights 60 s, GPU bake 70 s, renders ≈ 5 min).
+
+## Outputs
 
 | file | content |
 |---|---|
-| `Assets/SpaceCleaner/Art/Models/Rigged/Gear_HandRight.fbx` | `Gear_HandRight_Rig` (armature) + `Gear_HandRight_Mesh` (skinned, 1 material slot `SC_Atlas`) |
-| `Assets/SpaceCleaner/Art/Models/Rigged/Gear_HandLeft.fbx` | `Gear_HandLeft_Rig` + `Gear_HandLeft_Mesh` |
-| `docs/art/renders/Gear_HandRight.jpg`, `Gear_HandLeft.jpg` | rows: open (rest) / magnet grip; 3 views |
-| `docs/art/renders/Gear_Hand_Poses.jpg` | rows top→bottom: open, magnet grip, cutter grip, fist |
-| `docs/art/renders/Gear_Hand_GripTest.jpg` | right hand posed on Tool_Magnet V0 (top) and Tool_Cutter V0 (bottom): 3 views + the first-person camera of `ToolViewModel` |
+| `Assets/SpaceCleaner/Art/Models/Rigged/Gear_HandRight.fbx` | `Gear_HandRight_Rig` (armature) + `Gear_HandRight_Mesh` (skinned, **1 material slot `SC_Hero_Gear_Hand`**) |
+| `Assets/SpaceCleaner/Art/Models/Rigged/Gear_HandLeft.fbx` | `Gear_HandLeft_Rig` + `Gear_HandLeft_Mesh` (vertex-mirrored copy, same UVs) |
+| `Assets/SpaceCleaner/Art/Textures/Hero/Gear_Hand_{BaseColor,Normal,MetallicSmoothness,Occlusion,Emission}.png` | one unique 2048² PBR set shared by both hands (BaseColor/Emission sRGB; Normal OpenGL +Y, MetallicSmoothness R=metal A=smoothness, Occlusion: linear) |
+| `docs/art/renders/Gear_HandRight.jpg`, `Gear_HandLeft.jpg` | rows: Open / Relaxed / MagnetGrip; 3 views |
+| `docs/art/renders/Gear_Hand_Poses.jpg` | 9 rows (Open, MagnetGrip, CutterGrip, Fist, Relaxed, Reach, Hold, Point, Handle) × 3 views |
+| `docs/art/renders/Gear_Hand_GripTest.jpg` | right hand on Tool_Magnet V0 (top) / Tool_Cutter V0 (bottom): 3 views + the `ToolViewModel` camera |
+| `docs/art/renders/Gear_Hand_FirstPerson.jpg` | head camera, vertical FOV 70°, 16:9: (a) Relaxed idle low right, (b) Reach toward an object, (c) MagnetGrip on the tool |
 
-FBX settings: Y up / −Z forward, `bake_space_transform` **off** (unreliable with armatures), unit scale
-1 m = 1 Unity unit, triangulated, no leaf bones, deform bones only, no animation, armature object exported
-as a null node. Expected Unity import: the project importer (`ArtImportSettings`, Bake Axis Conversion ON)
-should give the root identity rotation and scale 1, as with the static models. **Not yet verified in Unity.**
-Note: `ArtImportSettings` sets `animationType = None` for everything under `Art/`; for these two files the
-rig type should be **Generic** (skin weights / SkinnedMeshRenderer), please special-case `Models/Rigged/`.
+Triangles per hand: **29 400** (glove 19 936, bearing ring + display + buckle + sleeve + strap 9 464), 14 761 vertices.
+Texel density (2048²): glove ≈ **4 250 px/m**, sleeve near the cuff ≈ 2 200 px/m (far sleeve ≈ 1 400 px/m), overall
+≈ 3 240 px/m, UV coverage 64 %, 109 islands.
 
-## Space & orientation (rest pose = relaxed open hand)
+FBX settings (unchanged): Y up / −Z forward, `bake_space_transform` off, unit scale 1 m = 1 Unity unit,
+triangulated, no leaf bones, deform bones only, no animation, armature exported as a null node. Unity import as before:
+**rig type Generic** for `Models/Rigged/` (the importer sets `animationType = None` for the rest of `Art/`).
 
-Hand root (`hand_R` / `hand_L` head) = **wrist centre = FBX/prefab origin**.
-Unity hand-root space (Blender (x, y, z) → Unity (x, z, y)):
+**Material (lead action):** the mesh now uses its own hero texture set. `EvaHandRig.Create()` currently overrides the
+renderer with `art.Atlas`; the URP Lit material for `SC_Hero_Gear_Hand` (the five `Gear_Hand_*` maps, Normal map
+import type *Normal map*, MetallicSmoothness/Occlusion/Normal **not** sRGB, emission enabled) has to be created and
+assigned there / in `ArtLibrary` (not done here — `EvaHandRig.cs` was edited for data only).
 
-* fingers point **+Z** (forward), thumb side is **+Y** (up),
-* right palm faces **−X**, left palm faces **+X** ("hand-shake" orientation = pistol-grip orientation),
-* sleeve runs back along **−Z** (about 0.4 m), wrist bearing ring with the cyan display at z ≈ −0.04…−0.075,
-* size: wrist → middle fingertip ≈ 0.205 m, palm width ≈ 0.092 m.
+## How the glove is built
 
-The left hand is generated from the right-hand design by mirroring the vertices *before* the faces are
-finalised (winding and normals rebuilt) — no negative scale anywhere.
+* **Shape** = one signed distance field (numpy): flattened round-cone metacarpals blended into a palm, thenar /
+  hypothenar / distal palm pads, a cupped palm, an elliptic gauntlet tube; fingers and thumb are tapered round cones with
+  elliptic sections (wider than thick) blended into the palm with smooth-min (natural web between the fingers);
+  raised pads / plates come from smooth region masks (soft finger ownership, so masks are continuous); palm-side joint
+  creases, knuckle wrinkles and gauntlet compression folds are displacement.
+* **Mesh**: narrow-band surface nets at 0.5 mm + Newton projection onto the zero set (≈ 400 k quads, normal-map
+  source) → collapse-decimated game mesh. Hard parts (glove-side race, machined bearing with cyan light line, bayonet
+  collar with 3 lugs, suit-side ring with orange stripe, seals, wrist display) use `core/geo`; the orange sleeve is a
+  lofted tube with compression folds (high-res copy with fine folds and the patch relief for the bake).
+* **UVs**: pattern-piece charts (palm front, back panel, each finger front/back, thumb front/back) cut along the real
+  glove seams and unwrapped angle-based; lathe rings cut into strips; small parts smart-projected; sleeve/strap analytic.
+  Islands are scaled to world size (sleeve × 0.62 near / × 0.40 far, hidden faces inside the ring × 0.15) and packed.
+* **Textures**: Cycles bakes the high-res normals and position / object normal / material id / AO (22 mm + 4.5 mm) /
+  curvature onto UV0; numpy paints the set: plain-weave + 5 mm ripstop off-white fabric, dark rubber pads with grain
+  and grip dots, light-grey padded plates, charcoal knuckle guard, webbing wrist strap with an orange stripe, double
+  stitching along every pattern seam and around the back plate, palm / fingertip grime, scuffed rubber tips, machined
+  aluminium with polished worn edges, charcoal collar knurl + chipped edges, orange sleeve nylon with seam, patch
+  (original orbit emblem), strap + buckle, the cyan display UI (Emission).
 
-## Bones (17 per hand, suffix `_R` / `_L`)
+## Space & orientation (rest pose = relaxed open hand, unchanged contract)
+
+Hand root (`hand_R` / `hand_L` head) = **wrist centre = FBX/prefab origin**. Unity hand-root space (Blender (x, y, z) →
+Unity (x, z, y)): fingers point **+Z**, thumb side **+Y**, right palm faces **−X** (left palm +X), sleeve runs back along
+**−Z** to z ≈ −0.405 m; bearing ring z ≈ −0.037…−0.082 with the display on its top-outer side.
+Measured size (re-imported FBX): wrist → middle fingertip **0.203 m**; palm width **0.093–0.095 m** (ulnar edge →
+radial edge below the thumb web); thumb CMC low on the palm side, thumb rotated ≈ 57° toward the palm.
+
+## Bones (17 per hand, suffix `_R` / `_L`, names and hierarchy unchanged)
 
 ```
 hand_R                      root, head at the wrist (origin), tail at the middle knuckle
-├── forearm_R               head at the wrist, points back (−Z): sleeve + wrist ring; rotate it to bend the wrist
+├── forearm_R               head at the wrist, points back (−Z): gauntlet end, ring, sleeve
 ├── thumb_01_R → thumb_02_R → thumb_03_R      (metacarpal / proximal / distal)
 ├── index_01_R → index_02_R → index_03_R      (proximal / middle / distal phalanx)
-├── middle_01_R → middle_02_R → middle_03_R
-├── ring_01_R → ring_02_R → ring_03_R
-└── pinky_01_R → pinky_02_R → pinky_03_R
+├── middle_01_R …, ring_01_R …, pinky_01_R …
 ```
 
-Weights: every phalanx is a rigid padded segment whose ends are spheres centred on the joints (glove
-"ball joints"), so curling never stretches or opens gaps; palm, back plate, strap, pads → `hand`;
-gauntlet blends `forearm` → `hand` between z = −0.036 and −0.004; wrist ring, display, sleeve → `forearm`.
+Bone frames (Blender, authoritative): local **Y along the bone, local Z to the pad/palm side, local X = flex axis,
++X rotation = curl** on both hands (left: same X values, negate Y/Z angles). Verified by re-importing both FBX files:
+17 bones, single root, armature modifier, one slot `SC_Hero_Gear_Hand`, ≤ 4 influences, weights sum to 1, +60° on
+`index_01` moves the index tip 0.076 m toward the palm on **both** hands.
 
-## Curl axis and sign
+**Weights**: per finger, rigid phalanges with smooth joint blends (MCP ±8 mm, placed further out on the palm side where
+the root crease is; PIP ±4.6 mm; DIP ±4 mm; thumb CMC blends over the thenar 2…26 mm), soft finger ownership near the
+webs, wrist blend hand → forearm over z = −0.003…−0.033, 6 Laplacian smoothing passes, max 4 influences, normalised.
+Hard parts and sleeve: forearm 1.0.
 
-**Blender (authoritative):** every finger/thumb bone has local **Y along the bone**, local **Z towards the
-palm/pad side**, local **X = flex axis**. **Positive X rotation = flex (curl)** on both hands.
-Y = twist, Z = side swing. For the LEFT hand use the same X values and **negate Y and Z**.
-
-**Unity (derived, please verify once in the editor):** Unity's axis conversion is a mirror
-(x, y, z) → (x, z, y), which flips rotation signs. Two ways to drive the fingers:
-
-1. *Robust (independent of how Unity orients the imported bone frames):* in the rest pose compute once
-   per bone `localAxis = Quaternion.Inverse(bone.parent.rotation) * handRoot.TransformDirection(flexAxisRoot)`
-   and cache `restLocalRotation`; then `bone.localRotation = Quaternion.AngleAxis(angle, localAxis) * restLocalRotation`.
-   `flexAxisRoot` is in the table below (hand-root space, **positive angle = flex**). For the four fingers it
-   is ≈ root **−Y** on the right hand and ≈ root **+Y** on the left hand.
-   Derivation: a Blender rotation of +θ about axis *a* equals a Unity `AngleAxis(+θ, −M·a)` with
-   M = (x, y, z) → (x, z, y).
-2. *Expected local-axis shortcut:* Blender local X should come through as Unity local X with the sign
-   flipped, i.e. `localRotation = restLocalRotation * Quaternion.Euler(-angle, 0, 0)` flexes.
-   Check with `index_01_R` and −60°: the finger must curl towards the palm.
-
-Verified in Blender by re-importing the exported FBX: 17 bones, single root `hand_X`, armature modifier,
-one material slot `SC_Atlas`; +60° about local X on `index_01` moves the right index tip from
-(−0.016, 0.169, 0.039) to (−0.079, 0.116, 0.034) (Blender coords), i.e. towards the palm; mirrored on the left.
-
-Right hand, Unity hand-root space (metres). Joint heads; the flex axis is the same for all three bones of
-a finger (pure flexion keeps it fixed). **LEFT hand:** positions = (−x, y, z); flex axis = **(ax, −ay, −az)**
-of the right-hand axis (ax, ay, az) — e.g. index_L ≈ (0, +0.996, −0.087).
+Right hand, Unity hand-root space (metres). **LEFT hand:** positions = (−x, y, z); flex axis = **(ax, −ay, −az)**.
 
 | bone | head (x, y, z) | tail (x, y, z) | Unity flex axis (+angle = curl) |
 |---|---|---|---|
-| hand_R | (0, 0, 0) | (0, 0, 0.093) | — (wrist root) |
-| forearm_R | (0, 0, 0) | (0, 0, −0.120) | — |
-| thumb_01_R | (−0.0080, 0.0200, 0.0150) | (−0.0238, 0.0451, 0.0475) | (0.431, −0.601, 0.673) |
-| thumb_02_R | (−0.0238, 0.0451, 0.0475) | (−0.0403, 0.0603, 0.0717) | same |
-| thumb_03_R | (−0.0403, 0.0603, 0.0717) | (−0.0576, 0.0689, 0.0905) | same |
-| index_01_R | (−0.0015, 0.0318, 0.0885) | (−0.0052, 0.0355, 0.1312) | (0, −0.996, 0.087) |
-| index_02_R | (−0.0052, 0.0355, 0.1312) | (−0.0117, 0.0378, 0.1568) | same |
-| index_03_R | (−0.0117, 0.0378, 0.1568) | (−0.0194, 0.0396, 0.1779) | same |
-| middle_01_R | (−0.0015, 0.0105, 0.0930) | (−0.0064, 0.0113, 0.1392) | (0, −1.000, 0.017) |
-| middle_02_R | (−0.0064, 0.0113, 0.1392) | (−0.0145, 0.0118, 0.1676) | same |
-| middle_03_R | (−0.0145, 0.0118, 0.1676) | (−0.0235, 0.0122, 0.1898) | same |
-| ring_01_R | (−0.0010, −0.0102, 0.0895) | (−0.0064, −0.0125, 0.1331) | (0, −0.999, −0.052) |
-| ring_02_R | (−0.0064, −0.0125, 0.1331) | (−0.0150, −0.0139, 0.1597) | same |
-| ring_03_R | (−0.0150, −0.0139, 0.1597) | (−0.0247, −0.0150, 0.1805) | same |
-| pinky_01_R | (0.0000, −0.0292, 0.0815) | (−0.0055, −0.0340, 0.1157) | (0, −0.990, −0.139) |
-| pinky_02_R | (−0.0055, −0.0340, 0.1157) | (−0.0132, −0.0368, 0.1356) | same |
-| pinky_03_R | (−0.0132, −0.0368, 0.1356) | (−0.0229, −0.0392, 0.1529) | same |
+| hand_R | (0, 0, 0) | (0, 0, 0.0990) | — |
+| forearm_R | (0, 0, 0) | (0, 0, −0.1200) | — |
+| thumb_01_R | (−0.0085, 0.0235, 0.0170) | (−0.0246, 0.0468, 0.0520) | (0.645, −0.464, 0.607) |
+| thumb_02_R | (−0.0246, 0.0468, 0.0520) | (−0.0392, 0.0602, 0.0777) | same |
+| thumb_03_R | (−0.0392, 0.0602, 0.0777) | (−0.0496, 0.0653, 0.0926) | same |
+| index_01_R | (0.0010, 0.0325, 0.0950) | (−0.0021, 0.0371, 0.1391) | (0, −0.995, 0.105) |
+| index_02_R | (−0.0021, 0.0371, 0.1391) | (−0.0079, 0.0400, 0.1664) | same |
+| index_03_R | (−0.0079, 0.0400, 0.1664) | (−0.0125, 0.0416, 0.1813) | same |
+| middle_01_R | (0.0020, 0.0110, 0.0990) | (−0.0022, 0.0123, 0.1468) | (0, −1.000, 0.026) |
+| middle_02_R | (−0.0022, 0.0123, 0.1468) | (−0.0097, 0.0130, 0.1769) | same |
+| middle_03_R | (−0.0097, 0.0130, 0.1769) | (−0.0152, 0.0135, 0.1929) | same |
+| ring_01_R | (0.0005, −0.0105, 0.0955) | (−0.0043, −0.0133, 0.1407) | (0, −0.998, −0.061) |
+| ring_02_R | (−0.0043, −0.0133, 0.1407) | (−0.0124, −0.0150, 0.1690) | same |
+| ring_03_R | (−0.0124, −0.0150, 0.1690) | (−0.0185, −0.0159, 0.1841) | same |
+| pinky_01_R | (−0.0030, −0.0305, 0.0865) | (−0.0079, −0.0360, 0.1212) | (0, −0.988, −0.156) |
+| pinky_02_R | (−0.0079, −0.0360, 0.1212) | (−0.0153, −0.0393, 0.1422) | same |
+| pinky_03_R | (−0.0153, −0.0393, 0.1422) | (−0.0217, −0.0414, 0.1553) | same |
 
-## Poses (degrees, Blender bone-local Euler XYZ = (flex, twist, swing), RIGHT hand; left: negate 2nd and 3rd)
+**Thumb opposition twist** (thumb_01 only): axis = the thumb_01 bone direction, Unity hand-root space right hand
+**(0.358, −0.518, −0.777)** (left: (x, −y, −z)); +angle = Blender +rotation about the bone's local Y. Applied as
+`localRotation = AngleAxis(flex, flexAxis) * AngleAxis(twist, twistAxis) * rest` (twist first, then flex), both axes
+converted once into the parent space at `Create()`. Derivation as before: Blender +θ about *a* = Unity
+`AngleAxis(+θ, −M·a)`, M = (x, y, z) → (x, z, y).
 
-Rest pose = `open` = all zeros (the relaxed curl is built into the rest pose).
-Angles are taken straight from `POSES` in `build_hands.py` (fit numerically against the real grip
-cross-section, see the grip test render).
+## Poses (flex degrees per joint, RIGHT hand; identical numbers drive the left hand)
 
-For Unity, only the first number (flex) matters for the fingers (twist/swing are small, ≤ 6°, optional).
+Rest pose = `Open` = zeros (a light relaxed curl is built into the rest pose).
+`MagnetGrip`/`CutterGrip` are fitted numerically against the real tool meshes (index closes onto the trigger blade,
+middle/ring/pinky and thumb onto the grip body, contact = 0.6 mm penetration), `Hold` against an 80 mm sphere in
+front of the fingers, `Handle` against a 35 mm rail across the distal palm (thumb set by hand over the rail);
+`Fist`, `Relaxed`, `Reach`, `Point` are authored.
 
-| bone | open | magnet_grip | cutter_grip | fist |
-|---|---|---|---|---|
-| thumb_01 | 0, 0, 0 | 6, 4, 14 | 2, 0, 9 | 10, −28, −4 |
-| thumb_02 | 0 | 6 | 4 | 24 |
-| thumb_03 | 0 | 34 | 22 | 46 |
-| index_01 | 0 | 9, 0, 2 | 18, 0, 2 | 88 |
-| index_02 | 0 | 84 | 75 | 100 |
-| index_03 | 0 | 48 | 66 | 62 |
-| middle_01 | 0 | 79, 0, −1 | 81, 0, −1 | 90, 0, −1 |
-| middle_02 | 0 | 24 | 26 | 102 |
-| middle_03 | 0 | 60 | 62 | 62 |
-| ring_01 | 0 | 73, 0, −2 | 75, 0, −2 | 90, 0, −3 |
-| ring_02 | 0 | 24 | 26 | 102 |
-| ring_03 | 0 | 50 | 52 | 62 |
-| pinky_01 | 0 | 61, 0, −3 | 63, 0, −3 | 90, 0, −6 |
-| pinky_02 | 0 | 8 | 10 | 98 |
-| pinky_03 | 0 | 35 | 37 | 60 |
+| finger (joint 1, 2, 3) | Open | MagnetGrip | CutterGrip | Fist | Relaxed | Reach | Hold | Point | Handle |
+|---|---|---|---|---|---|---|---|---|---|
+| thumb | 0, 0, 0 | 30, 10, 4 | 26, 8, 4 | 28, 34, 34 | 24, 12, 16 | 36, 6, 8 | 30, 4, 4 | 26, 30, 26 | 34, 24, 22 |
+| index | 0, 0, 0 | 24, 54, 38 | 31, 52, 85 | 86, 100, 58 | 12, 20, 12 | −6, 2, 2 | 32, 22, 45 | 2, 4, 2 | 63, 55, 39 |
+| middle | 0, 0, 0 | 68, 47, 34 | 69, 48, 34 | 88, 102, 58 | 16, 26, 15 | −4, 3, 2 | 12, 40, 28 | 84, 100, 56 | 74, 51, 47 |
+| ring | 0, 0, 0 | 66, 46, 33 | 66, 46, 33 | 88, 102, 58 | 20, 30, 17 | −2, 4, 3 | 4, 38, 27 | 86, 100, 56 | 72, 50, 36 |
+| pinky | 0, 0, 0 | 57, 40, 28 | 57, 40, 28 | 88, 98, 56 | 24, 34, 19 | 0, 5, 3 | 14, 9, 30 | 86, 96, 54 | 58, 41, 29 |
+| **thumb_01 twist** | 0 | 10 | 6 | 26 | 14 | 30 | 34 | 24 | 22 |
 
-Thumb_01 uses all three axes (opposition): in Unity apply the flex about the thumb flex axis from the
-table; the small twist/swing can be ignored for the grips, for the fist thumb_01 also twists −28° about
-its own bone axis (Blender local Y; left hand +28°) — optional, the flex values alone already close the fist.
-`magnet_grip`: index hooked on the trigger, middle/ring/pinky wrapped around the grip (fingertips on its
-left face), thumb along the upper left side. `cutter_grip`: same wrap, index squeezing the trigger,
-thumb straighter. `fist` / grab: all fingers closed, thumb across index + middle.
+EvaHandRig.Apply() adds the trigger squeeze on the index (×0.6 / 1 / 0.5) and extraCurl on top, as before.
 
 ## Holding a tool (pistol grip, both tools)
 
-Both tools keep the convention origin = grip centre, forward = Unity +Z, grip leaning 12–14° (top forward).
+Hand root placement **in tool space** (Unity): localPosition **(0.0455, 0.0020, −0.0500)**, localEulerAngles **(8, 0, 0)**
+(was (0.042, 0.019, −0.051) / (14, 0, 0)): palm pad pressed ≈ 1.5 mm into the grip, knuckles just in front of the
+front strap, index on the trigger, middle finger below the trigger inside the guard, ring/pinky on the lower grip.
+The sleeve is swung with `AimSleeve` as before (grip test uses tool-space direction (0.30, −0.42, −1.0)).
 
-* Grip point (tool origin) in **right** hand-root space, Unity: **(−0.042, −0.006, 0.054)**
-  (left hand: (0.042, −0.006, 0.054)), grip axis = hand-root +Y tilted 14° forward.
-* Equivalent placement of the hand root **in tool space** (Unity): localPosition **(0.042, 0.019, −0.051)**,
-  localEulerAngles **(14, 0, 0)** —
-  i.e. make the hand a child of the tool model with that localPosition/localEulerAngles and apply the
-  `magnet_grip` or `cutter_grip` pose. Index finger then rests on the trigger, thumb wraps the left side.
-* Grip test also swings the sleeve (forearm_R) back/down/right: Blender local Euler (−15.5, −5.0, −35.4)° (sleeve direction in tool space Unity ≈ (0.30, −0.42, −1.0)).
-* Palm centre (rest pose) ≈ Unity (−0.002, 0.000, 0.050) right hand, palm surface plane x ≈ −0.019.
+## First-person reference placements (head space, Unity, glove scale 0.7 like `ToolViewModel`)
+
+| use | localPosition | localEulerAngles | pose |
+|---|---|---|---|
+| tool in hand (current `ToolViewModel` rest) | tool (0.20, −0.235, 0.52) | (−4, −10, −10) | MagnetGrip / CutterGrip |
+| bare hand, relaxed low idle | **(0.15, −0.165, 0.29)** | **(−4, −18, 55)** | Relaxed |
+| bare hand, reach toward an object ahead | (0.10, −0.085, 0.40) | (−24, −12, 35) | Reach → Hold / Fist |
+
+Sleeve aimed at a shoulder point (0.19, −0.32, −0.06) head space. Proposal only (lead decision), see
+`Gear_Hand_FirstPerson.jpg`.
 
 ## Known limitations
 
-* Rigid phalanx segments: very strong curls (> 110°) show the inner sphere overlap as a crease.
-* Thumb_01 is a fat rigid segment (thenar); extreme opposition can push it through the palm pad.
-* Wrist bend beyond ~35° (forearm_R) lets the palm edge show through the gauntlet.
-* First-person camera of the current `ToolViewModel` (head-space (0.21, −0.235, 0.36), scale 0.72) looks
-  down on the tool body, so the gripping hand is mostly hidden under it (see grip test, right column);
-  to show the glove like the concept art the view model needs a lower / more rolled rest pose (lead decision).
+* Linear-blend skinning: at > 100° PIP flex the palm-side padding compresses into a crease (reads as fabric bunching)
+  and the knuckle wrinkles stretch slightly; no corrective shapes.
+* Fingers can only flex (no side swing in the Unity API), so spread / adduction is baked into the rest pose; in the
+  pistol grip the trigger-guard bottom bar slightly intersects the ring finger (visible only from below).
+* Wrist bends beyond ≈ 35° (forearm bone) let the gauntlet fold through the bearing ring.
+* The rigid display/ring follow `forearm`; the wrist strap on the glove follows the hand/forearm blend.
+* Pose `Handle` thumb and `Hold` thumb are approximate (no object in the scene to verify against in game).
+* Not yet verified in Unity (import, material, `EvaHandRig` behaviour) — Unity was not opened.

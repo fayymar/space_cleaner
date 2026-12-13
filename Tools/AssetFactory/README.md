@@ -32,6 +32,7 @@ Then in Unity: **Space Cleaner → Art → Rebuild Art Library** (or batch:
 | `export/fbx.py` | material slots (SC_Atlas / SC_Glass), LOD chain by collapse decimation, FBX export |
 | `rendering/preview.py` | Cycles contact sheets (variant × view) → `docs/art/renders/` |
 | `validation/checks.py` | triangles vs budget, UVs inside 0..1, NaN, degenerate faces, material attribute, size |
+| `render_hatch.py` | capsule side hatch: tunnel ray test, door swing collision sweep, socket list, `Capsule_Hatch_Open/Inside.jpg` (run after generating) |
 
 ## Hero bakes (unique texture sets)
 

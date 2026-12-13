@@ -108,7 +108,8 @@ namespace SpaceCleaner.Tests.PlayMode
             InputScript.Held = new PlayerInputFrame { Move = new Vector2(0f, 1f) };
             yield return WaitSeconds(2f);
             local = capsule.InverseTransformPoint(Root.Player.transform.position);
-            Assert.That(local.x, Is.LessThan(PrototypeWorldBuilder.CabinHalfWidth), "The closed hatch is solid.");
+            float doorInnerFace = CapsuleHatch.HingeLocal.x + CapsuleHatch.LeafCenterFromHinge.x - CapsuleHatch.LeafSize.x * 0.5f;
+            Assert.That(local.x, Is.LessThan(doorInnerFace), "The closed hatch is solid.");
 
             // E opens it; through the doorway out into space; it closes by itself behind the player.
             InputScript.Held = default;

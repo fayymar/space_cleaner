@@ -101,6 +101,11 @@ namespace SpaceCleaner.Gameplay
                 s.TryPurchaseUpgrade(id);
             }
 
+            // A12: the biggest hold (sandbox), so the heavy pieces of the far sectors can be collected en masse
+            for (int i = 0; i < 32 && root.TryBuyBranch(UpgradeEffectKind.InventoryCapacity) == PurchaseOutcome.Purchased; i++)
+            {
+            }
+
             Vector3 sectorCenter = far;
             Vector3 flyFrom = sectorCenter + new Vector3(0, 6, -140), flyTo = sectorCenter + new Vector3(0, -6, 140);
             var views = new (string name, Vector3 pos, Vector3 look, Scenario mode)[]
@@ -112,7 +117,8 @@ namespace SpaceCleaner.Gameplay
                 ("open_sectors", far + new Vector3(0, 30, -120), far, Scenario.Static),
                 ("stream_flythrough", flyFrom, flyTo, Scenario.FlyThrough),
                 ("drones", capsule + new Vector3(-6, 4, -8), capsule + new Vector3(8, -2, 30), Scenario.Static),
-                ("mass_collect", capsule + new Vector3(-2, 1.5f, 6), capsule + new Vector3(10, -2, 40), Scenario.MassCollect),
+                // A12: in the dense far sector (streamed pieces), so every preset has fresh debris to collect
+                ("mass_collect", MassCollectPos(s), MassCollectPos(s) + new Vector3(0, -2, 40), Scenario.MassCollect),
             };
 
             var results = new List<Sample>();
@@ -157,17 +163,30 @@ namespace SpaceCleaner.Gameplay
 
         private int _collected;
 
+        private static Vector3 MassCollectPos(GameSession s)
+        {
+            int k = s.SectorCount > 2 ? 2 : s.SectorCount > 1 ? 1 : 0;
+            return k > 0 ? s.GetSectorLayout(k).Center.ToVector3() + new Vector3(0, 2, -20) : Vector3.zero;
+        }
+
+        private readonly List<DebrisPiece> _near = new List<DebrisPiece>();
+
         /// <summary>Mass collection: ~12 pieces per second around the camera (real pickups, cargo burned when full).</summary>
         private void CollectStep(GameRoot root, Vector3 at, ref float budget)
         {
             budget += Time.unscaledDeltaTime * 12f;
-            var field = root.Field;
-            if (field == null)
+            _near.Clear();
+            if (root.Field != null)
             {
-                return;
+                _near.AddRange(root.Field.Pieces);
             }
 
-            foreach (var piece in field.Pieces)
+            if (root.Streamer != null)
+            {
+                _near.AddRange(root.Streamer.ActivePieces);
+            }
+
+            foreach (var piece in _near)
             {
                 if (budget < 1f)
                 {
@@ -201,6 +220,9 @@ namespace SpaceCleaner.Gameplay
             public double Cpu, Gpu;
             public int TimingCount;
             public long DrawCalls = -1, Batches = -1, SetPass = -1, Tris = -1, GcAlloc = -1, Mem = -1, Gfx = -1, Sys = -1;
+
+            /// <summary>A12: the GC column comes from the managed-heap counters (release build), not the profiler.</summary>
+            public bool GcEstimated;
         }
 
         private IEnumerator Measure(Transform head, Vector3 look, System.Action<Raw> done, Scenario mode, Transform body, Vector3 from, Vector3 to, GameRoot root)
@@ -220,6 +242,12 @@ namespace SpaceCleaner.Gameplay
             float angle = 0f;
             long gcSum = 0;
             int gcN = 0;
+            // A12: release builds have no "GC Allocated In Frame" recorder; fall back to the managed heap growth of the
+            // main thread (allocated-bytes counter, else positive growth of the Mono heap between collections).
+            long threadStart = System.GC.GetAllocatedBytesForCurrentThread();
+            long heapPrev = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong();
+            long heapGrowth = 0;
+            int frames = 0;
             while (Time.realtimeSinceStartup - t0 < SecondsPerView)
             {
                 angle += Time.unscaledDeltaTime * 6f; // slow pan, ±15°
@@ -254,6 +282,23 @@ namespace SpaceCleaner.Gameplay
                     gcSum += gc.LastValue;
                     gcN++;
                 }
+
+                long heap = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong();
+                if (heap > heapPrev)
+                {
+                    heapGrowth += heap - heapPrev;
+                }
+
+                heapPrev = heap;
+                frames++;
+            }
+
+            if (gcN == 0 && frames > 0)
+            {
+                long thread = System.GC.GetAllocatedBytesForCurrentThread() - threadStart;
+                gcSum = thread > 0 ? thread : heapGrowth;
+                gcN = frames;
+                raw.GcEstimated = true;
             }
 
             raw.DrawCalls = dc.Valid ? dc.LastValue : -1;
@@ -296,7 +341,7 @@ namespace SpaceCleaner.Gameplay
             s.Batches = N(r.Batches);
             s.SetPass = N(r.SetPass);
             s.Tris = N(r.Tris);
-            s.GcAlloc = r.GcAlloc >= 0 ? r.GcAlloc + " B" : "n/a";
+            s.GcAlloc = r.GcAlloc >= 0 ? (r.GcEstimated ? "~" : string.Empty) + r.GcAlloc + " B" : "n/a";
             s.Mem = r.Mem > 0 ? (r.Mem / (1024 * 1024)) + " MB" : "n/a";
             s.Gfx = r.Gfx > 0 ? (r.Gfx / (1024 * 1024)) + " MB" : "n/a";
             return s;

@@ -67,7 +67,7 @@
    "fbx": "Assets/SpaceCleaner/Art/Models/Vessels/Capsule_Exterior.fbx",
    "hero": [
     {
-     "density_px_per_m": 173.8,
+     "density_px_per_m": 181.9,
      "files": {
       "BaseColor": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Capsule_Exterior_BaseColor.png",
       "Emission": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Capsule_Exterior_Emission.png",
@@ -76,9 +76,9 @@
       "Occlusion": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Capsule_Exterior_Occlusion.png"
      },
      "prefix": "Capsule_Exterior",
-     "seconds": 84.8,
+     "seconds": 132.9,
      "size": 4096,
-     "uv_coverage": 0.421,
+     "uv_coverage": 0.426,
      "warning": null
     }
    ],
@@ -100,31 +100,37 @@
         "emissive_cyan",
         "emissive_red",
         "emissive_white",
+        "floor_plate",
         "glass_clear",
         "glass_dark",
         "hazard_stripes",
+        "led_strip",
         "marking_chevrons",
+        "marking_panel_lines",
         "paint_charcoal",
         "paint_orange",
         "paint_orange_worn",
+        "paint_red",
         "paint_white",
         "paint_white_worn",
         "paint_yellow",
         "plastic_dark",
+        "rubber_seal",
+        "screen_cyan",
         "steel",
         "titanium",
         "vent_grille"
        ],
        "name": "Capsule_Exterior_V0_LOD0",
        "size_unity": [
-        4.692,
+        4.721,
         4.787,
-        6.75
+        6.814
        ],
-       "tris": 45552,
-       "verts": 23396,
+       "tris": 58326,
+       "verts": 29972,
        "warnings": [
-        "34 degenerate faces"
+        "46 degenerate faces"
        ]
       },
       {
@@ -137,31 +143,37 @@
         "emissive_cyan",
         "emissive_red",
         "emissive_white",
+        "floor_plate",
         "glass_clear",
         "glass_dark",
         "hazard_stripes",
+        "led_strip",
         "marking_chevrons",
+        "marking_panel_lines",
         "paint_charcoal",
         "paint_orange",
         "paint_orange_worn",
+        "paint_red",
         "paint_white",
         "paint_white_worn",
         "paint_yellow",
         "plastic_dark",
+        "rubber_seal",
+        "screen_cyan",
         "steel",
         "titanium",
         "vent_grille"
        ],
        "name": "Capsule_Exterior_V0_LOD1",
        "size_unity": [
-        4.692,
+        4.721,
         4.787,
-        6.749
+        6.814
        ],
-       "tris": 18220,
-       "verts": 9695,
+       "tris": 23330,
+       "verts": 12439,
        "warnings": [
-        "51 degenerate faces"
+        "75 degenerate faces"
        ]
       },
       {
@@ -174,35 +186,136 @@
         "emissive_cyan",
         "emissive_red",
         "emissive_white",
+        "floor_plate",
         "glass_clear",
         "glass_dark",
         "hazard_stripes",
+        "led_strip",
         "marking_chevrons",
+        "marking_panel_lines",
         "paint_charcoal",
         "paint_orange",
         "paint_orange_worn",
+        "paint_red",
         "paint_white",
         "paint_white_worn",
         "paint_yellow",
         "plastic_dark",
+        "rubber_seal",
+        "screen_cyan",
         "steel",
         "titanium",
         "vent_grille"
        ],
        "name": "Capsule_Exterior_V0_LOD2",
        "size_unity": [
-        4.691,
+        4.723,
         4.776,
-        6.739
+        6.809
        ],
-       "tris": 6832,
-       "verts": 3911,
+       "tris": 8748,
+       "verts": 5061,
        "warnings": [
-        "49 degenerate faces"
+        "73 degenerate faces"
        ]
       }
      ],
      "name": "Capsule_Exterior_V0"
+    }
+   ]
+  },
+  "Capsule_HatchDoor": {
+   "category": "Vessels",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Vessels/Capsule_HatchDoor.fbx",
+   "hero": [
+    {
+     "density_px_per_m": 541.1,
+     "files": {
+      "BaseColor": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Capsule_HatchDoor_BaseColor.png",
+      "MetallicSmoothness": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Capsule_HatchDoor_MetallicSmoothness.png",
+      "Normal": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Capsule_HatchDoor_Normal.png",
+      "Occlusion": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Capsule_HatchDoor_Occlusion.png"
+     },
+     "prefix": "Capsule_HatchDoor",
+     "seconds": 61.8,
+     "size": 2048,
+     "uv_coverage": 0.514,
+     "warning": null
+    }
+   ],
+   "name": "Capsule_HatchDoor",
+   "notes": "Side hatch door leaf (plug door). Origin = hinge point H = capsule-local Unity (2.33, -0.175, 0.14), axes = capsule axes: placed at H with identity rotation it is CLOSED; opening = rotation about local +Y by a NEGATIVE angle (0 .. -105 deg). Status lens socket on the outer face (door-local (-0.146, 0.275, -0.94), normal +x).",
+   "preview": "docs/art/renders/Capsule_HatchDoor.jpg",
+   "preview_hero": "docs/art/renders/Capsule_HatchDoor_Hero.jpg",
+   "role": "capsule:hatch_door",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "dark_metal",
+        "glass_clear",
+        "hazard_stripes",
+        "hazard_stripes_worn",
+        "marking_chevrons",
+        "marking_panel_lines",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "paint_white_worn",
+        "paint_yellow",
+        "plastic_dark",
+        "rubber_grip",
+        "rubber_seal",
+        "steel"
+       ],
+       "name": "Capsule_HatchDoor_V0_LOD0",
+       "size_unity": [
+        0.438,
+        2.13,
+        1.225
+       ],
+       "tris": 11688,
+       "verts": 5988,
+       "warnings": [
+        "4 degenerate faces"
+       ]
+      },
+      {
+       "errors": [],
+       "materials": [
+        "dark_metal",
+        "glass_clear",
+        "hazard_stripes",
+        "hazard_stripes_worn",
+        "marking_chevrons",
+        "marking_panel_lines",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "paint_white_worn",
+        "paint_yellow",
+        "plastic_dark",
+        "rubber_grip",
+        "rubber_seal",
+        "steel"
+       ],
+       "name": "Capsule_HatchDoor_V0_LOD1",
+       "size_unity": [
+        0.438,
+        2.13,
+        1.224
+       ],
+       "tris": 5844,
+       "verts": 3066,
+       "warnings": [
+        "16 degenerate faces"
+       ]
+      }
+     ],
+     "name": "Capsule_HatchDoor_V0"
     }
    ]
   },
@@ -254,7 +367,7 @@
    "errors": [],
    "fbx": "Assets/SpaceCleaner/Art/Models/Vessels/Capsule_Interior.fbx",
    "name": "Capsule_Interior",
-   "notes": "Cabin lining. Warm emissive: ceiling lamps at Unity (0, 1.34, +-0.73 / +-2.19), cove strips along x = +-1.5, y = 0.78.",
+   "notes": "Cabin lining. Warm emissive: ceiling lamps at Unity (0, 1.34, +-0.73 / +-2.19), cove strips along x = +-1.5, y = 0.78. Side hatch bay on the right wall z -1.39..0.40 (doorway z -1.0..0.1, y -1.2..0.85); amber door lamp (1.44, 1.08, -0.45), soffit downlight (1.22, 1.13, -0.45).",
    "preview": "docs/art/renders/Capsule_Interior.jpg",
    "role": "capsule:interior",
    "variants": [
@@ -267,6 +380,7 @@
         "dark_metal",
         "emissive_amber",
         "emissive_cyan",
+        "emissive_white",
         "floor_grating",
         "floor_plate",
         "hazard_stripes",
@@ -282,19 +396,19 @@
         "plastic_dark",
         "plastic_white",
         "rubber",
-        "screen_amber",
+        "rubber_seal",
         "screen_cyan",
         "steel",
         "vent_grille"
        ],
        "name": "Capsule_Interior_V0_LOD0",
        "size_unity": [
-        3.23,
-        2.745,
+        3.235,
+        2.645,
         6.03
        ],
-       "tris": 39834,
-       "verts": 20432,
+       "tris": 44536,
+       "verts": 22900,
        "warnings": []
       }
      ],

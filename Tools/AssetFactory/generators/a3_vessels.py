@@ -7,7 +7,10 @@ them at the local origin of the existing gameplay objects; the gameplay collider
 and the docking pose stay exactly as they were. Blender (x, y, z) = Unity (x, z, y).
 
 Capsule cabin (Unity local): inside |x| < 1.6, y in [-1.2, 1.4], |z| < 3, walls 0.2.
-  front window |x| < 1.1, y in [-0.3, 1.0] at z = +3.1; back hatch |x| < 0.7, y in [-1.2, 0.8] at z = -3.1.
+  front window |x| < 1.1, y in [-0.3, 1.0] at z = +3.1; the back end (z = -3.2) is a closed bulkhead.
+  Side hatch in the RIGHT wall (+x): clear opening z in [-1.0, 0.1], y in [-1.2, 0.85] (top corners r 0.22),
+  a through-tunnel from the cabin to the hull; door leaf = Capsule_HatchDoor, hinged on its forward edge
+  (vertical axis at HINGE), opening = rotation about Unity +Y by a negative angle.
 Ship (Unity local): corridor |x| < 1.5, y in [0, 3], z in [-8, 0]; hall |x| < 8, y in [0, 6], z in [0, 16];
   back wall z = 0 with corridor opening and two windows |x| in [2.5, 7], y in [1.2, 4.5]; shop at z = 15.65.
 Visual geometry inside the walkable space stays within a few centimetres of the walls (no new obstacles).
@@ -59,15 +62,196 @@ def _corner_s(prof, steps=3):
     return out
 
 
-def _hatch_outline():
-    """Back hatch opening (Unity x, y): |x| < 0.72, floor -1.2 .. 0.82, rounded top corners (CCW)."""
-    pts = [(0.0, -1.2), (0.72, -1.2), (0.72, 0.82), (-0.72, 0.82), (-0.72, -1.2)]
-    return C.fillet_polygon(pts, [0, 0.0, 0.24, 0.24, 0.0], 4, skip=(0, 1, 4))
-
-
 def _window_outline(grow=0.0):
     pts = geo.rounded_rect(2.3 + grow * 2, 1.4 + grow * 2, 0.2 + grow, 4)
     return [(x, y + 0.35) for x, y in pts]
+
+
+# =====================================================================================
+# Side hatch (right wall, +x): shared by Capsule_Exterior, Capsule_Interior and Capsule_HatchDoor
+# =====================================================================================
+# Clear opening (Unity z, y). Everything is a through-tunnel along x: interior trim x 1.425..1.62,
+# exterior liner 1.62..2.08, seat (gasket) 2.08..2.125; door skin flush with the orange collar at 2.17.
+H_Z0, H_Z1, H_Y0, H_Y1, H_R = -1.0, 0.1, -1.2, 0.85, 0.22
+H_ZC, H_YC = (H_Z0 + H_Z1) / 2, (H_Y0 + H_Y1) / 2
+HX_IN, HX_WALL, HX_SEAT, HX_SKIN, HX_RIM = 1.44, 1.62, 2.125, 2.17, 2.22
+HINGE = (2.33, H_YC, 0.14)          # Unity capsule-local hinge point = Capsule_HatchDoor origin
+HINGE_YS = (0.60, -0.80)            # the two hinge knuckle sets (Unity y)
+H_FRAME = (-1.30, 0.40, 1.15)       # exterior frame: z0, z1, top y
+H_BAY = (-1.39, 0.40, 1.14)         # interior door bay bulkhead: z0, z1, soffit y
+H_SILL_BOTTOM = -1.27               # U-shaped bands run down to here (buried in the sill / step)
+
+# Indicator light sockets (dark recessed bezels only; the coloured lenses are added in Unity):
+# name -> (lens centre Unity xyz, outward normal, size (w, h) or diameter). Used by the builders below.
+HATCH_SOCKETS = {
+    "outer_panel": ((2.305, 0.285, -1.28), (1, 0, 0), 0.04),
+    "inner_panel": ((1.367, 0.31, -1.26), (-1, 0, 0), 0.04),
+    "outer_strip": ((2.226, 1.065, H_ZC), (1, 0, 0), (0.62, 0.035)),
+    "inner_strip": ((1.464, 0.975, H_ZC), (-1, 0, 0), (0.60, 0.035)),
+    "door_outer": ((2.184, 0.10, -0.80), (1, 0, 0), 0.03),     # on the door leaf (closed pose; moves with it)
+}
+
+
+def _hatch_zy(d=0.0, bottom=None):
+    """Closed CCW outline (Unity z, y) of the side doorway grown by d; bottom edge at `bottom` (default floor - d)."""
+    yb = H_Y0 - d if bottom is None else bottom
+    r = H_R + d
+    pts = [(H_ZC, yb), (H_Z1 + d, yb), (H_Z1 + d, H_Y1 + d), (H_Z0 - d, H_Y1 + d), (H_Z0 - d, yb)]
+    return C.fillet_polygon(pts, [0, 0, r, r, 0], 4, skip=(0, 1, 4))
+
+
+def _hatch_u_zy(d=0.0, bottom=H_Y0):
+    """Open U polyline (forward side up, over the rounded top, aft side down) of the doorway grown by d."""
+    r = H_R + d
+    pts = [(H_Z1 + d, bottom), (H_Z1 + d, H_Y1 + d), (H_Z0 - d, H_Y1 + d), (H_Z0 - d, bottom)]
+    return C.fillet_polygon(pts, [0, r, r, 0], 4, closed=False)
+
+
+def _u_frame_zy(d_in, z0, z1, ytop, rtop, bottom):
+    """Closed CCW outline of a U frame: rounded rectangle (z0..z1, bottom..ytop) minus the doorway grown by d_in."""
+    outer = C.fillet_polygon([(z1, bottom), (z1, ytop), (z0, ytop), (z0, bottom)], [0, rtop, rtop, 0], 4, closed=False)
+    return outer + list(reversed(_hatch_u_zy(d_in, bottom)))
+
+
+def _lz(pts_zy):
+    """(Unity z, y) outline -> local build plane (u, v) = (-z, y), still CCW. Parts built on that plane with the
+    profile kit (t = Unity x along Blender Y) are turned onto the right wall by _side()."""
+    return [(-z, y) for z, y in reversed(pts_zy)]
+
+
+def _side(ob):
+    """Local (u, t, v) -> Blender (t, -u, v), i.e. Unity (x = t, y = v, z = -u)."""
+    return geo.transform(ob, rot=(0, 0, -90))
+
+
+def _open_band(pts, t0, t1, d_in, d_out, mat, bevel=0.01, seg=2, name="uband"):
+    """Solid band along an OPEN polyline (closed ends), the open counterpart of C.band."""
+    inn = C.offset_pts(pts, d_in, closed=False)
+    out = C.offset_pts(pts, d_out, closed=False)
+    bm = C.bmesh_new()
+    loops = [[bm.verts.new((p[0], t, p[1])) for p in p2] for t, p2 in ((t0, inn), (t0, out), (t1, out), (t1, inn))]
+    n = len(pts)
+    for k in range(4):
+        a, b = loops[k], loops[(k + 1) % 4]
+        for i in range(n - 1):
+            bm.faces.new([a[i], a[i + 1], b[i + 1], b[i]])
+    for end in (0, n - 1):
+        bm.faces.new([loops[k][end] for k in range(4)])
+    ob = geo._finish_bm(name, bm, mat, "box", recalc=True)
+    return geo.finalize(ob, bevel, seg)
+
+
+def _sband(pts_zy, x0, x1, d_in, d_out, mat, bevel=0.01, closed=True, name="hband"):
+    """Band around a doorway outline on the right wall, from x0 to x1 (offsets d_in..d_out outward)."""
+    p = _lz(pts_zy)
+    ob = C.band(p, x0, x1, d_in, d_out, mat, bevel=bevel, name=name) if closed else _open_band(p, x0, x1, d_in, d_out, mat, bevel, name=name)
+    return _side(ob)
+
+
+def _sslab(outline_zy, x_face, thick, mat, facing=1, holes=(), bevel=0.012, name="hslab", density=0.5):
+    """Flat plate on the right wall: visible face at x_face towards +x (facing=1) or -x, `thick` behind it."""
+    hs = [list(reversed(_lz(h))) for h in holes]
+    ob = C.cap_plate(_lz(outline_zy), x_face, thick, facing, mat, holes=hs, density=density, bevel=bevel, name=name)
+    return _side(ob)
+
+
+def _insert_y(outline, i, j, y, ref):
+    """Inserts a point between outline[i] and outline[j] at the fraction where the reference outline reaches height y
+    (same fraction for every offset copy, so lofted sections keep matching point counts)."""
+    f = (y - ref[i][1]) / (ref[j][1] - ref[i][1])
+    a, b = outline[i], outline[j]
+    return list(outline[:j]) + [(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f)] + list(outline[j:])
+
+
+def _circle_zy(zc, yc, r, n=24):
+    return [(zc + math.cos(2 * math.pi * k / n) * r, yc + math.sin(2 * math.pi * k / n) * r) for k in range(n)]
+
+
+def _xbolt(x, y, z, sign=1, r=0.013, mat="steel"):
+    return C.bolt_head(U(x, y, z), (0, 90 * sign, 0), r, mat)
+
+
+def _along(pts, step):
+    """Points every `step` metres along an open polyline [(a, b)]."""
+    out, acc = [pts[0]], 0.0
+    for (a0, b0), (a1, b1) in zip(pts[:-1], pts[1:]):
+        seg = math.hypot(a1 - a0, b1 - b0)
+        pos = step - acc
+        while pos <= seg:
+            f = pos / seg
+            out.append((a0 + (a1 - a0) * f, b0 + (b1 - b0) * f))
+            pos += step
+        acc = (acc + seg) % step
+    return out
+
+
+def _socket(name):
+    """Dark recessed bezel for a runtime indicator lens (HATCH_SOCKETS): bezel ring + black socket floor."""
+    (cx, cy, cz), (nx, _ny, _nz), size = HATCH_SOCKETS[name]
+    sgn = 1 if nx > 0 else -1
+    floor_x = cx - sgn * 0.003            # the socket floor sits 3 mm behind the reported lens centre
+    P = []
+    if isinstance(size, tuple):
+        w, h = size
+        rr = [(-cz + x, cy + y) for x, y in geo.rounded_rect(w, h, min(h, w) * 0.45, 3)]   # (u, v) plane, CCW
+        x0, x1 = (floor_x - sgn * 0.006, floor_x + sgn * 0.014)
+        P.append(_side(C.band(rr, min(x0, x1), max(x0, x1), 0.0, 0.013, "dark_metal", bevel=0.004, name="bezel")))
+        P.append(geo.box((0.008, w + 0.006, h + 0.006), U(floor_x - sgn * 0.004, cy, cz), mat="plastic_dark", name="socket"))
+    else:
+        r = size / 2
+        P.append(geo.ring(r + 0.011, r, 0.02, U(floor_x + sgn * 0.004, cy, cz), (0, 90, 0), "dark_metal", sides=20, bevel=0.003,
+                          name="bezel"))
+        P.append(geo.cyl(r + 0.002, 0.008, U(floor_x - sgn * 0.004, cy, cz), (0, 90, 0), "plastic_dark", sides=20, name="socket"))
+    return P
+
+
+def _bvh(ob):
+    from mathutils.bvhtree import BVHTree
+    me = ob.data
+    return BVHTree.FromPolygons([v.co.copy() for v in me.vertices], [tuple(p.vertices) for p in me.polygons])
+
+
+def _inside_mesh(bvh, co):
+    """Point-in-closed-mesh by ray parity."""
+    d = Vector((0.5731, 0.6123, 0.5446)).normalized()
+    o, n = Vector(co), 0
+    for _ in range(64):
+        hit = bvh.ray_cast(o, d)
+        if hit[0] is None:
+            break
+        n += 1
+        o = hit[0] + d * 1e-5
+    return n % 2 == 1
+
+
+def _cut_away(parts, cutter):
+    """Boolean-subtracts `cutter` from every part it actually intersects (the doorway through walls / linings)."""
+    lo_c, hi_c = geo.bounds(cutter)
+    bc = _bvh(cutter)
+    for p in parts:
+        if p is None or not p.data.polygons:
+            continue
+        lo, hi = geo.bounds(p)
+        if any(hi[i] < lo_c[i] or lo[i] > hi_c[i] for i in range(3)):
+            continue
+        if not bc.overlap(_bvh(p)):
+            if _inside_mesh(bc, p.data.vertices[0].co):
+                p.data.clear_geometry()       # entirely inside the cut volume
+            continue
+        c = geo.duplicate(cutter, "cutter_tmp")
+        c.hide_render = True
+        mod = p.modifiers.new("Cut", "BOOLEAN")
+        mod.operation = "DIFFERENCE"
+        mod.solver = "EXACT"
+        mod.object = c
+        try:
+            mod.use_hole_tolerant = True
+        except AttributeError:
+            pass
+        geo.apply_modifiers(p)
+        geo.delete(c)
+    geo.delete(cutter)
+    return parts
 
 
 @family("Capsule_Exterior", "Vessels", "capsule:exterior", variants=1, budget=(15000, 60000), pivot=None,
@@ -78,9 +262,15 @@ def capsule_exterior(v, seed):
     prof = C.Profile(full)
     L = prof.length
     c1, c2, c3, c4, c5, c6, c7, c8 = _corner_s(prof)
-    # --- base hull: charcoal loft (reads as the dark seams between the armour plates), chamfered ends
-    P.append(C.loft([(CX_BACK + 0.035, _cx_outline(-0.13)), (-3.06, full), (3.12, full), (3.28, _cx_outline(-0.15))],
-                    "paint_charcoal", name="hull", bevel=0.03, seg=2, angle=30))
+    # --- base hull: charcoal loft (reads as the dark seams between the armour plates), chamfered ends. Extra
+    # sections / one extra profile point on the right lower chamfer bound the side-hatch hole, whose faces are
+    # deleted (the hatch frame, sill and tunnel cover its edges).
+    fz0, fz1 = -1.16, 0.30
+    ins = lambda o: _insert_y(o, 4, 5, -1.33, full)
+    hull = C.loft([(CX_BACK + 0.035, ins(_cx_outline(-0.13))), (-3.06, ins(full)), (fz0, ins(full)), (fz1, ins(full)), (3.12, ins(full)),
+                   (3.28, ins(_cx_outline(-0.15)))], "paint_charcoal", name="hull", bevel=0.03, seg=2, angle=30)
+    geo.delete_faces_where(hull, lambda c: c.x > 1.5 and fz0 < c.y < fz1 and -1.335 < c.z < 0.93)
+    P.append(hull)
     # end frames and section seams (heavy charcoal rings, the "frames" of the concept)
     for t0, t1, d1 in ((-3.08, -2.97, 0.105), (3.01, 3.12, 0.105), (-1.16, -1.06, 0.08), (1.06, 1.16, 0.08)):
         P.append(C.band(full, t0, t1, -0.02, d1, "paint_charcoal", bevel=0.018, name="frame_ring"))
@@ -91,9 +281,9 @@ def capsule_exterior(v, seed):
     s_pod = prof.project((CX_HW, -0.36))
     pod_r = 0.52
 
-    def plate(s0, s1, t0, t1, mat, off=0.065, thick=0.08, holes=(), r=0.07, mirror=True, bevel=0.016):
+    def plate(s0, s1, t0, t1, mat, off=0.065, thick=0.08, holes=(), r=0.07, mirror=True, bevel=0.016, sides=None):
         res = []
-        for side in ((1, -1) if mirror else (1,)):
+        for side in (sides or ((1, -1) if mirror else (1,))):
             if side == 1:
                 o = C.st_rect(s0, s1, t0, t1, r)
                 hs = holes
@@ -111,12 +301,14 @@ def capsule_exterior(v, seed):
         # upper chamfers: orange on the end sections, white in the middle
         P += plate(c3 + g, c4 - g, t0, t1, "paint_orange" if key != "mid" else "paint_white")
         if key == "mid":
-            # big orange side armour wrapping the lower chamfer and the side (raised more, bolted)
-            P += plate(c1 + g, c3 - g, t0 + 0.02, t1 - 0.02, "paint_orange", off=0.115, thick=0.13, r=0.12, bevel=0.022)
-            for side in (1, -1):
-                for (ss, tt) in ((c1 + 0.14, t0 + 0.14), (c1 + 0.14, t1 - 0.14), (c3 - 0.14, t0 + 0.14), (c3 - 0.14, t1 - 0.14)):
-                    s_ = ss if side == 1 else L - ss
-                    P += C.bolt_ring_st(prof, [(s_, tt)], 0.118, r=0.022, mat="dark_metal")
+            # LEFT: big orange side armour wrapping the lower chamfer and the side (raised more, bolted).
+            # RIGHT: the side hatch module (_hatch_exterior) + a narrower orange plate forward of its frame.
+            P += plate(c1 + g, c3 - g, t0 + 0.02, t1 - 0.02, "paint_orange", off=0.115, thick=0.13, r=0.12, bevel=0.022, sides=(-1,))
+            for (ss, tt) in ((c1 + 0.14, t0 + 0.14), (c1 + 0.14, t1 - 0.14), (c3 - 0.14, t0 + 0.14), (c3 - 0.14, t1 - 0.14)):
+                P += C.bolt_ring_st(prof, [(L - ss, tt)], 0.118, r=0.022, mat="dark_metal")
+            P += plate(c1 + g, c3 - g, H_FRAME[1] + 0.07, t1 - 0.02, "paint_orange", off=0.115, thick=0.13, r=0.1, bevel=0.022, sides=(1,))
+            for (ss, tt) in ((c1 + 0.13, 0.58), (c1 + 0.13, t1 - 0.12), (c3 - 0.13, 0.58), (c3 - 0.13, t1 - 0.12)):
+                P += C.bolt_ring_st(prof, [(ss, tt)], 0.118, r=0.022, mat="dark_metal")
         else:
             P += plate(c1 + g, c2 - g, t0, t1, "paint_charcoal", off=0.055, thick=0.07)
             tp = pods[key]
@@ -135,8 +327,11 @@ def capsule_exterior(v, seed):
     # chevron decal on the orange armour and side vents
     for side in (1, -1):
         x = side * (CX_HW + 0.118)
-        dec = geo.box((0.012, 1.3, 0.34), U(x, -0.62, 0.0), mat="marking_chevrons", name="decal", uv="fit_yz")
-        P.append(dec)
+        if side < 0:
+            P.append(geo.box((0.012, 1.3, 0.34), U(x, -0.62, 0.0), mat="marking_chevrons", name="decal", uv="fit_yz"))
+        else:   # small stencil + vertical grab rail on the plate forward of the hatch
+            P.append(geo.box((0.012, 0.36, 0.12), U(x, 0.74, 0.74), mat="marking_chevrons", name="decal", uv="fit_yz"))
+            P += C.handrail(U(CX_HW + 0.115, -0.78, 0.74), U(CX_HW + 0.115, 0.52, 0.74), 0.1, 0.022, "paint_yellow", up=(1, 0, 0))
         # vent grilles above the pods on the white side plates
         for tz in (-2.08, 2.08):
             s_v = prof.project((CX_HW, 0.62))
@@ -144,8 +339,9 @@ def capsule_exterior(v, seed):
             if side == -1:
                 o = [(L - s, t) for s, t in reversed(o)]
             P.append(C.conform_plate(prof, o, 0.092, 0.03, "vent_grille", bevel=0.006, name="side_vent"))
-        # yellow handrails on the side above the orange armour and near the hatch (art board)
-        P += C.handrail(U(x - side * 0.04, 0.78, -0.9), U(x - side * 0.04, 0.78, 0.9), 0.1, 0.022, "paint_yellow", up=(side, 0, 0))
+        # yellow handrails on the side above the orange armour (left; the right side has the hatch) and aft
+        if side < 0:
+            P += C.handrail(U(x - side * 0.04, 0.78, -0.9), U(x - side * 0.04, 0.78, 0.9), 0.1, 0.022, "paint_yellow", up=(side, 0, 0))
         P += C.handrail(U(side * (CX_HW + 0.06), -0.2, -2.78), U(side * (CX_HW + 0.06), 0.85, -2.78), 0.1, 0.022, "paint_yellow", up=(side, 0, 0))
     # --- RCS quads on the upper chamfers near both ends
     s_rcs = (c3 + c4) / 2
@@ -159,21 +355,10 @@ def capsule_exterior(v, seed):
             P.append(geo.box((0.16, 0.2, 0.02), p + nrm * 0.125, rot, "dark_metal", bevel=0.006, name="rcs_lid"))
             for dv in (nrm, Vector((0, d, 0))):
                 P += C.nozzle(p + nrm * 0.06 + dv * (0.07 if dv is nrm else 0.13), dv, 0.016, 0.036, 0.05, mat="titanium", sides=10)
-    # --- back face: hatch with heavy frame, docking collar, warm lamp, cyan strips, hazard chevrons
-    hatch = _hatch_outline()
-    P.append(C.cap_plate(_cx_outline(-0.13), CX_BACK + 0.035, 0.1, -1, "paint_white", holes=[list(reversed(hatch))], density=0.7, bevel=0.012, name="back_cap"))
-    P.append(C.loft([(-3.125, hatch), (-2.99, hatch)], "dark_metal", inward=True, name="hatch_tunnel"))
-    P.append(C.band(hatch, CX_BACK, -3.12, 0.0, 0.13, "paint_charcoal", bevel=0.022, name="hatch_frame"))
-    P.append(C.band(hatch, CX_BACK + 0.012, -3.14, 0.13, 0.30, "paint_orange", bevel=0.02, name="dock_collar"))
-    for (x, y) in ((1.07, 0.45), (-1.07, 0.45), (1.07, -0.75), (-1.07, -0.75), (0.55, 1.18), (-0.55, 1.18)):
-        P.append(geo.box((0.16, 0.08, 0.2), U(x, y, CX_BACK + 0.04), mat="paint_charcoal", bevel=0.02, name="dock_latch"))
-        P.append(geo.box((0.06, 0.02, 0.12), U(x, y, CX_BACK + 0.005), mat="steel", bevel=0.006, name="latch_pin"))
-    P.append(geo.box((1.0, 0.16, 0.025), U(0, 0.805, -3.1), mat="emissive_amber", name="hatch_lamp"))
-    for sx in (-1, 1):
-        P += C.light_strip(U(sx * 1.36, -0.95, CX_BACK + 0.04), U(sx * 1.36, 0.55, CX_BACK + 0.04), 0.06, 0.04, (0, -1, 0), "emissive_cyan")
-        stripe = geo.box((0.16, 0.012, 1.25), U(sx * 0.94 + 0.0, -0.45, CX_BACK + 0.005)[0:3], mat="hazard_stripes", name="chevron")
-        P.append(stripe)
-    P.append(geo.box((1.44, 0.03, 0.1), U(0, -1.26, CX_BACK + 0.02), mat="hazard_stripes", name="sill_stripe"))
+    # --- back face: closed rear bulkhead (the entrance is the side hatch): raised service frame with an inset
+    # panel, orange service hatch, umbilical sockets, vents, docking camera, warning lamps, cyan strips, rails.
+    # Nothing goes behind z = -3.30.
+    P += _rear_bulkhead()
     # --- front face: window with deep frame, orange visor, headlights, status strips
     win = _window_outline()
     P.append(C.cap_plate(_cx_outline(-0.15), 3.28, 0.1, 1, "paint_white", holes=[win], density=0.7, bevel=0.012, name="front_cap"))
@@ -226,9 +411,212 @@ def capsule_exterior(v, seed):
     P += C.greeble_box(U(0.0, yb - 0.08, 1.2), (0.9, 0.18, 0.6), mat="dark_metal", seed=seed)
     P += C.greeble_box(U(0.0, yb - 0.06, -1.6), (0.7, 0.14, 0.5), mat="paint_charcoal", seed=seed + 1)
     P.append(geo.box((0.3, 0.04, 0.03), U(0, yb - 0.02, 2.6), mat="emissive_amber", name="belly_light"))
+    # --- side hatch: cut the doorway through the hull (4 mm oversize, hidden behind the tunnel liner), add the module
+    _cut_away(P[1:], geo.prism(_hatch_zy(0.004), 1.1, (2.05, 0, 0), mat="paint_charcoal", name="door_cutter", plane="YZ"))
+    P += _hatch_exterior()
     ob = geo.join(P, "capsule_exterior")
     geo.wear_swap(ob, seed, 0.2)
     return ob
+
+
+def _rear_bulkhead():
+    zb = CX_BACK + 0.035          # -3.2: visible face of the back cap
+    P = [C.cap_plate(_cx_outline(-0.13), zb, 0.1, -1, "paint_white", density=0.7, bevel=0.012, name="back_cap")]
+    # raised charcoal service frame around an inset (worn) panel
+    svc = [(x, y - 0.18) for x, y in geo.rounded_rect(1.7, 1.55, 0.16, 4)]
+    P.append(C.band(svc, zb - 0.045, zb + 0.01, 0.0, 0.09, "paint_charcoal", bevel=0.018, name="svc_frame"))
+    P.append(C.cap_plate(svc, zb - 0.02, 0.03, -1, "paint_white_worn", density=0.5, bevel=0.008, name="svc_panel"))
+    for x, y in _along(C.offset_pts(svc, 0.045) + [C.offset_pts(svc, 0.045)[0]], 0.27)[:-1]:
+        if abs(y + 0.18) < 0.55 and abs(x) > 0.7:
+            continue        # keep the side bars clean for the rails' visual line
+        P.append(C.bolt_head(U(x, y, zb - 0.047), (90, 0, 0), 0.014, "steel"))
+    # orange service hatch (centre) with a recessed yellow pull handle and a stencil
+    sh = [(x, y - 0.45) for x, y in geo.rounded_rect(0.8, 0.62, 0.08, 4)]
+    P.append(C.band(sh, zb - 0.034, zb - 0.015, 0.0, 0.035, "paint_charcoal", bevel=0.008, name="svc_hatch_frame"))
+    P.append(C.cap_plate(sh, zb - 0.03, 0.02, -1, "paint_orange", density=0.5, bevel=0.008, name="svc_hatch"))
+    P += C.handrail(U(-0.2, -0.66, zb - 0.03), U(0.2, -0.66, zb - 0.03), 0.05, 0.015, "paint_yellow", up=(0, -1, 0))
+    P.append(geo.box((0.5, 0.004, 0.1), U(0, -0.27, zb - 0.032), mat="marking_chevrons", name="svc_stencil", uv="fit_xz"))
+    for sx in (-1, 1):
+        for sy in (-0.2, -0.7):
+            P.append(C.bolt_head(U(sx * 0.33, sy, zb - 0.032), (90, 0, 0), 0.012, "steel"))
+    # hazard band under the hatch
+    P.append(geo.box((1.3, 0.006, 0.08), U(0, -0.86, zb - 0.022), mat="hazard_stripes", name="svc_stripe", uv="fit_xz"))
+    for sx in (-1, 1):
+        # umbilical sockets either side of the service hatch: ring, dark recess, orange dust cap
+        c = Vector(U(sx * 0.63, -0.45, zb - 0.03))
+        P.append(geo.ring(0.1, 0.06, 0.04, c, (90, 0, 0), "paint_charcoal", sides=24, bevel=0.008, name="umbilical_ring"))
+        P.append(geo.cyl(0.062, 0.02, c + Vector((0, 0.005, 0)), (90, 0, 0), "dark_metal", sides=24, name="umbilical_recess"))
+        P.append(geo.cyl(0.048, 0.035, c + Vector((0, -0.01, 0)), (90, 0, 0), "paint_orange", sides=20, bevel=0.008, name="umbilical_cap"))
+        # cyan status strips, vertical yellow rails, warm warning lamps beside the camera
+        P += C.light_strip(U(sx * 1.36, -0.95, zb + 0.005), U(sx * 1.36, 0.55, zb + 0.005), 0.06, 0.04, (0, -1, 0), "emissive_cyan")
+        P += C.handrail(U(sx * 1.08, -0.7, zb), U(sx * 1.08, 0.38, zb), 0.08, 0.02, "paint_yellow", up=(0, -1, 0))
+        lc = Vector(U(sx * 0.5, 1.02, zb - 0.025))
+        P.append(geo.box((0.26, 0.05, 0.1), lc, mat="paint_charcoal", bevel=0.015, name="warn_lamp_housing"))
+        P.append(geo.box((0.2, 0.02, 0.05), lc + Vector((0, -0.022, 0)), mat="emissive_amber", name="warn_lamp"))
+    # upper half of the inset panel (asymmetric): a wide vent grille on the left, a power / data port block on the right
+    P.append(geo.box((0.78, 0.02, 0.22), U(-0.3, 0.32, zb - 0.03), mat="paint_charcoal", bevel=0.008, name="vent_surround"))
+    P.append(geo.box((0.7, 0.012, 0.15), U(-0.3, 0.32, zb - 0.04), mat="vent_grille", name="rear_vent", uv="fit_xz"))
+    P.append(geo.box((0.36, 0.05, 0.3), U(0.5, 0.28, zb - 0.04), mat="paint_charcoal", bevel=0.015, name="port_block"))
+    for k, px in enumerate((0.41, 0.5, 0.59)):
+        c = Vector(U(px, 0.33, zb - 0.066))
+        P.append(geo.ring(0.032, 0.02, 0.012, c, (90, 0, 0), "dark_metal", sides=16, name="data_port"))
+        P.append(geo.cyl(0.021, 0.006, c + Vector((0, 0.004, 0)), (90, 0, 0), "plastic_dark", sides=16, name="data_port_socket"))
+    P.append(geo.box((0.26, 0.004, 0.05), U(0.5, 0.2, zb - 0.066), mat="marking_panel_lines", name="port_label", uv="fit_xz"))
+    P.append(geo.box((0.06, 0.006, 0.06), U(0.5, 0.405, zb - 0.066), mat="paint_yellow", bevel=0.004, name="port_tab"))
+    # docking / rear-view camera pod at the top centre
+    cam = Vector(U(0, 1.05, zb - 0.035))
+    P.append(geo.box((0.3, 0.03, 0.26), cam + Vector((0, 0.02, 0)), mat="paint_charcoal", bevel=0.012, name="cam_plate"))
+    P.append(geo.cyl(0.1, 0.07, cam, (90, 0, 0), "paint_charcoal", sides=24, bevel=0.012, name="cam_housing"))
+    P.append(geo.ring(0.078, 0.06, 0.02, cam + Vector((0, -0.04, 0)), (90, 0, 0), "dark_metal", sides=24, name="cam_ring"))
+    P.append(geo.cyl(0.062, 0.012, cam + Vector((0, -0.036, 0)), (90, 0, 0), "glass_dark", sides=24, name="cam_lens"))
+    P.append(geo.box((0.26, 0.08, 0.025), cam + Vector((0, -0.025, 0.115)), mat="paint_charcoal", bevel=0.008, name="cam_hood"))
+    P.append(geo.sphere(0.014, cam + Vector((0.13, -0.02, -0.06)), mat="emissive_red", seg_u=10, seg_v=6, name="cam_tally"))
+    return P
+
+
+def _hatch_exterior():
+    """Side hatch frame on the hull (right side, +x): tunnel liner, gasket seat, orange collar, heavy charcoal U frame,
+    sill + step, fixed hinge brackets with pins, outer control panel, rails, floodlights, stripes, bolts, sockets."""
+    P = []
+    z0, z1, ytop = H_FRAME
+    yb = H_SILL_BOTTOM
+    # through-tunnel liner from the interior trim (x = 1.62) to the seat; the floor is the sill tread below
+    # (solid band, so the cavity behind it stays closed). The seat is set back 2 cm from the jamb so the door's
+    # pressure plug clears it while swinging out (the plug's aft edge first moves aft, then outward).
+    P.append(_sband(_hatch_u_zy(0.0, H_Y0), HX_WALL, 2.08, 0.0, 0.055, "dark_metal", bevel=0.0, closed=False, name="hatch_tunnel"))
+    P.append(_sband(_hatch_u_zy(0.0, yb), 2.08, HX_SEAT, 0.02, 0.07, "rubber_seal", bevel=0.006, closed=False, name="hatch_seat"))
+    P.append(_sband(_hatch_u_zy(0.0, yb), 1.70, HX_SKIN, 0.05, 0.13, "paint_orange", bevel=0.016, closed=False, name="hatch_collar"))
+    P.append(_sslab(_u_frame_zy(0.125, z0, z1, ytop, 0.42, yb), HX_RIM, HX_RIM - 1.64, "paint_charcoal", bevel=0.026,
+                    name="hatch_frame"))
+    # inner lip ring of the frame (a second, thinner charcoal layer just outside the collar)
+    P.append(_sband(_hatch_u_zy(0.0, yb), HX_RIM - 0.01, HX_RIM + 0.018, 0.125, 0.165, "dark_metal", bevel=0.008, closed=False,
+                    name="hatch_lip"))
+    # sill block + tread (top flush with the cabin floor y = -1.2) and the lower outer step
+    zc, zw = (z0 + z1) / 2, z1 - z0
+    P.append(geo.box((2.12 - HX_WALL, zw, 0.165), U((HX_WALL + 2.12) / 2, -1.2975, zc), mat="paint_charcoal", bevel=0.012, name="sill"))
+    P.append(geo.box((2.12 - HX_WALL, H_Z1 - H_Z0, 0.015), U((HX_WALL + 2.12) / 2, -1.2075, H_ZC), mat="floor_plate",
+                     bevel=0.003, name="sill_tread"))
+    P.append(geo.box((0.17, zw + 0.04, 0.145), U(2.185, -1.3275, zc), mat="paint_charcoal", bevel=0.02, name="step"))
+    P.append(geo.box((0.006, zw - 0.06, 0.1), U(2.271, -1.33, zc), mat="hazard_stripes", name="step_stripe", uv="fit_yz"))
+    # hazard stripes on the frame's side bars
+    P.append(geo.box((0.006, 0.11, 0.9), U(HX_RIM + 0.003, -0.69, -1.23), mat="hazard_stripes", name="frame_stripe", uv="fit_yz"))
+    P.append(geo.box((0.006, 0.1, 0.84), U(HX_RIM + 0.003, -0.1, 0.32), mat="hazard_stripes", name="frame_stripe", uv="fit_yz"))
+    # bolts around the frame (skipping rails, panel, stripes, hinge plates and the indicator strip)
+    for z, y in _along(_hatch_u_zy(0.25, H_Y0 - 0.02), 0.2):
+        if (z > 0.2 and y < 0.85) or (z < -1.1 and y < 0.42) or (y > 0.95 and -0.82 < z < -0.08):
+            continue
+        P.append(_xbolt(HX_RIM + 0.004, y, z, 1, 0.015))
+    # fixed hinge: base plates on the forward frame bar, brackets, knuckles above/below the door's, pins
+    hx, _hy, hz = HINGE
+    for yh in HINGE_YS:
+        P.append(geo.box((0.03, 0.15, 0.42), U(HX_RIM + 0.01, yh, 0.31), mat="paint_charcoal", bevel=0.01, name="hinge_base"))
+        for dy in (-0.15, 0.15):
+            for dz in (0.255, 0.365):
+                P.append(_xbolt(HX_RIM + 0.026, yh + dy, dz, 1, 0.011))
+        for sy in (-1, 1):
+            yk = yh + sy * 0.1225
+            P.append(geo.cyl(0.045, 0.095, U(hx, yk, hz), mat="paint_charcoal", sides=20, bevel=0.01, name="hinge_knuckle"))
+            br = C.fillet_polygon([(2.362, 0.125), (2.375, 0.2), (2.3, 0.355), (2.225, 0.375), (2.225, 0.245), (2.29, 0.165)], 0.02, 2)
+            P.append(geo.prism(br, 0.075, (0, 0, yk), mat="paint_charcoal", bevel=0.01, name="hinge_bracket", plane="XY"))
+        P.append(geo.cyl(0.016, 0.42, U(hx, yh, hz), mat="steel", sides=12, name="hinge_pin"))
+        for sy in (-1, 1):
+            P.append(geo.cyl(0.024, 0.02, U(hx, yh + sy * 0.215, hz), mat="steel", sides=12, bevel=0.005, name="pin_cap"))
+    # outer control panel just aft of the door (on the frame's aft bar), facing +x
+    pz, py = -1.28, 0.11
+    P.append(geo.box((0.24, 0.24, 0.5), U(2.17, py, pz), mat="paint_charcoal", bevel=0.03, seg=3, name="ext_panel"))
+    P.append(geo.box((0.012, 0.17, 0.42), U(2.292, py, pz), mat="dark_metal", bevel=0.004, name="ext_panel_face"))
+    P.append(geo.box((0.012, 0.15, 0.1), U(2.299, 0.17, pz), mat="screen_cyan", name="ext_panel_screen", uv="fit_yz"))
+    P.append(geo.box((0.05, 0.19, 0.016), U(2.31, 0.235, pz), mat="paint_charcoal", bevel=0.005, name="ext_panel_hood"))
+    P.append(geo.box((0.008, 0.14, 0.07), U(2.299, 0.035, pz), mat="led_strip", name="ext_panel_keys", uv="fit_yz"))
+    for k, (dz, m) in enumerate(((-0.045, "paint_yellow"), (0.045, "paint_red"))):
+        P.append(geo.cyl(0.022, 0.025, U(2.302, -0.07, pz + dz), (0, 90, 0), m, sides=16, bevel=0.005, name="ext_panel_btn"))
+    P += _socket("outer_panel")
+    # aft vertical grab rail on the frame bar, floodlights above the door, indicator strip socket
+    P += C.handrail(U(HX_RIM, -1.0, -1.23), U(HX_RIM, -0.28, -1.23), 0.09, 0.022, "paint_yellow", up=(1, 0, 0))
+    for fz in (-1.06, 0.16):
+        c = Vector(U(2.13, ytop + 0.07, fz))
+        P.append(geo.box((0.06, 0.1, 0.09), c + Vector((-0.03, 0, -0.05)), mat="dark_metal", bevel=0.01, name="flood_mount"))
+        P.append(geo.box((0.15, 0.16, 0.08), c, (0, 30, 0), "paint_charcoal", bevel=0.02, name="flood_housing"))
+        n = Vector((math.cos(math.radians(30)), 0, -math.sin(math.radians(30))))
+        P.append(geo.box((0.012, 0.12, 0.05), c + n * 0.074, (0, 30, 0), "emissive_white", name="flood_lens"))
+    P += _socket("outer_strip")
+    return P
+
+
+@family("Capsule_HatchDoor", "Vessels", "capsule:hatch_door", variants=1, budget=(2000, 12000), pivot=None, lods=(1.0, 0.5),
+        views=((62, 12), (242, 12)), render_res=(640, 720),
+        notes="Side hatch door leaf (plug door). Origin = hinge point H = capsule-local Unity (2.33, -0.175, 0.14), axes = capsule "
+              "axes: placed at H with identity rotation it is CLOSED; opening = rotation about local +Y by a NEGATIVE angle "
+              "(0 .. -105 deg). Status lens socket on the outer face (door-local (-0.146, 0.275, -0.94), normal +x).")
+def capsule_hatch_door(v, seed):
+    """Built in capsule space (closed pose), then moved so the hinge point is the origin."""
+    P = []
+    port = _circle_zy(H_ZC, 0.30, 0.15, 28)
+    # outer skin (flush with the orange collar, 4 cm overlap flange), pressure plug (fits the opening with 12 mm
+    # clearance, 11 cm deep), gaskets, inner liner panel
+    P.append(_sslab(_hatch_zy(0.04), HX_SKIN, 0.04, "paint_white", holes=[port], bevel=0.008, name="door_skin"))
+    P.append(_sband(_hatch_zy(0.0), HX_SKIN - 0.005, HX_SKIN + 0.02, -0.07, 0.035, "paint_charcoal", bevel=0.01, name="door_border"))
+    # stepped plug: outer step 12 mm inside the jamb, inner step 25 mm (clears the jamb on the swing, see HINGE)
+    plug = _hatch_zy(-0.012, bottom=H_Y0 + 0.012)
+    P.append(_sslab(plug, 2.13, 0.06, "paint_charcoal", holes=[port], bevel=0.01, name="door_plug"))
+    P.append(_sslab(_hatch_zy(-0.026, bottom=H_Y0 + 0.014), 2.072, 0.052, "paint_charcoal", holes=[port], bevel=0.012, name="door_plug_in"))
+    P.append(_sband(plug, 2.09, 2.124, -0.004, 0.009, "rubber_seal", bevel=0.004, name="plug_gasket"))
+    P.append(_sband(_hatch_zy(0.0), 2.128, 2.136, 0.0, 0.03, "rubber_seal", bevel=0.002, name="skin_gasket"))
+    P.append(_sslab(_hatch_zy(-0.09, bottom=H_Y0 + 0.09), 2.005, 0.02, "paint_white_worn", facing=-1, holes=[port], bevel=0.008,
+                    name="door_inner"))
+    # round viewport: tube through the door, glass, bolted outer bezel, inner ring
+    pc = Vector(U(2.0, 0.30, H_ZC))
+    P.append(geo.ring(0.152, 0.128, 0.2, pc + Vector((0.095, 0, 0)), (0, 90, 0), "dark_metal", sides=28, name="port_tube"))
+    P.append(geo.cyl(0.13, 0.01, pc + Vector((0.1, 0, 0)), (0, 90, 0), "glass_clear", sides=28, name="port_glass"))
+    P.append(geo.lathe([(0.128, -0.012), (0.19, -0.012), (0.19, 0.012), (0.17, 0.026), (0.128, 0.026), (0.128, -0.012)], pc + Vector((0.185, 0, 0)),
+                       (0, 90, 0), "paint_charcoal", 28, "port_bezel", close_start=False, close_end=False))
+    P.append(geo.ring(0.17, 0.128, 0.02, pc + Vector((0.0, 0, 0)), (0, 90, 0), "paint_charcoal", sides=28, bevel=0.004, name="port_ring_in"))
+    for k in range(8):
+        a = 2 * math.pi * (k + 0.5) / 8
+        P.append(_xbolt(2.212, 0.30 + math.sin(a) * 0.16, H_ZC + math.cos(a) * 0.16, 1, 0.01))
+    # outer face: raised inner panel, orange lever plate, locking lever (pointing at the hinge = locked), pull handle,
+    # hazard band, stencils, status socket
+    P.append(_sslab(_hatch_zy(-0.13, bottom=H_Y0 + 0.3), HX_SKIN + 0.008, 0.012, "paint_white_worn", holes=[_circle_zy(H_ZC, 0.30, 0.2, 28)],
+                    bevel=0.005, name="door_panel"))
+    lp = [(z - 0.7, y - 0.05) for z, y in geo.rounded_rect(0.36, 0.18, 0.05, 3)]
+    P.append(_sslab(lp, HX_SKIN + 0.014, 0.01, "paint_orange", bevel=0.004, name="lever_plate"))
+    P.append(geo.cyl(0.055, 0.03, U(2.185, -0.05, -0.80), (0, 90, 0), "paint_charcoal", sides=20, bevel=0.008, name="lever_boss"))
+    P.append(geo.cyl(0.03, 0.03, U(2.21, -0.05, -0.80), (0, 90, 0), "steel", sides=16, bevel=0.006, name="lever_hub"))
+    P.append(geo.box((0.03, 0.3, 0.05), U(2.225, -0.05, -0.66), mat="paint_yellow", bevel=0.012, name="lever"))
+    P.append(geo.box((0.04, 0.09, 0.06), U(2.228, -0.05, -0.53), mat="rubber_grip", bevel=0.015, name="lever_grip"))
+    P += C.handrail(U(HX_SKIN, -0.64, -0.82), U(HX_SKIN, -0.3, -0.82), 0.055, 0.016, "paint_yellow", up=(1, 0, 0))
+    P.append(geo.box((0.006, H_Z1 - H_Z0 - 0.16, 0.13), U(HX_SKIN + 0.003, -1.055, H_ZC), mat="hazard_stripes", name="door_stripe", uv="fit_yz"))
+    P.append(geo.box((0.006, 0.36, 0.11), U(HX_SKIN + 0.011, -0.82, -0.55), mat="marking_chevrons", name="door_stencil", uv="fit_yz"))
+    P.append(geo.box((0.006, 0.3, 0.05), U(HX_SKIN + 0.011, 0.62, H_ZC - 0.12), mat="marking_panel_lines", name="door_tag", uv="fit_yz"))
+    P += _socket("door_outer")
+    # bolts on the raised border
+    for z, y in _along(_hatch_zy(-0.0175) + [_hatch_zy(-0.0175)[0]], 0.17):
+        if any(abs(y - yh) < 0.12 for yh in HINGE_YS) and z > -0.4:
+            continue
+        P.append(_xbolt(HX_SKIN + 0.021, y, z, 1, 0.011))
+    # inner face: lever, pull handle, hazard band
+    P.append(geo.cyl(0.05, 0.03, U(1.995, -0.05, -0.80), (0, -90, 0), "paint_charcoal", sides=20, bevel=0.008, name="lever_boss_in"))
+    P.append(geo.box((0.03, 0.28, 0.045), U(1.972, -0.05, -0.67), mat="paint_yellow", bevel=0.012, name="lever_in"))
+    P.append(geo.box((0.04, 0.08, 0.055), U(1.968, -0.05, -0.55), mat="rubber_grip", bevel=0.014, name="lever_grip_in"))
+    P += C.handrail(U(2.005, -0.64, -0.82), U(2.005, -0.3, -0.82), 0.05, 0.016, "paint_yellow", up=(-1, 0, 0))
+    P.append(geo.box((0.006, H_Z1 - H_Z0 - 0.3, 0.1), U(2.002, -0.98, H_ZC), mat="hazard_stripes", name="door_stripe_in", uv="fit_yz"))
+    # hinge side: knuckles on the axis (between the hull's fixed knuckles), gooseneck arms, bolted arm plates
+    hx, _hy, hz = HINGE
+    arm = [(2.362, 0.112), (2.35, 0.03), (2.3, -0.08), (2.245, -0.3), (2.19, -0.3), (2.19, -0.1), (2.255, 0.0), (2.298, 0.112)]
+    arm = C.fillet_polygon(arm, [0.0, 0.03, 0.05, 0.03, 0.01, 0.03, 0.05, 0.0], 2)
+    for yh in HINGE_YS:
+        P.append(geo.ring(0.045, 0.019, 0.13, U(hx, yh, hz), (0, 0, 0), "paint_charcoal", sides=20, bevel=0.006, name="door_knuckle"))
+        P.append(geo.prism(arm, 0.11, (0, 0, yh), mat="paint_charcoal", bevel=0.012, name="hinge_arm", plane="XY"))
+        P.append(geo.box((0.022, 0.3, 0.17), U(HX_SKIN + 0.011, yh, -0.17), mat="dark_metal", bevel=0.006, name="arm_plate"))
+        for dz in (-0.29, -0.05):
+            for dy in (-0.07, 0.07):
+                P.append(_xbolt(HX_SKIN + 0.023, yh + dy, dz, 1, 0.01))
+    ob = geo.join(P, "hatch_door")
+    geo.wear_swap(ob, seed, 0.12)
+    hb = Vector(U(*HINGE))
+    geo.transform(ob, loc=(-hb.x, -hb.y, -hb.z))
+    return ob
+
 
 
 def _thruster_pod(base, nrm, r):
@@ -282,7 +670,9 @@ def _mir(prof, outline, side):
 
 @family("Capsule_Interior", "Vessels", "capsule:interior", variants=1, budget=(15000, 60000), pivot=None, lods=(1.0,),
         views=((20, 20), (200, 25)), render_res=(720, 520),
-        notes="Cabin lining. Warm emissive: ceiling lamps at Unity (0, 1.34, +-0.73 / +-2.19), cove strips along x = +-1.5, y = 0.78.")
+        notes="Cabin lining. Warm emissive: ceiling lamps at Unity (0, 1.34, +-0.73 / +-2.19), cove strips along x = +-1.5, y = 0.78. "
+              "Side hatch bay on the right wall z -1.39..0.40 (doorway z -1.0..0.1, y -1.2..0.85); amber door lamp (1.44, 1.08, -0.45), "
+              "soffit downlight (1.22, 1.13, -0.45).")
 def capsule_interior(v, seed):
     P = []
     out = _cab_outline()
@@ -290,8 +680,13 @@ def capsule_interior(v, seed):
     L = prof.length
     k1, k2, k3, k4, k5, k6 = _cab_corner_s(prof)
     s_y = lambda y: prof.project((1.6, y))   # right-wall arc length at height y
-    # dark backing skin behind everything (shows in the panel gaps)
-    P.append(C.loft([(-3.0, out), (3.0, out)], "dark_metal", inward=True, name="skin"))
+    # dark backing skin behind everything (shows in the panel gaps); open over the hatch bay (sections at the bay
+    # ends + a profile point on the right chamfer at the soffit height bound the deleted faces)
+    bz0, bz1, by1 = H_BAY
+    so = _insert_y(out, 8, 9, by1 + 0.01, out)
+    skin = C.loft([(-3.0, so), (bz0 + 0.005, so), (bz1 - 0.005, so), (3.0, so)], "dark_metal", inward=True, name="skin")
+    geo.delete_faces_where(skin, lambda c: c.x > 1.3 and bz0 < c.y < bz1 and -1.175 < c.z < by1)
+    P.append(skin)
     bays = [(CAB_RIBS[i] + 0.085, CAB_RIBS[i + 1] - 0.085) for i in range(4)]
     # --- ribs: charcoal frames following the cross-section from floor to floor, orange brackets at the cove
     for z in CAB_RIBS:
@@ -355,29 +750,25 @@ def capsule_interior(v, seed):
         P.append(geo.box((0.05, 5.9, 0.03), (sx * 0.575, 0, -1.19), mat="paint_charcoal", bevel=0.008, name="trim"))
         for k in range(8):
             P.append(geo.box((0.03, 0.08, 0.01), (sx * 0.575, -2.6 + k * 0.74, -1.172), mat="emissive_amber", name="led"))
-    P.append(geo.box((1.4, 0.16, 0.012), U(0, -1.178, -2.9), mat="hazard_stripes", name="threshold"))
-    # --- back wall (z = -3): U-shaped around the hatch, orange trim, warm lamp, airlock panel
-    hatch = _hatch_outline()
-    back = out[1:] + list(reversed(hatch[1:]))
-    P.append(C.cap_plate(back, -2.965, 0.05, 1, "paint_white", density=0.5, bevel=0.01, name="back_wall"))
-    P.append(C.band(hatch, -2.99, -2.88, 0.0, 0.13, "paint_orange", bevel=0.02, name="hatch_trim"))
+    # --- back wall (z = -3): a full wall now (the hatch moved to the right side): storage rack, extinguisher,
+    # vent, wall lamp, cyan strips. Nothing protrudes more than 0.23 m (z <= -2.74); the cargo bin corner
+    # (left, near the floor, z ~ -2.55) stays free.
+    P.append(C.cap_plate(out, -2.965, 0.05, 1, "paint_white", density=0.5, bevel=0.01, name="back_wall"))
     for sx in (-1, 1):
-        P.append(geo.box((0.12, 0.012, 1.6), U(sx * 0.95, -0.35, -2.955), mat="hazard_stripes", name="hatch_stripe"))
         P += C.light_strip(U(sx * 1.25, -0.6, -2.95), U(sx * 1.25, 0.5, -2.95), 0.04, 0.03, (0, 1, 0), "emissive_cyan")
-    P.append(geo.box((1.0, 0.1, 0.06), U(0, 1.02, -2.93), mat="paint_charcoal", bevel=0.02, name="hatch_lamp_housing"))
-    P.append(geo.box((0.86, 0.02, 0.03), U(0, 1.0, -2.875), mat="emissive_amber", name="hatch_lamp"))
-    P.append(geo.box((0.32, 0.05, 0.4), U(1.25, 0.78, -2.94), mat="paint_charcoal", bevel=0.02, name="airlock_panel"))
-    P.append(geo.box((0.24, 0.01, 0.2), U(1.25, 0.82, -2.913), mat="screen_amber", name="airlock_screen", uv="fit_xz"))
-    P.append(geo.box((0.06, 0.04, 0.22), U(-1.2, 0.75, -2.93), mat="paint_red", bevel=0.012, name="emergency_handle"))
+    P.append(geo.box((1.0, 0.1, 0.06), U(0, 1.02, -2.93), mat="paint_charcoal", bevel=0.02, name="wall_lamp_housing"))
+    P.append(geo.box((0.86, 0.02, 0.03), U(0, 1.0, -2.875), mat="emissive_amber", name="wall_lamp"))
+    P += _back_rack(seed)
     # --- front wall (z = +3) with the window: deep charcoal trim, cyan strips
     win = [(x, y + 0.35) for x, y in geo.rounded_rect(2.2, 1.3, 0.16, 4)]
     P.append(C.cap_plate(out, 2.965, 0.05, -1, "paint_white", holes=[win], density=0.5, bevel=0.01, name="front_wall"))
     P.append(C.band(win, 2.88, 2.99, 0.0, 0.1, "paint_charcoal", bevel=0.02, name="win_trim"))
     for sx in (-1, 1):
         P += C.light_strip(U(sx * 1.32, -0.15, 2.95), U(sx * 1.32, 0.95, 2.95), 0.04, 0.03, (0, -1, 0), "emissive_cyan")
-    # --- right wall: life support (two O2 tanks, regulator, pipes)
+    # --- right wall, aft bay: life support (two O2 tanks, regulator between the tanks and the hatch, pipes)
     w = 1.6
-    for k, (z, mat) in enumerate(((-2.42, "paint_blue"), (-1.92, "paint_white"))):
+    t_z = (-2.56, -2.14)
+    for k, (z, mat) in enumerate(((t_z[0], "paint_blue"), (t_z[1], "paint_white"))):
         xc = w - 0.2
         tank = [(0.0, -0.78), (0.13, -0.78), (0.16, -0.72), (0.16, 0.12), (0.12, 0.22), (0.05, 0.26), (0.0, 0.26)]
         P.append(geo.lathe(tank, (xc, z, 0), (0, 0, 0), mat, 24, "o2_tank"))
@@ -387,21 +778,23 @@ def capsule_interior(v, seed):
         P.append(geo.cyl(0.035, 0.08, (xc, z, 0.3), mat="steel", sides=10, name="valve"))
         P.append(geo.cyl(0.05, 0.015, (xc, z, 0.35), mat="paint_red", sides=12, name="valve_knob"))
         P.append(geo.box((0.08, 0.3, 0.04), (xc, z, -0.4), mat="marking_chevrons", name="tank_label", uv="fit_yz"))
-    P.append(geo.box((0.22, 0.6, 0.55), (w - 0.13, -1.0, 0.02), mat="paint_charcoal", bevel=0.035, seg=2, name="regulator"))
-    P.append(geo.box((0.02, 0.4, 0.24), (w - 0.245, -1.0, 0.1), mat="screen_cyan", name="o2_screen", uv="fit_yz"))
-    P.append(geo.box((0.02, 0.4, 0.05), (w - 0.245, -1.0, -0.12), mat="led_strip", name="o2_buttons", uv="fit_yz"))
-    for zz in (-1.18, -0.82):
-        P.append(geo.cyl(0.045, 0.03, (w - 0.25, zz, -0.18), (0, 90, 0), "dark_metal", sides=16, name="gauge"))
-        P.append(geo.cyl(0.035, 0.01, (w - 0.267, zz, -0.18), (0, 90, 0), "emissive_cyan", sides=16, name="gauge_face"))
-    for z0 in (-2.42, -1.92):
-        P.append(geo.sweep([(w - 0.2, z0, 0.33), (w - 0.2, z0, 0.42), (w - 0.12, z0 + 0.2, 0.46), (w - 0.1, -1.4, 0.4), (w - 0.1, -1.25, 0.22)],
-                           0.018, "aluminum", sides=8, smooth=3))
-    P.append(geo.sweep([(w - 0.1, -0.75, -0.2), (w - 0.08, -0.55, -0.4), (w - 0.06, -0.5, -1.0), (w - 0.06, -0.5, -1.1)], 0.022, "rubber", sides=8))
-    for zz in (-1.15, -0.85):
-        P.append(geo.cyl(0.06, 0.22, (w - 0.1, zz, -0.48), (0, 0, 0), "paint_white", sides=14, bevel=0.015, name="filter"))
-        P.append(geo.ring(0.064, 0.055, 0.03, (w - 0.1, zz, -0.42), mat="paint_orange", sides=14, name="filter_band"))
-    # --- right wall: open storage shelf unit (bay 3) with props, warm under-shelf strips
-    z0, z1 = 0.12, 1.34
+    rz = -1.76      # regulator: between the white tank (z -2.14) and the rib at z -1.46 (hatch bay starts at -1.39)
+    P.append(geo.box((0.22, 0.34, 0.52), (w - 0.13, rz, 0.02), mat="paint_charcoal", bevel=0.035, seg=2, name="regulator"))
+    P.append(geo.box((0.02, 0.24, 0.2), (w - 0.245, rz, 0.11), mat="screen_cyan", name="o2_screen", uv="fit_yz"))
+    P.append(geo.box((0.02, 0.24, 0.05), (w - 0.245, rz, -0.07), mat="led_strip", name="o2_buttons", uv="fit_yz"))
+    for zz in (rz - 0.08, rz + 0.08):
+        P.append(geo.cyl(0.04, 0.03, (w - 0.25, zz, -0.165), (0, 90, 0), "dark_metal", sides=16, name="gauge"))
+        P.append(geo.cyl(0.031, 0.01, (w - 0.267, zz, -0.165), (0, 90, 0), "emissive_cyan", sides=16, name="gauge_face"))
+    for k, z0 in enumerate(t_z):
+        P.append(geo.sweep([(w - 0.2, z0, 0.33), (w - 0.2, z0, 0.42), (w - 0.12, z0 + 0.16, 0.47 - k * 0.03), (w - 0.1, rz - 0.06 + k * 0.08, 0.42),
+                            (w - 0.1, rz - 0.04 + k * 0.08, 0.28)], 0.018, "aluminum", sides=8, smooth=3))
+    P.append(geo.sweep([(w - 0.1, rz + 0.1, -0.22), (w - 0.07, rz + 0.15, -0.4), (w - 0.06, rz + 0.16, -1.0), (w - 0.06, rz + 0.16, -1.1)],
+                       0.022, "rubber", sides=8))
+    for zz in (rz - 0.08, rz + 0.06):
+        P.append(geo.cyl(0.06, 0.22, (w - 0.1, zz, -0.5), (0, 0, 0), "paint_white", sides=14, bevel=0.015, name="filter"))
+        P.append(geo.ring(0.064, 0.055, 0.03, (w - 0.1, zz, -0.44), mat="paint_orange", sides=14, name="filter_band"))
+    # --- right wall: open storage shelf unit (bay 3, starts forward of the hatch bay) with props, warm under-shelf strips
+    z0, z1 = 0.52, 1.34
     for zz in (z0, z1):
         P.append(geo.box((0.36, 0.04, 1.7), (w - 0.2, zz, -0.33), mat="paint_charcoal", bevel=0.012, name="shelf_side"))
     for k, yy in enumerate((-1.02, -0.5, 0.0, 0.5)):
@@ -411,23 +804,23 @@ def capsule_interior(v, seed):
             P.append(geo.box((0.02, z1 - z0 - 0.1, 0.012), (w - 0.33, (z0 + z1) / 2, yy - 0.022), mat="emissive_amber", name="shelf_light"))
     rng = random.Random(seed)
     # bottom shelf: crate + case; middle: toolbox, canisters; top: jars and a small box
-    P.append(geo.box((0.3, 0.5, 0.36), (w - 0.2, 0.42, -0.82), mat="paint_charcoal", bevel=0.03, seg=2, name="crate"))
-    P.append(geo.box((0.31, 0.04, 0.04), (w - 0.2, 0.42, -0.66), mat="paint_yellow", bevel=0.008, name="crate_band"))
-    P.append(geo.box((0.26, 0.48, 0.3), (w - 0.2, 1.0, -0.85), mat="paint_white", bevel=0.03, seg=2, name="case"))
-    P.append(geo.box((0.27, 0.12, 0.05), (w - 0.2, 1.0, -0.72), mat="paint_charcoal", bevel=0.01, name="case_latch"))
-    P.append(geo.box((0.26, 0.42, 0.2), (w - 0.2, 0.45, -0.38), mat="paint_orange", bevel=0.03, seg=2, name="toolbox"))
-    P += C.handrail((w - 0.2, 0.33, -0.28), (w - 0.2, 0.57, -0.28), 0.06, 0.012, "paint_charcoal")
-    for k, zz in enumerate((0.85, 1.0, 1.15)):
+    P.append(geo.box((0.3, 0.36, 0.36), (w - 0.2, 0.76, -0.82), mat="paint_charcoal", bevel=0.03, seg=2, name="crate"))
+    P.append(geo.box((0.31, 0.04, 0.04), (w - 0.2, 0.76, -0.66), mat="paint_yellow", bevel=0.008, name="crate_band"))
+    P.append(geo.box((0.26, 0.34, 0.3), (w - 0.2, 1.13, -0.85), mat="paint_white", bevel=0.03, seg=2, name="case"))
+    P.append(geo.box((0.27, 0.1, 0.05), (w - 0.2, 1.13, -0.72), mat="paint_charcoal", bevel=0.01, name="case_latch"))
+    P.append(geo.box((0.26, 0.34, 0.2), (w - 0.2, 0.74, -0.38), mat="paint_orange", bevel=0.03, seg=2, name="toolbox"))
+    P += C.handrail((w - 0.2, 0.64, -0.28), (w - 0.2, 0.84, -0.28), 0.06, 0.012, "paint_charcoal")
+    for k, zz in enumerate((1.0, 1.13, 1.26)):
         P.append(geo.cyl(0.055, 0.24 - k * 0.03, (w - 0.2, zz, -0.37 - k * 0.015), mat=["paint_white", "paint_blue", "paint_white"][k], sides=14,
                          bevel=0.015, name="canister"))
         P.append(geo.cyl(0.04, 0.025, (w - 0.2, zz, -0.24 - k * 0.03), mat="paint_charcoal", sides=12, name="cap"))
-    for k in range(4):
-        zz = 0.3 + k * 0.18
+    for k in range(3):
+        zz = 0.62 + k * 0.13
         h = rng.uniform(0.14, 0.24)
         P.append(geo.cyl(0.05, h, (w - 0.2, zz, 0.015 + h / 2), mat=rng.choice(["plastic_white", "paint_yellow", "plastic_dark", "paint_orange"]),
                          sides=12, bevel=0.012, name="jar"))
-    P.append(geo.box((0.24, 0.36, 0.16), (w - 0.2, 1.08, 0.1), mat="paint_charcoal", bevel=0.025, name="parts_box"))
-    P.append(geo.box((0.2, 0.3, 0.012), (w - 0.2, 1.08, 0.185), mat="led_strip", name="parts_box_lid"))
+    P.append(geo.box((0.24, 0.3, 0.16), (w - 0.2, 1.13, 0.1), mat="paint_charcoal", bevel=0.025, name="parts_box"))
+    P.append(geo.box((0.2, 0.25, 0.012), (w - 0.2, 1.13, 0.185), mat="led_strip", name="parts_box_lid"))
     # tool board above the seat bay (right wall, bay 4): wrenches like the art board
     P.append(geo.box((0.03, 1.0, 0.62), (w - 0.06, 2.2, 0.18), mat="paint_charcoal", bevel=0.012, name="tool_board"))
     P.append(geo.box((0.012, 0.9, 0.5), (w - 0.078, 2.2, 0.18), mat="dark_metal", name="tool_board_face"))
@@ -457,7 +850,112 @@ def capsule_interior(v, seed):
         P.append(geo.box((0.04, 0.05, 0.3), (-w + 0.09, t1 - 0.1, -0.15), mat="paint_charcoal", bevel=0.012, name="locker_handle"))
         P.append(geo.box((0.012, 0.4, 0.12), (-w + 0.075, tm, 0.38), mat="vent_grille", name="locker_vent"))
         P.append(geo.box((0.012, 0.16, 0.06), (-w + 0.075, tm - 0.12, 0.15), mat="paint_orange", name="locker_tag"))
+    # --- right wall: hatch bay. Remove the lining, ribs, cove, tray etc. inside the bay (the cut faces end
+    # 5 mm inside the new bulkhead / soffit / cheeks), then build the door bay.
+    _cut_away(P[1:], geo.box((0.65, bz1 - bz0 - 0.01, by1 + 0.02 + 1.17), (1.425, (bz0 + bz1) / 2, (by1 + 0.02 - 1.17) / 2),
+                         mat="paint_charcoal", name="bay_cutter"))
+    P += _hatch_interior()
     return geo.join(P, "capsule_interior")
+
+
+def _back_rack(seed):
+    """Back wall (z = -2.965) storage rack, extinguisher and vent. Depth <= 0.225 m."""
+    rng = random.Random(seed + 5)
+    P = []
+    zf = -2.965
+    rx0, rx1, ry0, ry1 = -0.55, 1.0, -1.18, 0.62
+    xc, yc, wd = (rx0 + rx1) / 2, (ry0 + ry1) / 2, rx1 - rx0
+    P.append(geo.box((wd, 0.012, ry1 - ry0), U(xc, yc, zf + 0.006), mat="vent_grille", name="rack_back", uv="fit_xz"))
+    for x in (rx0, rx1):
+        P.append(geo.box((0.05, 0.22, ry1 - ry0), U(x, yc, zf + 0.11), mat="paint_charcoal", bevel=0.012, name="rack_post"))
+    P.append(geo.box((wd + 0.08, 0.22, 0.04), U(xc, ry1 + 0.02, zf + 0.11), mat="paint_charcoal", bevel=0.012, name="rack_top"))
+    for y in (-0.62, -0.06, 0.5):
+        P.append(geo.box((wd - 0.05, 0.21, 0.03), U(xc, y, zf + 0.105), mat="dark_metal", bevel=0.006, name="rack_shelf"))
+        P.append(geo.box((wd - 0.05, 0.02, 0.05), U(xc, y + 0.01, zf + 0.205), mat="paint_orange", bevel=0.006, name="rack_lip"))
+        P.append(geo.box((wd - 0.2, 0.012, 0.012), U(xc, y - 0.022, zf + 0.17), mat="emissive_amber", name="rack_light"))
+    for y in (-0.33, 0.24):      # yellow retaining straps
+        P.append(geo.box((wd - 0.05, 0.012, 0.035), U(xc, y, zf + 0.215), mat="paint_yellow", bevel=0.004, name="rack_strap"))
+    # floor level: crate + white case
+    P.append(geo.box((0.55, 0.2, 0.42), U(-0.15, -0.97, zf + 0.11), mat="paint_charcoal", bevel=0.03, seg=2, name="rack_crate"))
+    P.append(geo.box((0.56, 0.205, 0.04), U(-0.15, -0.84, zf + 0.11), mat="paint_yellow", bevel=0.008, name="rack_crate_band"))
+    P.append(geo.box((0.48, 0.19, 0.34), U(0.55, -1.01, zf + 0.105), mat="paint_white", bevel=0.03, seg=2, name="rack_case"))
+    P.append(geo.box((0.12, 0.2, 0.06), U(0.55, -0.9, zf + 0.105), mat="paint_charcoal", bevel=0.01, name="rack_case_latch"))
+    # middle: first-aid kit, orange tool case, canister
+    P.append(geo.box((0.36, 0.16, 0.26), U(-0.22, -0.47, zf + 0.09), mat="paint_white", bevel=0.025, seg=2, name="medkit"))
+    P.append(geo.box((0.16, 0.006, 0.045), U(-0.22, -0.47, zf + 0.172), mat="paint_red", name="medkit_cross"))
+    P.append(geo.box((0.045, 0.006, 0.16), U(-0.22, -0.47, zf + 0.172), mat="paint_red", name="medkit_cross"))
+    P.append(geo.box((0.4, 0.18, 0.22), U(0.3, -0.49, zf + 0.1), mat="paint_orange", bevel=0.025, seg=2, name="tool_case"))
+    P.append(geo.cyl(0.06, 0.3, U(0.78, -0.45, zf + 0.1), mat="paint_blue", sides=14, bevel=0.015, name="rack_canister"))
+    P.append(geo.cyl(0.04, 0.03, U(0.78, -0.285, zf + 0.1), mat="paint_charcoal", sides=12, name="rack_canister_cap"))
+    # top: rolled cargo net with straps, jars
+    P.append(geo.cyl(0.09, 0.62, U(-0.15, 0.06, zf + 0.1), (0, 90, 0), "rubber", sides=16, bevel=0.02, name="cargo_net"))
+    for dx in (-0.22, 0.0, 0.22):
+        P.append(geo.ring(0.095, 0.085, 0.04, U(-0.15 + dx, 0.06, zf + 0.1), (0, 90, 0), "paint_yellow", sides=16, name="net_strap"))
+    for k in range(3):
+        h = rng.uniform(0.16, 0.26)
+        P.append(geo.cyl(0.055, h, U(0.4 + k * 0.17, -0.045 + h / 2, zf + 0.1), mat=["plastic_white", "paint_yellow", "plastic_dark"][k],
+                         sides=12, bevel=0.012, name="rack_jar"))
+    # left of the rack (above the cargo bin): extinguisher on yellow brackets, wall vent
+    ex = Vector(U(-1.02, 0.36, zf + 0.09))
+    P.append(geo.cyl(0.07, 0.44, ex, mat="paint_red", sides=18, bevel=0.025, name="extinguisher"))
+    P.append(geo.cyl(0.03, 0.06, ex + Vector((0, 0, 0.25)), mat="paint_charcoal", sides=12, name="ext_valve"))
+    P.append(geo.box((0.12, 0.03, 0.03), ex + Vector((0.04, 0, 0.28)), mat="paint_charcoal", bevel=0.006, name="ext_lever"))
+    for dy in (-0.12, 0.12):
+        P.append(geo.box((0.18, 0.1, 0.04), ex + Vector((0, -0.045, dy)), mat="paint_yellow", bevel=0.01, name="ext_bracket"))
+    P.append(geo.box((0.46, 0.02, 0.22), U(-0.95, 0.88, zf + 0.01), mat="paint_charcoal", bevel=0.008, name="back_vent_frame"))
+    P.append(geo.box((0.4, 0.012, 0.16), U(-0.95, 0.88, zf + 0.02), mat="vent_grille", name="back_vent", uv="fit_xz"))
+    return P
+
+
+def _hatch_interior():
+    """Interior side of the hatch: door bay bulkhead (x 1.50..1.62), dormer soffit + cheeks into the ceiling
+    chamfer, charcoal frame, orange trim forming the tunnel, rubber seal, hazard stripes, threshold, inner
+    control panel (aft of the door), lamp, indicator strip socket, emergency handle, grab rail."""
+    P = []
+    bz0, bz1, by1 = H_BAY
+    fy = H_Y0
+    # bulkhead (white) around the frame; its face is x = 1.50
+    bulk = _u_frame_zy(0.17, bz0, bz1, by1, 0.02, fy)
+    P.append(_sslab(bulk, 1.50, HX_WALL - 1.50, "paint_white", facing=-1, bevel=0.01, name="bay_bulkhead"))
+    # charcoal frame (face 1.47) and orange trim (face 1.44) whose inner faces are the tunnel walls; rubber seal lip
+    P.append(_sslab(_u_frame_zy(0.075, H_Z0 - 0.175, H_Z1 + 0.175, H_Y1 + 0.175, H_R + 0.175, fy), 1.47, HX_WALL - 1.47,
+                    "paint_charcoal", facing=-1, bevel=0.016, name="in_frame"))
+    P.append(_sband(_hatch_u_zy(0.0, fy), HX_IN, HX_WALL, 0.0, 0.08, "paint_orange", bevel=0.016, closed=False, name="in_trim"))
+    P.append(_sband(_hatch_u_zy(0.0, fy), HX_IN - 0.015, HX_IN + 0.004, 0.0, 0.028, "rubber_seal", bevel=0.005, closed=False, name="in_seal"))
+    for z in (H_Z0 - 0.125, H_Z1 + 0.125):
+        P.append(geo.box((0.006, 0.07, 1.5), U(1.466, -0.42, z), mat="hazard_stripes", name="in_stripe", uv="fit_yz"))
+    # dormer: soffit (lintel ledge) and side cheeks closing the cut ceiling chamfer
+    P.append(geo.box((HX_WALL - 1.15, bz1 - bz0, 0.04), U((HX_WALL + 1.15) / 2, by1 + 0.02, (bz0 + bz1) / 2), mat="paint_charcoal",
+                     bevel=0.01, name="soffit"))
+    cheek = [(1.50, 0.70), (HX_WALL, 0.70), (HX_WALL, by1 + 0.005), (1.15, by1 + 0.005), (1.499, 0.7305 + 0.002)]
+    for z in (bz0 + 0.02, bz1 - 0.02):
+        P.append(geo.prism(cheek, 0.04, (0, z, 0), mat="paint_white", bevel=0.008, name="dormer_cheek", plane="XZ"))
+    # lamp above the door (on the bulkhead between frame and soffit) and the soffit downlight
+    P.append(geo.box((0.06, 0.62, 0.07), U(1.47, 1.08, H_ZC), mat="paint_charcoal", bevel=0.015, name="door_lamp_housing"))
+    P.append(geo.box((0.012, 0.54, 0.035), U(1.438, 1.08, H_ZC), mat="emissive_amber", name="door_lamp"))
+    P.append(geo.box((0.06, 0.9, 0.012), U(1.22, by1 - 0.006, H_ZC), mat="emissive_white", name="soffit_light"))
+    P += _socket("inner_strip")
+    # threshold (raised hazard plate on the cabin floor) and the sill inside the wall
+    P.append(geo.box((1.50 - 1.28, H_Z1 - H_Z0, 0.02), U(1.39, -1.185, H_ZC), mat="hazard_stripes", bevel=0.005, name="threshold", uv="fit_xy"))
+    P.append(geo.box((HX_WALL - 1.50, H_Z1 - H_Z0, 0.03), U((1.50 + HX_WALL) / 2, -1.215, H_ZC), mat="floor_plate", name="sill_in"))
+    # kick strips either side of the doorway (also cap the cut cable tray)
+    for z0_, z1_ in ((bz0, H_Z0 - 0.17), (H_Z1 + 0.17, bz1)):
+        P.append(geo.box((0.09, z1_ - z0_, 0.18), U(1.465, -1.11, (z0_ + z1_) / 2), mat="paint_charcoal", bevel=0.012, name="bay_kick"))
+    # inner control panel, aft of the door, facing the cabin (-x)
+    pz, py = -1.26, 0.15
+    P.append(geo.box((0.12, 0.2, 0.44), U(1.44, py, pz), mat="paint_charcoal", bevel=0.025, seg=3, name="in_panel"))
+    P.append(geo.box((0.012, 0.15, 0.38), U(1.378, py, pz), mat="dark_metal", bevel=0.004, name="in_panel_face"))
+    P.append(geo.box((0.012, 0.12, 0.09), U(1.372, 0.19, pz), mat="screen_cyan", name="in_panel_screen", uv="fit_yz"))
+    P.append(geo.box((0.008, 0.12, 0.06), U(1.372, 0.05, pz), mat="led_strip", name="in_panel_keys", uv="fit_yz"))
+    for dz, m in ((-0.04, "paint_yellow"), (0.04, "paint_red")):
+        P.append(geo.cyl(0.02, 0.024, U(1.37, -0.03, pz + dz), (0, 90, 0), m, sides=16, bevel=0.005, name="in_panel_btn"))
+    P += _socket("inner_panel")
+    # emergency release below the panel: hazard-striped box with a red pull handle
+    P.append(geo.box((0.04, 0.15, 0.28), U(1.48, -0.42, pz), mat="hazard_stripes", bevel=0.008, name="emergency_box", uv="fit_yz"))
+    P.append(geo.box((0.05, 0.04, 0.2), U(1.44, -0.42, pz), mat="paint_red", bevel=0.012, name="emergency_handle"))
+    # grab rail on the forward side of the doorway
+    P += C.handrail(U(1.50, -0.55, 0.335), U(1.50, 0.45, 0.335), 0.07, 0.018, "paint_yellow", up=(-1, 0, 0))
+    return P
 
 
 @family("Capsule_Console", "Vessels", "capsule:console", variants=1, budget=(1500, 20000), pivot=None, lods=(1.0,),

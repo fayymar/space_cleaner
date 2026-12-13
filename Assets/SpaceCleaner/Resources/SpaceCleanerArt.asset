@@ -29,6 +29,13 @@ MonoBehaviour:
       - {fileID: -2132478646703348542, guid: fd57024aee10cf64aa46e00f57fc6239, type: 3}
       - {fileID: 3723352247095084875, guid: fd57024aee10cf64aa46e00f57fc6239, type: 3}
       Hero: {fileID: 2100000, guid: b2aded9f004e31447a6703d222b7850e, type: 2}
+  - Name: Capsule_HatchDoor
+    Role: capsule:hatch_door
+    Variants:
+    - Lods:
+      - {fileID: -1267122136317981077, guid: a2f8e2d8b1586034b857b8cac3609d78, type: 3}
+      - {fileID: -3638872970034175105, guid: a2f8e2d8b1586034b857b8cac3609d78, type: 3}
+      Hero: {fileID: 2100000, guid: c4cb61178227de744ad8cac93bfe11ab, type: 2}
   - Name: Capsule_Incinerator
     Role: capsule:incinerator
     Variants:
@@ -439,3 +446,7 @@ MonoBehaviour:
   FxSpark: {fileID: 2100000, guid: 2122cb75434463f4c86ad825626a7c3a, type: 2}
   FxRing: {fileID: 2100000, guid: b8613fc5a94719b4a9f2bb02993c92ec, type: 2}
   FxPuff: {fileID: 2100000, guid: abe4fbbca874bbd479a46851c3a3c8b5, type: 2}
+  HighlightRim: {fileID: 2100000, guid: fc9ca95024d658f4896adee02b02121d, type: 2}
+  HighlightHalo: {fileID: 2100000, guid: 6e0fa3f7cb46dd048b17fad119985f7a, type: 2}
+  HatchLens: {fileID: 2100000, guid: d13471fe712707c49b2a08170e9e86a6, type: 2}
+  HandMaterial: {fileID: 2100000, guid: 77e39895cb87dcc459997af7702afda5, type: 2}

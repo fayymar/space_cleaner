@@ -147,7 +147,7 @@ namespace SpaceCleaner.Gameplay
         public static readonly Quaternion ShipDockRotation = Quaternion.Euler(0f, -90f, 0f);
 
         /// <summary>Outer face of the capsule's side wall at the doorway (capsule local x).</summary>
-        public const float CapsuleHullOuterX = CabinHalfWidth + Wall;
+        public const float CapsuleHullOuterX = CapsuleHatch.FrameOuterX;
 
         /// <summary>Before A12 the capsule docked back hatch first (kept for loading old saves, see GameRoot.PoseNeedsRescue).</summary>
         public static readonly Vector3 LegacyShipDockLocal = new Vector3(0f, -CabinFloorY, -CorridorLength - CabinHalfLength - Wall);

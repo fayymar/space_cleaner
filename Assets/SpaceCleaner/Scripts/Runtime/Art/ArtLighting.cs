@@ -201,7 +201,8 @@ namespace SpaceCleaner.Gameplay
             Point("CabinAccent_Console", capsule, new Vector3(0f, f + 1.25f, l - 0.75f), Cyan, 0.9f, 2.2f);
             Point("CabinAccent_Floor", capsule, new Vector3(0f, f + 0.15f, 0f), new Color(1f, 0.6f, 0.3f), 0.45f, 3.2f);
             // Real lights at the model's emissive panels (Capsule_Exterior, see ART_DECISIONS A11).
-            Point("HatchLamp_Outside", capsule, new Vector3(0f, 0.55f, -3.35f), Warm, 1.6f, 4.5f);
+            // A12: the entrance is the side hatch (right wall, doorway centre z = -0.45): floodlight above it outside
+            Point("HatchLamp_Outside", capsule, new Vector3(2.5f, 1.25f, CapsuleHatch.DoorZCenter), Warm, 1.6f, 4.5f);
             Point("Headlight_L", capsule, new Vector3(-1.48f, -0.88f, 3.75f), new Color(1f, 0.92f, 0.8f), 0.9f, 5f);
             Point("Headlight_R", capsule, new Vector3(1.48f, -0.88f, 3.75f), new Color(1f, 0.92f, 0.8f), 0.9f, 5f);
             Point("PodGlow_L", capsule, new Vector3(-2.55f, -0.36f, 0f), Cyan, 0.6f, 3.2f);

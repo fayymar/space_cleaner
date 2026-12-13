@@ -144,10 +144,7 @@ def main():
     if opts["textures"] or not os.path.exists(os.path.join(TEX, "SC_Atlas_BaseColor.png")):
         build_atlas.build(TEX)
         detail.build(DETAIL_TEX)
-    manifest = {"families": {}}
-    if os.path.exists(MANIFEST):
-        with open(MANIFEST) as f:
-            manifest = json.load(f)
+    built = {}
     failed = []
     t0 = time.time()
     for name, fam in registry.FAMILIES.items():
@@ -159,7 +156,7 @@ def main():
             if hs and opts["hero_max"]:
                 hs = min(hs, opts["hero_max"])
             rep = build_family(fam, opts["seed"], opts["render"], hs)
-            manifest["families"][name] = rep
+            built[name] = rep
             lod0 = [v["lods"][0] for v in rep["variants"]]
             print("FAMILY %-26s ok  variants=%d tris(LOD0)=%s  %.1fs %s" % (
                 name, len(lod0), "/".join(str(l["tris"]) for l in lod0), time.time() - t,
@@ -173,6 +170,13 @@ def main():
             traceback.print_exc()
             print("FAMILY %-26s FAILED" % name)
             failed.append(name)
+    # Merge into the manifest as it is on disk NOW (a partial --only run, or another run that finished meanwhile,
+    # must not drop the other families' entries).
+    manifest = {"families": {}}
+    if os.path.exists(MANIFEST):
+        with open(MANIFEST) as f:
+            manifest = json.load(f)
+    manifest.setdefault("families", {}).update(built)
     manifest["generator"] = {"blender": bpy.app.version_string, "atlas": "SC_Atlas 2048 / 8x8"}
     with open(MANIFEST, "w") as f:
         json.dump(manifest, f, indent=1, sort_keys=True)

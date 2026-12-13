@@ -16,6 +16,7 @@ FAMILIES = {}
 #     AO-mask (UV1) path exists. hero_bake warns when a bake drops below MIN_DENSITY.
 HERO = {
     "Capsule_Exterior": 4096,
+    "Capsule_HatchDoor": 2048,      # side hatch leaf, seen up close at every entry/exit
     "Capsule_Console": 1024,
     "Tool_Magnet": 2048,
     "Tool_Cutter": 2048,

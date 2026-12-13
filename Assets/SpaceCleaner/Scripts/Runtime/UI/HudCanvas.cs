@@ -68,6 +68,7 @@ namespace SpaceCleaner.Gameplay
         private RectTransform _promptRow;
         private Text _promptTitle, _promptKey, _promptAction, _promptReason;
         private FrameGraphic _keyCap;
+        private FrameGraphic _promptBack;
         private float _aimBlend;
         // notifications
         private RectTransform _notes;
@@ -287,6 +288,14 @@ namespace SpaceCleaner.Gameplay
         {
             var c = Rect("Centre", _safe, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
             _scaled.Add(c);
+            // translucent backing only under the prompt (readability over bright hulls and solar panels)
+            var back = Rect("PromptBack", c, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            back.pivot = new Vector2(0.5f, 1f);
+            _promptBack = Add<FrameGraphic>(back);
+            _promptBack.FillAlpha = 0.55f;
+            _promptBack.Chamfer = 8f;
+            _promptBack.Tone = HudPalette.WithAlpha(HudPalette.OffWhite, 0.12f);
+            _promptBack.GlowWidth = 0f;
             var ch = Rect("Crosshair", c, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(10f, 10f));
             _crosshair = Add<CrosshairGraphic>(ch);
             _crosshair.GlowWidth = 4f;
@@ -674,16 +683,47 @@ namespace SpaceCleaner.Gameplay
             _promptReason.text = reason ?? string.Empty;
             float reasonY = action ? -118f : _promptTitle.enabled ? -86f : -60f;
             _promptReason.rectTransform.anchoredPosition = new Vector2(0f, reasonY);
+
+            // backing sized to the visible lines
+            float w = 0f, bottom = -40f;
+            if (_promptTitle.enabled)
+            {
+                w = Mathf.Max(w, _promptTitle.preferredWidth);
+                bottom = -70f;
+            }
+
+            if (action)
+            {
+                w = Mathf.Max(w, _promptRow.sizeDelta.x);
+                bottom = _promptRow.anchoredPosition.y - 16f;
+            }
+
+            if (_promptReason.enabled)
+            {
+                w = Mathf.Max(w, Mathf.Min(900f, _promptReason.preferredWidth));
+                bottom = reasonY - 15f;
+            }
+
+            bool backOn = w > 0f;
+            _promptBack.enabled = backOn;
+            if (backOn)
+            {
+                var br = (RectTransform)_promptBack.transform;
+                br.anchoredPosition = new Vector2(0f, -38f);
+                br.sizeDelta = new Vector2(w + 44f, -38f - bottom);
+            }
         }
 
         private readonly List<(string text, Color color)> _lines = new List<(string, Color)>();
+        public const int MaxNoteLines = 5;
 
         private void UpdateNotifications(GameSession s)
         {
             _lines.Clear();
             // 1. game messages (story radio, rewards, warnings) — always shown, important ones in amber
+            // at most the 3 newest messages (older ones stay in the journal / were already seen), 5 lines in total
             var msgs = _root.Messages;
-            for (int i = 0; i < msgs.Count; i++)
+            for (int i = Mathf.Max(0, msgs.Count - 3); i < msgs.Count; i++)
             {
                 float left = msgs[i].ExpiresAt - Time.unscaledTime;
                 float a = Mathf.Clamp01(left / 0.6f);
@@ -715,7 +755,7 @@ namespace SpaceCleaner.Gameplay
 
             for (int i = 0; i < _noteLines.Count; i++)
             {
-                bool on = i < _lines.Count;
+                bool on = i < _lines.Count && i < MaxNoteLines;
                 _noteLines[i].enabled = on;
                 if (on)
                 {
