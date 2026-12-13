@@ -225,12 +225,23 @@ namespace SpaceCleaner.Core
             var owned = new HashSet<string>();
             var unlocked = new bool[n];
             unlocked[0] = true;
+            ResearchSim research;
+            try
+            {
+                research = new ResearchSim(b, n);
+            }
+            catch (Exception e) when (e is OverflowException || e is ArgumentException || e is IndexOutOfRangeException)
+            {
+                research = null;
+            }
 
             bool progress = true;
             int guard = 0;
             while (progress && guard++ < 10_000)
             {
                 progress = false;
+                research?.Gather(unlocked, cutter);
+                progress |= research != null && research.ResearchFor(owned, enablingOnly: true);
 
                 // Collect everything that fits from the open sectors.
                 for (int k = 0; k < n; k++)
@@ -265,7 +276,7 @@ namespace SpaceCleaner.Core
                 // Buy what lets the player collect more: cargo and cutter, cheapest first.
                 while (true)
                 {
-                    var next = Cheapest(b, owned, credits, enablingOnly: true);
+                    var next = Cheapest(b, owned, credits, enablingOnly: true, research);
                     if (next == null)
                     {
                         break;
@@ -285,12 +296,27 @@ namespace SpaceCleaner.Core
                 }
             }
 
-            // Everything else is bought with what is left.
-            UpgradeDefinition other;
-            while ((other = Cheapest(b, owned, credits, enablingOnly: false)) != null)
+            // Everything else is researched and bought with what is left.
+            bool more = true;
+            while (more)
             {
-                credits -= other.CostCredits;
-                owned.Add(other.Id);
+                more = research != null && research.ResearchFor(owned, enablingOnly: false);
+                UpgradeDefinition other;
+                while ((other = Cheapest(b, owned, credits, enablingOnly: false, research)) != null)
+                {
+                    credits -= other.CostCredits;
+                    owned.Add(other.Id);
+                    more = true;
+                }
+            }
+
+            if (research != null)
+            {
+                foreach (string stuck in research.NeverResearched())
+                {
+                    errors.Add($"Dead end: technology '{stuck}' can never be researched: the world does not hold the components it needs in time.");
+                    break;
+                }
             }
 
             for (int k = 1; k < n; k++)
@@ -346,12 +372,17 @@ namespace SpaceCleaner.Core
             }
         }
 
-        private static UpgradeDefinition Cheapest(GameBalance b, HashSet<string> owned, long credits, bool enablingOnly)
+        private static UpgradeDefinition Cheapest(GameBalance b, HashSet<string> owned, long credits, bool enablingOnly, ResearchSim research = null)
         {
             UpgradeDefinition best = null;
             foreach (var u in b.Upgrades ?? new List<UpgradeDefinition>())
             {
                 if (u == null || owned.Contains(u.Id) || u.CostCredits > credits)
+                {
+                    continue;
+                }
+
+                if (research != null && !research.CanBuy(u.Id, owned))
                 {
                     continue;
                 }
@@ -389,6 +420,145 @@ namespace SpaceCleaner.Core
         }
 
         private static bool Finite(float v) => !float.IsNaN(v) && !float.IsInfinity(v);
+
+        /// <summary>
+        /// M12: the research part of the simulation. Components become available as sectors open (containers at
+        /// once, the insides of wrecks once a cutter is owned); a technology is researched as soon as its
+        /// requirements are met and the components are there (time is not simulated: the player keeps collecting
+        /// while the lab works). First only what opens more of the world (cargo, cutter), then everything else.
+        /// </summary>
+        private sealed class ResearchSim
+        {
+            private readonly GameBalance _b;
+            private readonly List<Dictionary<string, long>[]> _perSector = new List<Dictionary<string, long>[]>();
+            private readonly bool[] _containersTaken;
+            private readonly bool[] _wrecksTaken;
+            private readonly Dictionary<string, long> _pool = new Dictionary<string, long>();
+            private readonly HashSet<string> _researched = new HashSet<string>();
+
+            public ResearchSim(GameBalance b, int sectors)
+            {
+                _b = b;
+                ResearchValidation.Supply(b, _perSector);
+                _containersTaken = new bool[sectors];
+                _wrecksTaken = new bool[sectors];
+            }
+
+            private List<TechDefinition> Techs => (_b.Research?.Techs ?? new List<TechDefinition>()).FindAll(t => ResearchValidation.IsActive(_b, t));
+
+            public void Gather(bool[] unlocked, bool cutter)
+            {
+                for (int k = 0; k < unlocked.Length && k < _perSector.Count; k++)
+                {
+                    if (!unlocked[k])
+                    {
+                        continue;
+                    }
+
+                    if (!_containersTaken[k])
+                    {
+                        _containersTaken[k] = true;
+                        Add(_perSector[k][0]);
+                    }
+
+                    if (cutter && !_wrecksTaken[k])
+                    {
+                        _wrecksTaken[k] = true;
+                        Add(_perSector[k][1]);
+                    }
+                }
+            }
+
+            private void Add(Dictionary<string, long> bucket)
+            {
+                foreach (var pair in bucket)
+                {
+                    _pool.TryGetValue(pair.Key, out long have);
+                    _pool[pair.Key] = have + pair.Value;
+                }
+            }
+
+            private bool IsDone(TechDefinition t) => t == null || !t.NeedsResearch || _researched.Contains(t.Id);
+
+            private bool PrereqsMet(TechDefinition t, HashSet<string> owned)
+            {
+                foreach (string id in t.RequiresTechIds ?? new List<string>())
+                {
+                    var req = _b.Research.FindTech(id);
+                    if (req != null && !ResearchValidation.IsActive(_b, req))
+                    {
+                        continue;
+                    }
+
+                    if (!IsDone(req) || (req != null && !string.IsNullOrEmpty(req.UpgradeId) && !owned.Contains(req.UpgradeId)))
+                    {
+                        return false;
+                    }
+                }
+
+                return true;
+            }
+
+            public bool CanBuy(string upgradeId, HashSet<string> owned)
+            {
+                var t = _b.Research?.TechForUpgrade(upgradeId);
+                return t == null || (IsDone(t) && PrereqsMet(t, owned));
+            }
+
+            public bool ResearchFor(HashSet<string> owned, bool enablingOnly)
+            {
+                bool any = false;
+                foreach (var t in Techs)
+                {
+                    if (t == null || IsDone(t) || !PrereqsMet(t, owned))
+                    {
+                        continue;
+                    }
+
+                    if (enablingOnly)
+                    {
+                        var u = _b.FindUpgrade(t.UpgradeId);
+                        if (u == null || (u.Effect != UpgradeEffectKind.InventoryCapacity && u.Effect != UpgradeEffectKind.CutterTier))
+                        {
+                            continue;
+                        }
+                    }
+
+                    bool affordable = true;
+                    foreach (var c in t.Components ?? new List<ComponentAmount>())
+                    {
+                        _pool.TryGetValue(c.ComponentId, out long have);
+                        affordable &= have >= c.Count;
+                    }
+
+                    if (!affordable)
+                    {
+                        continue;
+                    }
+
+                    foreach (var c in t.Components ?? new List<ComponentAmount>())
+                    {
+                        _pool[c.ComponentId] -= c.Count;
+                    }
+
+                    _researched.Add(t.Id);
+                    any = true;
+                }
+
+                return any;
+            }
+
+            public IEnumerable<string> NeverResearched()
+            {
+                foreach (var t in Techs)
+                {
+                    if (t != null && !IsDone(t))
+                    {
+                        yield return t.Id;
+                    }
+                }
+            }
+        }
 
         private sealed class Pool
         {

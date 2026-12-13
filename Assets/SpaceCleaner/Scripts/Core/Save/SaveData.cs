@@ -16,7 +16,9 @@ namespace SpaceCleaner.Core
         /// (older files load with every wreck intact and hands in use).
         /// 4 = M4: adds <see cref="Sectors"/> and <see cref="CapsuleSectorId"/> (older files: only the landing zone was played).
         /// </summary>
-        public const int CurrentSchemaVersion = 5;
+        /// 5 = M7: story. 6 = M12: destination sector, research components, technologies, lab, component sources, scanner
+        /// (older files: owned upgrades count as researched, see GameSession.RestoreResearch).
+        public const int CurrentSchemaVersion = 6;
 
         public int SchemaVersion = CurrentSchemaVersion;
         public string GameVersion = string.Empty;
@@ -70,6 +72,32 @@ namespace SpaceCleaner.Core
 
         public List<string> StorySecrets = new List<string>();
         public List<string> StoryEndings = new List<string>();
+
+        // M12 (schema 6).
+
+        /// <summary>A sector was chosen on the strategic table (false = none chosen).</summary>
+        public bool HasDestination;
+
+        /// <summary>Id of the chosen sector; empty with <see cref="HasDestination"/> = the landing zone.</summary>
+        public string DestinationSectorId = string.Empty;
+
+        /// <summary>"componentId:count" for every component in the ship's storage.</summary>
+        public List<string> ResearchComponents = new List<string>();
+
+        /// <summary>Researched technology ids.</summary>
+        public List<string> ResearchDone = new List<string>();
+
+        /// <summary>"techId:secondsLeft" per running research (the components were already paid).</summary>
+        public List<string> ResearchActive = new List<string>();
+
+        /// <summary>Component sources already taken (indices of the generated list) and that list's fingerprint.</summary>
+        public List<IdRange> SourcesTaken = new List<IdRange>();
+        public ulong SourcesFingerprint;
+
+        public double ScannerCooldown;
+
+        /// <summary>Source tracked by the Mk VI scanner, -1 = none.</summary>
+        public int ScannerTracked = -1;
     }
 
     /// <summary>

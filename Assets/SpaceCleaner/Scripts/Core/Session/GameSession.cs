@@ -64,7 +64,11 @@ namespace SpaceCleaner.Core
 
         public readonly bool Affordable;
 
-        public ShopOffer(UpgradeEffectKind branch, int ownedLevels, int totalLevels, UpgradeDefinition next, bool available, bool affordable)
+        /// <summary>M12: the technology that must be researched before <see cref="Next"/> is sold (null = none).</summary>
+        public readonly TechDefinition ResearchNeeded;
+
+        public ShopOffer(UpgradeEffectKind branch, int ownedLevels, int totalLevels, UpgradeDefinition next, bool available, bool affordable,
+            TechDefinition researchNeeded = null)
         {
             Branch = branch;
             OwnedLevels = ownedLevels;
@@ -72,6 +76,7 @@ namespace SpaceCleaner.Core
             Next = next;
             Available = available;
             Affordable = affordable;
+            ResearchNeeded = researchNeeded;
         }
 
         public bool IsComplete => Next == null;
@@ -198,6 +203,7 @@ namespace SpaceCleaner.Core
             Upgrades = new UpgradeState();
             LastOxygenStatus = Oxygen.Status;
             _unlockedCount = CountUnlocked();
+            InitResearch();
         }
 
         private void AddExplicit(DebrisSpawn spawn)
@@ -564,6 +570,13 @@ namespace SpaceCleaner.Core
                                       && SafeMath.IsFinite(save.PlayerPitch) && !capsuleMoved;
             session._unlockedCount = session.CountUnlocked();
             session.RestoreStory(save);
+            string researchError = session.RestoreResearch(save);
+            if (researchError != null)
+            {
+                error = researchError;
+                return null;
+            }
+
             session.Deaths = save.Deaths;
             session.PlayTimeSeconds = Math.Max(0, save.PlayTimeSeconds);
             session.LastOxygenStatus = session.Oxygen.Status;
@@ -571,6 +584,13 @@ namespace SpaceCleaner.Core
         }
 
         public SaveData CreateSaveData(PlayerPose pose, string gameVersion)
+        {
+            var data = CreateBaseSaveData(pose, gameVersion);
+            WriteResearch(data);
+            return data;
+        }
+
+        private SaveData CreateBaseSaveData(PlayerPose pose, string gameVersion)
         {
             return new SaveData
             {
@@ -1068,6 +1088,11 @@ namespace SpaceCleaner.Core
             }
 
             WreckPartCut?.Invoke(new WreckCutResult(wreckId, point, released, destroyed));
+            if (destroyed)
+            {
+                ReleaseWreckComponents(wreckId); // M12: the components inside are salvaged with the core
+            }
+
             return destroyed ? CutOutcome.WreckDestroyed : CutOutcome.PointCut;
         }
 
@@ -1180,6 +1205,7 @@ namespace SpaceCleaner.Core
             }
 
             PlayTimeSeconds += deltaSeconds;
+            TickResearch(deltaSeconds);
             if (insideCapsule)
             {
                 Oxygen.Refill(deltaSeconds, _balance.OxygenRefillPerSecond);
@@ -1246,6 +1272,24 @@ namespace SpaceCleaner.Core
             if (!string.IsNullOrEmpty(def.RequiresUpgradeId) && !Upgrades.IsOwned(def.RequiresUpgradeId))
             {
                 return PurchaseOutcome.MissingPrerequisite;
+            }
+
+            // M12: equipment of an advanced technology is sold only after its research.
+            var tech = Research.TechForUpgrade(def.Id);
+            if (tech != null && !IsTechUnlockedForPurchase(tech))
+            {
+                return PurchaseOutcome.ResearchRequired;
+            }
+
+            if (Wallet.Credits < def.CostCredits)
+            {
+                return PurchaseOutcome.NotEnoughCredits;
+            }
+
+            // M12 (audit D1): never let a purchase make an essential tool unaffordable for good.
+            if (EssentialStarvedBy(def) != null)
+            {
+                return PurchaseOutcome.ReservedForEssential;
             }
 
             if (!Wallet.TrySpend(ResourceKind.Credits, def.CostCredits))
@@ -1316,8 +1360,11 @@ namespace SpaceCleaner.Core
             }
 
             bool available = next != null && (string.IsNullOrEmpty(next.RequiresUpgradeId) || Upgrades.IsOwned(next.RequiresUpgradeId));
+            var tech = next != null ? Research.TechForUpgrade(next.Id) : null;
+            bool needsResearch = tech != null && !IsTechUnlockedForPurchase(tech);
+            available &= !needsResearch;
             bool affordable = next != null && Wallet.Credits >= next.CostCredits;
-            return new ShopOffer(branch, owned, total, next, available, affordable);
+            return new ShopOffer(branch, owned, total, next, available, affordable, needsResearch ? tech : null);
         }
 
         /// <summary>Buys the next level of a shop branch.</summary>
@@ -1383,6 +1430,15 @@ namespace SpaceCleaner.Core
                 return false;
             }
 
+            foreach (long c in _components)
+            {
+                if (c < 0)
+                {
+                    problem = "Negative research components.";
+                    return false;
+                }
+            }
+
             for (int w = 0; w < _wrecks.Length; w++)
             {
                 var wreck = _wrecks[w];
@@ -1445,6 +1501,12 @@ namespace SpaceCleaner.Core
                     break;
                 case UpgradeEffectKind.FlashlightTier:
                     FlashlightTier = (int)Math.Max(FlashlightTier, Math.Min(def.EffectValue, int.MaxValue));
+                    break;
+                case UpgradeEffectKind.ScannerTier:
+                    ScannerTierBought = (int)Math.Max(ScannerTierBought, Math.Min(def.EffectValue, int.MaxValue));
+                    break;
+                case UpgradeEffectKind.LabSlots:
+                    LabSlotsBought = (int)Math.Max(LabSlotsBought, Math.Min(def.EffectValue, ResearchValidation.MaxLabSlots));
                     break;
             }
         }

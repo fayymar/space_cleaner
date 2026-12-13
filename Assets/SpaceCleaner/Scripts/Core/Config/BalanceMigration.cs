@@ -16,8 +16,21 @@ namespace SpaceCleaner.Core
         /// Version 0/1 = M1 (one upgrade, all debris worth 1 unit). Version 2 = M2 (3×3 suit shop).
         /// Version 3 = M3 (tools, wreck parts, large wrecks). Version 4 = M4 (sectors, bigger cargo levels).
         /// Version 5 = M5–M9 (drones, hazards and protection, story, balance pass).
+        /// Version 6 = M12 (technology tree, research components, scanner generations, lab slots).
         /// </summary>
-        public const int CurrentVersion = 5;
+        public const int CurrentVersion = 6;
+
+        /// <summary>
+        /// The M5–M11 defaults (data version 5): today's defaults without the M12 additions. A test pins its dump to
+        /// the hash shipped with version 5, so this stays frozen.
+        /// </summary>
+        public static GameBalance M5Defaults()
+        {
+            var b = GameBalance.CreatePrototypeDefaults();
+            b.Upgrades.RemoveAll(u => u.Effect == UpgradeEffectKind.ScannerTier || u.Effect == UpgradeEffectKind.LabSlots);
+            b.Research = new ResearchSettings();
+            return b;
+        }
 
         /// <summary>The M1 defaults exactly as they shipped, frozen for comparison.</summary>
         public static GameBalance M1Defaults()
@@ -147,7 +160,7 @@ namespace SpaceCleaner.Core
 
         /// <summary>The defaults a config of <paramref name="version"/> was created from.</summary>
         public static GameBalance DefaultsOfVersion(int version)
-            => version <= 1 ? M1Defaults() : version == 2 ? M2Defaults() : version == 3 ? M3Defaults() : M4Defaults();
+            => version <= 1 ? M1Defaults() : version == 2 ? M2Defaults() : version == 3 ? M3Defaults() : version == 4 ? M4Defaults() : M5Defaults();
 
         private static void Chain(GameBalance b, UpgradeEffectKind effect, params (string id, string name, long cost, long value)[] levels)
         {
@@ -250,6 +263,18 @@ namespace SpaceCleaner.Core
             if (result.Protection.FlashlightRangeByTier == null || result.Protection.FlashlightRangeByTier.Length == 0)
             {
                 result.Protection.FlashlightRangeByTier = (float[])current.Protection.FlashlightRangeByTier.Clone();
+            }
+
+            // M12 addition: the technology tree. An asset saved before it existed has an empty block (Unity fills the
+            // field defaults); it gets the default tree. A tree the designer filled in is kept as it is.
+            if (result.Research == null || result.Research.IsEmpty)
+            {
+                result.Research = current.Research.Clone();
+                notes.Add("Research: the M12 technology tree, components and scanner were added.");
+            }
+            else if (result.Research.Scanner == null || result.Research.Scanner.Generations == 0)
+            {
+                result.Research.Scanner = current.Research.Scanner.Clone();
             }
 
             if (fromVersion < 3)

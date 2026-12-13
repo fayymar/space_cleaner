@@ -122,6 +122,20 @@ namespace SpaceCleaner.Gameplay
                 var item = u;
                 visit("upgrade." + item.Id, () => item.DisplayName, v => item.DisplayName = v);
             }
+
+            // M12: research components and technologies (name and description).
+            foreach (var c in b.Research?.Components ?? new List<ComponentDefinition>())
+            {
+                var item = c;
+                visit("component." + item.Id, () => item.DisplayName, v => item.DisplayName = v);
+            }
+
+            foreach (var t in b.Research?.Techs ?? new List<TechDefinition>())
+            {
+                var item = t;
+                visit("tech." + item.Id, () => item.DisplayName, v => item.DisplayName = v);
+                visit("techdesc." + item.Id, () => item.Description, v => item.Description = v);
+            }
         }
     }
 }

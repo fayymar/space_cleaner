@@ -59,6 +59,12 @@ namespace SpaceCleaner.Core
 
         /// <summary>M6: helmet lamp tier (range and brightness for dark sectors).</summary>
         FlashlightTier = 9,
+
+        /// <summary>M12: suit scanner generation (Mk I = 1 is built in; the value is the generation, see <see cref="ScannerSettings"/>).</summary>
+        ScannerTier = 10,
+
+        /// <summary>M12: number of research slots of the lab (the value is the total).</summary>
+        LabSlots = 11,
     }
 
     /// <summary>
@@ -422,6 +428,12 @@ namespace SpaceCleaner.Core
         public List<SectorDefinition> Sectors = new List<SectorDefinition>();
 
         /// <summary>
+        /// M12: research components, technology tree, component sources, lab and scanner. Empty = no tree (every
+        /// upgrade is bought with credits only, as before M12).
+        /// </summary>
+        public ResearchSettings Research = new ResearchSettings();
+
+        /// <summary>
         /// Prototype defaults from docs/BALANCE.md (M3): bigger debris is worth more units; the shop
         /// on the mother ship sells three suit branches and two tools (magnet, cutter) of three levels
         /// each; ten large wrecks lie at the edge of the field and are cut apart into big parts.
@@ -540,6 +552,10 @@ namespace SpaceCleaner.Core
                 Darkness = 0.65f, // in the shadow of the Earth
                 PieceScale = 1.7f,
             });
+
+            // M12: scanner generations and lab slots, then the technology tree over all upgrades.
+            ResearchDefaults.AddUpgrades(b);
+            b.Research = ResearchDefaults.Create();
             return b;
         }
 
@@ -595,6 +611,7 @@ namespace SpaceCleaner.Core
                 copy.WreckTypes.Add(w?.Clone());
             }
 
+            copy.Research = Research?.Clone();
             copy.Tools = Tools?.Clone();
             copy.Drones = Drones?.Clone();
             copy.Protection = Protection?.Clone();
@@ -895,6 +912,7 @@ namespace SpaceCleaner.Core
             ValidateWrecksAndTools(errors);
             ValidateDrones(errors);
             ValidateHazards(errors);
+            ResearchValidation.Validate(this, errors);
             ProgressionCheck.ValidateSectors(this, errors);
 
             // M4: with sectors, the dead-end check is a simulation of the whole progression

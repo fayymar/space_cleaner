@@ -60,6 +60,12 @@ namespace SpaceCleaner.Core
             Line(sb, "story.choices", JoinIds(data.StoryChoices));
             Line(sb, "story.secrets", JoinIds(data.StorySecrets));
             Line(sb, "story.endings", JoinIds(data.StoryEndings));
+            Line(sb, "destination", data.HasDestination ? "1;" + (IsSafeId(data.DestinationSectorId) ? data.DestinationSectorId : string.Empty) : "0;");
+            Line(sb, "research.components", JoinPairs(data.ResearchComponents));
+            Line(sb, "research.done", JoinPairs(data.ResearchDone));
+            Line(sb, "research.active", JoinPairs(data.ResearchActive));
+            Line(sb, "research.sources", data.SourcesFingerprint.ToString(Inv) + ";" + JoinRanges(data.SourcesTaken));
+            Line(sb, "scanner", data.ScannerCooldown.ToString("R", Inv) + ";" + data.ScannerTracked.ToString(Inv));
             foreach (var sector in data.Sectors ?? new List<SectorSaveData>())
             {
                 if (sector == null || !IsSafeId(sector.Id))
@@ -193,6 +199,49 @@ namespace SpaceCleaner.Core
                 d.StorySecrets = StoryIds(values, "story.secrets");
                 d.StoryEndings = StoryIds(values, "story.endings");
 
+                // M12 (schema 6). Missing keys = a save from before M12 (migrated by the session).
+                if (values.TryGetValue("destination", out var destination))
+                {
+                    string[] dp = destination.Split(';');
+                    if (dp.Length != 2 || (dp[0] != "0" && dp[0] != "1") || (dp[1].Length > 0 && !IsSafeId(dp[1])))
+                    {
+                        error = "Save has an invalid destination.";
+                        return false;
+                    }
+
+                    d.HasDestination = dp[0] == "1";
+                    d.DestinationSectorId = dp[1];
+                }
+
+                d.ResearchComponents = Pairs(values, "research.components");
+                d.ResearchDone = Pairs(values, "research.done");
+                d.ResearchActive = Pairs(values, "research.active");
+                if (values.TryGetValue("research.sources", out var sources))
+                {
+                    int semi = sources.IndexOf(';');
+                    if (semi <= 0)
+                    {
+                        error = "Save has an invalid component source line.";
+                        return false;
+                    }
+
+                    d.SourcesFingerprint = ulong.Parse(sources.Substring(0, semi), NumberStyles.Integer, Inv);
+                    d.SourcesTaken = ParseRanges(sources.Substring(semi + 1));
+                }
+
+                if (values.TryGetValue("scanner", out var scanner))
+                {
+                    string[] sp = scanner.Split(';');
+                    if (sp.Length != 2)
+                    {
+                        error = "Save has an invalid scanner line.";
+                        return false;
+                    }
+
+                    d.ScannerCooldown = double.Parse(sp[0], NumberStyles.Float, Inv);
+                    d.ScannerTracked = int.Parse(sp[1], NumberStyles.Integer, Inv);
+                }
+
                 foreach (var pair in values)
                 {
                     if (!pair.Key.StartsWith(SectorPrefix, StringComparison.Ordinal))
@@ -288,6 +337,60 @@ namespace SpaceCleaner.Core
             }
 
             return result;
+        }
+
+        /// <summary>M12 lists: "id" or "id:number" tokens, ids are safe ids, numbers invariant.</summary>
+        private static string JoinPairs(List<string> items)
+        {
+            var safe = new List<string>();
+            foreach (var item in items ?? new List<string>())
+            {
+                if (IsPairToken(item))
+                {
+                    safe.Add(item);
+                }
+            }
+
+            return string.Join(",", safe);
+        }
+
+        private static List<string> Pairs(Dictionary<string, string> values, string key)
+        {
+            var result = new List<string>();
+            if (!values.TryGetValue(key, out var text) || text.Length == 0)
+            {
+                return result;
+            }
+
+            foreach (var item in text.Split(','))
+            {
+                if (!IsPairToken(item))
+                {
+                    throw new FormatException($"Invalid entry in '{key}'.");
+                }
+
+                result.Add(item);
+            }
+
+            return result;
+        }
+
+        private static bool IsPairToken(string token)
+        {
+            if (string.IsNullOrEmpty(token))
+            {
+                return false;
+            }
+
+            int colon = token.IndexOf(':');
+            if (colon < 0)
+            {
+                return IsSafeId(token);
+            }
+
+            string number = token.Substring(colon + 1);
+            return IsSafeId(token.Substring(0, colon)) && number.Length > 0
+                   && double.TryParse(number, NumberStyles.Float, Inv, out double v) && !double.IsNaN(v) && !double.IsInfinity(v);
         }
 
         private static bool IsStoryToken(string token)

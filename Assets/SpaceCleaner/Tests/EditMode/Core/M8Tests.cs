@@ -110,6 +110,9 @@ namespace SpaceCleaner.Tests.Core
             keys.AddRange(b.DebrisTypes.Select(x => "debris." + x.Id));
             keys.AddRange(b.WreckTypes.Select(x => "wreck." + x.Id));
             keys.AddRange(b.Upgrades.Select(x => "upgrade." + x.Id));
+            keys.AddRange(b.Research.Components.Select(x => "component." + x.Id)); // M12
+            keys.AddRange(b.Research.Techs.Select(x => "tech." + x.Id));
+            keys.AddRange(b.Research.Techs.Select(x => "techdesc." + x.Id));
             foreach (string key in keys)
             {
                 Assert.That(names.ContainsKey(key), Is.True, "No English name for " + key);

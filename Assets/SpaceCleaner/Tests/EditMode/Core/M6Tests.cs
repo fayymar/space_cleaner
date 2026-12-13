@@ -15,6 +15,7 @@ namespace SpaceCleaner.Tests.Core
         {
             var s = GameSession.CreateNew(GameBalance.CreatePrototypeDefaults());
             s.Wallet.TryAdd(ResourceKind.Credits, 1_000_000);
+            s.DebugCompleteAllResearch(); // M12: the protection levels are researched in the lab first
             return s;
         }
 
