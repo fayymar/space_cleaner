@@ -34,21 +34,24 @@ namespace SpaceCleaner.Gameplay
         /// <summary>The factory tools and gloves are modelled at real size; in first person they read better slightly smaller.</summary>
         public const float ViewScale = 0.7f;
 
+        /// <summary>Rendering layer only the hands and the held tool use: a soft fill light reaches nothing else.</summary>
+        public const uint HandFillLayer = 4u;
+
         /// <summary>Rest pose of the tool origin (its grip) in head space.</summary>
-        public static readonly Vector3 RestPosition = new Vector3(0.165f, -0.19f, 0.50f);
+        public static readonly Vector3 RestPosition = new Vector3(0.185f, -0.205f, 0.58f);
         public static readonly Vector3 RestEuler = new Vector3(-4f, -10f, -10f);
 
         /// <summary>Wrist (hand root) placements in head space, view FOV 60°, 16:9 (x is widened on wider screens).</summary>
-        public static readonly Vector3 RightIdlePosition = new Vector3(0.150f, -0.160f, 0.300f);
-        public static readonly Vector3 RightIdleEuler = new Vector3(-6f, -20f, 58f);
-        public static readonly Vector3 LeftIdlePosition = new Vector3(-0.158f, -0.168f, 0.305f);
-        public static readonly Vector3 LeftIdleEuler = new Vector3(-8f, 22f, -52f);
-        public static readonly Vector3 RightReachPosition = new Vector3(0.095f, -0.075f, 0.40f);
+        public static readonly Vector3 RightIdlePosition = new Vector3(0.190f, -0.150f, 0.300f);
+        public static readonly Vector3 RightIdleEuler = new Vector3(-34f, -14f, 78f);
+        public static readonly Vector3 LeftIdlePosition = new Vector3(-0.205f, -0.160f, 0.315f);
+        public static readonly Vector3 LeftIdleEuler = new Vector3(-30f, 16f, -72f);
+        public static readonly Vector3 RightReachPosition = new Vector3(0.120f, -0.072f, 0.40f);
         public static readonly Vector3 RightReachEuler = new Vector3(-26f, -12f, 34f);
-        public static readonly Vector3 LeftReachPosition = new Vector3(-0.100f, -0.080f, 0.40f);
+        public static readonly Vector3 LeftReachPosition = new Vector3(-0.125f, -0.078f, 0.40f);
         public static readonly Vector3 LeftReachEuler = new Vector3(-26f, 14f, -32f);
         /// <summary>Left wrist lifted to read the wrist computer (the rotation is solved so the screen faces the eyes).</summary>
-        public static readonly Vector3 LeftScanPosition = new Vector3(-0.075f, -0.095f, 0.265f);
+        public static readonly Vector3 LeftScanPosition = new Vector3(-0.105f, -0.110f, 0.270f);
 
         /// <summary>Shoulder points the sleeves aim at (head space).</summary>
         private static readonly Vector3 ShoulderRight = new Vector3(0.19f, -0.32f, -0.06f);
@@ -130,7 +133,7 @@ namespace SpaceCleaner.Gameplay
         private int _lastPulses = -1;
 
         private Transform _screenBone;
-        private Vector3 _screenNormalLocal = new Vector3(-0.6f, 0.8f, 0f); // hand-root space fallback (back/top of the left cuff)
+        private Vector3 _screenNormalLocal = new Vector3(-0.766f, 0.643f, 0f); // left hand-root space: out of the wrist computer glass (HANDS.md, Gloves v2)
         private Canvas _wristCanvas;
         private Text _wristLine1, _wristLine2, _wristLine3;
         private Image _wristBar;
@@ -186,7 +189,7 @@ namespace SpaceCleaner.Gameplay
             _renderer.receiveShadows = false;
             _renderer.lightProbeUsage = LightProbeUsage.Off;
             _renderer.reflectionProbeUsage = ReflectionProbeUsage.Simple;
-            _renderer.renderingLayerMask = ArtLighting.ExteriorLayer | ArtLighting.InteriorLayer;
+            _renderer.renderingLayerMask = ArtLighting.ExteriorLayer | ArtLighting.InteriorLayer | HandFillLayer;
             _renderer.enabled = false;
             if (ArtLibrary.Active != null && ArtLibrary.Active.Atlas != null)
             {
@@ -202,6 +205,7 @@ namespace SpaceCleaner.Gameplay
             _rigL = art != null ? EvaHandRig.Create(art.HandLeftRig, _leftModel, false, art) : null;
             PlaceRightRig(false);
             BuildWristScreen();
+            BuildFillLight();
 
             _block = new MaterialPropertyBlock();
             _lastHeadRotation = _head.rotation;
@@ -298,6 +302,36 @@ namespace SpaceCleaner.Gameplay
             _rigR.Root.localRotation = onTool ? Quaternion.Euler(GripHandEuler) : Quaternion.identity;
         }
 
+        /// <summary>
+        /// A soft, shadowless fill from above-front that lights only the hands and the tool (own rendering layer): on the
+        /// night side of the Earth the gloves would otherwise be black silhouettes. The world is not affected.
+        /// </summary>
+        private void BuildFillLight()
+        {
+            foreach (var rig in new[] { _rigR, _rigL })
+            {
+                if (rig != null && rig.Renderer != null)
+                {
+                    rig.Renderer.renderingLayerMask |= HandFillLayer;
+                }
+            }
+
+            var go = new GameObject("HandFillLight");
+            go.transform.SetParent(_head, false);
+            go.transform.localRotation = Quaternion.Euler(38f, -18f, 0f);
+            var light = go.AddComponent<Light>();
+            light.type = LightType.Directional;
+            light.color = new Color(0.86f, 0.9f, 1f);
+            light.intensity = 1.8f;
+            light.shadows = LightShadows.None;
+            light.renderingLayerMask = (int)HandFillLayer;
+            var data = light.GetUniversalAdditionalLightData();
+            if (data != null)
+            {
+                data.renderingLayers = HandFillLayer;
+            }
+        }
+
         /// <summary>The live display of the wrist computer: a tiny world-space canvas on the left cuff's screen.</summary>
         private void BuildWristScreen()
         {
@@ -319,7 +353,7 @@ namespace SpaceCleaner.Gameplay
             if (_screenBone != null)
             {
                 // the generator gives the screen centre; its normal is the bone axis closest to "out of the cuff"
-                _screenNormalLocal = ClosestAxis(_screenBone, _rigL.Root, _screenNormalLocal);
+                // the normal comes from the generator data, not from the imported bone axes (FBX may re-orient bones)
             }
 
             PlaceWristCanvas(rt, parent);
@@ -327,9 +361,9 @@ namespace SpaceCleaner.Gameplay
             var bg = UiKit.Rect("Bg", rt, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             UiKit.Fill(bg, new Color(0.01f, 0.05f, 0.07f, 0.92f));
             bg.gameObject.layer = ViewModelLayer;
-            _wristLine1 = WristLabel(rt, "L1", 50, new Vector2(0f, 62f), HudPalette.EmissiveCyan, true);
-            _wristLine2 = WristLabel(rt, "L2", 44, new Vector2(0f, 8f), HudPalette.OffWhite, true);
-            _wristLine3 = WristLabel(rt, "L3", 38, new Vector2(0f, -46f), HudPalette.EmissiveCyan, false);
+            _wristLine1 = WristLabel(rt, "L1", 42, new Vector2(0f, 62f), HudPalette.EmissiveCyan, true);
+            _wristLine2 = WristLabel(rt, "L2", 40, new Vector2(0f, 8f), HudPalette.OffWhite, true);
+            _wristLine3 = WristLabel(rt, "L3", 34, new Vector2(0f, -46f), HudPalette.EmissiveCyan, false);
             var barBack = UiKit.Rect("BarBack", rt, new Vector2(0.08f, 0f), new Vector2(0.92f, 0f), new Vector2(0f, 26f), new Vector2(0f, 12f));
             UiKit.Fill(barBack, new Color(0.2f, 0.85f, 1f, 0.18f));
             _wristBar = UiKit.Fill(UiKit.Rect("Bar", barBack, Vector2.zero, new Vector2(0f, 1f), Vector2.zero, Vector2.zero, new Vector2(0f, 0.5f)),
@@ -342,23 +376,17 @@ namespace SpaceCleaner.Gameplay
 
         private void PlaceWristCanvas(RectTransform rt, Transform parent)
         {
-            // 34 × 22 mm in the glove's own size (the parent chain carries ViewScale)
-            float s = 0.034f / 340f / Mathf.Max(0.01f, parent.lossyScale.x / Mathf.Max(0.0001f, _leftModel.lossyScale.x));
-            rt.localScale = Vector3.one * s;
-            if (_screenBone != null)
-            {
-                Vector3 n = _screenBone.InverseTransformDirection(_rigL.Root.TransformDirection(_screenNormalLocal)).normalized;
-                rt.localPosition = n * 0.0007f; // just above the glass
-                rt.localRotation = Quaternion.LookRotation(-n, Perpendicular(n, _screenBone.InverseTransformDirection(_rigL.Root.forward)));
-            }
-            else
-            {
-                // no screen helper in an older glove: sit on the cuff, 5 cm behind the wrist, on the back/top side
-                Vector3 n = parent.InverseTransformDirection(_rigL.Root.TransformDirection(_screenNormalLocal)).normalized;
-                Vector3 back = parent.InverseTransformDirection(_rigL.Root.TransformDirection(Vector3.back));
-                rt.localPosition = back * 0.055f + n * 0.047f;
-                rt.localRotation = Quaternion.LookRotation(-n, Perpendicular(n, parent.InverseTransformDirection(_rigL.Root.forward)));
-            }
+            // everything in world space (FBX bones may carry their own scale): 34 × 22 mm on the glove at view scale
+            float glove = _leftModel.lossyScale.x;
+            Vector3 n = _rigL.Root.TransformDirection(_screenNormalLocal).normalized;
+            Vector3 up = Perpendicular(n, _rigL.Root.forward);
+            Vector3 centre = _screenBone != null
+                ? _screenBone.position
+                : _rigL.Root.position + _rigL.Root.TransformDirection(Vector3.back) * 0.055f * glove + n * 0.047f * glove; // older glove: on the cuff
+            rt.position = centre + n * 0.0008f * glove; // just above the glass
+            rt.rotation = Quaternion.LookRotation(-n, up);
+            float worldScale = 0.034f * glove / 340f;
+            rt.localScale = Vector3.one * (worldScale / Mathf.Max(1e-6f, parent.lossyScale.x));
         }
 
         private static Vector3 Perpendicular(Vector3 n, Vector3 up)

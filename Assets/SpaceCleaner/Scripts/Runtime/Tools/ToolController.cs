@@ -509,13 +509,13 @@ namespace SpaceCleaner.Gameplay
             {
                 if (i >= _magnetBeams.Count)
                 {
-                    var beam = EffectFactory.CreateBeam("MagnetBeam_" + i, transform, artMagnet ? art.FxBeamMagnet : magnetBeamMaterial, artMagnet ? 0.08f : 0.025f);
+                    var beam = EffectFactory.CreateBeam("MagnetBeam_" + i, transform, artMagnet ? art.FxBeamMagnet : magnetBeamMaterial, artMagnet ? 0.032f : 0.018f); // thin energy trails, not ropes
                     if (artMagnet)
                     {
                         beam.textureMode = LineTextureMode.Tile;
-                        beam.endWidth = 0.035f;
-                        beam.startColor = new Color(1f, 1f, 1f, 1f);
-                        beam.endColor = new Color(1f, 1f, 1f, 0.5f);
+                        beam.endWidth = 0.012f;
+                        beam.startColor = new Color(1f, 1f, 1f, 0.75f);
+                        beam.endColor = new Color(1f, 1f, 1f, 0.25f);
                     }
 
                     _magnetBeams.Add(beam);

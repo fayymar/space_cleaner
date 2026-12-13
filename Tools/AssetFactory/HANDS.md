@@ -164,3 +164,99 @@ Sleeve aimed at a shoulder point (0.19, −0.32, −0.06) head space. Proposal o
 * The rigid display/ring follow `forearm`; the wrist strap on the glove follows the hand/forearm blend.
 * Pose `Handle` thumb and `Hold` thumb are approximate (no object in the scene to verify against in game).
 * Not yet verified in Unity (import, material, `EvaHandRig` behaviour) — Unity was not opened.
+
+---
+
+# Gloves v2 (variant 2, "stylish industrial sci-fi work glove")
+
+Generator: `Tools/AssetFactory/build_gloves_v2.py` (imports helpers from `build_hands.py`; overwrites the same FBX /
+texture files, adds new renders, keeps the old `Gear_Hand*.jpg`).
+
+```
+blender -b --factory-startup --python Tools/AssetFactory/build_gloves_v2.py
+    -- --no-render         FBX + textures only
+    -- --no-bake           keep the existing Gear_Hand_* textures (UVs are deterministic)
+    -- --renders a,b       subset: leftright,palms,back,fingers,cuff,computer,poses,fp
+    -- --fast              fewer render samples
+    -- --clay DIR          clay renders of the high-res glove + armour shells, nothing written
+```
+
+Runtime ≈ 5.5 min (GTX 1660 SUPER, CUDA): build/UV 2.4 min, bake + paint 72 s, renders ≈ 2 min.
+
+## Outputs
+
+| file | content |
+|---|---|
+| `Assets/SpaceCleaner/Art/Models/Rigged/Gear_HandRight.fbx` / `Gear_HandLeft.fbx` | same objects / slot / FBX settings as A12 |
+| `Assets/SpaceCleaner/Art/Textures/Hero/Gear_Hand_{BaseColor,Normal,MetallicSmoothness,Occlusion,Emission}.png` | 2048², same encodings as above |
+| `docs/art/renders/Gloves_v2_LeftRight.jpg`, `_Palms`, `_Back`, `_Fingers_Closeup`, `_Cuff_Closeup`, `_WristComputer` | review renders |
+| `docs/art/renders/Gloves_v2_Poses.jpg` | rows Relaxed, MagnetGrip, CutterGrip, Fist, Reach, Point; columns: right back ¾, right palm ¾, left back ¾ |
+| `docs/art/renders/Gloves_v2_FirstPerson.jpg` | head camera, vertical FOV 70°, 16:9, both hands relaxed |
+
+Triangles: **right 29 581, left 29 847** (glove body ≈ 11.8 k, armour shells ≈ 8.6 k, cuff + sleeve ≈ 9.0 k,
+right status panel 188, left wrist computer 454). Verts 14 838 / 14 982. Texel density (2048²): glove ≈ 3 560 px/m,
+plate tops ≈ 3 600 px/m (outer discs ×1.35, hidden undersides ×0.22), sleeve near the cuff ≈ 1 750 px/m; UV coverage 52 %,
+238 islands. Both cuff variants have their own islands in the one atlas (the right hand simply doesn't use the computer
+islands and vice versa).
+
+## Build
+
+* **Glove body**: the A12 SDF (same palm / finger volumes, cupped palm, webs) with new regions: graphite technical fabric
+  (fine plain weave), raised black rubber pads on the palm side (diamond-quilted main pad, grip dots on finger pads),
+  rubber fingertip caps, ribbed dark wrist elastic; orange contrast stitching inside every pad border and along the
+  palm/side pattern seams (no stitching across the armoured back).
+* **Armour**: 21 closed shells from the same field (offset shell 0.3 mm above the fabric, 1.65 mm thick, intersected
+  with a rounded region in phalanx coordinates, 0.8 mm edge rounding): one plate per phalanx (15, incl. thumb), one
+  padded dome per knuckle (4), back-of-hand plate with a recessed cyan light strip (orange frame) and a chevron logo
+  plate near the wrist. Plates: white-grey composite, smoothness ≈ 0.56, thin orange edge trim, scuffed edges, micro
+  scratches. **Every shell is weighted 1.0 to one bone** (phalanx plates → their phalanx, knuckles / back plate / logo → `hand`).
+  Plates stop ≈ 4 mm before each joint, so they sit on the rigid part of the fabric weights.
+* **Cuff** (forearm, rigid): dark seal, chunky white composite ring, steel ring, orange band, steel ring, second white
+  ring with two latches, suit seal. **Left only**: wrist computer (housing 46 × 36 mm, bezel, flat screen quad 34 × 22 mm,
+  2 buttons). **Right only**: small status panel with a 3-segment cyan LED strip and an orange button (same spot).
+* **Sleeve**: white-grey suit fabric with three dark segment bands (raised 1.1 mm, stitched edges), y = −0.084 … −0.395.
+* **Bake**: exploded (plates +0.5 m X, computer +0.5 m Z during the bake), then moved back. Emission is black except the
+  back-plate light strip, the screen frame / corner marks and the right status LEDs. The baked screen is dark glass
+  (smoothness 0.92) with only a thin cyan frame — the live content comes from Unity.
+
+## Rig: unchanged + one locator bone on the LEFT hand
+
+17 bones, names, hierarchy, head/tail, frames, pose table: **unchanged** (no bone was moved). The left FBX has an 18th
+bone **`wrist_screen_L`**, child of `forearm_L`, no vertex group (deform flag set only so the deform-only FBX export
+keeps it; it has zero weights). Bone frame: local Y = screen up (towards the fingers), local Z = screen normal (out of
+the glass). Verified on re-import: present, parent `forearm_L`, Z axis = normal.
+
+LEFT hand, Unity hand-root space (metres):
+
+| | value |
+|---|---|
+| head (screen centre, on the glass) | **(−0.0446, 0.0374, −0.0600)** |
+| tail | (−0.0446, 0.0374, −0.0400) |
+| screen normal (out of the glass) | **(−0.766, 0.643, 0.000)** |
+| screen up (towards the fingers) | **(0, 0, 1)** |
+| screen size | 0.034 (along up) × 0.022 (across) m |
+
+The screen sits 40° from the back of the hand towards the thumb side, on the cuff (forearm bone, does not bend with the
+wrist). Recommended in Unity: find `wrist_screen_L`, place the UI at its position and build the rotation from the vectors
+above (`Quaternion.LookRotation(-normal, up)` for a canvas facing out), rather than relying on the imported bone's
+local axes (FBX axis conversion may change bone-local orientation — not verified in Unity).
+
+## First-person reference (head space, Unity, view scale 0.7), pose Relaxed
+
+| hand | localPosition | localEulerAngles | sleeve aimed at shoulder |
+|---|---|---|---|
+| right | **(0.140, −0.152, 0.270)** | **(−10, −18, 85)** | (0.19, −0.32, −0.06) |
+| left | **(−0.146, −0.160, 0.280)** | **(−6, 22, −78)** | (−0.19, −0.32, −0.06) |
+
+Backs of the hands face the camera, palms down and slightly towards each other, the left wrist computer is visible at
+the bottom left. Proposal only (lead decision); see `Gloves_v2_FirstPerson.jpg`.
+
+## Known limitations (v2)
+
+* Thenar / thumb-web area on the palm still shows the crumpled crease of the A12 SDF (visible in `Gloves_v2_Palms.jpg`).
+* Knuckle bumps are separate rigid domes on `hand`: in a full fist the fabric slides away underneath them (gap, no
+  penetration); finger plates are ~12–16 mm tiles and can read slightly "tile-like" from far away.
+* Plate rims have few polygons (≈ 400 tris per plate); silhouettes are slightly faceted in extreme close-ups.
+* Linear-blend skinning limits as before (palm crease bunching > 100° PIP); no corrective shapes.
+* Light strip / screen frame / LEDs are baked emission only (no animation); not verified in Unity (import, URP material,
+  `EvaHandRig`, locator orientation) — Unity was not opened.

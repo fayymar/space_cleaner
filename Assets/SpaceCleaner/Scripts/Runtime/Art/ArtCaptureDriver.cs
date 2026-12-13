@@ -82,6 +82,14 @@ namespace SpaceCleaner.Gameplay
                 yield break;
             }
 
+            if (Arg("-sc-scenario") == "hands")
+            {
+                yield return Hands(root, tag);
+                Debug.Log("[ArtCapture] done: " + _dir);
+                Application.Quit(0);
+                yield break;
+            }
+
             if (Arg("-sc-scenario") == "display")
             {
                 yield return DisplayScaling(root, tag);
@@ -534,6 +542,242 @@ namespace SpaceCleaner.Gameplay
             yield return Shot("m12_18_scan_belt_wave_" + tag);
             yield return new WaitForSeconds(3.2f);
             yield return Shot("m12_19_scan_belt_markers_" + tag);
+        }
+
+        // ------------------------------------------------------------------ dual hands + lock magnet acceptance shots
+
+        /// <summary>Position of the free piece with the most free neighbours within <paramref name="radius"/>.</summary>
+        private Vector3 DensestCluster(GameRoot root, Vector3 near, float searchRadius, float radius)
+        {
+            var list = new System.Collections.Generic.List<Vector3>();
+            foreach (var p in root.Field.Pieces)
+            {
+                if (p != null && p.gameObject.activeSelf && root.Session.Ledger.GetLocation(p.DebrisId) == Core.DebrisLocation.World
+                    && Vector3.Distance(p.transform.position, near) < searchRadius)
+                {
+                    list.Add(p.transform.position);
+                }
+            }
+
+            Vector3 best = near + Vector3.forward * 10f;
+            int bestN = -1;
+            for (int i = 0; i < list.Count; i++)
+            {
+                int n = 0;
+                for (int j = 0; j < list.Count; j++)
+                {
+                    if ((list[j] - list[i]).sqrMagnitude < radius * radius)
+                    {
+                        n++;
+                    }
+                }
+
+                if (n > bestN)
+                {
+                    bestN = n;
+                    best = list[i];
+                }
+            }
+
+            return best;
+        }
+
+        private DebrisPiece PieceWithUnits(GameRoot root, Vector3 near, long minUnits, float maxDistance)
+        {
+            DebrisPiece best = null;
+            float bestD = maxDistance;
+            foreach (var p in root.Field.Pieces)
+            {
+                if (p == null || !p.gameObject.activeSelf || root.Session.Ledger.GetLocation(p.DebrisId) != Core.DebrisLocation.World
+                    || root.Session.Ledger.GetUnits(p.DebrisId) < minUnits)
+                {
+                    continue;
+                }
+
+                float d = Vector3.Distance(p.transform.position, near);
+                if (d < bestD)
+                {
+                    best = p;
+                    bestD = d;
+                }
+            }
+
+            return best;
+        }
+
+        /// <summary>
+        /// Dual hands and the lock magnet in the built game: both hands in space, idle, flight, small and bulky grabs,
+        /// magnet sweep with locked pieces, cutter, wrist scanner, hatch, terminal, walking in the ship; plus a frame
+        /// sequence of a magnet fly-by (pieces captured in passing keep chasing the player).
+        /// </summary>
+        private IEnumerator Hands(GameRoot root, string tag)
+        {
+            if (root.TitleOpen)
+            {
+                root.CloseTitle();
+            }
+
+            _input = new ScriptedInputSource();
+            root.Input.SetSource(_input);
+            var s = root.Session;
+            s.Wallet.TryAdd(Core.ResourceKind.Credits, 2_000_000);
+            for (int i = 0; i < 4; i++)
+            {
+                root.TryBuyBranch(Core.UpgradeEffectKind.InventoryCapacity);
+            }
+
+            root.TryBuyBranch(Core.UpgradeEffectKind.MagnetTier);
+            root.TryBuyBranch(Core.UpgradeEffectKind.CutterTier);
+            s.Wallet.TryAdd(Core.ResourceKind.Fuel, 125_000);
+            Vector3 capsule = root.Capsule.transform.position;
+            Vector3 earth = PrototypeWorldBuilder.EarthPosition;
+            Vector3 spaceEye = capsule + new Vector3(3f, 5f, 34f);
+            root.SelectToolSlot(1);
+            yield return Frames(30);
+
+            // 1–2. both hands in open space (HUD on / HUD off)
+            LookFrom(root, spaceEye, earth);
+            yield return Frames(90);
+            yield return Shot("hands_01_space_" + tag);
+            GameSettings.HudHidden = true;
+            yield return Frames(20);
+            yield return Shot("hands_02_idle_" + tag);
+            GameSettings.HudHidden = false;
+
+            // 3. flying forward with Shift (the hands lean back a little)
+            _input.Held = new PlayerInputFrame { Move = new Vector2(0f, 1f), Boost = true };
+            yield return new WaitForSeconds(0.7f);
+            yield return Shot("hands_03_flight_" + tag);
+            _input.Held = default;
+            yield return new WaitForSeconds(1.2f);
+
+            // 4. grabbing a small piece (one hand) — only a real pickup plays the grab
+            var piece = PieceNear(root, spaceEye, 3f);
+            if (piece != null)
+            {
+                Vector3 p = piece.transform.position;
+                LookFrom(root, p + (spaceEye - p).normalized * 2.2f + Vector3.right * 0.3f, p);
+                yield return Frames(25);
+                _input.Press(new PlayerInputFrame { InteractPressed = true });
+                yield return Frames(8);
+                yield return Shot("hands_04_grab_small_" + tag);
+                yield return new WaitForSeconds(1f);
+            }
+
+            // 5. a bulky piece: both hands
+            var big = PieceWithUnits(root, spaceEye, ToolViewModel.BulkyUnits, 400f);
+            if (big != null)
+            {
+                Vector3 p = big.transform.position;
+                LookFrom(root, p + (p - earth).normalized * 2.4f, p);
+                yield return Frames(30);
+                _input.Press(new PlayerInputFrame { InteractPressed = true });
+                yield return Frames(8);
+                yield return Shot("hands_05_grab_big_" + tag);
+                yield return new WaitForSeconds(1f);
+            }
+
+            s.RecycleCarried();
+
+            // 6. the magnet over the densest cluster nearby: locked pieces outlined, chasing the player
+            root.SelectToolSlot(2);
+            Vector3 cluster = DensestCluster(root, spaceEye, 160f, 8f);
+            Vector3 outward = (cluster - earth).normalized;
+            Vector3 dir = Vector3.Cross(outward, Vector3.up).normalized;
+            Vector3 eye = cluster + outward * 3f - dir * 13f;
+            LookFrom(root, eye, cluster);
+            yield return Frames(60);
+            _input.Held = new PlayerInputFrame { PrimaryHeld = true };
+            yield return Frames(20);
+            yield return Shot("hands_06_magnet_" + tag);
+
+            // fly-by: keep the button and fly past the cluster at ~14 m/s looking along the way, then look back —
+            // what the cone swept over keeps chasing the player (a frame every ~0.25 s)
+            float shotTimer = 0f;
+            int frame = 0;
+            for (float t = 0f; t < 3.2f && frame < 12; t += Time.deltaTime)
+            {
+                eye += dir * 14f * Time.deltaTime;
+                Vector3 look = t < 1.9f ? eye + dir * 10f + (cluster - eye).normalized * 4f : eye - dir * 10f; // turn back after passing
+                LookFrom(root, eye, look);
+                shotTimer -= Time.deltaTime;
+                if (shotTimer <= 0f)
+                {
+                    shotTimer = 0.27f;
+                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(_dir, "magnet_flyby_" + frame.ToString("00") + "_" + tag + ".png"));
+                    frame++;
+                }
+
+                yield return null;
+            }
+
+            _input.Held = default;
+            yield return Frames(30);
+            yield return Shot("magnet_flyby_end_" + tag);
+            s.RecycleCarried();
+
+            // 7. cutter on a wreck mount
+            root.DebugUnlockAllSectors();
+            root.SelectToolSlot(3);
+            var wrecks = root.Wrecks;
+            WreckAttachmentPoint mount = null;
+            for (int w = 0; w < (wrecks != null ? wrecks.Count : 0) && mount == null; w++)
+            {
+                var m = wrecks.GetPoint(w, 0);
+                if (m != null && m.gameObject.activeInHierarchy)
+                {
+                    mount = m;
+                }
+            }
+
+            if (mount != null)
+            {
+                Vector3 m = mount.transform.position;
+                Vector3 away = (m - wrecks.GetWreck(mount.WreckId).position).normalized;
+                LookFrom(root, m + away * 3f + Vector3.up * 0.6f, m);
+                yield return Frames(60);
+                _input.Held = new PlayerInputFrame { PrimaryHeld = true };
+                yield return Frames(45);
+                yield return Shot("hands_07_cutter_" + tag);
+                _input.Held = default;
+            }
+
+            // 8. wrist scanner (F tap): the left wrist comes up, the display shows the live state
+            root.SelectToolSlot(1);
+            LookFrom(root, spaceEye, earth);
+            yield return Frames(40);
+            root.Scanner.Pulse();
+            yield return new WaitForSeconds(0.55f);
+            yield return Shot("hands_08_scanner_" + tag);
+            yield return new WaitForSeconds(1.5f);
+
+            // 9. the side hatch (inside the capsule, hand on the handle, E)
+            var c = root.Capsule.transform;
+            LookFrom(root, c.TransformPoint(new Vector3(-0.6f, 0.45f, 0.5f)), c.TransformPoint(new Vector3(1.6f, -0.1f, -0.45f)));
+            yield return Frames(40);
+            _input.Press(new PlayerInputFrame { InteractPressed = true });
+            yield return Frames(6);
+            yield return Shot("hands_09_hatch_" + tag);
+            yield return Frames(40);
+
+            // 10–11. the ship: the lab terminal (pressing), then walking in the hall (hands out of view)
+            root.Player.Teleport(root.SpawnPoint.position, root.Capsule.transform.eulerAngles.y, 0f);
+            root.StartAutopilotTo(GameRoot.ShipDestination);
+            yield return WaitTravel(root);
+            var ship = root.Ship.transform;
+            LookFrom(root, ship.TransformPoint(new Vector3(6.1f, 1.75f, 11.2f)), ship.TransformPoint(new Vector3(7.35f, 1.05f, 11.8f)));
+            yield return Frames(50); // the hand comes up and points at the terminal (E would open the tree over it)
+            yield return Shot("hands_10_terminal_" + tag);
+            if (root.ResearchOpen)
+            {
+                root.SetResearchOpen(false);
+            }
+
+            LookFrom(root, ship.TransformPoint(new Vector3(0.6f, 1.75f, 1.5f)), ship.TransformPoint(new Vector3(0.6f, 1.5f, 10.5f)));
+            _input.Held = new PlayerInputFrame { Move = new Vector2(0f, 1f) };
+            yield return new WaitForSeconds(1.0f);
+            yield return Shot("hands_11_ship_walk_" + tag);
+            _input.Held = default;
         }
 
         // ------------------------------------------------------------------ display settings: UI scaling at any resolution
