@@ -248,8 +248,8 @@ namespace SpaceCleaner.Tests.Core
         {
             string dump = DefaultsDump.Of(GameBalance.CreatePrototypeDefaults());
             string hash = SaveSerializer.Checksum(dump);
-            Assert.That(BalanceMigration.CurrentVersion, Is.EqualTo(6));
-            Assert.That(hash, Is.EqualTo(DefaultsDump.PinnedV6),
+            Assert.That(BalanceMigration.CurrentVersion, Is.EqualTo(7));
+            Assert.That(hash, Is.EqualTo(DefaultsDump.PinnedV7),
                 "GameBalance.CreatePrototypeDefaults() changed. Raise BalanceMigration.CurrentVersion, freeze the previous defaults "
                 + "for the migration and update this pin. Dump:\n" + dump);
         }
@@ -258,8 +258,16 @@ namespace SpaceCleaner.Tests.Core
         [Test]
         public void M5Defaults_AreTheShippedVersion5Defaults()
         {
-            string dump = DefaultsDump.Of(BalanceMigration.M5Defaults(), "Balance.Research");
+            string dump = DefaultsDump.Of(BalanceMigration.M5Defaults(), "Balance.Research", "Balance.Tools.Lock");
             Assert.That(SaveSerializer.Checksum(dump), Is.EqualTo(DefaultsDump.PinnedV5));
+        }
+
+        /// <summary>Data version 7: the frozen version-6 defaults (used by the migration) are exactly what M12 shipped.</summary>
+        [Test]
+        public void M6Defaults_AreTheShippedVersion6Defaults()
+        {
+            string dump = DefaultsDump.Of(BalanceMigration.M6Defaults(), "Balance.Tools.Lock");
+            Assert.That(SaveSerializer.Checksum(dump), Is.EqualTo(DefaultsDump.PinnedV6));
         }
     }
 
@@ -271,21 +279,24 @@ namespace SpaceCleaner.Tests.Core
         /// <summary>M12 (data version 6): technology tree, scanner generations, lab slots.</summary>
         public const string PinnedV6 = "733e681e32af5a89";
 
+        /// <summary>Data version 7: the directional lock magnet (Tools.Lock).</summary>
+        public const string PinnedV7 = "6a977260ec822228";
+
         /// <summary>Dump of every field; paths starting with <paramref name="skipPrefix"/> are left out (fields newer than a pin).</summary>
-        public static string Of(object o, string skipPrefix = null)
+        public static string Of(object o, params string[] skipPrefixes)
         {
             var sb = new StringBuilder();
-            _skip = skipPrefix;
+            _skip = skipPrefixes != null && skipPrefixes.Length > 0 ? skipPrefixes : null;
             Write(sb, "Balance", o);
             _skip = null;
             return sb.ToString();
         }
 
-        [ThreadStatic] private static string _skip;
+        [ThreadStatic] private static string[] _skip;
 
         private static void Write(StringBuilder sb, string path, object o)
         {
-            if (_skip != null && path.StartsWith(_skip, StringComparison.Ordinal))
+            if (_skip != null && Array.Exists(_skip, s => s != null && path.StartsWith(s, StringComparison.Ordinal)))
             {
                 return;
             }

@@ -97,6 +97,23 @@ namespace SpaceCleaner.Gameplay
             transform.position = Vector3.MoveTowards(transform.position, target, maxDistance);
         }
 
+        /// <summary>
+        /// Lock magnet: puts the piece where the pull moved it and tumbles it a little (visual only; the ledger changes
+        /// when it is collected). Ignored while it already flies into the suit.
+        /// </summary>
+        public void SetPulled(Vector3 position, float deltaTime)
+        {
+            if (IsBeingCollected)
+            {
+                return;
+            }
+
+            StopDrift();
+            var t = transform;
+            t.position = position;
+            t.Rotate(_spin * (deltaTime * 2.5f), Space.Self);
+        }
+
         /// <summary>A wreck part was cut off: appears where it was attached and drifts out to its home position.</summary>
         public void PlayReleased(Vector3 fromWorld, Quaternion fromRotation, float seconds)
         {

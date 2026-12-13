@@ -331,7 +331,11 @@ namespace SpaceCleaner.Core
 
         public float MagnetRange => TierValue(_balance.Tools.MagnetRangeByTier, MagnetTier);
         public float MagnetPullSpeed => TierValue(_balance.Tools.MagnetPullSpeedByTier, MagnetTier);
-        public float MagnetConeHalfAngle => _balance.Tools.MagnetConeHalfAngleDegrees;
+        /// <summary>Half-angle of the capture cone of the owned magnet (data version 7: per tier, 45° on the first magnet).</summary>
+        public float MagnetConeHalfAngle => MagnetLockStats.HalfAngleDegrees;
+
+        /// <summary>The lock magnet numbers of the owned tier (cone, ranges, lock slots, pull).</summary>
+        public MagnetStats MagnetLockStats => MagnetStats.For(_balance.Tools, MagnetTier);
         public float CutterRange => _balance.Tools.CutterRangeMeters;
 
         /// <summary>Cutting speed factor of the owned cutter (0 without a cutter).</summary>

@@ -207,6 +207,33 @@ namespace SpaceCleaner.Gameplay
             set => SetInt("reduced_flashes", value ? 1 : 0);
         }
 
+        // ---------------------------------------------------------------- dual hands
+
+        /// <summary>
+        /// Decorative hand motion: 0 off, 1 low (default), 2 medium, 3 high. Affects idle sway, flight inertia and camera
+        /// lag of the first-person hands only; grabbing, tools, the wrist scanner and buttons always animate.
+        /// </summary>
+        public static int HandMotion
+        {
+            get => Mathf.Clamp(GetInt("hand_motion", 1), 0, 3);
+            set => SetInt("hand_motion", Mathf.Clamp(value, 0, 3));
+        }
+
+        /// <summary>Multiplier of the decorative hand motion for the current setting (0, 0.55, 1, 1.5).</summary>
+        public static float HandMotionScale
+        {
+            get
+            {
+                switch (HandMotion)
+                {
+                    case 0: return 0f;
+                    case 1: return 0.55f;
+                    case 3: return 1.5f;
+                    default: return 1f;
+                }
+            }
+        }
+
         /// <summary>Which first-time tutorial steps were completed (bit mask; per computer, not in the save).</summary>
         public static int TutorialDone
         {
@@ -219,7 +246,7 @@ namespace SpaceCleaner.Gameplay
             "master_volume", "music_volume", "sfx_volume", "mouse_scale", "invert_y", "fov", "language", "graphics_quality",
             "hud_scale", "hud_opacity", "hud_glow", "hud_animations", "hud_hints", "hud_hidden",
             "highlight_on", "highlight_intensity", "highlight_range",
-            "long_press", "scan_fx", "scan_volume", "scan_debris", "reduced_flashes",
+            "long_press", "scan_fx", "scan_volume", "scan_debris", "reduced_flashes", "hand_motion",
         };
 
         /// <summary>Restores every value to its default (the tutorial progress is kept).</summary>

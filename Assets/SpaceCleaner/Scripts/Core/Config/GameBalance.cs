@@ -125,8 +125,14 @@ namespace SpaceCleaner.Core
     [Serializable]
     public sealed class ToolSettings
     {
-        /// <summary>Half-angle of the magnet cone, degrees: debris inside it, in front of the player, is pulled.</summary>
+        /// <summary>
+        /// Half-angle of the pre-M13 magnet cone, degrees. Since the directional lock magnet (data version 7) the cone
+        /// comes from <see cref="Lock"/>; this field stays only so older configs keep their meaning in the migration.
+        /// </summary>
         public float MagnetConeHalfAngleDegrees = 25f;
+
+        /// <summary>Directional capture + magnetic lock (data version 7). Range and pull speed stay per tier above.</summary>
+        public MagnetLockSettings Lock = new MagnetLockSettings();
 
         /// <summary>Magnet reach per tier, metres.</summary>
         public float[] MagnetRangeByTier = { 9f, 13f, 18f };
@@ -146,6 +152,49 @@ namespace SpaceCleaner.Core
             copy.MagnetRangeByTier = (float[])MagnetRangeByTier?.Clone();
             copy.MagnetPullSpeedByTier = (float[])MagnetPullSpeedByTier?.Clone();
             copy.CutterSpeedByTier = (float[])CutterSpeedByTier?.Clone();
+            copy.Lock = Lock?.Clone();
+            return copy;
+        }
+    }
+
+    /// <summary>
+    /// The casual magnet (data version 7): hold the button and sweep a wide cone over the debris; what the cone touches is
+    /// locked and keeps chasing the player (even behind him) until it is collected, the button is released, the cargo has
+    /// no room for it or it falls behind the hold range. Per-tier arrays: index 0 = the first magnet.
+    /// </summary>
+    [Serializable]
+    public sealed class MagnetLockSettings
+    {
+        /// <summary>Full opening angle of the capture cone, degrees (90 = 45° to each side). Never 360: only ahead.</summary>
+        public float[] ConeFullAngleByTier = { 90f, 100f, 110f };
+
+        /// <summary>A locked piece farther than this from the player is let go (metres); larger than the capture range.</summary>
+        public float[] HoldRangeByTier = { 22f, 30f, 40f };
+
+        /// <summary>Pieces locked at the same time.</summary>
+        public int[] MaxLockedByTier = { 4, 8, 12 };
+
+        /// <summary>How fast a locked piece speeds up, m/s².</summary>
+        public float PullAcceleration = 30f;
+
+        /// <summary>The pull adds this × the player's speed, so pieces catch up with a flying player.</summary>
+        public float CatchUpFactor = 1.35f;
+
+        /// <summary>Upper limit of a piece's speed relative to the player, m/s.</summary>
+        public float MaxPullSpeed = 60f;
+
+        /// <summary>Inside this distance the pull slows down smoothly before the piece is taken in, metres.</summary>
+        public float ArriveRadius = 2.5f;
+
+        /// <summary>A locked piece this close to the collection point goes into the cargo, metres.</summary>
+        public float CollectDistance = 1.3f;
+
+        public MagnetLockSettings Clone()
+        {
+            var copy = (MagnetLockSettings)MemberwiseClone();
+            copy.ConeFullAngleByTier = (float[])ConeFullAngleByTier?.Clone();
+            copy.HoldRangeByTier = (float[])HoldRangeByTier?.Clone();
+            copy.MaxLockedByTier = (int[])MaxLockedByTier?.Clone();
             return copy;
         }
     }
@@ -1027,6 +1076,43 @@ namespace SpaceCleaner.Core
                 CheckTierArray(errors, "MagnetRangeByTier", Tools.MagnetRangeByTier);
                 CheckTierArray(errors, "MagnetPullSpeedByTier", Tools.MagnetPullSpeedByTier);
                 CheckTierArray(errors, "CutterSpeedByTier", Tools.CutterSpeedByTier);
+                var l = Tools.Lock;
+                if (l == null)
+                {
+                    errors.Add("Tools.Lock (directional magnet) is missing.");
+                }
+                else
+                {
+                    CheckTierArray(errors, "Lock.ConeFullAngleByTier", l.ConeFullAngleByTier);
+                    CheckTierArray(errors, "Lock.HoldRangeByTier", l.HoldRangeByTier);
+                    foreach (float a in l.ConeFullAngleByTier ?? Array.Empty<float>())
+                    {
+                        if (!(a > 0f && a < 180f))
+                        {
+                            errors.Add("Tools.Lock.ConeFullAngleByTier: every angle must be in (0, 180): the magnet never takes debris behind the player.");
+                            break;
+                        }
+                    }
+
+                    for (int i = 0; i < (l.HoldRangeByTier?.Length ?? 0) && i < (Tools.MagnetRangeByTier?.Length ?? 0); i++)
+                    {
+                        if (l.HoldRangeByTier[i] < Tools.MagnetRangeByTier[i])
+                        {
+                            errors.Add("Tools.Lock.HoldRangeByTier must not be shorter than MagnetRangeByTier (tier " + (i + 1) + ").");
+                        }
+                    }
+
+                    if (l.MaxLockedByTier == null || l.MaxLockedByTier.Length == 0 || Array.Exists(l.MaxLockedByTier, n => n < 1))
+                    {
+                        errors.Add("Tools.Lock.MaxLockedByTier needs at least one value, each ≥ 1.");
+                    }
+
+                    if (!(l.PullAcceleration > 0f) || !(l.MaxPullSpeed > 0f) || l.CatchUpFactor < 1f || !(l.CollectDistance > 0f) || l.ArriveRadius < 0f
+                        || float.IsInfinity(l.PullAcceleration) || float.IsInfinity(l.MaxPullSpeed) || float.IsInfinity(l.CatchUpFactor))
+                    {
+                        errors.Add("Tools.Lock: acceleration, speed and collect distance must be positive, CatchUpFactor ≥ 1.");
+                    }
+                }
             }
 
             foreach (var u in Upgrades ?? new List<UpgradeDefinition>())

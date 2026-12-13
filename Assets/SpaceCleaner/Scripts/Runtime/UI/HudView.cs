@@ -1330,6 +1330,17 @@ namespace SpaceCleaner.Gameplay
             GameSettings.HudAnimations = GUILayout.Toggle(GameSettings.HudAnimations, "  " + UiText.SettingsHudAnimations, _toggle, GUILayout.Height(40));
             GameSettings.HudHints = GUILayout.Toggle(GameSettings.HudHints, "  " + UiText.SettingsHudHints, _toggle, GUILayout.Height(40));
             GameSettings.HudHidden = GUILayout.Toggle(GameSettings.HudHidden, "  " + UiText.SettingsHudHidden, _toggle, GUILayout.Height(40));
+            GUILayout.BeginHorizontal();
+            GUILayout.Label(UiText.SettingsHandMotion, _label, GUILayout.Width(300), GUILayout.Height(42));
+            for (int level = 0; level <= 3; level++)
+            {
+                if (GUILayout.Toggle(GameSettings.HandMotion == level, UiText.HandMotionName(level), _button, GUILayout.Height(42), GUILayout.Width(124)))
+                {
+                    GameSettings.HandMotion = level;
+                }
+            }
+
+            GUILayout.EndHorizontal();
             GUILayout.Space(14);
             GameSettings.DebrisHighlight = GUILayout.Toggle(GameSettings.DebrisHighlight, "  " + UiText.SettingsHighlight, _toggle, GUILayout.Height(40));
             GUI.enabled = GameSettings.DebrisHighlight;

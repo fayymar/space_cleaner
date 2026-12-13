@@ -68,6 +68,13 @@ namespace SpaceCleaner.Gameplay
 
         private void OnSettingsChanged() => Apply(GameSettings.Graphics);
 
+        /// <summary>
+        /// Whether the preset wants post-processing (null = no preset applied yet). The first-person view model camera
+        /// (an overlay on top of the player camera) runs it for the whole stack, so the hands are tone-mapped like the
+        /// world; the base camera then renders without it.
+        /// </summary>
+        public static bool? PostWanted { get; private set; }
+
         public void Apply(GraphicsQuality q)
         {
             if (q == _applied)
@@ -104,6 +111,7 @@ namespace SpaceCleaner.Gameplay
             if (cam != null && ArtLibrary.Active != null)
             {
                 cam.GetUniversalAdditionalCameraData().renderPostProcessing = p.Post;
+                PostWanted = p.Post;
             }
 
             if (_root != null && _root.Streamer != null)

@@ -94,6 +94,9 @@ namespace SpaceCleaner.Gameplay
         /// <summary>Debris ids highlighted in the last frame (tests: only real world debris may be here).</summary>
         public readonly List<int> HighlightedIds = new List<int>();
 
+        /// <summary>Debris ids the lock magnet is pulling now (set by ToolController; outlined cyan like a scan).</summary>
+        public static readonly HashSet<int> MagnetLocked = new HashSet<int>();
+
         public bool Ready => _rim != null && _halo != null && _haloBatch != null && _cfg != null;
 
         // ---------------------------------------------------------------- M12: scanner pulse
@@ -452,6 +455,11 @@ namespace SpaceCleaner.Gameplay
             }
 
             float sw = ScanWeight(pos);
+            if (MagnetLocked.Contains(id))
+            {
+                sw = Mathf.Max(sw, 0.85f); // the lock magnet holds it: a soft cyan contour at any distance
+            }
+
             if ((dist > Range || !GameSettings.DebrisHighlight) && sw <= 0f)
             {
                 return;
