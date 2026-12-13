@@ -37,7 +37,15 @@ namespace SpaceCleaner.EditorTools.Art
                 m.SetTexture("_NightTex", Tex("SC_Earth_Night.png"));
                 m.SetTexture("_CloudTex", Tex("SC_Earth_Clouds.png"));
             });
-            lib.Atmosphere = Mat("SC_Atmosphere", "SpaceCleaner/Atmosphere", force, sb, null);
+            lib.Atmosphere = Mat("SC_Atmosphere", "SpaceCleaner/Atmosphere", force, sb, m =>
+            {
+                m.SetColor("_Color", new Color(0.30f, 0.58f, 1f));
+                m.SetColor("_Sunset", new Color(1f, 0.45f, 0.18f));
+                m.SetFloat("_Power", 5f);
+                m.SetFloat("_Intensity", 1f);
+                m.SetFloat("_PlanetRadius", 1f / 1.035f); // EnvironmentArt scales the shell to 1.035 x the Earth
+                m.SetFloat("_Haze", 0.12f);
+            });
             lib.SunGlow = Fx("SC_SunGlow", "SC_FX_Sun.png", new Color(1f, 0.88f, 0.7f), 7f, force, sb);
             lib.FxGlow = Fx("SC_FX_Glow", "SC_FX_Glow.png", Color.white, 2.5f, force, sb);
             lib.FxBeamMagnet = Fx("SC_FX_BeamMagnet", "SC_FX_Beam.png", new Color(0.25f, 0.85f, 0.95f), 2.2f, force, sb, new Vector4(-1.6f, 0f, 0f, 0f));
@@ -49,22 +57,43 @@ namespace SpaceCleaner.EditorTools.Art
             lib.PostProfile = Profile("SC_Post_Global", force, sb, p =>
             {
                 var bloom = Add<Bloom>(p);
-                bloom.threshold.Override(0.95f);
-                bloom.intensity.Override(0.55f);
-                bloom.scatter.Override(0.62f);
+                bloom.threshold.Override(0.9f);
+                bloom.intensity.Override(0.75f);
+                bloom.scatter.Override(0.7f);
                 bloom.tint.Override(new Color(1f, 0.95f, 0.9f));
+                bloom.highQualityFiltering.Override(true);
                 var tone = Add<Tonemapping>(p);
                 tone.mode.Override(TonemappingMode.ACES);
                 var ca = Add<ColorAdjustments>(p);
-                ca.postExposure.Override(0.35f);
-                ca.contrast.Override(14f);
-                ca.saturation.Override(10f);
+                ca.postExposure.Override(0.3f);
+                ca.contrast.Override(18f);
+                ca.saturation.Override(14f);
                 var vig = Add<Vignette>(p);
-                vig.intensity.Override(0.22f);
+                vig.intensity.Override(0.24f);
                 vig.smoothness.Override(0.45f);
                 var smh = Add<ShadowsMidtonesHighlights>(p);
-                smh.shadows.Override(new Vector4(0.92f, 0.96f, 1.08f, 0f));   // cool space shadows
-                smh.highlights.Override(new Vector4(1.04f, 1.0f, 0.96f, 0f)); // warm sunlit highlights
+                smh.shadows.Override(new Vector4(0.88f, 0.94f, 1.12f, 0f));   // cold, deep space shadows
+                smh.highlights.Override(new Vector4(1.05f, 1.0f, 0.95f, 0f)); // warm sunlit highlights
+                var lgg = Add<LiftGammaGain>(p);
+                lgg.lift.Override(new Vector4(0.97f, 0.99f, 1.04f, -0.02f));   // slightly crushed, blue-black
+            });
+
+            // A11: warm, cosy interiors (blended in by ArtLighting while the camera is inside a vessel).
+            lib.InteriorProfile = Profile("SC_Post_Interior", force, sb, p =>
+            {
+                var wb = Add<WhiteBalance>(p);
+                wb.temperature.Override(14f);
+                wb.tint.Override(3f);
+                var ca = Add<ColorAdjustments>(p);
+                ca.postExposure.Override(0.1f);
+                ca.contrast.Override(6f);
+                ca.saturation.Override(6f);
+                var vig = Add<Vignette>(p);
+                vig.intensity.Override(0.3f);
+                vig.color.Override(new Color(0.12f, 0.06f, 0.02f));
+                var bloom = Add<Bloom>(p);
+                bloom.intensity.Override(0.9f);
+                bloom.threshold.Override(0.85f);
             });
 
             // Sector characters: 0 landing zone (clean, blue), 1 rocket graveyard (warm, smoky), 2 satellite belt (cold, crisp)

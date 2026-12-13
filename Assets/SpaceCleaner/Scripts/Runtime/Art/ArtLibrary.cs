@@ -62,6 +62,9 @@ namespace SpaceCleaner.Gameplay
         [Tooltip("Per-sector grading blended by distance (index = sector index).")]
         public UnityEngine.Rendering.VolumeProfile[] SectorProfiles = new UnityEngine.Rendering.VolumeProfile[0];
 
+        /// <summary>A11: warm grading blended in while the camera is inside the capsule or the ship.</summary>
+        public UnityEngine.Rendering.VolumeProfile InteriorProfile;
+
         [Header("UI (A8)")]
         [Tooltip("Play Regular (SIL Open Font License, Art/Fonts/OFL.txt).")]
         public Font UiFont;

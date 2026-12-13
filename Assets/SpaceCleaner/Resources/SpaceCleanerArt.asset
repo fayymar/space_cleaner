@@ -359,6 +359,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: ff2e0bde8811b3c4cafef802ec32175e, type: 2}
   - {fileID: 11400000, guid: 627b6ceb1c9230246944ffd2d461ceb2, type: 2}
   - {fileID: 11400000, guid: 5302a2b5ce66666449f1687103dcc395, type: 2}
+  InteriorProfile: {fileID: 11400000, guid: b8e2cd148f5fcd841b31f5dcf0f0afb3, type: 2}
   UiFont: {fileID: 12800000, guid: da7adee1c5b0a2c4aae4c1a185288c8a, type: 3}
   UiFontBold: {fileID: 12800000, guid: 131495517cbd04c46b5ea47718f65a8c, type: 3}
   FxGlow: {fileID: 2100000, guid: 870cd5ad47ffc0e43a4c33436c3214cf, type: 2}

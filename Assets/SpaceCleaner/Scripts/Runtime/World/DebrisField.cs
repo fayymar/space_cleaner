@@ -66,6 +66,10 @@ namespace SpaceCleaner.Gameplay
                 filter.sharedMesh = MeshFor(s.TypeIndex, s.Id);
                 var renderer = go.AddComponent<MeshRenderer>();
                 renderer.sharedMaterials = MaterialsFor(s.TypeIndex, filter.sharedMesh);
+                if (ArtLibrary.Active != null)
+                {
+                    DebrisCluster.Dress(t, s.Id, this, ArtLibrary.Active.Atlas);
+                }
 
                 var col = go.AddComponent<SphereCollider>();
                 col.isTrigger = true;

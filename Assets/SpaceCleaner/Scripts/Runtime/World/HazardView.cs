@@ -105,9 +105,10 @@ namespace SpaceCleaner.Gameplay
 
         private void FindSun()
         {
+            // The art pass adds extra directional lights (rim, Earth bounce); the sun is the one called "Sun".
             foreach (var light in FindObjectsByType<Light>(FindObjectsSortMode.None))
             {
-                if (light.type == LightType.Directional)
+                if (light.type == LightType.Directional && light.name == "Sun")
                 {
                     _sun = light;
                     _sunBase = light.intensity;

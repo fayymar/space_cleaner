@@ -1,4 +1,4 @@
-﻿// Space Cleaner art pass (A6): stylised Earth for URP. Day side lit by the main (sun) light with a soft
+// Space Cleaner art pass (A6): stylised Earth for URP. Day side lit by the main (sun) light with a soft
 // terminator, city lights on the night side, drifting clouds, ocean glint and an atmospheric rim.
 // Unlit pass (computes its own lighting) - one draw call, no shadows needed for a planet 3 km away.
 Shader "SpaceCleaner/Earth"
@@ -71,18 +71,29 @@ Shader "SpaceCleaner/Earth"
                 half cloud = SAMPLE_TEXTURE2D(_CloudTex, sampler_CloudTex, cuv).r;
                 half cloudShadow = SAMPLE_TEXTURE2D(_CloudTex, sampler_CloudTex, cuv + l.xz * 0.002).r;
 
+                // A11: NASA Blue Marble / Black Marble / GIBS-cloud textures. Sunlight reddens near the
+                // terminator (long path through air), oceans get a broad + tight glint, clouds are lit with a
+                // soft wrap and cast offset shadows, atmosphere haze thickens towards the limb.
                 half3 sunCol = sun.color * _SunScale;
-                half3 col = day.rgb * (lit * sunCol * (1 - cloudShadow * 0.35) + 0.012);
-                float3 h = normalize(l + v);
-                col += day.a * pow(saturate(dot(n, h)), 80) * sunCol * 0.9 * (1 - cloud) * dayMask;
-                col = lerp(col, (lit * 1.05 + 0.01) * sunCol, cloud * 0.9);
-                col += night * (1 - dayMask) * (1 - cloud * 0.85) * _NightIntensity;
+                float term = saturate(ndl * 3.5);
+                half3 sunTint = lerp(half3(1.0, 0.55, 0.32), half3(1, 1, 1), term);
+                half3 light = sunCol * sunTint;
+                float wrapLit = saturate((ndl + 0.08) / 1.08);
 
-                float fres = pow(1 - saturate(dot(n, v)), 2.5);
-                float twilight = saturate(ndl * 2.0 + 0.4);
-                half3 rim = lerp(half3(1.0, 0.45, 0.2), _AtmoColor.rgb, saturate(ndl * 5 + 0.6));
-                col += rim * fres * twilight * 0.75;
-                col = lerp(col, _AtmoColor.rgb * lit * 0.35, fres * 0.35);
+                half3 col = day.rgb * (lit * light * (1 - cloudShadow * 0.45) + 0.006);
+                float3 h = normalize(l + v);
+                float nh = saturate(dot(n, h));
+                float fresW = 0.02 + 0.98 * pow(1 - saturate(dot(n, v)), 5);
+                half glint = pow(nh, 260) * 6.0 + pow(nh, 28) * 0.35 * (0.3 + fresW);
+                col += day.a * glint * light * (1 - cloud) * dayMask;
+
+                half3 cloudCol = light * (wrapLit * 1.05) + _AtmoColor.rgb * 0.015;
+                col = lerp(col, cloudCol, cloud * 0.95);
+                col += night * (1 - dayMask) * (1 - cloud * 0.8) * _NightIntensity;
+
+                float fres = pow(1 - saturate(dot(n, v)), 3.0);
+                half3 haze = _AtmoColor.rgb * sunCol * (0.025 + fres * 0.45) * smoothstep(-0.2, 0.35, ndl);
+                col = col * (1 - fres * 0.45) + haze;
                 return half4(col * _Exposure, 1);
             }
             ENDHLSL

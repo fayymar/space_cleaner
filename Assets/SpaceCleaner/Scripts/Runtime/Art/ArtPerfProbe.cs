@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Text;
+using SpaceCleaner.Core;
 using Unity.Profiling;
 using UnityEngine;
 
@@ -52,8 +53,8 @@ namespace SpaceCleaner.Gameplay
         {
             public string View;
             public GraphicsQuality Preset;
-            public float AvgMs, P99Ms, MaxMs;
-            public string Cpu, Gpu, DrawCalls, Batches, SetPass, Tris, GcAlloc, Mem, Gfx;
+            public float AvgMs, P99Ms, MaxMs, Low1Fps;
+            public string Cpu, Gpu, DrawCalls, Batches, SetPass, Tris, GcAlloc, Mem, Gfx, Sys, Note;
         }
 
         private IEnumerator Start()
@@ -91,13 +92,27 @@ namespace SpaceCleaner.Gameplay
                 far = s.GetSectorLayout(1).Center.ToVector3();
             }
 
-            var views = new (string name, Vector3 pos, Vector3 look)[]
+            // A11: open every sector (sandbox save only) so the far rings, streaming and decor are all live, and
+            // give the sandbox a full drone swarm for the "drones" scenario.
+            root.DebugUnlockAllSectors();
+            s.Wallet.TryAdd(ResourceKind.Credits, 10_000_000);
+            foreach (var id in new[] { "drones_1", "drones_2", "drones_3", "drones_4", "drone_tier_2", "drone_tier_3" })
             {
-                ("cabin", root.Capsule.SpawnPoint.position + Vector3.up * 0.2f, root.Capsule.SpawnPoint.position + root.Capsule.transform.forward * 5f),
-                ("debris_field", capsule + new Vector3(-2, 1.5f, 6), capsule + new Vector3(10, -2, 40)),
-                ("wreck", wreck + new Vector3(4.5f, 2f, -4.5f), wreck),
-                ("ship_earth", ship + new Vector3(-30, 12, -60), ship),
-                ("far_sector", far + new Vector3(0, 30, -120), far),
+                s.TryPurchaseUpgrade(id);
+            }
+
+            Vector3 sectorCenter = far;
+            Vector3 flyFrom = sectorCenter + new Vector3(0, 6, -140), flyTo = sectorCenter + new Vector3(0, -6, 140);
+            var views = new (string name, Vector3 pos, Vector3 look, Scenario mode)[]
+            {
+                ("cabin", root.Capsule.SpawnPoint.position + Vector3.up * 0.2f, root.Capsule.SpawnPoint.position + root.Capsule.transform.forward * 5f, Scenario.Static),
+                ("debris_field", capsule + new Vector3(-2, 1.5f, 6), capsule + new Vector3(10, -2, 40), Scenario.Static),
+                ("wreck", wreck + new Vector3(4.5f, 2f, -4.5f), wreck, Scenario.Static),
+                ("ship_earth", ship + new Vector3(-30, 12, -60), ship, Scenario.Static),
+                ("open_sectors", far + new Vector3(0, 30, -120), far, Scenario.Static),
+                ("stream_flythrough", flyFrom, flyTo, Scenario.FlyThrough),
+                ("drones", capsule + new Vector3(-6, 4, -8), capsule + new Vector3(8, -2, 30), Scenario.Static),
+                ("mass_collect", capsule + new Vector3(-2, 1.5f, 6), capsule + new Vector3(10, -2, 40), Scenario.MassCollect),
             };
 
             var results = new List<Sample>();
@@ -120,7 +135,11 @@ namespace SpaceCleaner.Gameplay
                     }
 
                     var sample = new Sample { View = v.name, Preset = preset };
-                    yield return Measure(head, v.look, r => sample = Fill(sample, r));
+                    _collected = 0;
+                    yield return Measure(head, v.look, r => sample = Fill(sample, r), v.mode, player.transform, v.pos, v.look, root);
+                    sample.Note = v.mode == Scenario.MassCollect ? _collected + " pieces collected"
+                        : v.name == "drones" ? s.BusyDroneCount + "/" + s.DroneCount + " drones busy"
+                        : v.mode == Scenario.FlyThrough ? "30 m/s, chunks streamed" : string.Empty;
                     results.Add(sample);
                 }
             }
@@ -129,17 +148,66 @@ namespace SpaceCleaner.Gameplay
             Application.Quit(0);
         }
 
+        private enum Scenario
+        {
+            Static,
+            FlyThrough,
+            MassCollect,
+        }
+
+        private int _collected;
+
+        /// <summary>Mass collection: ~12 pieces per second around the camera (real pickups, cargo burned when full).</summary>
+        private void CollectStep(GameRoot root, Vector3 at, ref float budget)
+        {
+            budget += Time.unscaledDeltaTime * 12f;
+            var field = root.Field;
+            if (field == null)
+            {
+                return;
+            }
+
+            foreach (var piece in field.Pieces)
+            {
+                if (budget < 1f)
+                {
+                    break;
+                }
+
+                if (piece == null || !piece.gameObject.activeInHierarchy || (piece.transform.position - at).sqrMagnitude > 60f * 60f)
+                {
+                    continue;
+                }
+
+                var outcome = root.TryCollectDebris(piece.DebrisId);
+                if (outcome == CollectOutcome.Collected)
+                {
+                    budget -= 1f;
+                    _collected++;
+                    ArtFx.Instance?.Collected(piece.transform.position, at);
+                }
+                else if (outcome == CollectOutcome.InventoryFull)
+                {
+                    root.Session.RecycleCarried(); // cargo full: burn it (sandbox) and keep going
+                    ArtFx.Instance?.Incinerate(at + Vector3.down, Vector3.forward);
+                    break;
+                }
+            }
+        }
+
         private sealed class Raw
         {
             public List<float> Frames = new List<float>();
             public double Cpu, Gpu;
             public int TimingCount;
-            public long DrawCalls = -1, Batches = -1, SetPass = -1, Tris = -1, GcAlloc = -1, Mem = -1, Gfx = -1;
+            public long DrawCalls = -1, Batches = -1, SetPass = -1, Tris = -1, GcAlloc = -1, Mem = -1, Gfx = -1, Sys = -1;
         }
 
-        private IEnumerator Measure(Transform head, Vector3 look, System.Action<Raw> done)
+        private IEnumerator Measure(Transform head, Vector3 look, System.Action<Raw> done, Scenario mode, Transform body, Vector3 from, Vector3 to, GameRoot root)
         {
             var raw = new Raw();
+            using var sys = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "System Used Memory");
+            float collectBudget = 0f;
             using var dc = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count");
             using var bc = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Batches Count");
             using var sp = ProfilerRecorder.StartNew(ProfilerCategory.Render, "SetPass Calls Count");
@@ -155,7 +223,22 @@ namespace SpaceCleaner.Gameplay
             while (Time.realtimeSinceStartup - t0 < SecondsPerView)
             {
                 angle += Time.unscaledDeltaTime * 6f; // slow pan, ±15°
-                head.rotation = Quaternion.LookRotation(look - head.position, Vector3.up) * Quaternion.Euler(0f, Mathf.Sin(angle * 0.1f) * 15f, 0f);
+                if (mode == Scenario.FlyThrough)
+                {
+                    float k = (Time.realtimeSinceStartup - t0) * 30f / Mathf.Max(1f, (to - from).magnitude);
+                    body.position = Vector3.Lerp(from, to, Mathf.PingPong(k, 1f));
+                    head.rotation = Quaternion.LookRotation((to - from).normalized, Vector3.up);
+                }
+                else
+                {
+                    head.rotation = Quaternion.LookRotation(look - head.position, Vector3.up) * Quaternion.Euler(0f, Mathf.Sin(angle * 0.1f) * 15f, 0f);
+                }
+
+                if (mode == Scenario.MassCollect)
+                {
+                    CollectStep(root, head.position, ref collectBudget);
+                }
+
                 yield return null;
                 raw.Frames.Add(Time.unscaledDeltaTime * 1000f);
                 FrameTimingManager.CaptureFrameTimings();
@@ -180,6 +263,7 @@ namespace SpaceCleaner.Gameplay
             raw.GcAlloc = gcN > 0 ? gcSum / gcN : -1;
             raw.Mem = mem.Valid ? mem.LastValue : -1;
             raw.Gfx = gfx.Valid ? gfx.LastValue : -1;
+            raw.Sys = sys.Valid ? sys.LastValue : -1;
             done(raw);
         }
 
@@ -196,6 +280,16 @@ namespace SpaceCleaner.Gameplay
             s.AvgMs = f.Count > 0 ? sum / f.Count : 0f;
             s.P99Ms = f.Count > 0 ? f[Mathf.Min(f.Count - 1, (int)(f.Count * 0.99f))] : 0f;
             s.MaxMs = f.Count > 0 ? f[f.Count - 1] : 0f;
+            // 1% low FPS = frame rate of the average of the slowest 1% of frames
+            int worst = Mathf.Max(1, f.Count / 100);
+            float worstSum = 0f;
+            for (int i = f.Count - worst; i < f.Count; i++)
+            {
+                worstSum += f[i];
+            }
+
+            s.Low1Fps = f.Count > 0 && worstSum > 0f ? 1000f / (worstSum / worst) : 0f;
+            s.Sys = r.Sys > 0 ? (r.Sys / (1024 * 1024)) + " MB" : "n/a";
             s.Cpu = r.TimingCount > 0 && r.Cpu > 0 ? (r.Cpu / r.TimingCount).ToString("0.00", CultureInfo.InvariantCulture) : "n/a";
             s.Gpu = r.TimingCount > 0 && r.Gpu > 0 ? (r.Gpu / r.TimingCount).ToString("0.00", CultureInfo.InvariantCulture) : "n/a";
             s.DrawCalls = N(r.DrawCalls);
@@ -215,12 +309,12 @@ namespace SpaceCleaner.Gameplay
             var sb = new StringBuilder();
             sb.AppendLine("# Perf probe " + Screen.width + "x" + Screen.height + " (" + SystemInfo.graphicsDeviceName + ", " + SystemInfo.processorType + ")");
             sb.AppendLine();
-            sb.AppendLine("| Preset | View | FPS avg | ms avg | ms p99 | ms max | CPU ms | GPU ms | Draw calls | Batches | SetPass | Tris | GC/frame | Total mem | Gfx mem |");
-            sb.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
+            sb.AppendLine("| Preset | Scenario | FPS avg | 1% low FPS | ms avg | ms p99 | ms max | CPU ms | GPU ms | Draw calls | Batches | SetPass | Tris | GC/frame | Unity mem | Process RAM | Gfx mem | Note |");
+            sb.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
             foreach (var s in results)
             {
-                sb.AppendLine(string.Format(CultureInfo.InvariantCulture, "| {0} | {1} | {2:0} | {3:0.00} | {4:0.00} | {5:0.00} | {6} | {7} | {8} | {9} | {10} | {11} | {12} | {13} | {14} |",
-                    s.Preset, s.View, s.AvgMs > 0 ? 1000f / s.AvgMs : 0f, s.AvgMs, s.P99Ms, s.MaxMs, s.Cpu, s.Gpu, s.DrawCalls, s.Batches, s.SetPass, s.Tris, s.GcAlloc, s.Mem, s.Gfx));
+                sb.AppendLine(string.Format(CultureInfo.InvariantCulture, "| {0} | {1} | {2:0} | {3:0} | {4:0.00} | {5:0.00} | {6:0.00} | {7} | {8} | {9} | {10} | {11} | {12} | {13} | {14} | {15} | {16} | {17} |",
+                    s.Preset, s.View, s.AvgMs > 0 ? 1000f / s.AvgMs : 0f, s.Low1Fps, s.AvgMs, s.P99Ms, s.MaxMs, s.Cpu, s.Gpu, s.DrawCalls, s.Batches, s.SetPass, s.Tris, s.GcAlloc, s.Mem, s.Sys, s.Gfx, s.Note));
             }
 
             File.WriteAllText(Path.Combine(_dir, "perf_" + Screen.width + "x" + Screen.height + ".md"), sb.ToString());

@@ -279,6 +279,7 @@ namespace SpaceCleaner.Gameplay
                 var mesh = field != null ? field.MeshFor(s.TypeIndex, s.Id) : ProceduralMeshes.Fallback(s.TypeIndex);
                 piece.GetComponent<MeshFilter>().sharedMesh = mesh;
                 piece.GetComponent<MeshRenderer>().sharedMaterial = MaterialFor(sector, s.TypeIndex);
+                DebrisCluster.Dress(t, s.Id, field, MaterialFor(sector, s.TypeIndex));
                 piece.name = "Streamed_" + s.Id;
                 piece.Setup(s.Id, s.SpinDegreesPerSecond.ToVector3());
                 piece.gameObject.SetActive(true);
@@ -453,8 +454,25 @@ namespace SpaceCleaner.Gameplay
                             System.Array.Resize(ref batch.Matrices, batch.Matrices.Length * 2);
                         }
 
-                        batch.Matrices[batch.Count++] = Matrix4x4.TRS(s.Position.ToVector3(), Quaternion.Euler(s.EulerDegrees.ToVector3()), Vector3.one * s.Scale);
+                        var m = Matrix4x4.TRS(s.Position.ToVector3(), Quaternion.Euler(s.EulerDegrees.ToVector3()), Vector3.one * s.Scale);
+                        batch.Matrices[batch.Count++] = m;
                         FarInstanceCount++;
+                        if (ArtLibrary.Active != null && field != null)
+                        {
+                            // A11: the piece's visual aggregate (tiny fragments), LOD2, same logical object.
+                            int n = DebrisCluster.Count(s.Id);
+                            for (int i = 0; i < n; i++)
+                            {
+                                var frag = DebrisCluster.Get(s.Id, i, field.VariantCount);
+                                var fb = Batch(k, frag.Type, frag.Variant, FarLod + 1);
+                                if (fb.Count == fb.Matrices.Length)
+                                {
+                                    System.Array.Resize(ref fb.Matrices, fb.Matrices.Length * 2);
+                                }
+
+                                fb.Matrices[fb.Count++] = m * Matrix4x4.TRS(frag.Offset, frag.Rotation, Vector3.one * frag.Scale);
+                            }
+                        }
                     }
                 }
             }
@@ -464,12 +482,12 @@ namespace SpaceCleaner.Gameplay
         /// One instanced batch per sector, type and visual variant. Far pieces use the variant's LOD1 mesh
         /// (they are at least <see cref="NearRadius"/> away), which roughly halves the far triangle count.
         /// </summary>
-        private FarBatch Batch(int sector, int type, int variant)
+        private FarBatch Batch(int sector, int type, int variant, int lod = FarLod)
         {
-            long key = Key(sector, type * 64 + variant);
+            long key = Key(sector, lod * 4096 + type * 64 + variant);
             if (!_far.TryGetValue(key, out var batch))
             {
-                var mesh = field != null ? field.VariantMesh(type, variant, FarLod) : ProceduralMeshes.Fallback(type);
+                var mesh = field != null ? field.VariantMesh(type, variant, lod) : ProceduralMeshes.Fallback(type);
                 batch = new FarBatch { Mesh = mesh, Material = MaterialFor(sector, type) };
                 _far[key] = batch;
             }

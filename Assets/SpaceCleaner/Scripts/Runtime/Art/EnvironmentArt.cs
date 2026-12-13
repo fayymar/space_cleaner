@@ -80,7 +80,15 @@ namespace SpaceCleaner.Gameplay
             UpgradeEarth();
             SetupCamera();
             SetupVolumes();
+            Lighting = gameObject.AddComponent<ArtLighting>();
+            Lighting.Setup(_sun, _camera, _art.InteriorProfile);
+            Dust = gameObject.AddComponent<OrbitalDust>();
+            Dust.Setup(_root, _camera, Lighting, _root != null ? _root.Field : null);
         }
+
+        public OrbitalDust Dust { get; private set; }
+
+        public ArtLighting Lighting { get; private set; }
 
         private void ApplySkyAndLight()
         {
@@ -95,17 +103,18 @@ namespace SpaceCleaner.Gameplay
             }
 
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            // Brighter than physically "true" space on purpose: shadow sides must stay readable (art brief).
-            RenderSettings.ambientSkyColor = new Color(0.24f, 0.27f, 0.36f);
-            RenderSettings.ambientEquatorColor = new Color(0.12f, 0.13f, 0.17f);
-            RenderSettings.ambientGroundColor = new Color(0.09f, 0.13f, 0.2f); // Earth below: bluish bounce
+            // A11: deeper, colder space; readability now comes from the rim + Earth-bounce lights (ArtLighting)
+            // instead of a flat bright ambient that washed shapes out.
+            RenderSettings.ambientSkyColor = new Color(0.15f, 0.18f, 0.27f);
+            RenderSettings.ambientEquatorColor = new Color(0.07f, 0.08f, 0.12f);
+            RenderSettings.ambientGroundColor = new Color(0.07f, 0.11f, 0.19f); // Earth below: bluish bounce
             RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox;
-            RenderSettings.reflectionIntensity = 0.9f;
+            RenderSettings.reflectionIntensity = 1f;
             DynamicGI.UpdateEnvironment();
 
             foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None))
             {
-                if (l.type == LightType.Directional)
+                if (l.type == LightType.Directional && l.name == "Sun")
                 {
                     _sun = l;
                     break;
@@ -114,8 +123,8 @@ namespace SpaceCleaner.Gameplay
 
             if (_sun != null)
             {
-                _sun.color = new Color(1f, 0.94f, 0.86f);
-                _sun.intensity = 2.1f;
+                _sun.color = new Color(1f, 0.93f, 0.84f);
+                _sun.intensity = 2.6f;
                 _sun.shadows = LightShadows.Soft;
                 _sun.shadowStrength = 0.92f;
                 if (_art.SunGlow != null)

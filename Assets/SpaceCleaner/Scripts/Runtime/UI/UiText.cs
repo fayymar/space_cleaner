@@ -138,6 +138,20 @@ namespace SpaceCleaner.Gameplay
             : ToolName(tool) + " ещё не куплен — магазин на корабле, вкладка «Инструменты»";
 
         public static string EmptyToolSlot(int slot) => T("Слот ", "Slot ") + slot.ToString(C) + T(" пуст", " is empty");
+        /// <summary>A11: short contextual control hints (the full list is in the pause menu).</summary>
+        public static string ContextHint(HintKind kind)
+        {
+            switch (kind)
+            {
+                case HintKind.Menu: return T("Esc — меню и список управления", "Esc — menu and controls");
+                case HintKind.Eva: return T("W/A/S/D — полёт   Space/Ctrl — вверх/вниз   Shift — ускорение", "W/A/S/D — fly   Space/Ctrl — up/down   Shift — boost");
+                case HintKind.Walk: return T("Space — прыжок   Shift — бег", "Space — jump   Shift — run");
+                case HintKind.Tools: return T("1 руки · 2 магнит · 3 резак   ЛКМ — применить", "1 hands · 2 magnet · 3 cutter   LMB — use");
+                case HintKind.CargoFull: return T("Груз полон — Tab: груз; сожгите его в камере капсулы", "Cargo full — Tab: cargo; burn it in the capsule incinerator");
+                default: return string.Empty;
+            }
+        }
+
         public static string HotbarSlot(int slot, ToolKind tool) => slot.ToString(C) + "  " + ToolName(tool);
         public static string PartCutOff(string partName) => T("Отрезано: ", "Cut off: ") + partName;
         public static string WreckDismantled(string wreckName) => wreckName + T(" разобран полностью", " fully dismantled");

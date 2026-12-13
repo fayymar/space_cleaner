@@ -25,10 +25,12 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _Intensity: 1.6
-    - _Power: 3
+    - _Haze: 0.12
+    - _Intensity: 1
+    - _PlanetRadius: 0.9661836
+    - _Power: 5
     m_Colors:
-    - _Color: {r: 0.34999996, g: 0.62, b: 1, a: 1}
-    - _Sunset: {r: 1, g: 0.5, b: 0.24999997, a: 1}
+    - _Color: {r: 0.3, g: 0.58, b: 1, a: 1}
+    - _Sunset: {r: 1, g: 0.45, b: 0.18, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

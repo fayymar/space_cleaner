@@ -38,10 +38,19 @@ namespace SpaceCleaner.Gameplay
 
         public void Setup(GameRoot gameRoot) => root = gameRoot;
 
+        private HudCanvas _canvas;
+
+        /// <summary>A11: the uGUI in-game HUD (null in the IMGUI fallback).</summary>
+        public HudCanvas Canvas => _canvas;
+
         private void Start()
         {
             _startTime = Time.unscaledTime;
             _white = Texture2D.whiteTexture;
+            if (root != null)
+            {
+                _canvas = HudCanvas.Create(root, transform);
+            }
         }
 
         private void Update()
@@ -92,22 +101,28 @@ namespace SpaceCleaner.Gameplay
                 return;
             }
 
-            DrawOxygenVignette(s, width);
-            DrawStatusPanel(s);
-            DrawCrosshairAndPrompt(width);
-            DrawMessages(width);
-            DrawAutopilot(width);
-            bool modal = root.ShopOpen || root.NavigationOpen || root.IsPaused || root.JournalOpen || root.EndingOpen;
-            if (!modal && !root.IsTraveling)
+            // A11: the in-game HUD (status, reticle/prompts, slots, tool status, messages, oxygen vignette,
+            // context hints) is drawn by the uGUI HudCanvas; the IMGUI path stays as a fallback only.
+            if (_canvas == null)
             {
-                DrawHotbar(s, width);
-                DrawToolStatus(s, width);
+                DrawOxygenVignette(s, width);
+                DrawStatusPanel(s);
+                DrawCrosshairAndPrompt(width);
+                DrawMessages(width);
+                bool modalLegacy = root.ShopOpen || root.NavigationOpen || root.IsPaused || root.JournalOpen || root.EndingOpen;
+                if (!modalLegacy && !root.IsTraveling)
+                {
+                    DrawHotbar(s, width);
+                    DrawToolStatus(s, width);
+                }
+
+                if (Time.unscaledTime - _startTime < controlsHintSeconds && !modalLegacy)
+                {
+                    GUI.Label(new Rect(20, RefHeight - 100, width - 40, 90), UiText.Controls, _label);
+                }
             }
 
-            if (Time.unscaledTime - _startTime < controlsHintSeconds && !modal)
-            {
-                GUI.Label(new Rect(20, RefHeight - 100, width - 40, 90), UiText.Controls, _label);
-            }
+            DrawAutopilot(width);
 
             if (root.ShopOpen)
             {

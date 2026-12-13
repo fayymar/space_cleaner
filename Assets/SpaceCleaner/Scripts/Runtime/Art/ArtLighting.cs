@@ -1,0 +1,349 @@
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace SpaceCleaner.Gameplay
+{
+    /// <summary>
+    /// Art pass A11: artistic lighting. Open space is cold, deep and contrasty, with a cool rim light opposite
+    /// the sun and a blue bounce from the Earth so silhouettes of debris read against black space; the capsule
+    /// and the ship hall are warm and cosy (warm practical lights, accent lights, box-projected reflection probes
+    /// and an "interior" grading volume blended in by camera position); metals reflect the sky and the Earth via
+    /// a realtime probe rendered once. Purely visual: no collider, trigger, zone or rule is touched.
+    /// Created by <see cref="EnvironmentArt"/>.
+    /// </summary>
+    public sealed class ArtLighting : MonoBehaviour
+    {
+        public static readonly Color Warm = new Color(1f, 0.73f, 0.45f);
+        public static readonly Color Cyan = new Color(0.22f, 0.86f, 0.92f);
+
+        private Light _sun;
+        private float _sunBaseIntensity = 1f;
+        private Light _rim;
+        private Light _bounce;
+        private Camera _camera;
+        private Transform _capsule;
+        private Transform _ship;
+        private Volume _interiorVolume;
+        private ReflectionProbe _spaceProbe;
+        private ReflectionProbe _capsuleProbe;
+        private ReflectionProbe _shipProbe;
+        private int _probeFrames;
+
+        public const float RimIntensity = 0.38f;
+        public const float BounceIntensity = 0.22f;
+
+        public Light Rim => _rim;
+
+        /// <summary>0 in open space, 1 inside the capsule cabin, ship hall or corridor.</summary>
+        public float InteriorWeight { get; private set; }
+
+        public void Setup(Light sun, Camera camera, VolumeProfile interiorProfile)
+        {
+            _sun = sun;
+            _sunBaseIntensity = sun != null ? Mathf.Max(0.01f, sun.intensity) : 1f;
+            _camera = camera;
+            _capsule = GameObject.Find(PrototypeWorldBuilder.RootName + "/Capsule")?.transform;
+            _ship = GameObject.Find(PrototypeWorldBuilder.RootName + "/MotherShip")?.transform;
+            if (sun != null)
+            {
+                RenderSettings.sun = sun;
+                CreateSpaceLights(sun);
+            }
+
+            _spaceProbe = CreateProbe("ReflectionProbe_Space", transform, Vector3.zero, new Vector3(20000f, 20000f, 20000f), 256, false);
+            _spaceProbe.nearClipPlane = 250f; // sky + Earth only: nearby debris/vessels must not end up in the reflections
+            _spaceProbe.importance = 0;
+            _spaceProbe.blendDistance = 0f;
+
+            if (_capsule != null)
+            {
+                LightCapsule(_capsule);
+            }
+
+            if (_ship != null)
+            {
+                LightShip(_ship);
+            }
+
+            if (interiorProfile != null)
+            {
+                _interiorVolume = new GameObject("PostProcess_Interior").AddComponent<Volume>();
+                _interiorVolume.transform.SetParent(transform, false);
+                _interiorVolume.isGlobal = true;
+                _interiorVolume.priority = 10;
+                _interiorVolume.sharedProfile = interiorProfile;
+                _interiorVolume.weight = 0f;
+            }
+
+            ApplyLightLayers();
+            _probeFrames = 3; // render the probes after dressing/lights settled
+        }
+
+        // Rendering layers: bit 0 = exterior (default), bit 1 = interior. The rim and Earth-bounce lights have
+        // no shadows, so they would leak through the hull: they only light the exterior layer. Interior art is
+        // moved to the interior layer; the sun (shadowed), vessel lights and the flashlight light both.
+        public const uint ExteriorLayer = 1u;
+        public const uint InteriorLayer = 2u;
+
+        private static readonly string[] InteriorArt =
+        {
+            "capsule_interior", "capsule_console", "capsule_seat", "capsule_incinerator", "gear_jetpack", "gear_cargo",
+            "ship_interior", "ship_terminal",
+        };
+
+        private void ApplyLightLayers()
+        {
+            SetLayers(_rim, ExteriorLayer);
+            SetLayers(_bounce, ExteriorLayer);
+            SetLayers(_sun, ExteriorLayer | InteriorLayer);
+            foreach (var vessel in new[] { _capsule, _ship })
+            {
+                if (vessel == null)
+                {
+                    continue;
+                }
+
+                foreach (var l in vessel.GetComponentsInChildren<Light>(true))
+                {
+                    SetLayers(l, ExteriorLayer | InteriorLayer);
+                }
+
+                foreach (var r in vessel.GetComponentsInChildren<Renderer>(true))
+                {
+                    if (IsInteriorArt(r.transform, vessel))
+                    {
+                        r.renderingLayerMask = InteriorLayer;
+                    }
+                }
+            }
+
+            if (_camera != null)
+            {
+                foreach (var l in _camera.GetComponentsInChildren<Light>(true))
+                {
+                    SetLayers(l, ExteriorLayer | InteriorLayer);
+                }
+            }
+        }
+
+        private static bool IsInteriorArt(Transform t, Transform vessel)
+        {
+            for (var p = t; p != null && p != vessel; p = p.parent)
+            {
+                if (System.Array.IndexOf(InteriorArt, p.name) >= 0)
+                {
+                    return true;
+                }
+
+                // crates in the ship hall: Hall/CrateN/Art
+                if (p.name == ArtDressing.ArtChildName && p.parent != null && p.parent.name.StartsWith("Crate"))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static void SetLayers(Light l, uint mask)
+        {
+            if (l != null)
+            {
+                l.GetUniversalAdditionalLightData().renderingLayers = mask;
+            }
+        }
+
+        private void CreateSpaceLights(Light sun)
+        {
+            Vector3 sunDir = sun.transform.forward;
+            // Rim: from behind the debris as seen from the sun's opposite side, cool blue, no shadows.
+            // Kicker opposite the sun (slightly from above): lights exactly the faces the sun leaves dark, so
+            // every silhouette gets a cool contour against black space.
+            _rim = NewDirectional("RimLight", Quaternion.LookRotation((-sunDir + Vector3.down * 0.3f).normalized),
+                new Color(0.58f, 0.7f, 1f), RimIntensity);
+            // Earth bounce: from the Earth towards the play area, soft blue-teal.
+            Vector3 fromEarth = (Vector3.zero - PrototypeWorldBuilder.EarthPosition).normalized;
+            _bounce = NewDirectional("EarthBounce", Quaternion.LookRotation(fromEarth), new Color(0.36f, 0.55f, 0.85f), BounceIntensity);
+        }
+
+        private Light NewDirectional(string name, Quaternion rotation, Color color, float intensity)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(transform, false);
+            go.transform.rotation = rotation;
+            var l = go.AddComponent<Light>();
+            l.type = LightType.Directional;
+            l.color = color;
+            l.intensity = intensity;
+            l.shadows = LightShadows.None;
+            l.renderMode = LightRenderMode.ForcePixel;
+            return l;
+        }
+
+        private void LightCapsule(Transform capsule)
+        {
+            float f = PrototypeWorldBuilder.CabinFloorY, top = PrototypeWorldBuilder.CabinCeilingY;
+            float l = PrototypeWorldBuilder.CabinHalfLength, w = PrototypeWorldBuilder.CabinHalfWidth;
+            var main = capsule.Find("CabinLight")?.GetComponent<Light>();
+            if (main != null)
+            {
+                main.color = Warm;
+                main.intensity = 2.6f;
+                main.range = 6.5f;
+                main.shadows = LightShadows.Soft;
+                main.shadowStrength = 0.75f;
+                main.shadowNearPlane = 0.1f;
+            }
+
+            Point("CabinLight_Front", capsule, new Vector3(0f, top - 0.3f, l - 1.0f), Warm, 1.3f, 4.2f);
+            Point("CabinLight_Back", capsule, new Vector3(0f, top - 0.3f, -l + 0.9f), Warm, 1.4f, 4.2f);
+            Point("CabinAccent_Console", capsule, new Vector3(0f, f + 1.25f, l - 0.75f), Cyan, 0.9f, 2.2f);
+            Point("CabinAccent_Floor", capsule, new Vector3(0f, f + 0.15f, 0f), new Color(1f, 0.6f, 0.3f), 0.45f, 3.2f);
+            _capsuleProbe = CreateProbe("ReflectionProbe_Cabin", capsule, new Vector3(0f, (f + top) * 0.5f, 0f), new Vector3(w * 2f, top - f, l * 2f), 128, true);
+        }
+
+        private void LightShip(Transform ship)
+        {
+            float hh = PrototypeWorldBuilder.HallHeight, hl = PrototypeWorldBuilder.HallLength, hw = PrototypeWorldBuilder.HallHalfWidth;
+            var hall = ship.Find("Hall");
+            if (hall != null)
+            {
+                for (int i = 0; i < 8; i++)
+                {
+                    var hl0 = hall.Find("HallLight" + i)?.GetComponent<Light>();
+                    if (hl0 == null)
+                    {
+                        continue;
+                    }
+
+                    hl0.color = Warm;
+                    hl0.intensity = 2.4f;
+                    hl0.range = 11f;
+                    hl0.shadows = i == 0 ? LightShadows.Soft : LightShadows.None;
+                }
+
+                // Wall wash + terminal glow: warm, cosy, "technological".
+                Point("HallWash_L", hall, new Vector3(-hw + 0.6f, 1.2f, hl * 0.5f), new Color(1f, 0.62f, 0.32f), 1.2f, 7f);
+                Point("HallWash_R", hall, new Vector3(hw - 0.6f, 1.2f, hl * 0.5f), new Color(1f, 0.62f, 0.32f), 1.2f, 7f);
+                Point("HallAccent_Terminal", hall, new Vector3(0f, 2.2f, hl - 1.4f), Cyan, 1.4f, 5f);
+                Point("HallAccent_Windows", hall, new Vector3(0f, 3f, 1.2f), new Color(0.45f, 0.65f, 1f), 0.8f, 8f);
+            }
+
+            var corridor = ship.Find("Corridor");
+            var cl = corridor != null ? corridor.Find("CorridorLight")?.GetComponent<Light>() : null;
+            if (cl != null)
+            {
+                cl.color = Warm;
+                cl.intensity = 2f;
+            }
+
+            _shipProbe = CreateProbe("ReflectionProbe_Hall", ship, new Vector3(0f, hh * 0.5f, hl * 0.5f), new Vector3(hw * 2f, hh, hl), 128, true);
+        }
+
+        private static void Point(string name, Transform parent, Vector3 localPos, Color color, float intensity, float range)
+        {
+            if (parent.Find(name) != null)
+            {
+                return;
+            }
+
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            var l = go.AddComponent<Light>();
+            l.type = LightType.Point;
+            l.color = color;
+            l.intensity = intensity;
+            l.range = range;
+            l.shadows = LightShadows.None;
+            l.GetUniversalAdditionalLightData().renderingLayers = ExteriorLayer | InteriorLayer;
+        }
+
+        private static ReflectionProbe CreateProbe(string name, Transform parent, Vector3 localCenter, Vector3 size, int resolution, bool boxProjection)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localCenter;
+            var p = go.AddComponent<ReflectionProbe>();
+            p.mode = ReflectionProbeMode.Realtime;
+            p.refreshMode = ReflectionProbeRefreshMode.ViaScripting;
+            p.timeSlicingMode = ReflectionProbeTimeSlicingMode.NoTimeSlicing;
+            p.resolution = resolution;
+            p.size = size;
+            p.boxProjection = boxProjection;
+            p.hdr = true;
+            p.importance = 1;
+            p.blendDistance = boxProjection ? 0.5f : 0f;
+            p.clearFlags = ReflectionProbeClearFlags.Skybox;
+            p.farClipPlane = 20000f;
+            p.nearClipPlane = 0.1f;
+            p.shadowDistance = 0f;
+            return p;
+        }
+
+        /// <summary>Re-renders the probes (e.g. after the graphics preset changed). Cheap: a few cubemaps once.</summary>
+        public void RefreshProbes() => _probeFrames = 2;
+
+        private void LateUpdate()
+        {
+            if (_probeFrames > 0 && --_probeFrames == 0)
+            {
+                _spaceProbe?.RenderProbe();
+                _capsuleProbe?.RenderProbe();
+                _shipProbe?.RenderProbe();
+            }
+
+            if (_camera == null)
+            {
+                _camera = Camera.main;
+            }
+
+            // Rim/bounce follow the sun's dimming in the Earth's shadow (HazardView scales the sun).
+            if (_sun != null)
+            {
+                float k = Mathf.Clamp01(_sun.intensity / _sunBaseIntensity);
+                if (_rim != null)
+                {
+                    _rim.intensity = RimIntensity * Mathf.Lerp(0.6f, 1f, k);
+                }
+
+                if (_bounce != null)
+                {
+                    _bounce.intensity = BounceIntensity * k;
+                }
+            }
+
+            if (_camera != null)
+            {
+                float target = Mathf.Max(Inside(_capsule, CabinCenter, CabinSize), Mathf.Max(Inside(_ship, HallCenter, HallSize), Inside(_ship, CorridorCenter, CorridorSize)));
+                InteriorWeight = Mathf.MoveTowards(InteriorWeight, target, Time.deltaTime * 2.5f);
+                if (_interiorVolume != null)
+                {
+                    _interiorVolume.weight = InteriorWeight;
+                }
+            }
+        }
+
+        private static Vector3 CabinCenter => new Vector3(0f, (PrototypeWorldBuilder.CabinFloorY + PrototypeWorldBuilder.CabinCeilingY) * 0.5f, 0f);
+        private static Vector3 CabinSize => new Vector3(PrototypeWorldBuilder.CabinHalfWidth * 2f, PrototypeWorldBuilder.CabinCeilingY - PrototypeWorldBuilder.CabinFloorY, PrototypeWorldBuilder.CabinHalfLength * 2f);
+        private static Vector3 HallCenter => new Vector3(0f, PrototypeWorldBuilder.HallHeight * 0.5f, PrototypeWorldBuilder.HallLength * 0.5f);
+        private static Vector3 HallSize => new Vector3(PrototypeWorldBuilder.HallHalfWidth * 2f, PrototypeWorldBuilder.HallHeight, PrototypeWorldBuilder.HallLength);
+        private static Vector3 CorridorCenter => new Vector3(0f, PrototypeWorldBuilder.CorridorHeight * 0.5f, -PrototypeWorldBuilder.CorridorLength * 0.5f);
+        private static Vector3 CorridorSize => new Vector3(PrototypeWorldBuilder.CorridorHalfWidth * 2f, PrototypeWorldBuilder.CorridorHeight, PrototypeWorldBuilder.CorridorLength);
+
+        /// <summary>1 when the camera is inside the local box, fading to 0 within 0.6 m outside it.</summary>
+        private float Inside(Transform t, Vector3 center, Vector3 size)
+        {
+            if (t == null)
+            {
+                return 0f;
+            }
+
+            Vector3 p = t.InverseTransformPoint(_camera.transform.position) - center;
+            Vector3 d = new Vector3(Mathf.Abs(p.x) - size.x * 0.5f, Mathf.Abs(p.y) - size.y * 0.5f, Mathf.Abs(p.z) - size.z * 0.5f);
+            float outside = Mathf.Max(d.x, Mathf.Max(d.y, d.z));
+            return 1f - Mathf.Clamp01(outside / 0.6f);
+        }
+    }
+}
