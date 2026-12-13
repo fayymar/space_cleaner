@@ -598,6 +598,11 @@ namespace SpaceCleaner.Gameplay
 
         public void SetSettingsOpen(bool open)
         {
+            if (!open && DisplayManager.Instance != null && DisplayManager.Instance.Pending)
+            {
+                DisplayManager.Instance.Revert(); // leaving the settings without confirming keeps the last working setup
+            }
+
             SettingsOpen = open && (TitleOpen || IsPaused);
             Play(SfxKind.Click);
             if (!SettingsOpen)
@@ -978,6 +983,23 @@ namespace SpaceCleaner.Gameplay
             }
 
             var frame = input.Frame;
+            if (frame.PausePressed)
+            {
+                // Display settings: Esc cancels a screen change waiting for confirmation, or closes an open drop-down list
+                var display = DisplayManager.Instance;
+                if (display != null && display.Pending)
+                {
+                    display.Revert();
+                    return;
+                }
+
+                if (HudView.PopupOpen)
+                {
+                    HudView.RequestClosePopup();
+                    return;
+                }
+            }
+
             if (TitleOpen)
             {
                 if (frame.PausePressed)

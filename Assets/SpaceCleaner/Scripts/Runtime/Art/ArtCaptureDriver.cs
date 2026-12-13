@@ -82,6 +82,14 @@ namespace SpaceCleaner.Gameplay
                 yield break;
             }
 
+            if (Arg("-sc-scenario") == "display")
+            {
+                yield return DisplayScaling(root, tag);
+                Debug.Log("[ArtCapture] done: " + _dir);
+                Application.Quit(0);
+                yield break;
+            }
+
             if (Arg("-sc-scenario") == "a12")
             {
                 yield return A12(root, tag);
@@ -526,6 +534,124 @@ namespace SpaceCleaner.Gameplay
             yield return Shot("m12_18_scan_belt_wave_" + tag);
             yield return new WaitForSeconds(3.2f);
             yield return Shot("m12_19_scan_belt_markers_" + tag);
+        }
+
+        // ------------------------------------------------------------------ display settings: UI scaling at any resolution
+
+        /// <summary>
+        /// Every interface the display task names, at the window size given with <c>-screen-width/-screen-height</c>: the
+        /// Graphics tab with its list and the confirmation dialog, the helmet HUD with a notification, scanner markers,
+        /// inventory, shop, the capsule console, the strategic table and map, the lab and the technology tree, the pause menu
+        /// and a dialog. The screen itself is not switched here (QA capture runs never change the display mode).
+        /// </summary>
+        private IEnumerator DisplayScaling(GameRoot root, string tag)
+        {
+            var view = FindFirstObjectByType<HudView>();
+            var dm = DisplayManager.Instance;
+
+            // settings → Graphics (title screen), the resolution list, the confirmation dialog
+            root.SetSettingsOpen(true);
+            if (view != null)
+            {
+                view.SettingsTab = HudView.GraphicsTab;
+            }
+
+            yield return Shot("disp_settings_graphics_" + tag);
+            if (view != null)
+            {
+                view.OpenGraphicsDropdown(1);
+                yield return Shot("disp_settings_resolution_list_" + tag);
+                HudView.RequestClosePopup();
+            }
+
+            if (dm != null)
+            {
+                dm.RequestApply(new Core.DisplayChoice(1280, 720, Core.DisplayWindowMode.Windowed));
+                yield return Frames(20); // the countdown runs
+                yield return Shot("disp_confirm_dialog_" + tag);
+                dm.Revert();
+            }
+
+            root.SetSettingsOpen(false);
+            root.CloseTitle();
+            _input = new ScriptedInputSource();
+            root.Input.SetSource(_input);
+            var s = root.Session;
+            s.Wallet.TryAdd(Core.ResourceKind.Credits, 3000);
+            foreach (string id in new[] { "capacity_1", "magnet_1", "cutter_1", "scanner_2" })
+            {
+                s.TryPurchaseUpgrade(id);
+            }
+
+            s.DebugAddComponents("satellite_cpu", 2);
+            s.DebugAddComponents("data_block", 2);
+            s.TryStartResearch("t_lab_2");
+            yield return Frames(30);
+
+            // helmet HUD in space with a notification and scanner markers
+            var container = default(Core.ComponentSource);
+            foreach (var src in s.ComponentSources)
+            {
+                if (src.IsContainer && src.Sector == 0)
+                {
+                    container = src;
+                    break;
+                }
+            }
+
+            Vector3 cpos = V(container.Position);
+            Vector3 eye = cpos + (Vector3.zero - cpos).normalized * 18f + Vector3.up * 3f;
+            root.SelectToolSlot(1);
+            LookFrom(root, eye, cpos);
+            for (int id = 0; id < 6 && id < s.Ledger.Count; id++)
+            {
+                s.TryCollect(id);
+            }
+
+            yield return Frames(40);
+            root.Scanner.Pulse();
+            yield return new WaitForSeconds(1.4f);
+            root.PostMessage(Core.DisplayRules.SizeLabel(Screen.width, Screen.height), important: false, seconds: 8f);
+            yield return Shot("disp_hud_scanner_" + tag);
+
+            root.SetInventoryOpen(true);
+            yield return Shot("disp_inventory_" + tag);
+            root.SetInventoryOpen(false);
+            root.SetShopOpen(true);
+            yield return Shot("disp_shop_" + tag);
+            root.SetShopOpen(false);
+            root.Player.Teleport(root.SpawnPoint.position, root.Capsule.transform.eulerAngles.y, 0f);
+            yield return Frames(10);
+            root.SetNavigationOpen(true);
+            yield return Shot("disp_console_" + tag);
+            root.SetNavigationOpen(false);
+
+            // the ship: strategic table, map, lab, technology tree
+            root.StartAutopilotTo(GameRoot.ShipDestination);
+            yield return WaitTravel(root);
+            var ship = root.Ship.transform;
+            LookFrom(root, ship.TransformPoint(new Vector3(-1.4f, 2.0f, 6.4f)), ship.TransformPoint(new Vector3(-4.2f, 1.35f, 8f)));
+            yield return Frames(40);
+            yield return Shot("disp_holotable_" + tag);
+            root.SetMapOpen(true);
+            yield return Frames(30);
+            yield return Shot("disp_map_" + tag);
+            root.SetMapOpen(false);
+            LookFrom(root, ship.TransformPoint(new Vector3(2.4f, 1.85f, 10.2f)), ship.TransformPoint(new Vector3(7.0f, 1.3f, 12.2f)));
+            yield return Frames(40);
+            yield return Shot("disp_lab_" + tag);
+            root.SetResearchOpen(true);
+            yield return Frames(20);
+            yield return Shot("disp_tree_" + tag);
+            root.SetResearchOpen(false);
+
+            // pause menu and a dialog
+            root.SetPaused(true);
+            yield return Shot("disp_pause_" + tag);
+            root.RequestNewGame();
+            yield return Shot("disp_dialog_" + tag);
+            root.CancelNewGame();
+            root.SetPaused(false);
         }
 
         private static IEnumerator Frames(int n)

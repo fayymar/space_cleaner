@@ -42,6 +42,14 @@ namespace SpaceCleaner.Gameplay
 
         public void Setup(GameRoot gameRoot) => root = gameRoot;
 
+        private void OnDestroy()
+        {
+            if (_dropdownId != 0)
+            {
+                PopupOpen = false;
+            }
+        }
+
         private HudCanvas _canvas;
 
         /// <summary>A11: the uGUI in-game HUD (null in the IMGUI fallback).</summary>
@@ -70,6 +78,23 @@ namespace SpaceCleaner.Gameplay
             if (root != null && root.TitleOpen)
             {
                 _startTime = Time.unscaledTime; // the controls hint starts counting when the game does
+            }
+
+            if (_closePopupRequested || (_dropdown != 0 && (root == null || !root.SettingsOpen || _settingsTab != GraphicsTab)))
+            {
+                _closePopupRequested = false;
+                _dropdown = 0; // Esc, or the settings were closed
+            }
+
+            // display settings: kept / rolled back / safe mode restored after a monitor change
+            var display = DisplayManager.Instance;
+            if (display != null && root != null)
+            {
+                string notice = display.TakeNotice();
+                if (notice != null)
+                {
+                    root.PostMessage(notice, important: true, seconds: 6f);
+                }
             }
         }
 
@@ -1142,24 +1167,53 @@ namespace SpaceCleaner.Gameplay
             GUI.color = Color.white;
 
             var rect = new Rect(width * 0.5f - 440, 110, 880, 860);
+            var dm = DisplayManager.Instance;
+            bool confirmOpen = dm != null && dm.Pending;
+            if (_settingsTab == GraphicsTab && !confirmOpen)
+            {
+                HandleDropdownInput(); // the open list takes the clicks before the controls under it
+            }
+            else
+            {
+                _dropdown = 0;
+            }
+
             GUI.Box(rect, GUIContent.none, _box);
+            _settingsOrigin = new Vector2(rect.x + 30, rect.y + 20);
             GUILayout.BeginArea(new Rect(rect.x + 30, rect.y + 20, rect.width - 60, rect.height - 40));
+            GUI.enabled = !confirmOpen;
             GUILayout.Label(UiText.SettingsTitle, _labelBig);
             GUILayout.Space(6);
 
-            // A12: tabs — general (sound, mouse, video, language), interface (helmet HUD, debris highlight), controls
+            // A12: tabs — general (sound, mouse, language), graphics (display, FPS, quality), interface (helmet HUD,
+            // debris highlight), controls, scanner. Indices stay stable for the capture driver; the order on screen differs.
             GUILayout.BeginHorizontal();
-            string[] tabs = { UiText.SettingsTabGeneral, UiText.SettingsTabInterface, UiText.SettingsTabControls, UiText.SettingsScanner };
+            int[] order = { 0, GraphicsTab, 1, 2, 3 };
+            string[] tabs = { UiText.SettingsTabGeneral, UiText.SettingsTabGraphics, UiText.SettingsTabInterface, UiText.SettingsTabControls, UiText.SettingsScanner };
             for (int i = 0; i < tabs.Length; i++)
             {
-                if (GUILayout.Toggle(_settingsTab == i, tabs[i], _button, GUILayout.Height(44), GUILayout.Width(200)))
+                if (GUILayout.Toggle(_settingsTab == order[i], tabs[i], _button, GUILayout.Height(44), GUILayout.Width(158)))
                 {
-                    _settingsTab = i;
+                    _settingsTab = order[i];
                 }
             }
 
             GUILayout.EndHorizontal();
             GUILayout.Space(12);
+            if (_settingsTab == GraphicsTab)
+            {
+                DrawGraphicsSettings(dm);
+                DrawSettingsFooter(graphicsReset: true);
+                DrawDropdownPopup();
+                GUI.enabled = true;
+                if (confirmOpen)
+                {
+                    DrawDisplayConfirm(width, dm);
+                }
+
+                return;
+            }
+
             if (_settingsTab == 1)
             {
                 DrawInterfaceSettings();
@@ -1189,11 +1243,7 @@ namespace SpaceCleaner.Gameplay
 
             GUILayout.Space(6);
             GameSettings.InvertY = GUILayout.Toggle(GameSettings.InvertY, "  " + UiText.SettingsInvertY, _toggle, GUILayout.Height(40));
-            bool full = GUILayout.Toggle(Screen.fullScreen, "  " + UiText.SettingsFullscreen, _toggle, GUILayout.Height(40));
-            if (full != Screen.fullScreen)
-            {
-                Screen.fullScreen = full;
-            }
+            // the fullscreen switch moved to the Graphics tab (display mode with confirmation)
 
             GUILayout.Space(10);
             GUILayout.BeginHorizontal();
@@ -1207,39 +1257,57 @@ namespace SpaceCleaner.Gameplay
             }
 
             GUILayout.EndHorizontal();
+            DrawSettingsFooter();
+        }
 
-            // A9: graphics presets (visual quality only; gameplay ranges are unchanged).
-            GUILayout.Space(10);
+        /// <summary>A9 graphics presets (visual quality only; gameplay ranges are unchanged). Now on the Graphics tab.</summary>
+        private void DrawQualityRow()
+        {
             GUILayout.BeginHorizontal();
-            GUILayout.Label(UiText.SettingsGraphics, _label, GUILayout.Width(320));
+            GUILayout.Label(UiText.SettingsGraphics, _label, GUILayout.Width(RowLabelW), GUILayout.Height(44));
             foreach (GraphicsQuality q in new[] { GraphicsQuality.Low, GraphicsQuality.Medium, GraphicsQuality.High, GraphicsQuality.Ultra })
             {
-                if (GUILayout.Toggle(GameSettings.Graphics == q, UiText.GraphicsName(q), _button, GUILayout.Height(44), GUILayout.Width(118)))
+                if (GUILayout.Toggle(GameSettings.Graphics == q, UiText.GraphicsName(q), _button, GUILayout.Height(44), GUILayout.Width(136)))
                 {
                     GameSettings.Graphics = q;
                 }
             }
 
             GUILayout.EndHorizontal();
-            DrawSettingsFooter();
         }
 
         private int _settingsTab;
 
-        /// <summary>A12: settings tab (0 general, 1 interface, 2 controls); the capture driver opens each.</summary>
+        /// <summary>Settings tab index for the Display & graphics tab (shown second, after General).</summary>
+        public const int GraphicsTab = 4;
+
+        /// <summary>Settings tab (0 general, 1 interface, 2 controls, 3 scanner, 4 graphics); the capture driver opens each.</summary>
         public int SettingsTab
         {
             get => _settingsTab;
-            set => _settingsTab = Mathf.Clamp(value, 0, 3);
+            set
+            {
+                _settingsTab = Mathf.Clamp(value, 0, GraphicsTab);
+                _dropdown = 0;
+            }
         }
 
-        private void DrawSettingsFooter()
+        private void DrawSettingsFooter(bool graphicsReset = false)
         {
             GUILayout.FlexibleSpace();
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button(UiText.SettingsReset, _button, GUILayout.Height(52), GUILayout.Width(320)))
+            if (GUILayout.Button(graphicsReset ? UiText.DisplayResetGraphics : UiText.SettingsReset, _button, GUILayout.Height(52), GUILayout.Width(320)))
             {
-                GameSettings.ResetAll();
+                if (graphicsReset)
+                {
+                    _dropdown = 0;
+                    _stagedDirty = false;
+                    DisplayManager.Instance?.ResetToDefaults();
+                }
+                else
+                {
+                    GameSettings.ResetAll();
+                }
             }
 
             GUILayout.FlexibleSpace();
@@ -1282,6 +1350,459 @@ namespace SpaceCleaner.Gameplay
             GUILayout.Space(6);
             GameSettings.ScanDebrisMarkers = GUILayout.Toggle(GameSettings.ScanDebrisMarkers, "  " + UiText.SettingsScanDebris, _toggle, GUILayout.Height(40));
             GameSettings.ReducedFlashes = GUILayout.Toggle(GameSettings.ReducedFlashes, "  " + UiText.SettingsReducedFlashes, _toggle, GUILayout.Height(40));
+        }
+
+        // ------------------------------------------------------------------ Display & graphics tab
+
+        /// <summary>True while a settings drop-down list is open: Esc closes the list, not the settings.</summary>
+        public static bool PopupOpen { get; private set; }
+
+        private static bool _closePopupRequested;
+
+        public static void RequestClosePopup() => _closePopupRequested = true;
+
+        private const float DropRowH = 40f;
+        private const int DropMaxRows = 9;
+        private const float RowLabelW = 250f;
+        private const float DropW = 560f;
+
+        private Vector2 _settingsOrigin;
+        private bool _stagedDirty;
+        private DisplayChoice _staged;
+        private int _dropdownId; // 0 none, 1 resolution, 2 refresh rate, 3 FPS limit
+
+        private int _dropdown
+        {
+            get => _dropdownId;
+            set
+            {
+                _dropdownId = value;
+                PopupOpen = value != 0;
+            }
+        }
+        private readonly Rect[] _dropAnchors = new Rect[4];
+        private float _dropScroll;
+        private readonly List<string> _dropItems = new List<string>();
+        private int _dropSelected;
+        private System.Action<int> _dropPick;
+        private GUIStyle _labelSmall;
+        private GUIStyle _dropButton;
+        private GUIStyle _dropItem;
+        private GUIStyle _buttonMode;
+        private string _dropArrow;
+
+        /// <summary>Open drop-down (0 none, 1 resolution, 2 refresh rate, 3 FPS limit) — capture driver and tests.</summary>
+        public int OpenDropdownId => _dropdown;
+
+        /// <summary>Items of the open drop-down list (tests check them against the system list).</summary>
+        public IReadOnlyList<string> DropdownItems => _dropItems;
+
+        /// <summary>The screen setup chosen in the tab but not applied yet.</summary>
+        public DisplayChoice StagedDisplay => _staged;
+
+        /// <summary>Capture driver / tests: open a drop-down as if its button was clicked.</summary>
+        public void OpenGraphicsDropdown(int id)
+        {
+            var dm = DisplayManager.Instance;
+            if (dm == null)
+            {
+                return;
+            }
+
+            _settingsTab = GraphicsTab;
+            if (!_stagedDirty)
+            {
+                _staged = dm.Pending ? dm.Confirmation.Candidate : dm.Confirmed;
+            }
+
+            if (id == 1)
+            {
+                OpenResolutionList(dm);
+            }
+            else if (id == 2)
+            {
+                OpenRefreshList(dm);
+            }
+            else if (id == 3)
+            {
+                OpenFpsList(dm);
+            }
+        }
+
+        private void EnsureGraphicsStyles()
+        {
+            if (_labelSmall != null)
+            {
+                return;
+            }
+
+            _labelSmall = UiTheme.Label(GUI.skin.label, 18);
+            _labelSmall.wordWrap = true;
+            _dropButton = new GUIStyle(_button) { alignment = TextAnchor.MiddleLeft, wordWrap = false, clipping = TextClipping.Clip };
+            _dropButton.padding.left = 18;
+            _dropItem = new GUIStyle(_label) { alignment = TextAnchor.MiddleLeft, wordWrap = false, clipping = TextClipping.Clip };
+            _buttonMode = new GUIStyle(_button) { fontSize = 19 }; // "Полноэкранный" fits three buttons in a row
+            var font = UiTheme.Regular;
+            _dropArrow = font != null && font.HasCharacter('▼') ? "▼" : "v";
+        }
+
+        private void DrawGraphicsSettings(DisplayManager dm)
+        {
+            EnsureGraphicsStyles();
+            bool enabled = GUI.enabled;
+            var dim = new Color(1f, 1f, 1f, 0.62f);
+            if (dm == null)
+            {
+                DrawQualityRow();
+                return;
+            }
+
+            if (!_stagedDirty || dm.Pending)
+            {
+                _staged = dm.Pending ? dm.Confirmation.Candidate : dm.Confirmed;
+                _stagedDirty = false;
+            }
+
+            // display mode
+            GUILayout.BeginHorizontal();
+            GUILayout.Label(UiText.DisplayModeLabel, _label, GUILayout.Width(RowLabelW), GUILayout.Height(44));
+            foreach (DisplayWindowMode mode in new[] { DisplayWindowMode.ExclusiveFullscreen, DisplayWindowMode.Borderless, DisplayWindowMode.Windowed })
+            {
+                bool on = GUILayout.Toggle(_staged.Mode == mode, UiText.DisplayModeName(mode), _buttonMode, GUILayout.Height(44), GUILayout.Width(184));
+                if (on && _staged.Mode != mode)
+                {
+                    StageMode(dm, mode);
+                }
+            }
+
+            GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();
+            GUILayout.Space(RowLabelW + 4f);
+            GUI.color = dim;
+            GUILayout.Label(UiText.DisplayModeHint(_staged.Mode), _labelSmall);
+            GUI.color = Color.white;
+            GUILayout.EndHorizontal();
+            GUILayout.Space(4);
+
+            // resolution
+            GUILayout.BeginHorizontal();
+            GUILayout.Label(UiText.DisplayResolution, _label, GUILayout.Width(RowLabelW), GUILayout.Height(44));
+            if (DropButton(1, DisplayRules.SizeLabel(_staged.Width, _staged.Height)))
+            {
+                OpenResolutionList(dm);
+            }
+
+            GUILayout.EndHorizontal();
+            GUILayout.Space(6);
+
+            // refresh rate (exclusive fullscreen only)
+            bool selectable = DisplayRules.RefreshSelectable(_staged.Mode);
+            var rates = selectable ? dm.RatesFor(_staged.Width, _staged.Height) : null;
+            GUILayout.BeginHorizontal();
+            GUILayout.Label(UiText.DisplayRefresh, _label, GUILayout.Width(RowLabelW), GUILayout.Height(44));
+            GUI.enabled = enabled && selectable && rates.Count > 0;
+            string shownRate = selectable ? (rates.Count > 0 ? UiText.HzValue(_staged.Hz) : "—") : UiText.HzValue(dm.DesktopHz);
+            if (DropButton(2, shownRate))
+            {
+                OpenRefreshList(dm);
+            }
+
+            GUI.enabled = enabled;
+            GUILayout.EndHorizontal();
+            if (!selectable || rates.Count == 0)
+            {
+                GUILayout.BeginHorizontal();
+                GUILayout.Space(RowLabelW + 4f);
+                GUI.color = dim;
+                GUILayout.Label(selectable ? UiText.DisplayNoRates : UiText.DisplayRefreshLocked(dm.DesktopHz), _labelSmall);
+                GUI.color = Color.white;
+                GUILayout.EndHorizontal();
+            }
+
+            // apply (opens the 15 s confirmation)
+            GUILayout.Space(6);
+            GUILayout.BeginHorizontal();
+            GUILayout.Space(RowLabelW + 4f);
+            bool differs = _stagedDirty && !_staged.Equals(dm.Confirmed);
+            GUI.enabled = enabled && differs;
+            if (GUILayout.Button(UiText.DisplayApply, _button, GUILayout.Height(44), GUILayout.Width(200)))
+            {
+                _dropdown = 0;
+                _stagedDirty = false;
+                dm.RequestApply(_staged);
+            }
+
+            GUI.enabled = enabled;
+            GUILayout.Space(14);
+            GUI.color = dim;
+            GUILayout.Label(UiText.DisplayCurrent(dm.Confirmed) + (Application.isEditor ? "\n" + UiText.DisplayEditorNote : string.Empty), _labelSmall, GUILayout.Width(DropW - 214f));
+            GUI.color = Color.white;
+            GUILayout.EndHorizontal();
+
+            // frame pacing (applied and saved at once: no risk for the picture)
+            GUILayout.Space(16);
+            GUILayout.BeginHorizontal();
+            GUILayout.Label(UiText.DisplayFpsCap, _label, GUILayout.Width(RowLabelW), GUILayout.Height(44));
+            if (DropButton(3, UiText.FpsCapName(dm.FpsCap)))
+            {
+                OpenFpsList(dm);
+            }
+
+            GUILayout.EndHorizontal();
+            GUILayout.Space(4);
+            bool vsync = GUILayout.Toggle(dm.VSync, "  " + UiText.DisplayVSync, _toggle, GUILayout.Height(40));
+            if (vsync != dm.VSync)
+            {
+                dm.SetVSync(vsync);
+            }
+
+            double hz = dm.Current.Hz > 1 ? dm.Current.Hz : dm.DesktopHz;
+            GUI.color = dim;
+            GUILayout.Label(UiText.FrameSummary(dm.VSync, dm.FpsCap, hz, dm.Limit), _labelSmall);
+            GUI.color = Color.white;
+            GUILayout.Space(12);
+            DrawQualityRow();
+        }
+
+        private void StageMode(DisplayManager dm, DisplayWindowMode mode)
+        {
+            _staged.Mode = mode;
+            _stagedDirty = true;
+            var sizes = dm.SizesFor(mode);
+            if (!sizes.Contains((_staged.Width, _staged.Height)) && sizes.Count > 0)
+            {
+                // the desktop size when it is offered, otherwise the largest one that is
+                int i = sizes.IndexOf((dm.DesktopWidth, dm.DesktopHeight));
+                var pick = sizes[i >= 0 ? i : 0];
+                _staged.Width = pick.Width;
+                _staged.Height = pick.Height;
+            }
+
+            StageRefresh(dm);
+        }
+
+        private void StageRefresh(DisplayManager dm)
+        {
+            if (DisplayRules.RefreshSelectable(_staged.Mode)
+                && DisplayRules.TryPickRefresh(dm.Modes, _staged.Width, _staged.Height, _staged.Hz > 1 ? _staged.Hz : dm.DesktopHz, out var rate))
+            {
+                _staged.RefreshNumerator = rate.RefreshNumerator;
+                _staged.RefreshDenominator = rate.RefreshDenominator;
+            }
+        }
+
+        private void OpenResolutionList(DisplayManager dm)
+        {
+            var sizes = dm.SizesFor(_staged.Mode);
+            var labels = new List<string>(sizes.Count);
+            foreach (var s in sizes)
+            {
+                labels.Add(DisplayRules.SizeLabel(s.Width, s.Height));
+            }
+
+            OpenDropdown(1, labels, sizes.IndexOf((_staged.Width, _staged.Height)), i =>
+            {
+                _staged.Width = sizes[i].Width;
+                _staged.Height = sizes[i].Height;
+                _stagedDirty = true;
+                StageRefresh(dm);
+            });
+        }
+
+        private void OpenRefreshList(DisplayManager dm)
+        {
+            if (!DisplayRules.RefreshSelectable(_staged.Mode))
+            {
+                return;
+            }
+
+            var rates = dm.RatesFor(_staged.Width, _staged.Height);
+            var labels = new List<string>(rates.Count);
+            int selected = -1;
+            for (int i = 0; i < rates.Count; i++)
+            {
+                labels.Add(UiText.HzValue(rates[i].Hz));
+                if (System.Math.Abs(rates[i].Hz - _staged.Hz) < 0.5)
+                {
+                    selected = i;
+                }
+            }
+
+            OpenDropdown(2, labels, selected, i =>
+            {
+                _staged.RefreshNumerator = rates[i].RefreshNumerator;
+                _staged.RefreshDenominator = rates[i].RefreshDenominator;
+                _stagedDirty = true;
+            });
+        }
+
+        private void OpenFpsList(DisplayManager dm)
+        {
+            var labels = new List<string>();
+            foreach (int cap in DisplayRules.FpsCaps)
+            {
+                labels.Add(UiText.FpsCapName(cap));
+            }
+
+            OpenDropdown(3, labels, System.Array.IndexOf(DisplayRules.FpsCaps, dm.FpsCap), i => dm.SetFpsCap(DisplayRules.FpsCaps[i]));
+        }
+
+        private bool DropButton(int id, string text)
+        {
+            bool clicked = GUILayout.Button(text, _dropButton, GUILayout.Height(44), GUILayout.Width(DropW));
+            var r = GUILayoutUtility.GetLastRect();
+            if (Event.current.type == EventType.Repaint)
+            {
+                _dropAnchors[id] = new Rect(r.x + _settingsOrigin.x, r.y + _settingsOrigin.y, r.width, r.height);
+                GUI.color = new Color(1f, 1f, 1f, GUI.enabled ? 0.9f : 0.4f);
+                GUI.Label(new Rect(r.xMax - 40f, r.y, 30f, r.height), _dropArrow, _dropItem);
+                GUI.color = Color.white;
+            }
+
+            return clicked && GUI.enabled;
+        }
+
+        private void OpenDropdown(int id, List<string> items, int selected, System.Action<int> pick)
+        {
+            if (items.Count == 0)
+            {
+                return;
+            }
+
+            _dropdown = id;
+            _dropItems.Clear();
+            _dropItems.AddRange(items);
+            _dropSelected = selected;
+            _dropPick = pick;
+            int rows = Mathf.Min(DropMaxRows, items.Count);
+            _dropScroll = Mathf.Clamp((selected - rows / 2) * DropRowH, 0f, MaxDropScroll());
+            root?.PlaySound(SfxKind.Click, 0.6f);
+        }
+
+        private float MaxDropScroll() => Mathf.Max(0f, (_dropItems.Count - DropMaxRows) * DropRowH);
+
+        private Rect DropListRect()
+        {
+            var a = _dropAnchors[Mathf.Clamp(_dropdown, 0, 3)];
+            int rows = Mathf.Min(DropMaxRows, _dropItems.Count);
+            float h = rows * DropRowH + 8f;
+            float y = a.yMax + 2f;
+            if (y + h > RefHeight - 10f)
+            {
+                y = a.y - h - 2f; // not enough room below: open upwards
+            }
+
+            return new Rect(a.x, y, a.width, h);
+        }
+
+        private void HandleDropdownInput()
+        {
+            if (_closePopupRequested)
+            {
+                _closePopupRequested = false;
+                _dropdown = 0;
+            }
+
+            if (_dropdown == 0)
+            {
+                return;
+            }
+
+            var e = Event.current;
+            var list = DropListRect();
+            if (e.type == EventType.MouseDown)
+            {
+                if (list.Contains(e.mousePosition))
+                {
+                    int i = Mathf.FloorToInt((e.mousePosition.y - list.y - 4f + _dropScroll) / DropRowH);
+                    if (i >= 0 && i < _dropItems.Count)
+                    {
+                        var pick = _dropPick;
+                        _dropdown = 0;
+                        pick?.Invoke(i);
+                        root?.PlaySound(SfxKind.Click, 0.6f);
+                    }
+                }
+                else
+                {
+                    _dropdown = 0;
+                }
+
+                e.Use();
+            }
+            else if (e.type == EventType.ScrollWheel)
+            {
+                _dropScroll = Mathf.Clamp(_dropScroll + Mathf.Sign(e.delta.y) * DropRowH * 2f, 0f, MaxDropScroll());
+                e.Use();
+            }
+        }
+
+        private void DrawDropdownPopup()
+        {
+            if (_dropdown == 0 || Event.current.type != EventType.Repaint)
+            {
+                return;
+            }
+
+            var list = DropListRect();
+            GUI.color = new Color(0.02f, 0.035f, 0.06f, 0.97f);
+            GUI.DrawTexture(list, _white);
+            GUI.color = Color.white;
+            GUI.Box(list, GUIContent.none, _box);
+            GUI.BeginClip(new Rect(list.x, list.y + 4f, list.width, list.height - 8f));
+            Vector2 mouse = Event.current.mousePosition;
+            float clipH = list.height - 8f;
+            for (int i = 0; i < _dropItems.Count; i++)
+            {
+                float y = i * DropRowH - _dropScroll;
+                if (y < -DropRowH || y > clipH)
+                {
+                    continue;
+                }
+
+                var row = new Rect(6f, y, list.width - 12f, DropRowH - 2f);
+                if (i == _dropSelected)
+                {
+                    GUI.DrawTexture(row, _white, ScaleMode.StretchToFill, true, 0f, new Color(UiTheme.Orange.r, UiTheme.Orange.g, UiTheme.Orange.b, 0.22f), 0f, 0f);
+                    GUI.DrawTexture(new Rect(row.x, row.y + 6f, 3f, row.height - 12f), _white, ScaleMode.StretchToFill, true, 0f, UiTheme.Orange, 0f, 0f);
+                }
+                else if (row.Contains(mouse))
+                {
+                    GUI.DrawTexture(row, _white, ScaleMode.StretchToFill, true, 0f, new Color(1f, 1f, 1f, 0.08f), 0f, 0f);
+                }
+
+                GUI.Label(new Rect(row.x + 16f, row.y, row.width - 24f, row.height), _dropItems[i], _dropItem);
+            }
+
+            GUI.EndClip();
+            if (_dropItems.Count > DropMaxRows)
+            {
+                // scroll position
+                float track = list.height - 16f;
+                float thumb = track * DropMaxRows / _dropItems.Count;
+                float t = MaxDropScroll() > 0f ? _dropScroll / MaxDropScroll() : 0f;
+                GUI.DrawTexture(new Rect(list.xMax - 7f, list.y + 8f + (track - thumb) * t, 3f, thumb), _white, ScaleMode.StretchToFill, true, 0f,
+                    new Color(1f, 1f, 1f, 0.45f), 0f, 0f);
+            }
+        }
+
+        private void DrawDisplayConfirm(float width, DisplayManager dm)
+        {
+            var c = dm.Confirmation;
+            DrawDialog(width, UiText.DisplayConfirmTitle, UiText.DisplayConfirmBody(c.Candidate, c.ShownSeconds), UiText.DisplayConfirmCancel,
+                UiText.DisplayConfirmKeep, out bool cancel, out bool keep);
+            // countdown bar along the bottom edge of the dialog
+            var r = LastDialogRect;
+            float f = Mathf.Clamp01((float)(c.SecondsLeft / DisplayRules.ConfirmSeconds));
+            GUI.DrawTexture(new Rect(r.x + 22f, r.yMax - 10f, (r.width - 44f) * f, 3f), _white, ScaleMode.StretchToFill, true, 0f, UiTheme.Orange, 0f, 1.5f);
+            if (cancel)
+            {
+                dm.Revert();
+            }
+            else if (keep)
+            {
+                dm.Keep();
+            }
         }
 
         private float SliderRow(string label, float value, float min, float max, string shown)
