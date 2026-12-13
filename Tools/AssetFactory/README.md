@@ -33,6 +33,24 @@ Then in Unity: **Space Cleaner → Art → Rebuild Art Library** (or batch:
 | `rendering/preview.py` | Cycles contact sheets (variant × view) → `docs/art/renders/` |
 | `validation/checks.py` | triangles vs budget, UVs inside 0..1, NaN, degenerate faces, material attribute, size |
 
+## Hero bakes (unique texture sets)
+
+Large / key models listed in `core/registry.py` → `HERO` (family → texture size) do **not** use the atlas.
+`textures/hero_bake.py` gives them a unique UV map (Smart UV Project, ~6 px margins), re-paints their
+materials at 512–1024 px (tileable ones box-projected at real-world scale, patterns on their authored
+UVs), bakes with Cycles (GPU) and composites edge wear / cavity grime / AO / a dirt gradient in numpy.
+
+* FBX: UV0 = the unique UV, slot 0 = `SC_Hero_<Family>_V<i>` (+ `SC_Glass` if the model has glass). LODs
+  are decimated from the baked LOD0 and share UVs and material.
+* Textures: `Assets/SpaceCleaner/Art/Textures/Hero/<Family>[_v<i>]_{BaseColor, Normal,
+  MetallicSmoothness, Occlusion, Emission}.png` (`_v<i>` only for multi-variant families; Emission only
+  when not black). BaseColor/Emission are sRGB; Normal (OpenGL +Y), MetallicSmoothness (R metal,
+  A smoothness) and Occlusion are linear.
+* Detail maps (URP Lit *Detail Inputs*): `Textures/Detail/SC_Detail_*.png`, 1024², seamless.
+* `--no-hero` exports hero families with the atlas (fast geometry iteration); `--hero-max 1024` caps
+  the bake size for quick look-dev. `SC_HERO_DEBUG=1` also writes the curvature/AO masks to `Hero/_debug`
+  (not for commit).
+
 ## Conventions
 
 * Blender Z up / +Y forward. FBX export + Unity *Bake Axis Conversion* → Unity (x, z, y), identity rotation, scale 1

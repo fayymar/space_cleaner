@@ -117,14 +117,14 @@ namespace SpaceCleaner.Gameplay
             var accent = Img("Accent", _card, null, UiTheme.Orange);
             Place(accent.rectTransform, 16, 0, 72, 3);
 
-            _oxygen = Bar("Oxygen", _card, UiTheme.IconOxygen, UiTheme.Cyan);
-            _cargo = Bar("Cargo", _card, UiTheme.IconCargo, UiTheme.Green);
+            _oxygen = Bar("Oxygen", _card, UiTheme.IconOxygen, UiTheme.Cyan, thin: true);
+            _cargo = Bar("Cargo", _card, UiTheme.IconCargo, UiTheme.Green, thin: true);
             _credits = IconText("Credits", _card, UiTheme.IconCredits, UiTheme.Yellow);
             _fuel = IconText("Fuel", _card, UiTheme.IconFuel, UiTheme.Cyan);
             _cleaned = Bar("Cleaned", _card, null, UiTheme.Orange, thin: true);
             _wrecks = Label("Wrecks", _card, 18, UiTheme.TextMuted);
             _drones = Label("Drones", _card, 18, UiTheme.Text);
-            _radiation = Bar("Radiation", _card, UiTheme.IconRadiation, UiTheme.Green);
+            _radiation = Bar("Radiation", _card, UiTheme.IconRadiation, UiTheme.Green, thin: true);
             _storm = Label("Storm", _card, 18, UiTheme.Text);
             _journal = Label("Journal", _card, 18, UiTheme.Text);
             _zone = Label("Zone", _card, 18, new Color(0.5f, 0.9f, 1f));
@@ -153,7 +153,7 @@ namespace SpaceCleaner.Gameplay
             _hotbar = Rect("Hotbar", _hud, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 34), new Vector2(10, 56));
             _hotbar.pivot = new Vector2(0.5f, 0);
             var bar = GameSession.Hotbar;
-            const float w = 150f, gap = 8f;
+            const float w = 210f, gap = 8f;
             float total = bar.Length * w + (bar.Length - 1) * gap;
             for (int i = 0; i < bar.Length; i++)
             {
@@ -267,10 +267,10 @@ namespace SpaceCleaner.Gameplay
 
             float y = 16f;
             _oxygen.Set((float)s.Oxygen.Fraction, oxygenColor, UiText.Oxygen(s.Oxygen.Current));
-            Row(_oxygen.Root, ref y, 30);
+            Row(_oxygen.Root, ref y, 40);
             float cargo = s.Inventory.CapacityUnits > 0 ? (float)s.Inventory.UsedUnits / s.Inventory.CapacityUnits : 0f;
             _cargo.Set(cargo, s.Inventory.IsFull ? UiTheme.Orange : UiTheme.Green, UiText.Cargo(s.Inventory.UsedUnits, s.Inventory.CapacityUnits, s.CargoSpeedFactor));
-            Row(_cargo.Root, ref y, 34);
+            Row(_cargo.Root, ref y, 42);
             _credits.text = UiText.Credits(s.Wallet.Credits);
             Row((RectTransform)_credits.transform.parent, ref y, 26);
             _fuel.text = UiText.Fuel(s.Wallet.Fuel, s.Balance.FuelReturnTarget);
@@ -279,7 +279,7 @@ namespace SpaceCleaner.Gameplay
             int sector = _root.CurrentSector >= 0 ? _root.CurrentSector : _root.CapsulePlace >= 0 ? _root.CapsulePlace : 0;
             var (_, wreckCount) = s.GetSectorWrecks(sector);
             _cleaned.Set((float)s.GetSectorCleanedFraction(sector), UiTheme.Orange, UiText.SectorCleaned(s.GetSectorName(sector), s.GetSectorCleanedFraction(sector)));
-            Row(_cleaned.Root, ref y, 30);
+            Row(_cleaned.Root, ref y, 38);
             _wrecks.text = UiText.Wrecks(s.DestroyedWreckCountIn(sector), wreckCount);
             Row(_wrecks.rectTransform, ref y, 24);
 
@@ -299,7 +299,7 @@ namespace SpaceCleaner.Gameplay
             {
                 var radColor = s.RadiationWarning ? (Blink() ? new Color(0.9f, 1f, 0.2f) : new Color(0.5f, 0.6f, 0.1f)) : new Color(0.55f, 0.9f, 0.3f);
                 _radiation.Set((float)s.RadiationDose, radColor, UiText.Radiation(s.RadiationDose));
-                Row(_radiation.Root, ref y, 34);
+                Row(_radiation.Root, ref y, 42);
             }
 
             bool storms = hazardDef != null && hazardDef.HasStorms;
@@ -564,7 +564,7 @@ namespace SpaceCleaner.Gameplay
             tr.anchorMax = new Vector2(1, thin ? 0f : 1f);
             tr.pivot = new Vector2(0, 0);
             tr.offsetMin = new Vector2(left, 0);
-            tr.offsetMax = new Vector2(0, thin ? 6 : 0);
+            tr.offsetMax = new Vector2(0, thin ? 8 : 0);
 
             bar.Fill = Img("Fill", tr, FillSprite(), color);
             bar.Fill.type = Image.Type.Filled;
@@ -582,7 +582,7 @@ namespace SpaceCleaner.Gameplay
             var lr = bar.Label.rectTransform;
             lr.anchorMin = new Vector2(0, thin ? 0 : 0);
             lr.anchorMax = new Vector2(1, 1);
-            lr.offsetMin = new Vector2(left + (thin ? 0 : 10), thin ? 6 : 0);
+            lr.offsetMin = new Vector2(left + (thin ? 0 : 10), thin ? 10 : 0);
             lr.offsetMax = new Vector2(-6, 0);
             return bar;
         }

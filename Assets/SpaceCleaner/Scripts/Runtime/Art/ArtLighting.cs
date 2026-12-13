@@ -200,6 +200,12 @@ namespace SpaceCleaner.Gameplay
             Point("CabinLight_Back", capsule, new Vector3(0f, top - 0.3f, -l + 0.9f), Warm, 1.4f, 4.2f);
             Point("CabinAccent_Console", capsule, new Vector3(0f, f + 1.25f, l - 0.75f), Cyan, 0.9f, 2.2f);
             Point("CabinAccent_Floor", capsule, new Vector3(0f, f + 0.15f, 0f), new Color(1f, 0.6f, 0.3f), 0.45f, 3.2f);
+            // Real lights at the model's emissive panels (Capsule_Exterior, see ART_DECISIONS A11).
+            Point("HatchLamp_Outside", capsule, new Vector3(0f, 0.55f, -3.35f), Warm, 1.6f, 4.5f);
+            Point("Headlight_L", capsule, new Vector3(-1.48f, -0.88f, 3.75f), new Color(1f, 0.92f, 0.8f), 0.9f, 5f);
+            Point("Headlight_R", capsule, new Vector3(1.48f, -0.88f, 3.75f), new Color(1f, 0.92f, 0.8f), 0.9f, 5f);
+            Point("PodGlow_L", capsule, new Vector3(-2.55f, -0.36f, 0f), Cyan, 0.6f, 3.2f);
+            Point("PodGlow_R", capsule, new Vector3(2.55f, -0.36f, 0f), Cyan, 0.6f, 3.2f);
             _capsuleProbe = CreateProbe("ReflectionProbe_Cabin", capsule, new Vector3(0f, (f + top) * 0.5f, 0f), new Vector3(w * 2f, top - f, l * 2f), 128, true);
         }
 
@@ -238,6 +244,12 @@ namespace SpaceCleaner.Gameplay
                 cl.intensity = 2f;
             }
 
+            // Exterior practicals of Ship_Exterior: nav lights (red port / cyan starboard), engines, collar.
+            Point("NavLight_Port", ship, new Vector3(-16.9f, 3f, -0.9f), new Color(1f, 0.2f, 0.15f), 2f, 9f);
+            Point("NavLight_Starboard", ship, new Vector3(16.9f, 3f, -0.9f), Cyan, 2f, 9f);
+            Point("EngineGlow_L", ship, new Vector3(-3.6f, 3f, 28.4f), new Color(1f, 0.55f, 0.2f), 3f, 10f);
+            Point("EngineGlow_R", ship, new Vector3(3.6f, 3f, 28.4f), new Color(1f, 0.55f, 0.2f), 3f, 10f);
+            Point("CollarLamp", ship, new Vector3(0f, 3.9f, -8.4f), Warm, 1.8f, 7f);
             _shipProbe = CreateProbe("ReflectionProbe_Hall", ship, new Vector3(0f, hh * 0.5f, hl * 0.5f), new Vector3(hw * 2f, hh, hl), 128, true);
         }
 

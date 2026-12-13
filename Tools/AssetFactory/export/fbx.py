@@ -19,11 +19,16 @@ def _slot_material(name):
     return m
 
 
-def assign_slots(ob):
-    """Slot 0 = shared atlas material, slot 1 = transparent glass (only if the model has glass faces)."""
+def hero_slot_name(family, variant):
+    return "SC_Hero_%s_V%d" % (family, variant)
+
+
+def assign_slots(ob, main_slot=ATLAS_SLOT):
+    """Slot 0 = shared atlas material (or the hero material), slot 1 = transparent glass (only if the
+    model has glass faces)."""
     me = ob.data
     me.materials.clear()
-    me.materials.append(_slot_material(ATLAS_SLOT))
+    me.materials.append(_slot_material(main_slot))
     mats = me.attributes["sc_mat"].data
     glass = {lib.INDEX[k] for k in GLASS_KEYS if k in lib.INDEX}
     has_glass = any(mats[p.index].value in glass for p in me.polygons)
@@ -51,10 +56,15 @@ def tri_count(ob):
     return sum(len(p.vertices) - 2 for p in ob.data.polygons)
 
 
-def finish_model(ob, name, lods=(1.0, 0.45, 0.18)):
-    """Atlas UVs, slots, LOD chain. Returns [lod0, lod1, ...] named name_LOD0..n."""
+def finish_model(ob, name, lods=(1.0, 0.45, 0.18), hero=None):
+    """Atlas UVs, slots, LOD chain. Returns [lod0, lod1, ...] named name_LOD0..n.
+
+    hero: None (shared atlas) or a callable(ob) -> slot name that bakes a unique texture set
+    (textures/hero_bake.py) and leaves the unique UV map as the only UV map. LODs are decimated
+    from that LOD0, so they share the UVs and the material."""
     uv.to_atlas(ob)
-    assign_slots(ob)
+    slot = hero(ob) if hero else ATLAS_SLOT
+    assign_slots(ob, slot)
     ob.name = name + "_LOD0"
     ob.data.name = ob.name
     chain = [ob]

@@ -9,9 +9,13 @@ Options:
   --no-render       skip preview renders
   --textures        rebuild the material atlas (automatic when it is missing)
   --seed N          global seed offset (default 0 = the committed assets)
+  --no-hero         export hero families with the shared atlas (fast iteration on geometry)
+  --hero-max N      cap hero texture sizes at N px (quick look-dev bakes; do not commit those)
 
 Outputs (all deterministic for a given seed):
   Assets/SpaceCleaner/Art/Textures/SC_Atlas_*.png      shared PBR atlas
+  Assets/SpaceCleaner/Art/Textures/Hero/*.png          unique baked texture sets of hero families (core/registry.HERO)
+  Assets/SpaceCleaner/Art/Textures/Detail/*.png        tiling URP detail maps
   Assets/SpaceCleaner/Art/Models/<Category>/<Name>.fbx LOD0..2 of every variant
   Assets/SpaceCleaner/Art/art_manifest.json            what was built (sizes, triangles, checks)
   docs/art/renders/<Name>.jpg                          preview renders (review images, not game screenshots)
@@ -34,7 +38,7 @@ import bpy  # noqa: E402
 from core import geo, registry  # noqa: E402
 from export import fbx  # noqa: E402
 from rendering import preview  # noqa: E402
-from textures import build_atlas  # noqa: E402
+from textures import build_atlas, detail, hero_bake  # noqa: E402
 from validation import checks  # noqa: E402
 
 import generators  # noqa: E402,F401  (registers all families)
@@ -43,13 +47,15 @@ ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 ART = os.path.join(ROOT, "Assets", "SpaceCleaner", "Art")
 TEX = os.path.join(ART, "Textures")
 MODELS = os.path.join(ART, "Models")
+HERO_TEX = os.path.join(TEX, "Hero")
+DETAIL_TEX = os.path.join(TEX, "Detail")
 RENDERS = os.path.join(ROOT, "docs", "art", "renders")
 MANIFEST = os.path.join(ART, "art_manifest.json")
 
 
 def parse_args():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    opts = {"only": None, "render": True, "textures": False, "seed": 0, "list": False}
+    opts = {"only": None, "render": True, "textures": False, "seed": 0, "list": False, "hero": True, "hero_max": None}
     i = 0
     while i < len(argv):
         a = argv[i]
@@ -61,6 +67,10 @@ def parse_args():
             opts["textures"] = True
         elif a == "--seed":
             opts["seed"] = int(argv[i + 1]); i += 1
+        elif a == "--no-hero":
+            opts["hero"] = False
+        elif a == "--hero-max":
+            opts["hero_max"] = int(argv[i + 1]); i += 1
         elif a == "--list":
             opts["list"] = True
         i += 1
@@ -71,7 +81,7 @@ def selected(name, only):
     return only is None or any(name == o or (o.endswith("_") and name.startswith(o)) or name.startswith(o) for o in only)
 
 
-def build_family(fam, seed_offset, render):
+def build_family(fam, seed_offset, render, hero_size=None):
     geo.reset_scene()
     name = fam["name"]
     report = {"name": name, "category": fam["category"], "role": fam["role"], "variants": [], "notes": fam["notes"]}
@@ -83,7 +93,13 @@ def build_family(fam, seed_offset, render):
         if fam["pivot"]:
             geo.center_and_fit(ob, fam["max_dim"], fam["pivot"])
         vname = "%s_V%d" % (name, v)
-        chain = fbx.finish_model(ob, vname, fam["lods"])
+        hero = None
+        if hero_size:
+            def hero(o, v=v):
+                info = hero_bake.bake_variant(o, name, v, fam["variants"], hero_size, HERO_TEX, TEX)
+                report.setdefault("hero", []).append(info)
+                return fbx.hero_slot_name(name, v)
+        chain = fbx.finish_model(ob, vname, fam["lods"], hero=hero)
         res = [checks.check(o, fam["budget"] if i == 0 else None) for i, o in enumerate(chain)]
         report["variants"].append({"name": vname, "lods": res})
         exported += chain
@@ -102,6 +118,12 @@ def build_family(fam, seed_offset, render):
         res = (int(res[0] * scale) // 2 * 2, int(res[1] * scale) // 2 * 2)
         preview.render_sheet(lod0s, out, TEX, views=fam["views"], res=res)
         report["preview"] = os.path.relpath(out, ROOT).replace("\\", "/")
+        if hero_size:  # large single view of variant 0 to judge the baked materials
+            for o in exported:
+                o.hide_render = o is not lod0s[0]
+            big = os.path.join(RENDERS, name + "_Hero.jpg")
+            preview.render_objects([lod0s[0]], big, TEX, views=fam["views"][:1], res=(1600, 1200), samples=64)
+            report["preview_hero"] = os.path.relpath(big, ROOT).replace("\\", "/")
     report["errors"] = errors
     return report
 
@@ -121,6 +143,7 @@ def main():
         return 0
     if opts["textures"] or not os.path.exists(os.path.join(TEX, "SC_Atlas_BaseColor.png")):
         build_atlas.build(TEX)
+        detail.build(DETAIL_TEX)
     manifest = {"families": {}}
     if os.path.exists(MANIFEST):
         with open(MANIFEST) as f:
@@ -132,7 +155,10 @@ def main():
             continue
         t = time.time()
         try:
-            rep = build_family(fam, opts["seed"], opts["render"])
+            hs = registry.HERO.get(name) if opts["hero"] else None
+            if hs and opts["hero_max"]:
+                hs = min(hs, opts["hero_max"])
+            rep = build_family(fam, opts["seed"], opts["render"], hs)
             manifest["families"][name] = rep
             lod0 = [v["lods"][0] for v in rep["variants"]]
             print("FAMILY %-26s ok  variants=%d tris(LOD0)=%s  %.1fs %s" % (

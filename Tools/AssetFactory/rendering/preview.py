@@ -84,12 +84,62 @@ def atlas_material(tex_dir):
     return m, g
 
 
+def hero_material(prefix):
+    """Preview of a hero texture set (<prefix>_BaseColor.png ...), wired like the URP Lit material."""
+    name = "SC_HeroPreview_" + os.path.basename(prefix)
+    m = bpy.data.materials.get(name)
+    if m is not None:
+        return m
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nodes, links = m.node_tree.nodes, m.node_tree.links
+    bsdf = nodes["Principled BSDF"]
+
+    def img(suffix, colorspace):
+        path = "%s_%s.png" % (prefix, suffix)
+        if not os.path.exists(path):
+            return None
+        n = nodes.new("ShaderNodeTexImage")
+        n.image = bpy.data.images.load(path, check_existing=True)
+        n.image.colorspace_settings.name = colorspace
+        n.image.alpha_mode = "CHANNEL_PACKED"
+        n.interpolation = "Cubic"
+        return n
+
+    base = img("BaseColor", "sRGB")
+    links.new(base.outputs["Color"], bsdf.inputs["Base Color"])
+    ms = img("MetallicSmoothness", "Non-Color")
+    sep = nodes.new("ShaderNodeSeparateColor")
+    links.new(ms.outputs["Color"], sep.inputs["Color"])
+    links.new(sep.outputs["Red"], bsdf.inputs["Metallic"])
+    inv = nodes.new("ShaderNodeMath")
+    inv.operation = "SUBTRACT"
+    inv.inputs[0].default_value = 1.0
+    links.new(ms.outputs["Alpha"], inv.inputs[1])
+    links.new(inv.outputs["Value"], bsdf.inputs["Roughness"])
+    nrm = img("Normal", "Non-Color")
+    nm = nodes.new("ShaderNodeNormalMap")
+    links.new(nrm.outputs["Color"], nm.inputs["Color"])
+    links.new(nm.outputs["Normal"], bsdf.inputs["Normal"])
+    emi = img("Emission", "sRGB")
+    if emi is not None:
+        links.new(emi.outputs["Color"], bsdf.inputs["Emission Color"])
+        bsdf.inputs["Emission Strength"].default_value = 6.0
+    return m
+
+
 def _apply_preview_materials(objs, tex_dir):
     atlas, glass = atlas_material(tex_dir)
     for o in objs:
         me = o.data
+        hero = o.get("sc_hero_tex")
         for i, slot in enumerate(me.materials):
-            me.materials[i] = glass if slot and slot.name.startswith("SC_Glass") else atlas
+            if slot and slot.name.startswith("SC_Glass"):
+                me.materials[i] = glass
+            elif hero and slot and slot.name.startswith("SC_Hero"):  # SC_Hero_* or an applied SC_HeroPreview_*
+                me.materials[i] = hero_material(hero)
+            else:
+                me.materials[i] = atlas
     # NOTE: preview materials replace the export slot materials only after the FBX was written.
 
 

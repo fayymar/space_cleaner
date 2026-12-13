@@ -121,6 +121,9 @@ namespace SpaceCleaner.EditorTools.Art
                 AssetDatabase.CreateAsset(lib, LibraryPath);
             }
 
+            lib.HandRightRig = AssetDatabase.LoadAssetAtPath<GameObject>(ArtRoot + "/Models/Rigged/Gear_HandRight.fbx");
+            lib.HandLeftRig = AssetDatabase.LoadAssetAtPath<GameObject>(ArtRoot + "/Models/Rigged/Gear_HandLeft.fbx");
+            sb.AppendLine("  rigged gloves: " + (lib.HandRightRig != null ? "right " : "") + (lib.HandLeftRig != null ? "left" : ""));
             ArtEnvironmentBuilder.Build(lib, forceMaterials, sb);
             EditorUtility.SetDirty(lib);
 
@@ -169,7 +172,7 @@ namespace SpaceCleaner.EditorTools.Art
             {
                 Name = name,
                 Role = role,
-                Variants = variants.Values.Select(l => new ArtLibrary.Variant { Lods = l.Values.ToArray() }).ToArray(),
+                Variants = variants.Select(kv => new ArtLibrary.Variant { Lods = kv.Value.Values.ToArray(), Hero = ArtHeroMaterials.For(name, kv.Key, sb) }).ToArray(),
             };
             sb.AppendLine("  + " + name + " (" + role + "): " + family.Variants.Length + " variant(s), " + family.Variants[0].Lods.Length + " LOD(s), LOD0 tris " + TriCount(family.Variants[0].Lods[0]));
             return family;

@@ -4,9 +4,27 @@
    "category": "Vessels",
    "errors": [],
    "fbx": "Assets/SpaceCleaner/Art/Models/Vessels/Capsule_Console.fbx",
+   "hero": [
+    {
+     "density_px_per_m": 290.7,
+     "files": {
+      "BaseColor": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Capsule_Console_BaseColor.png",
+      "Emission": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Capsule_Console_Emission.png",
+      "MetallicSmoothness": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Capsule_Console_MetallicSmoothness.png",
+      "Normal": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Capsule_Console_Normal.png",
+      "Occlusion": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Capsule_Console_Occlusion.png"
+     },
+     "prefix": "Capsule_Console",
+     "seconds": 32.4,
+     "size": 1024,
+     "uv_coverage": 0.657,
+     "warning": null
+    }
+   ],
    "name": "Capsule_Console",
    "notes": "Pilot console: bounds of the gameplay box (2.2 x 1 x 0.5) at local (0, -0.7, 2.55).",
    "preview": "docs/art/renders/Capsule_Console.jpg",
+   "preview_hero": "docs/art/renders/Capsule_Console_Hero.jpg",
    "role": "capsule:console",
    "variants": [
     {
@@ -15,26 +33,28 @@
        "errors": [],
        "materials": [
         "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
         "led_strip",
         "paint_charcoal",
         "paint_orange",
         "paint_red",
         "paint_white",
         "paint_yellow",
+        "plastic_dark",
         "screen_amber",
-        "screen_cyan"
+        "screen_cyan",
+        "vent_grille"
        ],
        "name": "Capsule_Console_V0_LOD0",
        "size_unity": [
-        2.24,
-        1.185,
-        0.612
+        2.116,
+        1.05,
+        0.69
        ],
-       "tris": 744,
-       "verts": 394,
-       "warnings": [
-        "triangles 744 below budget 1500"
-       ]
+       "tris": 2316,
+       "verts": 1212,
+       "warnings": []
       }
      ],
      "name": "Capsule_Console_V0"
@@ -45,9 +65,27 @@
    "category": "Vessels",
    "errors": [],
    "fbx": "Assets/SpaceCleaner/Art/Models/Vessels/Capsule_Exterior.fbx",
+   "hero": [
+    {
+     "density_px_per_m": 173.8,
+     "files": {
+      "BaseColor": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Capsule_Exterior_BaseColor.png",
+      "Emission": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Capsule_Exterior_Emission.png",
+      "MetallicSmoothness": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Capsule_Exterior_MetallicSmoothness.png",
+      "Normal": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Capsule_Exterior_Normal.png",
+      "Occlusion": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Capsule_Exterior_Occlusion.png"
+     },
+     "prefix": "Capsule_Exterior",
+     "seconds": 84.8,
+     "size": 4096,
+     "uv_coverage": 0.421,
+     "warning": null
+    }
+   ],
    "name": "Capsule_Exterior",
    "notes": "",
    "preview": "docs/art/renders/Capsule_Exterior.jpg",
+   "preview_hero": "docs/art/renders/Capsule_Exterior_Hero.jpg",
    "role": "capsule:exterior",
    "variants": [
     {
@@ -58,29 +96,36 @@
         "aluminum",
         "burnt_metal",
         "dark_metal",
+        "emissive_amber",
         "emissive_cyan",
         "emissive_red",
         "emissive_white",
         "glass_clear",
+        "glass_dark",
         "hazard_stripes",
         "marking_chevrons",
         "paint_charcoal",
         "paint_orange",
         "paint_orange_worn",
         "paint_white",
+        "paint_white_worn",
         "paint_yellow",
         "plastic_dark",
-        "titanium"
+        "steel",
+        "titanium",
+        "vent_grille"
        ],
        "name": "Capsule_Exterior_V0_LOD0",
        "size_unity": [
-        4.363,
-        4.454,
-        7.055
+        4.692,
+        4.787,
+        6.75
        ],
-       "tris": 21808,
-       "verts": 11516,
-       "warnings": []
+       "tris": 45552,
+       "verts": 23396,
+       "warnings": [
+        "34 degenerate faces"
+       ]
       },
       {
        "errors": [],
@@ -88,29 +133,36 @@
         "aluminum",
         "burnt_metal",
         "dark_metal",
+        "emissive_amber",
         "emissive_cyan",
         "emissive_red",
         "emissive_white",
         "glass_clear",
+        "glass_dark",
         "hazard_stripes",
         "marking_chevrons",
         "paint_charcoal",
         "paint_orange",
         "paint_orange_worn",
         "paint_white",
+        "paint_white_worn",
         "paint_yellow",
         "plastic_dark",
-        "titanium"
+        "steel",
+        "titanium",
+        "vent_grille"
        ],
        "name": "Capsule_Exterior_V0_LOD1",
        "size_unity": [
-        4.363,
-        4.453,
-        7.056
+        4.692,
+        4.787,
+        6.749
        ],
-       "tris": 8722,
-       "verts": 4905,
-       "warnings": []
+       "tris": 18220,
+       "verts": 9695,
+       "warnings": [
+        "51 degenerate faces"
+       ]
       },
       {
        "errors": [],
@@ -118,29 +170,36 @@
         "aluminum",
         "burnt_metal",
         "dark_metal",
+        "emissive_amber",
         "emissive_cyan",
         "emissive_red",
         "emissive_white",
         "glass_clear",
+        "glass_dark",
         "hazard_stripes",
         "marking_chevrons",
         "paint_charcoal",
         "paint_orange",
         "paint_orange_worn",
         "paint_white",
+        "paint_white_worn",
         "paint_yellow",
         "plastic_dark",
-        "titanium"
+        "steel",
+        "titanium",
+        "vent_grille"
        ],
        "name": "Capsule_Exterior_V0_LOD2",
        "size_unity": [
-        4.359,
-        4.447,
-        7.044
+        4.691,
+        4.776,
+        6.739
        ],
-       "tris": 3271,
-       "verts": 2012,
-       "warnings": []
+       "tris": 6832,
+       "verts": 3911,
+       "warnings": [
+        "49 degenerate faces"
+       ]
       }
      ],
      "name": "Capsule_Exterior_V0"
@@ -164,22 +223,24 @@
         "burnt_metal",
         "dark_metal",
         "emissive_orange",
+        "emissive_red",
         "hazard_stripes",
+        "led_strip",
         "paint_charcoal",
         "paint_orange",
+        "paint_white",
         "screen_amber",
         "vent_grille"
        ],
        "name": "Capsule_Incinerator_V0_LOD0",
        "size_unity": [
-        1.28,
-        1.67,
-        0.665
+        1.22,
+        1.704,
+        0.804
        ],
-       "tris": 772,
-       "verts": 412,
+       "tris": 2680,
+       "verts": 1406,
        "warnings": [
-        "triangles 772 below budget 1500",
         "12 degenerate faces"
        ]
       }
@@ -193,7 +254,7 @@
    "errors": [],
    "fbx": "Assets/SpaceCleaner/Art/Models/Vessels/Capsule_Interior.fbx",
    "name": "Capsule_Interior",
-   "notes": "",
+   "notes": "Cabin lining. Warm emissive: ceiling lamps at Unity (0, 1.34, +-0.73 / +-2.19), cove strips along x = +-1.5, y = 0.78.",
    "preview": "docs/art/renders/Capsule_Interior.jpg",
    "role": "capsule:interior",
    "variants": [
@@ -210,23 +271,30 @@
         "floor_plate",
         "hazard_stripes",
         "insulation_white",
+        "led_strip",
+        "marking_chevrons",
         "paint_blue",
         "paint_charcoal",
         "paint_orange",
+        "paint_red",
         "paint_white",
         "paint_yellow",
+        "plastic_dark",
+        "plastic_white",
+        "rubber",
+        "screen_amber",
         "screen_cyan",
         "steel",
         "vent_grille"
        ],
        "name": "Capsule_Interior_V0_LOD0",
        "size_unity": [
-        3.2,
-        2.66,
-        6.04
+        3.23,
+        2.745,
+        6.03
        ],
-       "tris": 8036,
-       "verts": 4262,
+       "tris": 39834,
+       "verts": 20432,
        "warnings": []
       }
      ],
@@ -249,19 +317,25 @@
        "errors": [],
        "materials": [
         "dark_metal",
+        "emissive_amber",
+        "fabric_orange",
+        "led_strip",
         "paint_charcoal",
         "paint_orange",
-        "rubber"
+        "rubber",
+        "steel"
        ],
        "name": "Capsule_Seat_V0_LOD0",
        "size_unity": [
-        0.82,
-        1.47,
-        0.8
+        0.8,
+        1.54,
+        0.876
        ],
-       "tris": 1468,
-       "verts": 752,
-       "warnings": []
+       "tris": 3768,
+       "verts": 1934,
+       "warnings": [
+        "15 degenerate faces"
+       ]
       }
      ],
      "name": "Capsule_Seat_V0"
@@ -2957,9 +3031,57 @@
    "category": "Drones",
    "errors": [],
    "fbx": "Assets/SpaceCleaner/Art/Models/Drones/Drone_Collector.fbx",
+   "hero": [
+    {
+     "density_px_per_m": 404.8,
+     "files": {
+      "BaseColor": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Drone_Collector_v0_BaseColor.png",
+      "Emission": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Drone_Collector_v0_Emission.png",
+      "MetallicSmoothness": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Drone_Collector_v0_MetallicSmoothness.png",
+      "Normal": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Drone_Collector_v0_Normal.png",
+      "Occlusion": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Drone_Collector_v0_Occlusion.png"
+     },
+     "prefix": "Drone_Collector_v0",
+     "seconds": 34.1,
+     "size": 1024,
+     "uv_coverage": 0.317,
+     "warning": null
+    },
+    {
+     "density_px_per_m": 391.2,
+     "files": {
+      "BaseColor": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Drone_Collector_v1_BaseColor.png",
+      "Emission": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Drone_Collector_v1_Emission.png",
+      "MetallicSmoothness": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Drone_Collector_v1_MetallicSmoothness.png",
+      "Normal": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Drone_Collector_v1_Normal.png",
+      "Occlusion": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Drone_Collector_v1_Occlusion.png"
+     },
+     "prefix": "Drone_Collector_v1",
+     "seconds": 49.2,
+     "size": 1024,
+     "uv_coverage": 0.313,
+     "warning": null
+    },
+    {
+     "density_px_per_m": 399.1,
+     "files": {
+      "BaseColor": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Drone_Collector_v2_BaseColor.png",
+      "Emission": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Drone_Collector_v2_Emission.png",
+      "MetallicSmoothness": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Drone_Collector_v2_MetallicSmoothness.png",
+      "Normal": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Drone_Collector_v2_Normal.png",
+      "Occlusion": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Drone_Collector_v2_Occlusion.png"
+     },
+     "prefix": "Drone_Collector_v2",
+     "seconds": 29.0,
+     "size": 1024,
+     "uv_coverage": 0.328,
+     "warning": null
+    }
+   ],
    "name": "Drone_Collector",
    "notes": "V0..V2 = drone tiers (visual only). Forward = Unity +Z.",
    "preview": "docs/art/renders/Drone_Collector.jpg",
+   "preview_hero": "docs/art/renders/Drone_Collector_Hero.jpg",
    "role": "drone:collector",
    "variants": [
     {
@@ -3117,9 +3239,27 @@
    "category": "Tools",
    "errors": [],
    "fbx": "Assets/SpaceCleaner/Art/Models/Tools/Gear_CargoContainer.fbx",
+   "hero": [
+    {
+     "density_px_per_m": 516.4,
+     "files": {
+      "BaseColor": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Gear_CargoContainer_BaseColor.png",
+      "Emission": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Gear_CargoContainer_Emission.png",
+      "MetallicSmoothness": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Gear_CargoContainer_MetallicSmoothness.png",
+      "Normal": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Gear_CargoContainer_Normal.png",
+      "Occlusion": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Gear_CargoContainer_Occlusion.png"
+     },
+     "prefix": "Gear_CargoContainer",
+     "seconds": 41.8,
+     "size": 1024,
+     "uv_coverage": 0.853,
+     "warning": null
+    }
+   ],
    "name": "Gear_CargoContainer",
    "notes": "Cargo intake bin from the art board (decor / menu).",
    "preview": "docs/art/renders/Gear_CargoContainer.jpg",
+   "preview_hero": "docs/art/renders/Gear_CargoContainer_Hero.jpg",
    "role": "gear:cargo",
    "variants": [
     {
@@ -3214,9 +3354,27 @@
    "category": "Tools",
    "errors": [],
    "fbx": "Assets/SpaceCleaner/Art/Models/Tools/Gear_Jetpack.fbx",
+   "hero": [
+    {
+     "density_px_per_m": 534.3,
+     "files": {
+      "BaseColor": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Gear_Jetpack_BaseColor.png",
+      "Emission": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Gear_Jetpack_Emission.png",
+      "MetallicSmoothness": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Gear_Jetpack_MetallicSmoothness.png",
+      "Normal": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Gear_Jetpack_Normal.png",
+      "Occlusion": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Gear_Jetpack_Occlusion.png"
+     },
+     "prefix": "Gear_Jetpack",
+     "seconds": 51.6,
+     "size": 1024,
+     "uv_coverage": 0.522,
+     "warning": null
+    }
+   ],
    "name": "Gear_Jetpack",
    "notes": "Backpack: 0.6 m tall, back plate towards -Y, thrusters at the bottom.",
    "preview": "docs/art/renders/Gear_Jetpack.jpg",
+   "preview_hero": "docs/art/renders/Gear_Jetpack_Hero.jpg",
    "role": "gear:jetpack",
    "variants": [
     {
@@ -3295,36 +3453,42 @@
        "errors": [],
        "materials": [
         "dark_metal",
+        "emissive_cyan",
         "hazard_stripes",
         "marking_chevrons",
-        "paint_orange"
+        "paint_charcoal",
+        "paint_orange",
+        "steel"
        ],
        "name": "Ship_Crate_V0_LOD0",
        "size_unity": [
-        1.02,
-        1.0,
-        1.077
+        1.113,
+        1.01,
+        1.015
        ],
-       "tris": 808,
-       "verts": 424,
+       "tris": 4520,
+       "verts": 2352,
        "warnings": []
       },
       {
        "errors": [],
        "materials": [
         "dark_metal",
+        "emissive_cyan",
         "hazard_stripes",
         "marking_chevrons",
-        "paint_orange"
+        "paint_charcoal",
+        "paint_orange",
+        "steel"
        ],
        "name": "Ship_Crate_V0_LOD1",
        "size_unity": [
-        1.02,
-        1.0,
-        1.076
+        1.111,
+        1.01,
+        1.013
        ],
-       "tris": 404,
-       "verts": 222,
+       "tris": 2260,
+       "verts": 1222,
        "warnings": []
       }
      ],
@@ -3336,36 +3500,42 @@
        "errors": [],
        "materials": [
         "dark_metal",
+        "emissive_cyan",
         "marking_chevrons",
         "paint_charcoal",
-        "paint_yellow"
+        "paint_orange",
+        "paint_yellow",
+        "steel"
        ],
        "name": "Ship_Crate_V1_LOD0",
        "size_unity": [
-        1.02,
-        1.0,
-        1.077
+        1.113,
+        1.01,
+        1.015
        ],
-       "tris": 808,
-       "verts": 424,
+       "tris": 4520,
+       "verts": 2352,
        "warnings": []
       },
       {
        "errors": [],
        "materials": [
         "dark_metal",
+        "emissive_cyan",
         "marking_chevrons",
         "paint_charcoal",
-        "paint_yellow"
+        "paint_orange",
+        "paint_yellow",
+        "steel"
        ],
        "name": "Ship_Crate_V1_LOD1",
        "size_unity": [
-        1.02,
-        1.0,
-        1.076
+        1.111,
+        1.01,
+        1.013
        ],
-       "tris": 404,
-       "verts": 222,
+       "tris": 2260,
+       "verts": 1222,
        "warnings": []
       }
      ],
@@ -3377,36 +3547,42 @@
        "errors": [],
        "materials": [
         "dark_metal",
+        "emissive_amber",
         "hazard_stripes",
         "marking_chevrons",
-        "paint_white_worn"
+        "paint_charcoal",
+        "paint_white_worn",
+        "steel"
        ],
        "name": "Ship_Crate_V2_LOD0",
        "size_unity": [
-        1.02,
-        1.0,
-        1.077
+        1.113,
+        1.01,
+        1.015
        ],
-       "tris": 808,
-       "verts": 424,
+       "tris": 4520,
+       "verts": 2352,
        "warnings": []
       },
       {
        "errors": [],
        "materials": [
         "dark_metal",
+        "emissive_amber",
         "hazard_stripes",
         "marking_chevrons",
-        "paint_white_worn"
+        "paint_charcoal",
+        "paint_white_worn",
+        "steel"
        ],
        "name": "Ship_Crate_V2_LOD1",
        "size_unity": [
-        1.02,
-        1.0,
-        1.076
+        1.111,
+        1.01,
+        1.013
        ],
-       "tris": 404,
-       "verts": 222,
+       "tris": 2260,
+       "verts": 1222,
        "warnings": []
       }
      ],
@@ -3419,7 +3595,7 @@
    "errors": [],
    "fbx": "Assets/SpaceCleaner/Art/Models/Vessels/Ship_Exterior.fbx",
    "name": "Ship_Exterior",
-   "notes": "Industrial base hull around the hall/corridor.",
+   "notes": "Industrial mother ship around the hall/corridor. Docking collar face at z = -7.965 (capsule hatch plane z = -8).",
    "preview": "docs/art/renders/Ship_Exterior.jpg",
    "role": "ship:exterior",
    "variants": [
@@ -3434,26 +3610,29 @@
         "emissive_amber",
         "emissive_cyan",
         "emissive_red",
-        "led_strip",
+        "hazard_stripes",
+        "hazard_stripes_worn",
+        "marking_chevrons",
         "paint_charcoal",
         "paint_orange",
         "paint_orange_worn",
         "paint_white",
         "paint_white_worn",
-        "plastic_dark",
+        "paint_yellow",
         "radiator",
-        "titanium"
+        "titanium",
+        "vent_grille"
        ],
        "name": "Ship_Exterior_V0_LOD0",
        "size_unity": [
-        32.6,
-        15.71,
-        35.33
+        33.22,
+        17.612,
+        35.628
        ],
-       "tris": 14832,
-       "verts": 7724,
+       "tris": 81386,
+       "verts": 41804,
        "warnings": [
-        "triangles 14832 below budget 15000"
+        "96 degenerate faces"
        ]
       },
       {
@@ -3465,25 +3644,30 @@
         "emissive_amber",
         "emissive_cyan",
         "emissive_red",
-        "led_strip",
+        "hazard_stripes",
+        "hazard_stripes_worn",
+        "marking_chevrons",
         "paint_charcoal",
         "paint_orange",
         "paint_orange_worn",
         "paint_white",
         "paint_white_worn",
-        "plastic_dark",
+        "paint_yellow",
         "radiator",
-        "titanium"
+        "titanium",
+        "vent_grille"
        ],
        "name": "Ship_Exterior_V0_LOD1",
        "size_unity": [
-        32.6,
-        15.696,
-        35.33
+        33.204,
+        17.609,
+        35.628
        ],
-       "tris": 5191,
-       "verts": 2899,
-       "warnings": []
+       "tris": 28484,
+       "verts": 15294,
+       "warnings": [
+        "192 degenerate faces"
+       ]
       },
       {
        "errors": [],
@@ -3494,25 +3678,30 @@
         "emissive_amber",
         "emissive_cyan",
         "emissive_red",
-        "led_strip",
+        "hazard_stripes",
+        "hazard_stripes_worn",
+        "marking_chevrons",
         "paint_charcoal",
         "paint_orange",
         "paint_orange_worn",
         "paint_white",
         "paint_white_worn",
-        "plastic_dark",
+        "paint_yellow",
         "radiator",
-        "titanium"
+        "titanium",
+        "vent_grille"
        ],
        "name": "Ship_Exterior_V0_LOD2",
        "size_unity": [
-        32.608,
-        15.655,
-        35.363
+        33.195,
+        17.588,
+        35.64
        ],
-       "tris": 1778,
-       "verts": 1070,
-       "warnings": []
+       "tris": 9765,
+       "verts": 5638,
+       "warnings": [
+        "192 degenerate faces"
+       ]
       }
      ],
      "name": "Ship_Exterior_V0"
@@ -3524,7 +3713,7 @@
    "errors": [],
    "fbx": "Assets/SpaceCleaner/Art/Models/Vessels/Ship_Interior.fbx",
    "name": "Ship_Interior",
-   "notes": "Hall and corridor lining in ship local space.",
+   "notes": "Hall and corridor lining in ship local space. Emissive: hall ceiling lamps at (+-4, 5.88, 4 / 12), wall strips y = 3.05 along x = +-7.95, corridor lamp strip (0, 2.95, -8..0), shop sign (0, 3.35, 15.9).",
    "preview": "docs/art/renders/Ship_Interior.jpg",
    "role": "ship:interior",
    "variants": [
@@ -3533,32 +3722,38 @@
       {
        "errors": [],
        "materials": [
+        "aluminum",
         "dark_metal",
         "emissive_amber",
         "emissive_cyan",
+        "emissive_red",
         "emissive_white",
         "floor_grating",
         "floor_plate",
+        "glass_clear",
         "hazard_stripes",
         "insulation_white",
+        "marking_chevrons",
         "paint_charcoal",
         "paint_orange",
         "paint_white",
         "paint_white_worn",
         "paint_yellow",
-        "rubber",
+        "radiator",
+        "screen_cyan",
+        "steel",
         "vent_grille"
        ],
        "name": "Ship_Interior_V0_LOD0",
        "size_unity": [
-        16.01,
-        6.255,
-        24.005
+        16.04,
+        6.48,
+        24.05
        ],
-       "tris": 18056,
-       "verts": 10040,
+       "tris": 64504,
+       "verts": 33996,
        "warnings": [
-        "269 degenerate faces"
+        "180 degenerate faces"
        ]
       }
      ],
@@ -3580,23 +3775,27 @@
       {
        "errors": [],
        "materials": [
+        "aluminum",
+        "dark_metal",
+        "emissive_amber",
         "emissive_cyan",
         "led_strip",
         "paint_charcoal",
         "paint_orange",
         "paint_white",
-        "screen_cyan"
+        "plastic_dark",
+        "screen_cyan",
+        "vent_grille"
        ],
        "name": "Ship_Terminal_V0_LOD0",
        "size_unity": [
-        2.26,
-        2.23,
-        0.911
+        2.24,
+        2.728,
+        0.88
        ],
-       "tris": 576,
-       "verts": 304,
+       "tris": 1564,
+       "verts": 820,
        "warnings": [
-        "triangles 576 below budget 1500",
         "12 degenerate faces"
        ]
       }
@@ -3609,9 +3808,57 @@
    "category": "Tools",
    "errors": [],
    "fbx": "Assets/SpaceCleaner/Art/Models/Tools/Tool_Cutter.fbx",
+   "hero": [
+    {
+     "density_px_per_m": 2373.6,
+     "files": {
+      "BaseColor": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Cutter_v0_BaseColor.png",
+      "Emission": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Cutter_v0_Emission.png",
+      "MetallicSmoothness": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Cutter_v0_MetallicSmoothness.png",
+      "Normal": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Cutter_v0_Normal.png",
+      "Occlusion": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Cutter_v0_Occlusion.png"
+     },
+     "prefix": "Tool_Cutter_v0",
+     "seconds": 44.5,
+     "size": 2048,
+     "uv_coverage": 0.464,
+     "warning": null
+    },
+    {
+     "density_px_per_m": 2259.1,
+     "files": {
+      "BaseColor": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Cutter_v1_BaseColor.png",
+      "Emission": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Cutter_v1_Emission.png",
+      "MetallicSmoothness": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Cutter_v1_MetallicSmoothness.png",
+      "Normal": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Cutter_v1_Normal.png",
+      "Occlusion": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Cutter_v1_Occlusion.png"
+     },
+     "prefix": "Tool_Cutter_v1",
+     "seconds": 51.3,
+     "size": 2048,
+     "uv_coverage": 0.446,
+     "warning": null
+    },
+    {
+     "density_px_per_m": 2228.1,
+     "files": {
+      "BaseColor": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Cutter_v2_BaseColor.png",
+      "Emission": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Cutter_v2_Emission.png",
+      "MetallicSmoothness": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Cutter_v2_MetallicSmoothness.png",
+      "Normal": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Cutter_v2_Normal.png",
+      "Occlusion": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Cutter_v2_Occlusion.png"
+     },
+     "prefix": "Tool_Cutter_v2",
+     "seconds": 60.3,
+     "size": 2048,
+     "uv_coverage": 0.461,
+     "warning": null
+    }
+   ],
    "name": "Tool_Cutter",
    "notes": "Emitter at Unity (0, 0.075, 0.36).",
    "preview": "docs/art/renders/Tool_Cutter.jpg",
+   "preview_hero": "docs/art/renders/Tool_Cutter_Hero.jpg",
    "role": "tool:cutter",
    "variants": [
     {
@@ -3623,27 +3870,30 @@
         "chrome",
         "copper",
         "dark_metal",
+        "emissive_cyan",
         "emissive_orange",
         "paint_charcoal",
         "paint_orange",
         "paint_red",
         "paint_white",
+        "plastic_dark",
         "rubber",
         "rubber_grip",
         "screen_amber",
+        "steel",
         "titanium",
         "vent_grille"
        ],
        "name": "Tool_Cutter_V0_LOD0",
        "size_unity": [
-        0.117,
-        0.449,
-        0.616
+        0.1,
+        0.475,
+        0.637
        ],
-       "tris": 2932,
-       "verts": 1542,
+       "tris": 11022,
+       "verts": 5734,
        "warnings": [
-        "triangles 2932 below budget 3000"
+        "2 degenerate faces"
        ]
       },
       {
@@ -3653,26 +3903,31 @@
         "chrome",
         "copper",
         "dark_metal",
+        "emissive_cyan",
         "emissive_orange",
         "paint_charcoal",
         "paint_orange",
         "paint_red",
         "paint_white",
+        "plastic_dark",
         "rubber",
         "rubber_grip",
         "screen_amber",
+        "steel",
         "titanium",
         "vent_grille"
        ],
        "name": "Tool_Cutter_V0_LOD1",
        "size_unity": [
-        0.117,
-        0.449,
-        0.616
+        0.1,
+        0.475,
+        0.637
        ],
-       "tris": 1465,
-       "verts": 799,
-       "warnings": []
+       "tris": 5511,
+       "verts": 2953,
+       "warnings": [
+        "6 degenerate faces"
+       ]
       }
      ],
      "name": "Tool_Cutter_V0"
@@ -3686,26 +3941,31 @@
         "chrome",
         "copper",
         "dark_metal",
+        "emissive_cyan",
         "emissive_orange",
         "paint_charcoal",
         "paint_orange",
         "paint_red",
         "paint_white",
+        "plastic_dark",
         "rubber",
         "rubber_grip",
         "screen_amber",
+        "steel",
         "titanium",
         "vent_grille"
        ],
        "name": "Tool_Cutter_V1_LOD0",
        "size_unity": [
-        0.117,
-        0.46,
-        0.616
+        0.098,
+        0.475,
+        0.637
        ],
-       "tris": 3104,
-       "verts": 1630,
-       "warnings": []
+       "tris": 11782,
+       "verts": 6118,
+       "warnings": [
+        "2 degenerate faces"
+       ]
       },
       {
        "errors": [],
@@ -3714,26 +3974,31 @@
         "chrome",
         "copper",
         "dark_metal",
+        "emissive_cyan",
         "emissive_orange",
         "paint_charcoal",
         "paint_orange",
         "paint_red",
         "paint_white",
+        "plastic_dark",
         "rubber",
         "rubber_grip",
         "screen_amber",
+        "steel",
         "titanium",
         "vent_grille"
        ],
        "name": "Tool_Cutter_V1_LOD1",
        "size_unity": [
-        0.117,
-        0.46,
-        0.616
+        0.098,
+        0.475,
+        0.637
        ],
-       "tris": 1551,
-       "verts": 842,
-       "warnings": []
+       "tris": 5891,
+       "verts": 3147,
+       "warnings": [
+        "6 degenerate faces"
+       ]
       }
      ],
      "name": "Tool_Cutter_V1"
@@ -3749,24 +4014,29 @@
         "dark_metal",
         "emissive_cyan",
         "emissive_orange",
+        "paint_blue",
+        "paint_charcoal",
         "paint_red",
         "paint_white",
         "paint_yellow",
         "rubber",
         "rubber_grip",
         "screen_amber",
+        "steel",
         "titanium",
         "vent_grille"
        ],
        "name": "Tool_Cutter_V2_LOD0",
        "size_unity": [
-        0.121,
-        0.46,
-        0.616
+        0.102,
+        0.475,
+        0.637
        ],
-       "tris": 3288,
-       "verts": 1726,
-       "warnings": []
+       "tris": 12406,
+       "verts": 6446,
+       "warnings": [
+        "2 degenerate faces"
+       ]
       },
       {
        "errors": [],
@@ -3777,24 +4047,29 @@
         "dark_metal",
         "emissive_cyan",
         "emissive_orange",
+        "paint_blue",
+        "paint_charcoal",
         "paint_red",
         "paint_white",
         "paint_yellow",
         "rubber",
         "rubber_grip",
         "screen_amber",
+        "steel",
         "titanium",
         "vent_grille"
        ],
        "name": "Tool_Cutter_V2_LOD1",
        "size_unity": [
-        0.121,
-        0.46,
-        0.616
+        0.102,
+        0.475,
+        0.637
        ],
-       "tris": 1643,
-       "verts": 889,
-       "warnings": []
+       "tris": 6203,
+       "verts": 3319,
+       "warnings": [
+        "6 degenerate faces"
+       ]
       }
      ],
      "name": "Tool_Cutter_V2"
@@ -3805,9 +4080,57 @@
    "category": "Tools",
    "errors": [],
    "fbx": "Assets/SpaceCleaner/Art/Models/Tools/Tool_Magnet.fbx",
+   "hero": [
+    {
+     "density_px_per_m": 2155.5,
+     "files": {
+      "BaseColor": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Magnet_v0_BaseColor.png",
+      "Emission": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Magnet_v0_Emission.png",
+      "MetallicSmoothness": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Magnet_v0_MetallicSmoothness.png",
+      "Normal": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Magnet_v0_Normal.png",
+      "Occlusion": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Magnet_v0_Occlusion.png"
+     },
+     "prefix": "Tool_Magnet_v0",
+     "seconds": 46.0,
+     "size": 2048,
+     "uv_coverage": 0.518,
+     "warning": null
+    },
+    {
+     "density_px_per_m": 2096.5,
+     "files": {
+      "BaseColor": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Magnet_v1_BaseColor.png",
+      "Emission": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Magnet_v1_Emission.png",
+      "MetallicSmoothness": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Magnet_v1_MetallicSmoothness.png",
+      "Normal": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Magnet_v1_Normal.png",
+      "Occlusion": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Magnet_v1_Occlusion.png"
+     },
+     "prefix": "Tool_Magnet_v1",
+     "seconds": 48.5,
+     "size": 2048,
+     "uv_coverage": 0.515,
+     "warning": null
+    },
+    {
+     "density_px_per_m": 2048.3,
+     "files": {
+      "BaseColor": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Magnet_v2_BaseColor.png",
+      "Emission": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Magnet_v2_Emission.png",
+      "MetallicSmoothness": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Magnet_v2_MetallicSmoothness.png",
+      "Normal": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Magnet_v2_Normal.png",
+      "Occlusion": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Magnet_v2_Occlusion.png"
+     },
+     "prefix": "Tool_Magnet_v2",
+     "seconds": 47.7,
+     "size": 2048,
+     "uv_coverage": 0.493,
+     "warning": null
+    }
+   ],
    "name": "Tool_Magnet",
    "notes": "V0 = base tool, V1 = upgraded (range), V2 = top tier: visual only, same stats.",
    "preview": "docs/art/renders/Tool_Magnet.jpg",
+   "preview_hero": "docs/art/renders/Tool_Magnet_Hero.jpg",
    "role": "tool:magnet",
    "variants": [
     {
@@ -3817,12 +4140,11 @@
        "materials": [
         "chrome",
         "dark_metal",
-        "emissive_amber",
         "emissive_cyan",
         "paint_charcoal",
         "paint_orange",
+        "paint_white",
         "plastic_dark",
-        "plastic_white",
         "rubber",
         "rubber_grip",
         "screen_cyan",
@@ -3831,25 +4153,26 @@
        ],
        "name": "Tool_Magnet_V0_LOD0",
        "size_unity": [
-        0.123,
-        0.542,
-        0.623
+        0.124,
+        0.537,
+        0.633
        ],
-       "tris": 5302,
-       "verts": 2831,
-       "warnings": []
+       "tris": 19588,
+       "verts": 10024,
+       "warnings": [
+        "40 degenerate faces"
+       ]
       },
       {
        "errors": [],
        "materials": [
         "chrome",
         "dark_metal",
-        "emissive_amber",
         "emissive_cyan",
         "paint_charcoal",
         "paint_orange",
+        "paint_white",
         "plastic_dark",
-        "plastic_white",
         "rubber",
         "rubber_grip",
         "screen_cyan",
@@ -3858,12 +4181,12 @@
        ],
        "name": "Tool_Magnet_V0_LOD1",
        "size_unity": [
-        0.123,
-        0.541,
-        0.623
+        0.124,
+        0.537,
+        0.633
        ],
-       "tris": 2651,
-       "verts": 1468,
+       "tris": 9793,
+       "verts": 5112,
        "warnings": []
       }
      ],
@@ -3876,11 +4199,14 @@
        "materials": [
         "chrome",
         "dark_metal",
+        "emissive_amber",
         "emissive_cyan",
+        "emissive_red",
+        "paint_blue",
         "paint_charcoal",
         "paint_orange",
+        "paint_white",
         "plastic_dark",
-        "plastic_white",
         "rubber",
         "rubber_grip",
         "screen_cyan",
@@ -3889,24 +4215,29 @@
        ],
        "name": "Tool_Magnet_V1_LOD0",
        "size_unity": [
-        0.123,
-        0.542,
-        0.623
+        0.124,
+        0.537,
+        0.633
        ],
-       "tris": 5358,
-       "verts": 2887,
-       "warnings": []
+       "tris": 22012,
+       "verts": 11256,
+       "warnings": [
+        "40 degenerate faces"
+       ]
       },
       {
        "errors": [],
        "materials": [
         "chrome",
         "dark_metal",
+        "emissive_amber",
         "emissive_cyan",
+        "emissive_red",
+        "paint_blue",
         "paint_charcoal",
         "paint_orange",
+        "paint_white",
         "plastic_dark",
-        "plastic_white",
         "rubber",
         "rubber_grip",
         "screen_cyan",
@@ -3915,12 +4246,12 @@
        ],
        "name": "Tool_Magnet_V1_LOD1",
        "size_unity": [
-        0.123,
-        0.541,
-        0.623
+        0.124,
+        0.537,
+        0.633
        ],
-       "tris": 2678,
-       "verts": 1498,
+       "tris": 11005,
+       "verts": 5738,
        "warnings": []
       }
      ],
@@ -3932,8 +4263,12 @@
        "errors": [],
        "materials": [
         "chrome",
+        "copper",
         "dark_metal",
+        "emissive_amber",
         "emissive_cyan",
+        "emissive_red",
+        "paint_blue",
         "paint_charcoal",
         "paint_white",
         "paint_yellow",
@@ -3946,20 +4281,26 @@
        ],
        "name": "Tool_Magnet_V2_LOD0",
        "size_unity": [
-        0.14,
-        0.542,
-        0.634
+        0.125,
+        0.537,
+        0.641
        ],
-       "tris": 5574,
-       "verts": 2999,
-       "warnings": []
+       "tris": 22692,
+       "verts": 11608,
+       "warnings": [
+        "40 degenerate faces"
+       ]
       },
       {
        "errors": [],
        "materials": [
         "chrome",
+        "copper",
         "dark_metal",
+        "emissive_amber",
         "emissive_cyan",
+        "emissive_red",
+        "paint_blue",
         "paint_charcoal",
         "paint_white",
         "paint_yellow",
@@ -3972,12 +4313,12 @@
        ],
        "name": "Tool_Magnet_V2_LOD1",
        "size_unity": [
-        0.138,
-        0.541,
-        0.634
+        0.125,
+        0.537,
+        0.641
        ],
-       "tris": 2786,
-       "verts": 1556,
+       "tris": 11346,
+       "verts": 5921,
        "warnings": []
       }
      ],
@@ -3989,9 +4330,40 @@
    "category": "Wrecks",
    "errors": [],
    "fbx": "Assets/SpaceCleaner/Art/Models/Wrecks/Wreck_FuelTank.fbx",
+   "hero": [
+    {
+     "density_px_per_m": 247.4,
+     "files": {
+      "BaseColor": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Wreck_FuelTank_v0_BaseColor.png",
+      "MetallicSmoothness": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Wreck_FuelTank_v0_MetallicSmoothness.png",
+      "Normal": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Wreck_FuelTank_v0_Normal.png",
+      "Occlusion": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Wreck_FuelTank_v0_Occlusion.png"
+     },
+     "prefix": "Wreck_FuelTank_v0",
+     "seconds": 33.9,
+     "size": 2048,
+     "uv_coverage": 0.328,
+     "warning": null
+    },
+    {
+     "density_px_per_m": 233.4,
+     "files": {
+      "BaseColor": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Wreck_FuelTank_v1_BaseColor.png",
+      "MetallicSmoothness": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Wreck_FuelTank_v1_MetallicSmoothness.png",
+      "Normal": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Wreck_FuelTank_v1_Normal.png",
+      "Occlusion": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Wreck_FuelTank_v1_Occlusion.png"
+     },
+     "prefix": "Wreck_FuelTank_v1",
+     "seconds": 44.1,
+     "size": 2048,
+     "uv_coverage": 0.373,
+     "warning": null
+    }
+   ],
    "name": "Wreck_FuelTank",
    "notes": "",
    "preview": "docs/art/renders/Wreck_FuelTank.jpg",
+   "preview_hero": "docs/art/renders/Wreck_FuelTank_Hero.jpg",
    "role": "wreck_body:1",
    "variants": [
     {
@@ -4000,14 +4372,11 @@
        "errors": [],
        "materials": [
         "aluminum",
-        "burnt_metal",
         "dark_metal",
         "hazard_stripes_worn",
         "paint_charcoal",
         "paint_orange",
-        "paint_orange_scorched",
         "paint_orange_worn",
-        "paint_white_scorched",
         "paint_white_worn",
         "steel",
         "titanium"
@@ -4028,14 +4397,11 @@
        "errors": [],
        "materials": [
         "aluminum",
-        "burnt_metal",
         "dark_metal",
         "hazard_stripes_worn",
         "paint_charcoal",
         "paint_orange",
-        "paint_orange_scorched",
         "paint_orange_worn",
-        "paint_white_scorched",
         "paint_white_worn",
         "steel",
         "titanium"
@@ -4056,14 +4422,11 @@
        "errors": [],
        "materials": [
         "aluminum",
-        "burnt_metal",
         "dark_metal",
         "hazard_stripes_worn",
         "paint_charcoal",
         "paint_orange",
-        "paint_orange_scorched",
         "paint_orange_worn",
-        "paint_white_scorched",
         "paint_white_worn",
         "steel",
         "titanium"
@@ -4094,7 +4457,6 @@
         "hazard_stripes",
         "paint_charcoal",
         "paint_orange",
-        "paint_white_scorched",
         "paint_white_worn",
         "steel",
         "titanium"
@@ -4120,7 +4482,6 @@
         "hazard_stripes",
         "paint_charcoal",
         "paint_orange",
-        "paint_white_scorched",
         "paint_white_worn",
         "steel",
         "titanium"
@@ -4146,7 +4507,6 @@
         "hazard_stripes",
         "paint_charcoal",
         "paint_orange",
-        "paint_white_scorched",
         "paint_white_worn",
         "steel",
         "titanium"
@@ -4172,9 +4532,40 @@
    "category": "Wrecks",
    "errors": [],
    "fbx": "Assets/SpaceCleaner/Art/Models/Wrecks/Wreck_RocketStage.fbx",
+   "hero": [
+    {
+     "density_px_per_m": 247.7,
+     "files": {
+      "BaseColor": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Wreck_RocketStage_v0_BaseColor.png",
+      "MetallicSmoothness": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Wreck_RocketStage_v0_MetallicSmoothness.png",
+      "Normal": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Wreck_RocketStage_v0_Normal.png",
+      "Occlusion": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Wreck_RocketStage_v0_Occlusion.png"
+     },
+     "prefix": "Wreck_RocketStage_v0",
+     "seconds": 47.5,
+     "size": 2048,
+     "uv_coverage": 0.486,
+     "warning": null
+    },
+    {
+     "density_px_per_m": 258.2,
+     "files": {
+      "BaseColor": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Wreck_RocketStage_v1_BaseColor.png",
+      "MetallicSmoothness": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Wreck_RocketStage_v1_MetallicSmoothness.png",
+      "Normal": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Wreck_RocketStage_v1_Normal.png",
+      "Occlusion": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Wreck_RocketStage_v1_Occlusion.png"
+     },
+     "prefix": "Wreck_RocketStage_v1",
+     "seconds": 54.1,
+     "size": 2048,
+     "uv_coverage": 0.512,
+     "warning": null
+    }
+   ],
    "name": "Wreck_RocketStage",
    "notes": "",
    "preview": "docs/art/renders/Wreck_RocketStage.jpg",
+   "preview_hero": "docs/art/renders/Wreck_RocketStage_Hero.jpg",
    "role": "wreck_body:2",
    "variants": [
     {
@@ -4187,9 +4578,7 @@
         "hazard_stripes_worn",
         "paint_charcoal",
         "paint_orange",
-        "paint_orange_scorched",
         "paint_white",
-        "paint_white_scorched",
         "steel"
        ],
        "name": "Wreck_RocketStage_V0_LOD0",
@@ -4210,9 +4599,7 @@
         "hazard_stripes_worn",
         "paint_charcoal",
         "paint_orange",
-        "paint_orange_scorched",
         "paint_white",
-        "paint_white_scorched",
         "steel"
        ],
        "name": "Wreck_RocketStage_V0_LOD1",
@@ -4233,9 +4620,7 @@
         "hazard_stripes_worn",
         "paint_charcoal",
         "paint_orange",
-        "paint_orange_scorched",
         "paint_white",
-        "paint_white_scorched",
         "steel"
        ],
        "name": "Wreck_RocketStage_V0_LOD2",
@@ -4261,7 +4646,6 @@
         "hazard_stripes_worn",
         "paint_charcoal",
         "paint_orange",
-        "paint_white_scorched",
         "paint_white_worn",
         "steel"
        ],
@@ -4283,7 +4667,6 @@
         "hazard_stripes_worn",
         "paint_charcoal",
         "paint_orange",
-        "paint_white_scorched",
         "paint_white_worn",
         "steel"
        ],
@@ -4305,7 +4688,6 @@
         "hazard_stripes_worn",
         "paint_charcoal",
         "paint_orange",
-        "paint_white_scorched",
         "paint_white_worn",
         "steel"
        ],
@@ -4328,9 +4710,41 @@
    "category": "Wrecks",
    "errors": [],
    "fbx": "Assets/SpaceCleaner/Art/Models/Wrecks/Wreck_Satellite.fbx",
+   "hero": [
+    {
+     "density_px_per_m": 515.7,
+     "files": {
+      "BaseColor": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Wreck_Satellite_v0_BaseColor.png",
+      "Emission": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Wreck_Satellite_v0_Emission.png",
+      "MetallicSmoothness": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Wreck_Satellite_v0_MetallicSmoothness.png",
+      "Normal": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Wreck_Satellite_v0_Normal.png",
+      "Occlusion": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Wreck_Satellite_v0_Occlusion.png"
+     },
+     "prefix": "Wreck_Satellite_v0",
+     "seconds": 45.3,
+     "size": 2048,
+     "uv_coverage": 0.53,
+     "warning": null
+    },
+    {
+     "density_px_per_m": 391.4,
+     "files": {
+      "BaseColor": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Wreck_Satellite_v1_BaseColor.png",
+      "MetallicSmoothness": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Wreck_Satellite_v1_MetallicSmoothness.png",
+      "Normal": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Wreck_Satellite_v1_Normal.png",
+      "Occlusion": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Wreck_Satellite_v1_Occlusion.png"
+     },
+     "prefix": "Wreck_Satellite_v1",
+     "seconds": 67.2,
+     "size": 2048,
+     "uv_coverage": 0.446,
+     "warning": null
+    }
+   ],
    "name": "Wreck_Satellite",
    "notes": "Body only; solar panels are separate cuttable parts (Debris_SolarPanel) at the 4 drives.",
    "preview": "docs/art/renders/Wreck_Satellite.jpg",
+   "preview_hero": "docs/art/renders/Wreck_Satellite_Hero.jpg",
    "role": "wreck_body:0",
    "variants": [
     {
@@ -4348,7 +4762,6 @@
         "paint_orange",
         "paint_orange_worn",
         "paint_white",
-        "paint_white_scorched",
         "paint_white_worn",
         "plastic_dark",
         "radiator",
@@ -4377,7 +4790,6 @@
         "paint_orange",
         "paint_orange_worn",
         "paint_white",
-        "paint_white_scorched",
         "paint_white_worn",
         "plastic_dark",
         "radiator",
@@ -4436,7 +4848,6 @@
         "gold_foil",
         "hazard_stripes",
         "paint_orange",
-        "paint_orange_scorched",
         "paint_orange_worn",
         "paint_white",
         "paint_white_worn",
@@ -4462,7 +4873,6 @@
         "gold_foil",
         "hazard_stripes",
         "paint_orange",
-        "paint_orange_scorched",
         "paint_orange_worn",
         "paint_white",
         "paint_white_worn",
@@ -4488,7 +4898,6 @@
         "gold_foil",
         "hazard_stripes",
         "paint_orange",
-        "paint_orange_scorched",
         "paint_orange_worn",
         "paint_white",
         "paint_white_worn",

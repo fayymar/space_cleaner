@@ -8,11 +8,22 @@ from materials import library as lib
 from textures import synth
 from textures.pngio import write_png
 
-NORMAL_STRENGTH = {"foil": 10.0, "grip": 10.0, "weave": 6.0, "tread": 10.0, "grating": 12.0, "grille": 10.0,
-                   "fabric": 6.0, "quilt": 8.0, "radiator": 8.0, "pcb": 8.0, "solar": 6.0}
+NORMAL_STRENGTH = {"foil": 5.0, "grip": 10.0, "weave": 6.0, "tread": 10.0, "grating": 12.0, "grille": 10.0,
+                   "fabric": 5.0, "quilt": 8.0, "radiator": 8.0, "pcb": 8.0, "solar": 6.0}
 
 
-def build(out_dir, seed=1000, log=print):
+ATLAS_SEED = 1000
+
+
+def swatch_maps(key, n, seed=ATLAS_SEED):
+    """The same material as its atlas swatch, painted at n px (hero-bake source).
+    Returns (Swatch, normal_strength); arrays are float32, row 0 = top."""
+    i = lib.INDEX[key]
+    m = lib.MATERIALS[i]
+    return synth.paint_swatch(m, n, seed + i * 17), NORMAL_STRENGTH.get(m["kind"], 5.0)
+
+
+def build(out_dir, seed=ATLAS_SEED, log=print):
     os.makedirs(out_dir, exist_ok=True)
     n, size = lib.TILE, lib.ATLAS_SIZE
     albedo = np.zeros((size, size, 3), np.float32)

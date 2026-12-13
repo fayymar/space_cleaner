@@ -54,3 +54,18 @@
 | Профили постобработки | `Art/Settings/SC_Post_Global`, `SC_Post_Sector0..2` | генерируются |
 | Шрифт | `Art/Fonts/Play-Regular.ttf`, `Play-Bold.ttf` | Play © Jonas Hecksher, **SIL OFL 1.1** (`OFL.txt`), github.com/google/fonts/ofl/play |
 | Текстуры UI | генерируются в коде (`UiTheme`) | проект |
+
+## A11
+| Ассет | Файлы | Источник / лицензия |
+|---|---|---|
+| Земля (день, океан-маска) | `Environment/SC_Earth_Day.png` 4096×2048 | NASA Earth Observatory, Blue Marble Next Generation w/ Topography, June 2004 (R. Stöckli). NASA imagery — не защищено авторским правом, коммерческое использование разрешено, указать «NASA Earth Observatory» |
+| Ночные огни | `SC_Earth_Night.png` | NASA Earth Observatory, Black Marble 2016 (Suomi NPP VIIRS) |
+| Облака | `SC_Earth_Clouds.png` | выделены из NASA GIBS (EOSDIS) Corrected Reflectance 2024-03-20, VIIRS SNPP/NOAA-20, MODIS Terra/Aqua; данные EOSDIS открыты без ограничений |
+| Небо | `SC_Sky_Equirect.png` 8192×4096 | NASA Goddard Scientific Visualization Studio, «Deep Star Maps 2020» (E. Wright), svs.gsfc.nasa.gov/4851 |
+| Отдельные PBR-текстуры | `Textures/Hero/<Family>[_v<i>]_*.png` | бейк Asset Factory (`textures/hero_bake.py`), проект |
+| Detail-карты | `Textures/Detail/SC_Detail_*.png` | процедурно (`textures/detail.py`), проект |
+| Перчатки со скелетом | `Models/Rigged/Gear_HandRight.fbx`, `Gear_HandLeft.fbx` | `Tools/AssetFactory/build_hands.py`, проект; описание `Tools/AssetFactory/HANDS.md` |
+| Материалы | `Materials/Hero/SC_Hero_<Family>_<v>.mat` (21 шт.), профиль `Settings/SC_Post_Interior.asset` | генерируются `ArtLibraryBuilder` |
+
+Hero-семейства: Capsule_Exterior 4096; Tool_Magnet ×3, Tool_Cutter ×3, Wreck_Satellite ×2, Wreck_FuelTank ×2, Wreck_RocketStage ×2 — 2048; Capsule_Console, Drone_Collector ×3, Gear_Jetpack, Gear_CargoContainer — 1024.
+Итого после A11: 29 семейств + 2 перчатки со скелетом, 69 вариантов, 179 мешей с LOD.

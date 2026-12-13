@@ -121,7 +121,7 @@
     0.4925,
     0.8675
    ],
-   "kind": "metal"
+   "kind": "anodized"
   },
   "steel": {
    "index": 12,
@@ -532,6 +532,26 @@
     0.2425
    ],
    "kind": "foil"
+  },
+  "anodized_orange": {
+   "index": 53,
+   "rect": [
+    0.6325,
+    0.1325,
+    0.7425,
+    0.2425
+   ],
+   "kind": "anodized"
+  },
+  "anodized_blue": {
+   "index": 54,
+   "rect": [
+    0.7575,
+    0.1325,
+    0.8675,
+    0.2425
+   ],
+   "kind": "anodized"
   }
  }
 }

@@ -64,7 +64,7 @@ MATERIALS = [
     dict(key="aluminum", kind="brushed", base="aluminum", metal=1.0, smooth=0.62, meters=0.6),
     dict(key="aluminum_raw", kind="metal", base="aluminum", metal=1.0, smooth=0.45, meters=0.6),
     dict(key="titanium", kind="titanium", base="titanium", metal=1.0, smooth=0.52, meters=0.6),
-    dict(key="dark_metal", kind="metal", base="dark_metal", metal=0.85, smooth=0.46, meters=0.6),
+    dict(key="dark_metal", kind="anodized", base="dark_metal", metal=0.85, smooth=0.5, meters=0.6),
     dict(key="steel", kind="brushed", base="steel", metal=1.0, smooth=0.55, meters=0.4),
     dict(key="burnt_metal", kind="burnt", base="burnt", metal=0.55, smooth=0.22, meters=0.6),
     dict(key="copper", kind="brushed", base="copper", metal=1.0, smooth=0.55, meters=0.3),
@@ -111,7 +111,22 @@ MATERIALS = [
     dict(key="paint_white_scorched", kind="paint", base="off_white", metal=0.0, smooth=0.35, wear=0.25, soot=0.8, meters=0.6),
     dict(key="paint_orange_scorched", kind="paint", base="safety_orange", metal=0.0, smooth=0.35, wear=0.25, soot=0.8, meters=0.6),
     dict(key="foil_scorched", kind="foil", base="#7A5A2A", metal=1.0, smooth=0.4, meters=0.5),
+    # --- art pass 2 additions (appended: existing indices stay stable)
+    dict(key="anodized_orange", kind="anodized", base="#D8641C", metal=0.9, smooth=0.55, meters=0.4),
+    dict(key="anodized_blue", kind="anodized", base="#2C5C9A", metal=0.9, smooth=0.55, meters=0.4),
 ]
+
+# How hero bakes (textures/hero_bake.py) wear each material kind:
+#   paint - edge chips reveal bare aluminium (metallic, smoother, lighter), cavities collect grime
+#   metal - edges get polished/brightened, slight cavity grime
+#   soft  - rubber/fabric: edges scuffed lighter and rougher, no chips
+#   none  - emitters, screens, glass, circuit boards: untouched except ambient occlusion
+WEAR_CLASS = {
+    "paint": "paint", "stripes": "paint", "chevrons": "paint", "panel_lines": "paint", "plastic": "paint",
+    "radiator": "paint", "metal": "metal", "anodized": "metal", "brushed": "metal", "titanium": "metal",
+    "burnt": "metal", "grille": "metal", "tread": "metal", "grating": "metal", "foil": "metal",
+    "rubber": "soft", "grip": "soft", "fabric": "soft", "quilt": "soft", "weave": "soft",
+}
 
 # Scorch transitions: material near a burn -> (outer ring material, core material)
 SCORCH = {
@@ -157,3 +172,7 @@ def material(key):
 
 def is_emissive(key):
     return material(key).get("emit", 0.0) > 0.0
+
+
+def wear_class(key):
+    return WEAR_CLASS.get(material(key)["kind"], "none")

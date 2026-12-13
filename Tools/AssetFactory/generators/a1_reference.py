@@ -1,4 +1,4 @@
-﻿"""
+"""
 A1 reference assets (art pass quality bar):
   1. Wreck_Satellite      damaged satellite body          (game: wreck type 0 "satellite" body)
   2. Debris_SolarPanel    damaged solar panel             (game: debris type 5, wreck part)
@@ -358,77 +358,168 @@ def hull_section(v, seed):
 # 5. Magnetic grabber (first-person view model). Origin = grip centre, forward = +Y (Unity +Z).
 # =====================================================================================
 
-@family("Tool_Magnet", "Tools", "tool:magnet", variants=3, budget=(3000, 16000), pivot=None, lods=(1.0, 0.5),
+@family("Tool_Magnet", "Tools", "tool:magnet", variants=3, budget=(3000, 30000), pivot=None, lods=(1.0, 0.5),
         views=((60, 12), (300, 22), (180, 10)), render_res=(640, 520),
         notes="V0 = base tool, V1 = upgraded (range), V2 = top tier: visual only, same stats.")
 def magnet(v, seed):
+    """
+    Layered first-person magnet gun after the hero concept: white/orange body with a glowing rear eye,
+    orange collar + cyan ring lights, dark neck, big C-claw emitter (segmented jaws on hinge pins with
+    pistons, cyan inner glow strips), ergonomic pistol grip, hose. Tiers V0..V2 add hardware and light.
+    Kept from the previous model (the game depends on them): grip at the origin (tilt -14 deg), trigger
+    at (0, 0.05, 0.032), emitter core glow at (0, 0.208, 0.08) = Unity (0, 0.08, 0.21).
+    """
     P = []
     accent = ["paint_orange", "paint_orange", "paint_yellow"][v]
+    shell = "paint_white"
     glow = "emissive_cyan"
     yb = 0.08  # body axis height above the grip origin
 
-    def along_y(profile, mat, name, sides=28, **kw):
-        return geo.lathe(profile, (0, 0, yb), (-90, 0, 0), mat, sides, name, **kw)
-
-    # main body: lathe along +Y (rot -90 about X maps lathe Z to +Y)
-    body = [(0.0, -0.20), (0.034, -0.20), (0.042, -0.195), (0.046, -0.18), (0.047, -0.10), (0.050, -0.095),
-            (0.050, 0.02), (0.046, 0.05), (0.044, 0.08)]
-    P.append(along_y(body, "plastic_white" if v < 2 else "paint_white", "body", bevel=0.003, seg=2))
-    P.append(along_y([(0.053, -0.005), (0.057, 0.0), (0.057, 0.06), (0.053, 0.065)], accent, "collar", close_start=False, close_end=False))
-    P.append(along_y([(0.0505, -0.16), (0.0505, -0.145)], "paint_charcoal", "groove", close_start=False, close_end=False))
-    P.append(along_y([(0.0515, -0.085), (0.0515, -0.07)], glow, "ring_light", close_start=False, close_end=False))
+    # ---------------- main body: sculpted lathe shell, rear eye, bands
+    body = [(0.0, -0.212), (0.030, -0.212), (0.041, -0.209), (0.048, -0.200), (0.052, -0.186), (0.053, -0.128),
+            (0.0505, -0.122), (0.0505, -0.094), (0.0545, -0.088), (0.0555, -0.010), (0.0535, 0.004), (0.0500, 0.004),
+            (0.0500, 0.080), (0.0440, 0.088), (0.0, 0.088)]
+    P.append(C.lathe_y(body, yb, shell, "body", sides=40, bevel=0.0025, seg=2))
+    # rear eye: dark recess, glowing ring, chrome hub
+    P.append(C.ring_y(-0.2125, yb, 0.0365, 0.0255, 0.006, "paint_charcoal", sides=40, name="eye_rim", bevel=0.0012, seg=1))
+    P.append(C.torus_y(-0.2135, yb, 0.0300, 0.0042, glow, sides=40, ring_sides=8, name="eye_glow"))
+    P.append(C.lathe_y([(0.0, -0.2155), (0.0255, -0.2155), (0.0255, -0.205)], yb, "plastic_dark", "eye_disc", sides=32,
+                       close_start=False, close_end=False))
+    P.append(C.lathe_y([(0.0, -0.2185), (0.008, -0.2185), (0.012, -0.215), (0.012, -0.21)], yb, "chrome", "eye_hub", sides=20,
+                       close_start=False, close_end=False))
     if v >= 1:
-        P.append(along_y([(0.0515, -0.125), (0.0515, -0.113)], glow, "ring_light2", close_start=False, close_end=False))
-    # rear cap with a glowing ring
-    P.append(geo.ring(0.036, 0.022, 0.012, (0, -0.205, yb), (90, 0, 0), glow, sides=28, name="rear_ring"))
-    P.append(geo.cyl(0.018, 0.012, (0, -0.205, yb), (90, 0, 0), "plastic_dark", sides=20, name="rear_dot"))
-    # neck towards the emitter
-    P.append(along_y([(0.040, 0.06), (0.042, 0.11), (0.034, 0.15)], "dark_metal", "neck", close_start=False, close_end=False))
-    # C-shaped emitter claws (open to the front), outline in the YZ plane, extruded along X
+        P.append(C.torus_y(-0.2142, yb, 0.0185, 0.0022, glow, sides=28, ring_sides=6, name="eye_glow2"))
+    # recessed light band in the waist + rear bumper ring
+    P.append(C.ring_y(-0.108, yb, 0.0515, 0.046, 0.022, "paint_charcoal", sides=40, name="waist"))
+    P.append(C.ring_y(-0.108, yb, 0.0525, 0.047, 0.006, glow, sides=40, name="waist_glow"))
+    P.append(C.ring_y(-0.196, yb, 0.0535, 0.046, 0.009, "paint_charcoal", sides=40, name="bumper", bevel=0.0015, seg=1))
+    # orange collar with dark inserts
+    collar = [(0.050, 0.004), (0.0585, 0.008), (0.0605, 0.016), (0.0605, 0.060), (0.0585, 0.068), (0.050, 0.072), (0.050, 0.004)]
+    P.append(C.lathe_y(collar, yb, accent, "collar", sides=40, bevel=0.0015, seg=1, close_start=False, close_end=False))
+    for a in (0, 90, 180, 270):
+        if a == 270:
+            continue  # bottom: the trigger housing sits there
+        d = Vector((math.sin(math.radians(a)), 0, math.cos(math.radians(a))))
+        P.append(geo.box((0.024, 0.036, 0.006), d * 0.0605 + Vector((0, 0.038, yb)), (0, a, 0), "paint_charcoal", bevel=0.0018,
+                         seg=1, name="collar_insert"))
+    # front ring lights in front of the collar
+    P.append(C.torus_y(0.078, yb, 0.0478, 0.0048, glow, sides=40, ring_sides=8, name="ring_light"))
+    if v >= 1:
+        P.append(C.torus_y(0.0905, yb, 0.0440, 0.0040, glow, sides=40, ring_sides=8, name="ring_light2"))
+
+    # ---------------- top spine with screen, side armour + vents, underside trigger housing
+    spine = geo.prism(geo.rounded_rect(0.20, 0.03, 0.012), 0.038, (0, 0, 0), mat=shell, plane="YZ", bevel=0.006, seg=2,
+                      name="spine")
+    geo.transform(spine, loc=(0, -0.088, yb + 0.046))
+    P.append(spine)
+    P.append(geo.box((0.030, 0.150, 0.006), (0, -0.090, yb + 0.0625), mat="paint_charcoal", bevel=0.0022, seg=1, name="spine_rail"))
+    sw = 0.044 if v == 0 else 0.062
+    P.append(geo.box((0.022, sw, 0.0025), (0, -0.12, yb + 0.0662), mat="screen_cyan", name="screen", uv="fit_xy"))
+    P.append(geo.box((0.026, sw + 0.006, 0.003), (0, -0.12, yb + 0.0650), mat="plastic_dark", bevel=0.001, name="screen_bezel"))
+    for k in range(3):
+        P.append(geo.box((0.006, 0.006, 0.003), (-0.008 + 0.008 * k, -0.045, yb + 0.0662),
+                         mat=(glow if k == 0 else "emissive_amber" if k == 1 else "emissive_red") if v else "plastic_dark",
+                         bevel=0.001, name="led"))
+    for sx in (-1, 1):
+        side = geo.prism(geo.rounded_rect(0.13, 0.046, 0.012), 0.008, (0, 0, 0), mat="paint_charcoal", plane="YZ", bevel=0.0025,
+                         seg=2, name="side_armor")
+        geo.transform(side, loc=(sx * 0.0535, -0.058, yb))
+        P.append(side)
+        P.append(geo.box((0.004, 0.084, 0.026), (sx * 0.0575, -0.062, yb + 0.002), mat="vent_grille", bevel=0.001, name="vent"))
+        P += C.bolt_row((sx * 0.058, -0.118, yb + 0.019), (sx * 0.058, 0.0, yb + 0.019), 2, 0.0035, (0, 90 * sx, 0))
+        P += C.bolt_row((sx * 0.058, -0.118, yb - 0.019), (sx * 0.058, 0.0, yb - 0.019), 2, 0.0035, (0, 90 * sx, 0))
+        if v >= 1:  # battery cells along the lower flanks
+            P.append(geo.cyl(0.011, 0.085, (sx * 0.047, -0.075, yb - 0.043), (90, 0, 0), "paint_blue", sides=16, bevel=0.003, seg=1,
+                             name="cell"))
+            for yy in (-0.112, -0.038):
+                P.append(geo.cyl(0.0125, 0.008, (sx * 0.047, yy, yb - 0.043), (90, 0, 0), "steel", sides=16, name="cell_cap"))
+            P.append(geo.cyl(0.0115, 0.006, (sx * 0.047, -0.075, yb - 0.043), (90, 0, 0), glow, sides=16, name="cell_glow"))
+        if v == 2:
+            P.append(geo.box((0.004, 0.10, 0.006), (sx * 0.0595, -0.062, yb + 0.031), mat=glow, bevel=0.0015, name="t3_strip"))
+    frame = geo.prism([(-0.05, -0.025), (-0.035, -0.045), (0.02, -0.045), (0.03, -0.02), (0.085, -0.012), (0.085, 0.0), (-0.045, 0.0)],
+                      0.036, (0, 0, 0), mat="paint_charcoal", plane="YZ", bevel=0.005, seg=2, name="trigger_housing")
+    geo.transform(frame, loc=(0, 0.0, yb - 0.028))
+    P.append(frame)
+
+    # ---------------- neck: ribbed dark section, coils (V2), emitter core
+    P.append(C.lathe_y([(0.044, 0.086), (0.046, 0.100), (0.042, 0.140), (0.036, 0.168), (0.030, 0.178)], yb, "dark_metal", "neck",
+                       sides=36, close_start=False, close_end=False))
+    for k in range(3):
+        P.append(C.torus_y(0.108 + 0.016 * k, yb, 0.0445 - 0.002 * k, 0.0026, "copper" if v == 2 else "steel", sides=32,
+                           ring_sides=6, name="neck_rib"))
+    P.append(C.lathe_y([(0.031, 0.170), (0.034, 0.178), (0.034, 0.192), (0.027, 0.198), (0.022, 0.200)], yb, "chrome", "core",
+                       sides=32, close_start=False, close_end=False, bevel=0.0008, seg=1))
+    P.append(geo.cyl(0.020, 0.006, (0, 0.204, yb), (-90, 0, 0), glow, sides=28, name="core_glow"))
+    P.append(C.torus_y(0.199, yb, 0.0255, 0.0028, glow, sides=28, ring_sides=6, name="core_ring"))
+
+    # ---------------- C-claw emitter: two segmented jaws opening to the front (outline in YZ, extruded along X)
     cy, cz = 0.29, yb
     ro, ri = 0.15, 0.108
+    rm = (ro + ri) * 0.5
 
-    def arc(r, a0, a1, n=16):
+    def arc(r, a0, a1, n=14):
         return [(cy + math.cos(math.radians(a)) * r, cz + math.sin(math.radians(a)) * r)
                 for a in [a0 + (a1 - a0) * i / n for i in range(n + 1)]]
-    gap = 36 if v < 2 else 28
+
+    def band(r0, r1, a0, a1, width, mat, name, x=0.0, bevel=0.006, n=14):
+        ob = geo.prism(arc(r1, a0, a1, n) + arc(r0, a1, a0, n), width, (x, 0, 0), mat=mat, plane="YZ", bevel=bevel, seg=2, name=name)
+        return ob
+    gap = 34 if v < 2 else 28
     for sgn in (1, -1):
-        a0, a1 = (gap, 180 - 24) if sgn > 0 else (-(180 - 24), -gap)
-        outer = arc(ro, a0, a1)
-        inner = arc(ri, a1, a0)
-        P.append(geo.prism(outer + inner, 0.062, (0, 0, 0), mat="plastic_white" if v < 2 else "paint_white", plane="YZ",
-                           bevel=0.01, seg=2, name="claw"))
-        t0, t1 = (a0, a0 + 22) if sgn > 0 else (a1 - 22, a1)
-        tip = arc(ro + 0.004, t0, t1, 5) + arc(ri - 0.004, t1, t0, 5)
-        P.append(geo.prism(tip, 0.068, (0, 0, 0), mat=accent, plane="YZ", bevel=0.008, seg=2, name="claw_tip"))
-        strip = arc(ri + 0.003, a0 + 10, a1 - 8) + arc(ri - 0.004, a1 - 8, a0 + 10)
-        P.append(geo.prism(strip, 0.026, (0, 0, 0), mat=glow, plane="YZ", name="claw_glow"))
-        # dark hinge block where the claw meets the neck
-        P.append(geo.box((0.07, 0.06, 0.05), (0, cy - ri - 0.03, cz + sgn * 0.055), (sgn * 35, 0, 0), "dark_metal", bevel=0.01, name="claw_root"))
-        P.append(geo.cyl(0.02, 0.078, (0, cy - ri - 0.03, cz + sgn * 0.055), (0, 90, 0), "steel", sides=12, name="claw_pin"))
-    # emitter core
-    P.append(geo.cyl(0.03, 0.04, (0, cy - ri + 0.005, cz), (-90, 0, 0), "chrome", sides=20, bevel=0.005, name="core"))
-    P.append(geo.cyl(0.019, 0.006, (0, cy - ri + 0.026, cz), (-90, 0, 0), glow, sides=20, name="core_glow"))
-    # top rail with status screen and side plates
-    P.append(geo.box((0.034, 0.17, 0.018), (0, -0.07, yb + 0.058), mat="paint_charcoal", bevel=0.006, name="rail"))
-    P.append(geo.box((0.024, 0.05, 0.004), (0, -0.1, yb + 0.068), mat="screen_cyan", name="screen", uv="fit_xy"))
-    P.append(geo.box((0.02, 0.012, 0.004), (0, -0.03, yb + 0.068), mat="emissive_cyan" if v else "emissive_amber", name="led"))
-    for sx in (-1, 1):
-        P.append(geo.box((0.006, 0.12, 0.05), (sx * 0.057, -0.06, yb), mat="vent_grille", bevel=0.002, name="vent"))
-        P += C.bolt_row((sx * 0.06, -0.14, yb + 0.03), (sx * 0.06, 0.0, yb + 0.03), 3, 0.004, (0, 90 * sx, 0))
-    if v == 2:
+        root, tip = 156.0, float(gap)
+        mid = 98.0
+        if sgn < 0:
+            root, tip, mid = -root, -tip, -mid
+        lo_hi = lambda a, b: (min(a, b), max(a, b))  # noqa: E731
+        a0, a1 = lo_hi(root, mid + 3 * sgn)
+        P.append(band(ri, ro, a0, a1, 0.066, shell, "jaw_base", bevel=0.009))
+        a0, a1 = lo_hi(mid - 3 * sgn, tip)
+        P.append(band(ri + 0.003, ro - 0.003, a0, a1, 0.060, shell if v < 2 else "paint_white", "jaw_tip", bevel=0.009))
+        t0, t1 = lo_hi(tip, tip + 20 * sgn)
+        P.append(band(ri - 0.002, ro + 0.003, t0, t1, 0.068, accent, "jaw_cap", bevel=0.007, n=5))
+        # dark knuckle cover + hinge pin between the segments
+        k0, k1 = lo_hi(mid - 7 * sgn, mid + 7 * sgn)
+        P.append(band(ri - 0.004, ro + 0.006, k0, k1, 0.070, "paint_charcoal", "jaw_knuckle", bevel=0.004, n=4))
+        km = math.radians(mid)
+        P.append(geo.cyl(0.011, 0.078, (0, cy + math.cos(km) * rm, cz + math.sin(km) * rm), (0, 90, 0), "steel", sides=16,
+                         bevel=0.002, seg=1, name="jaw_pin"))
+        # raised outer armour ridge on the base segment
+        a0, a1 = lo_hi(root - 6 * sgn, mid + 10 * sgn)
+        P.append(band(ro - 0.004, ro + 0.006, a0, a1, 0.030, shell, "jaw_ridge", bevel=0.004))
+        # dark inner liner + cyan glow strip(s) along the inside of the C
+        a0, a1 = lo_hi(root - 4 * sgn, tip + 6 * sgn)
+        P.append(band(ri - 0.006, ri + 0.004, a0, a1, 0.050, "plastic_dark", "jaw_liner", bevel=0.002))
+        a0, a1 = lo_hi(root - 10 * sgn, tip + 10 * sgn)
+        if v == 0:
+            P.append(band(ri - 0.009, ri - 0.004, a0, a1, 0.020, glow, "jaw_glow", bevel=0.0015))
+        else:
+            for x in (-0.014, 0.014):
+                P.append(band(ri - 0.009, ri - 0.004, a0, a1, 0.011, glow, "jaw_glow", x=x, bevel=0.0012))
+        if v == 2:  # outer edge light lines
+            for x in (-0.0335, 0.0335):
+                a0, a1 = lo_hi(root - 8 * sgn, mid - 8 * sgn)
+                P.append(band(rm - 0.006, rm + 0.002, a0, a1, 0.003, glow, "jaw_edge_glow", x=x, bevel=0.0))
+        # root block on the neck + hydraulic piston from the body to the jaw
+        rr = math.radians(root)
+        rp = Vector((0, cy + math.cos(rr) * (ri + 0.006), cz + math.sin(rr) * (ri + 0.006)))
+        P.append(geo.box((0.072, 0.05, 0.046), (0, rp.y - 0.012, rp.z - sgn * 0.004), (sgn * 30, 0, 0), "paint_charcoal", bevel=0.008,
+                         seg=2, name="jaw_root"))
+        P.append(geo.cyl(0.017, 0.082, (0, rp.y - 0.012, rp.z - sgn * 0.004), (0, 90, 0), "steel", sides=18, bevel=0.002, seg=1,
+                         name="root_pin"))
         for sx in (-1, 1):
-            P.append(geo.box((0.012, 0.09, 0.02), (sx * 0.064, 0.02, yb - 0.035), mat="emissive_cyan", bevel=0.003, name="t3_strip"))
-    # pistol grip, trigger and guard
-    P.append(geo.box((0.042, 0.06, 0.13), (0, 0, -0.005), (-14, 0, 0), "rubber_grip", bevel=0.016, seg=3, name="grip"))
-    P.append(geo.box((0.046, 0.066, 0.02), (0, 0.016, -0.072), (-14, 0, 0), "paint_charcoal", bevel=0.006, name="grip_cap"))
-    P.append(geo.box((0.014, 0.02, 0.036), (0, 0.05, 0.032), (-10, 0, 0), accent, bevel=0.005, name="trigger"))
-    P.append(geo.sweep([(0, 0.03, 0.06), (0, 0.085, 0.045), (0, 0.085, 0.005), (0, 0.04, -0.02)], 0.006, "dark_metal", sides=8, smooth=3))
-    # supply hose from the grip bottom
-    hose = [(0, 0.02, -0.08), (0, 0.0, -0.16), (0.01, -0.06, -0.24), (0.03, -0.16, -0.3)]
-    P.append(geo.sweep(hose, 0.014, "rubber", sides=10, smooth=4))
-    for k in range(4):
-        p = Vector(hose[1]).lerp(Vector(hose[2]), k / 4)
-        P.append(geo.cyl(0.017, 0.008, p, C.rot_to(Vector(hose[2]) - Vector(hose[1])), "dark_metal", sides=10, name="hose_ring"))
-    tool = geo.join(P, "magnet")
-    return tool
+            P.append(geo.cyl(0.010, 0.004, (sx * 0.042, rp.y - 0.012, rp.z - sgn * 0.004), (0, 90, 0), glow if v else accent,
+                             sides=14, name="pin_cap"))
+        a_p = math.radians(root - 26 * sgn)
+        p1 = Vector((0.0, cy + math.cos(a_p) * (ro + 0.002), cz + math.sin(a_p) * (ro + 0.002)))
+        p0 = Vector((0.0, 0.062, yb + sgn * 0.050))
+        P += C.piston(p0, p1, 0.0085, split=0.5)
+
+    # ---------------- pistol grip, trigger, guard, hose
+    P.append(C.pistol_grip(0.13, 0.042, 0.06, -14.0, (0, 0, -0.005), "rubber_grip", "paint_charcoal", name="grip"))
+    P.append(geo.box((0.048, 0.07, 0.016), (0, -0.017, -0.073), (-14, 0, 0), accent, bevel=0.006, seg=2, name="grip_cap"))
+    P.append(C.trigger(0.05, 0.032, -10.0, accent, 0.012))
+    P.append(C.trigger_guard((0, 0.034, 0.048), 0.094, (0, 0.036, -0.022), 0.0055, "paint_charcoal"))
+    hose = [(0, -0.02, -0.08), (0, -0.03, -0.15), (0.01, -0.08, -0.23), (0.03, -0.17, -0.29)]
+    P.append(geo.cyl(0.019, 0.022, (0, -0.021, -0.086), (-8, 0, 0), "dark_metal", sides=16, bevel=0.003, seg=1, name="hose_collar"))
+    P += C.hose_with_rings(hose, 0.0135, "rubber", "dark_metal", 4, (1, 2))
+    return geo.join(P, "magnet")

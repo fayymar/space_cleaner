@@ -5,8 +5,9 @@ import zlib
 import numpy as np
 
 
-def write_png(path, data):
-    """data: float 0..1 or uint8 array (H, W), (H, W, 3) or (H, W, 4); row 0 is the top of the image."""
+def write_png(path, data, level=9):
+    """data: float 0..1 or uint8 array (H, W), (H, W, 3) or (H, W, 4); row 0 is the top of the image.
+    level: zlib level (hero textures use 6: 4K maps compress several times faster, ~3 % larger)."""
     a = np.asarray(data)
     if a.dtype != np.uint8:
         a = (np.clip(a, 0.0, 1.0) * 255.0 + 0.5).astype(np.uint8)
@@ -20,7 +21,7 @@ def write_png(path, data):
         return struct.pack(">I", len(payload)) + tag + payload + struct.pack(">I", zlib.crc32(tag + payload) & 0xFFFFFFFF)
 
     png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, color_type, 0, 0, 0)) \
-        + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b"")
+        + chunk(b"IDAT", zlib.compress(raw, level)) + chunk(b"IEND", b"")
     with open(path, "wb") as f:
         f.write(png)
 

@@ -25,6 +25,9 @@ namespace SpaceCleaner.Gameplay
         {
             [Tooltip("LOD0 (closest) first.")] public Mesh[] Lods = new Mesh[0];
 
+            [Tooltip("A11: unique baked PBR material of a hero model (null = shared atlas).")]
+            public Material Hero;
+
             public Mesh Lod(int level)
             {
                 if (Lods == null || Lods.Length == 0)
@@ -61,6 +64,11 @@ namespace SpaceCleaner.Gameplay
         public UnityEngine.Rendering.VolumeProfile PostProfile;
         [Tooltip("Per-sector grading blended by distance (index = sector index).")]
         public UnityEngine.Rendering.VolumeProfile[] SectorProfiles = new UnityEngine.Rendering.VolumeProfile[0];
+
+        [Header("Rigged gloves (A11)")]
+        [Tooltip("Skinned right EVA glove (Art/Models/Rigged/Gear_HandRight.fbx), bones driven by ToolViewModel.")]
+        public GameObject HandRightRig;
+        public GameObject HandLeftRig;
 
         /// <summary>A11: warm grading blended in while the camera is inside the capsule or the ship.</summary>
         public UnityEngine.Rendering.VolumeProfile InteriorProfile;
@@ -136,6 +144,7 @@ namespace SpaceCleaner.Gameplay
             _byRole = null;
             _atlasOnly = null;
             _atlasGlass = null;
+            _hero = null;
         }
 
         /// <summary>Deterministic variant choice from an id (same piece → same look in every session).</summary>
@@ -188,6 +197,11 @@ namespace SpaceCleaner.Gameplay
         /// <summary>Materials for a mesh: atlas, plus glass on the second sub-mesh.</summary>
         public Material[] MaterialsFor(Mesh mesh)
         {
+            if (mesh != null && HeroMaterials().TryGetValue(mesh, out var hero))
+            {
+                return hero;
+            }
+
             if (mesh != null && mesh.subMeshCount > 1 && Glass != null)
             {
                 return _atlasGlass ?? (_atlasGlass = new[] { Atlas, Glass });
@@ -195,6 +209,44 @@ namespace SpaceCleaner.Gameplay
 
             return _atlasOnly ?? (_atlasOnly = new[] { Atlas });
         }
+
+        /// <summary>A11: hero meshes (every LOD of a variant with a baked material) → their material set.</summary>
+        private Dictionary<Mesh, Material[]> HeroMaterials()
+        {
+            if (_hero != null)
+            {
+                return _hero;
+            }
+
+            _hero = new Dictionary<Mesh, Material[]>();
+            foreach (var f in Families)
+            {
+                if (f?.Variants == null)
+                {
+                    continue;
+                }
+
+                foreach (var v in f.Variants)
+                {
+                    if (v?.Hero == null || v.Lods == null)
+                    {
+                        continue;
+                    }
+
+                    foreach (var m in v.Lods)
+                    {
+                        if (m != null)
+                        {
+                            _hero[m] = m.subMeshCount > 1 && Glass != null ? new[] { v.Hero, Glass } : new[] { v.Hero };
+                        }
+                    }
+                }
+            }
+
+            return _hero;
+        }
+
+        [NonSerialized] private Dictionary<Mesh, Material[]> _hero;
 
         public static string DebrisRole(int typeIndex) => "debris:" + typeIndex;
 
