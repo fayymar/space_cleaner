@@ -86,6 +86,20 @@ namespace SpaceCleaner.Gameplay
         public Material FxRing;
         public Material FxPuff;
 
+        [Header("Debris highlight (A12)")]
+        [Tooltip("Instanced Fresnel contour drawn over interactive debris (SC_HighlightRim.shader).")]
+        public Material HighlightRim;
+        [Tooltip("Instanced long-range halo of interactive debris (SC_HighlightHalo.shader).")]
+        public Material HighlightHalo;
+
+        [Header("Capsule side hatch (A12)")]
+        [Tooltip("Unlit emissive material of the hatch status lenses (tinted per state with a property block).")]
+        public Material HatchLens;
+
+        [Header("Gloves (A12)")]
+        [Tooltip("Unique PBR material of the EVA gloves (Art/Textures/Hero/Gear_Hand_*); null = atlas.")]
+        public Material HandMaterial;
+
         [NonSerialized] private Dictionary<string, Family> _byRole;
         [NonSerialized] private Material[] _atlasOnly;
         [NonSerialized] private Material[] _atlasGlass;

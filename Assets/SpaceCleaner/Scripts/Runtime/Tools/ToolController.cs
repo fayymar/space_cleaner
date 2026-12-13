@@ -221,6 +221,17 @@ namespace SpaceCleaner.Gameplay
                     return point;
                 }
 
+                // A12: aiming at an attached part targets that part's own mount (same cut, same time).
+                var part = col.GetComponent<WreckTarget>();
+                if (part != null && part.Point >= 0 && root != null && root.Wrecks != null)
+                {
+                    var mount = root.Wrecks.GetPoint(part.WreckId, part.Point);
+                    if (mount != null && mount.gameObject.activeInHierarchy)
+                    {
+                        return mount;
+                    }
+                }
+
                 if (!col.isTrigger)
                 {
                     return null; // the wreck body or a wall is in the way

@@ -96,12 +96,96 @@ namespace SpaceCleaner.Gameplay
                 : GameLanguage.English;
         }
 
-        /// <summary>Restores every value to its default.</summary>
+        // ---------------------------------------------------------------- A12: helmet HUD and debris highlight
+
+        public const float MinHudScale = 0.75f;
+        public const float MaxHudScale = 1.3f;
+        public const float MinHudOpacity = 0.35f;
+        public const float MinHighlightRange = 30f;
+        public const float MaxHighlightRange = 160f;
+        public const float DefaultHighlightRange = 110f;
+        public const float DefaultHighlightIntensity = 0.55f;
+
+        /// <summary>Size multiplier of the helmet HUD (1 = authored size).</summary>
+        public static float HudScale
+        {
+            get => ClampOr(GetFloat("hud_scale", 1f), MinHudScale, MaxHudScale, 1f);
+            set => SetFloat("hud_scale", ClampOr(value, MinHudScale, MaxHudScale, 1f));
+        }
+
+        /// <summary>Opacity of the whole HUD (critical warnings stay readable: they are drawn at least at 0.85).</summary>
+        public static float HudOpacity
+        {
+            get => ClampOr(GetFloat("hud_opacity", 1f), MinHudOpacity, 1f, 1f);
+            set => SetFloat("hud_opacity", ClampOr(value, MinHudOpacity, 1f, 1f));
+        }
+
+        /// <summary>Strength of the HUD's local glow (0 = flat lines).</summary>
+        public static float HudGlow
+        {
+            get => ClampOr(GetFloat("hud_glow", 0.6f), 0f, 1f, 0.6f);
+            set => SetFloat("hud_glow", ClampOr(value, 0f, 1f, 0.6f));
+        }
+
+        public static bool HudAnimations
+        {
+            get => GetInt("hud_animations", 1) != 0;
+            set => SetInt("hud_animations", value ? 1 : 0);
+        }
+
+        /// <summary>Context hints and the tutorial. Off: critical warnings (oxygen, full hold, hazards) still show.</summary>
+        public static bool HudHints
+        {
+            get => GetInt("hud_hints", 1) != 0;
+            set => SetInt("hud_hints", value ? 1 : 0);
+        }
+
+        /// <summary>Screenshot mode: the HUD is hidden (F2 toggles it).</summary>
+        public static bool HudHidden
+        {
+            get => GetInt("hud_hidden", 0) != 0;
+            set => SetInt("hud_hidden", value ? 1 : 0);
+        }
+
+        public static bool DebrisHighlight
+        {
+            get => GetInt("highlight_on", 1) != 0;
+            set => SetInt("highlight_on", value ? 1 : 0);
+        }
+
+        public static float DebrisHighlightIntensity
+        {
+            get => ClampOr(GetFloat("highlight_intensity", DefaultHighlightIntensity), 0f, 1f, DefaultHighlightIntensity);
+            set => SetFloat("highlight_intensity", ClampOr(value, 0f, 1f, DefaultHighlightIntensity));
+        }
+
+        /// <summary>Metres; the highlighter also clamps it to its configured detection range.</summary>
+        public static float DebrisHighlightRange
+        {
+            get => ClampOr(GetFloat("highlight_range", DefaultHighlightRange), MinHighlightRange, MaxHighlightRange, DefaultHighlightRange);
+            set => SetFloat("highlight_range", ClampOr(value, MinHighlightRange, MaxHighlightRange, DefaultHighlightRange));
+        }
+
+        /// <summary>Which first-time tutorial steps were completed (bit mask; per computer, not in the save).</summary>
+        public static int TutorialDone
+        {
+            get => Mathf.Max(0, GetInt("tutorial_done", 0));
+            set => SetInt("tutorial_done", Mathf.Max(0, value));
+        }
+
+        private static readonly string[] AllKeys =
+        {
+            "master_volume", "music_volume", "sfx_volume", "mouse_scale", "invert_y", "fov", "language", "graphics_quality",
+            "hud_scale", "hud_opacity", "hud_glow", "hud_animations", "hud_hints", "hud_hidden",
+            "highlight_on", "highlight_intensity", "highlight_range",
+        };
+
+        /// <summary>Restores every value to its default (the tutorial progress is kept).</summary>
         public static void ResetAll()
         {
             if (!_inMemory)
             {
-                foreach (string key in new[] { "master_volume", "music_volume", "sfx_volume", "mouse_scale", "invert_y", "fov", "language", "graphics_quality" })
+                foreach (string key in AllKeys)
                 {
                     PlayerPrefs.DeleteKey(Prefix + key);
                 }
@@ -109,8 +193,14 @@ namespace SpaceCleaner.Gameplay
                 PlayerPrefs.Save();
             }
 
+            int tutorial = TutorialDone;
             Floats.Clear();
             Ints.Clear();
+            if (tutorial != 0)
+            {
+                Ints["tutorial_done"] = tutorial;
+            }
+
             Changed?.Invoke();
         }
 

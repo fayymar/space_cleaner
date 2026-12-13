@@ -54,6 +54,21 @@ namespace SpaceCleaner.EditorTools.Art
             lib.FxRing = Fx("SC_FX_Ring", "SC_FX_Ring.png", new Color(0.3f, 0.9f, 1f), 2f, force, sb);
             lib.FxPuff = Fx("SC_FX_Puff", "SC_FX_Puff.png", new Color(0.6f, 0.75f, 0.9f), 0.6f, force, sb);
 
+            // A12: debris visibility system (instanced overlays, never applied to the debris materials themselves)
+            lib.HighlightRim = Mat("SC_HighlightRim", "SpaceCleaner/HighlightRim", force, sb, m =>
+            {
+                m.SetFloat("_Power", 2.4f);
+                m.SetFloat("_Core", 0.06f);
+            });
+            lib.HighlightHalo = Mat("SC_HighlightHalo", "SpaceCleaner/HighlightHalo", force, sb, m =>
+            {
+                m.SetFloat("_Core", 0.12f);
+                m.SetFloat("_Falloff", 2.2f);
+            });
+            // A12: hatch status lenses — the additive FX shader with the soft glow sprite, tinted per state at runtime
+            lib.HatchLens = Fx("SC_HatchLens", "SC_FX_Glow.png", Color.white, 3f, force, sb);
+            EnsureHighlightConfig(sb);
+
             lib.PostProfile = Profile("SC_Post_Global", force, sb, p =>
             {
                 var bloom = Add<Bloom>(p);
@@ -114,6 +129,21 @@ namespace SpaceCleaner.EditorTools.Art
                     ca.contrast.Override(contrast[k]);
                 });
             }
+        }
+
+        /// <summary>A12: Resources/SpaceCleanerHighlight.asset with the default tuning; an existing asset is kept (manual tuning survives).</summary>
+        private static void EnsureHighlightConfig(StringBuilder sb)
+        {
+            const string path = "Assets/SpaceCleaner/Resources/" + DebrisHighlightConfig.ResourcePath + ".asset";
+            if (AssetDatabase.LoadAssetAtPath<DebrisHighlightConfig>(path) != null)
+            {
+                return;
+            }
+
+            PrototypeSceneGenerator.EnsureFolder("Assets/SpaceCleaner/Resources");
+            var cfg = ScriptableObject.CreateInstance<DebrisHighlightConfig>();
+            AssetDatabase.CreateAsset(cfg, path);
+            sb.AppendLine("  + " + path);
         }
 
         private static Texture2D Tex(string file) => AssetDatabase.LoadAssetAtPath<Texture2D>(Env + file);

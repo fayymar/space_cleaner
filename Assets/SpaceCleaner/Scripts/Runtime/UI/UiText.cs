@@ -152,6 +152,166 @@ namespace SpaceCleaner.Gameplay
             }
         }
 
+        // ---------------------------------------------------------------- A12: crosshair explanations
+
+        public static string KeyLmb => T("ЛКМ", "LMB");
+        public static string AimPickUp => T("Подобрать", "Pick up");
+        public static string AimNoRoom => T("Недостаточно места в грузовом отсеке", "Not enough room in the cargo hold");
+        public static string AimTooHeavy => T("Объект слишком тяжёлый — нужен грузовой отсек побольше", "Too heavy: you need a bigger cargo hold");
+        public static string AimFlyCloser => T("Подлетите ближе", "Fly closer");
+        public static string AimNeedCutter => T("Требуется плазменный резак (магазин корабля)", "Plasma cutter required (ship shop)");
+        public static string AimTakeCutter => T("Возьмите резак — клавиша 3", "Take the cutter: key 3");
+        public static string AimHoldToCut => T("Удерживайте — резать крепление", "Hold to cut the mount");
+        public static string AimMountTitle => T("Крепление обломка", "Wreck mount");
+        public static string AimWreckHint => T("Крупный обломок: срежьте резаком светящиеся крепления", "Large wreck: cut its glowing mounts with the cutter");
+        public static string AimCutPartHint => T("Деталь на креплении: подлетите и срежьте её резаком", "Mounted part: get closer and cut it free with the cutter");
+        public static string AimSectorClosed => T("Сектор ещё закрыт", "This sector is not open yet");
+        public static string WreckGeneric => T("Крупный обломок", "Large wreck");
+
+        // ---------------------------------------------------------------- A12: helmet HUD
+
+        public static string HudCargo => T("ГРУЗ", "CARGO");
+        public static string HudFuel => T("ТОПЛИВО", "FUEL");
+        public static string HudSectorProgress => T("ПРОГРЕСС ОЧИСТКИ СЕКТОРА", "SECTOR CLEANUP");
+        public static string HudOrbitProgress(double fraction) => T("Вся орбита  ", "Whole orbit  ") + PercentAdaptive(fraction);
+        public static string HudCredits => T("КРЕДИТЫ", "CREDITS");
+        public static string HudComponents => T("КОМПОНЕНТЫ", "COMPONENTS");
+        public static string HudOxygenSeconds(double seconds) => "O2  " + ((int)System.Math.Ceiling(System.Math.Max(0.0, seconds))).ToString(C) + T(" с", " s");
+        public static string HudReturnToCapsule => T("ВЕРНИТЕСЬ В КАПСУЛУ", "RETURN TO THE CAPSULE");
+        public static string HudOxygenLow => T("Кислород на исходе", "Oxygen low");
+        public static string HudCargoFull => T("Отсек полон — утилизируйте мусор", "Hold full: recycle the debris");
+        public static string HudFuelReady => T("Топлива хватает для возвращения на Землю", "Enough fuel to return to Earth");
+        public static string HudJetpackLoad(double speedFactor) => T("Ранец  −", "Jetpack  −") + ((int)System.Math.Round((1.0 - speedFactor) * 100.0)).ToString(C) + " %";
+        public static string HudCargoValue(long used, long capacity) => Number(used) + " / " + Number(capacity);
+        public static string HudFuelValue(long fuel, long target) => Number(fuel) + " / " + Number(target);
+        public static string HudLocked => T("НЕТ", "LOCKED");
+        public static string HudNoSector => T("Открытый космос", "Open space");
+        public static string HudJournal(int unread, bool pending) => pending ? T("J — ждёт ответа", "J — answer needed") : T("J — новых: ", "J — new: ") + unread.ToString(C);
+
+        /// <summary>
+        /// A12: percentages that never show a stuck "0 %" once something was cleaned: whole numbers from 10 %,
+        /// one decimal from 1 %, two from 0.1 %, then two significant digits (e.g. 0.0032 %).
+        /// </summary>
+        public static string PercentAdaptive(double fraction)
+        {
+            if (!(fraction > 0.0))
+            {
+                return 0.ToString(C) + " %";
+            }
+
+            double p = System.Math.Min(100.0, fraction * 100.0);
+            if (p < 100.0 && p >= 99.5)
+            {
+                return System.Math.Min(99.9, System.Math.Floor(p * 10.0) / 10.0).ToString("0.0", C) + " %"; // not finished yet
+            }
+
+            string format;
+            if (p >= 10.0)
+            {
+                format = "0";
+            }
+            else if (p >= 1.0)
+            {
+                format = "0.0";
+            }
+            else if (p >= 0.1)
+            {
+                format = "0.00";
+            }
+            else
+            {
+                int decimals = System.Math.Min(8, 1 - (int)System.Math.Floor(System.Math.Log10(p)));
+                format = "0." + new string('0', decimals);
+            }
+
+            return p.ToString(format, C) + " %";
+        }
+
+        public static string NotifyFuel(long fuel) => T("Получено топливо  +", "Fuel received  +") + Number(fuel);
+        public static string NotifyRecycled(int pieces) => T("Мусор утилизирован: ", "Debris recycled: ") + pieces.ToString(C) + T(" шт.", " pcs");
+
+        // ---------------------------------------------------------------- A12: capsule side hatch
+
+        public static string HatchOpenPrompt => T("[E] Открыть люк", "[E] Open the hatch");
+        public static string HatchClosePrompt => T("[E] Закрыть люк", "[E] Close the hatch");
+        public static string HatchMovingPrompt => T("Люк движется…", "Hatch moving…");
+        public static string HatchBlockedPrompt => T("Проём занят — люк не закроется", "Doorway occupied: the hatch will not close");
+
+        // ---------------------------------------------------------------- A12: dialogs, pause, settings
+
+        public static string NewGameDialogTitle => T("Начать новую игру?", "Start a new game?");
+        public static string NewGameDialogBody => T("У вас уже есть сохранённая игра. При начале новой игры текущий прогресс будет перезаписан.",
+            "You already have a saved game. Starting a new game will overwrite your current progress.");
+        public static string DialogCancel => T("Отмена", "Cancel");
+        public static string DialogConfirmNewGame => T("Начать новую игру", "Start new game");
+        public static string DialogEscHint => T("Esc — отмена", "Esc — cancel");
+        public static string PauseControls => T("Управление", "Controls");
+        public static string ControlsTitle => T("УПРАВЛЕНИЕ", "CONTROLS");
+        public static string SettingsTabGeneral => T("Основные", "General");
+        public static string SettingsTabInterface => T("Интерфейс", "Interface");
+        public static string SettingsTabControls => T("Управление", "Controls");
+        public static string SettingsHudScale => T("Масштаб интерфейса", "HUD scale");
+        public static string SettingsHudOpacity => T("Непрозрачность интерфейса", "HUD opacity");
+        public static string SettingsHudGlow => T("Свечение интерфейса", "HUD glow");
+        public static string SettingsHudAnimations => T("Анимации интерфейса", "HUD animations");
+        public static string SettingsHudHints => T("Контекстные подсказки (предупреждения показываются всегда)", "Context hints (warnings are always shown)");
+        public static string SettingsHudHidden => T("Скрыть интерфейс для скриншотов (F2)", "Hide the HUD for screenshots (F2)");
+        public static string SettingsHighlight => T("Подсветка мусора", "Debris highlight");
+        public static string SettingsHighlightIntensity => T("Яркость подсветки", "Highlight intensity");
+        public static string SettingsHighlightRange => T("Дальность подсветки", "Highlight range");
+        public static string SettingsValueMetres(float m) => Mathf.RoundToInt(m).ToString(C) + T(" м", " m");
+
+        /// <summary>A12: the full controls list (pause menu → Controls, settings → Controls), key / action pairs.</summary>
+        public static string[][] ControlsTable => En
+            ? new[]
+            {
+                new[] { "Mouse", "Look around" },
+                new[] { "W / S", "Fly forward / back along the view" },
+                new[] { "A / D", "Strafe" },
+                new[] { "Space / Ctrl", "Up / down (in space)" },
+                new[] { "Shift", "Boost (run on the ship)" },
+                new[] { "Space", "Jump (on the ship)" },
+                new[] { "E", "Pick up, use, open / close the hatch" },
+                new[] { "LMB", "Use the tool (hold); pick up with bare hands" },
+                new[] { "1 / 2 / 3", "Hands / magnet / cutter" },
+                new[] { "F", "Flashlight" },
+                new[] { "Tab", "Cargo hold" },
+                new[] { "J", "Journal" },
+                new[] { "F2", "Hide / show the HUD" },
+                new[] { "Esc", "Pause menu" },
+            }
+            : new[]
+            {
+                new[] { "Мышь", "Обзор" },
+                new[] { "W / S", "Полёт вперёд / назад по взгляду" },
+                new[] { "A / D", "Смещение вбок" },
+                new[] { "Space / Ctrl", "Вверх / вниз (в космосе)" },
+                new[] { "Shift", "Ускорение (бег на корабле)" },
+                new[] { "Space", "Прыжок (на корабле)" },
+                new[] { "E", "Подобрать, использовать, открыть / закрыть люк" },
+                new[] { "ЛКМ", "Применить инструмент (держать); подобрать руками" },
+                new[] { "1 / 2 / 3", "Руки / магнит / резак" },
+                new[] { "F", "Фонарь" },
+                new[] { "Tab", "Грузовой отсек" },
+                new[] { "J", "Журнал" },
+                new[] { "F2", "Скрыть / показать интерфейс" },
+                new[] { "Esc", "Меню паузы" },
+            };
+
+        /// <summary>A12: the short first-time tutorial (one line at a time).</summary>
+        public static string TutorialLine(TutorialStep step)
+        {
+            switch (step)
+            {
+                case TutorialStep.Look: return T("Осмотритесь — двигайте мышью", "Look around: move the mouse");
+                case TutorialStep.ExitCapsule: return T("Выйдите через боковой люк: подойдите и нажмите [E]", "Leave through the side hatch: walk up and press [E]");
+                case TutorialStep.Fly: return T("Летите: W/A/S/D, Space/Ctrl — вверх/вниз, Shift — ускорение", "Fly: W/A/S/D, Space/Ctrl up/down, Shift boost");
+                case TutorialStep.Collect: return T("Наведите прицел на подсвеченный мусор и нажмите [E]", "Aim at highlighted debris and press [E]");
+                case TutorialStep.Recycle: return T("Вернитесь в капсулу и сожгите груз в камере сжигания [E]", "Go back to the capsule and burn the cargo in the incinerator [E]");
+                default: return string.Empty;
+            }
+        }
+
         public static string HotbarSlot(int slot, ToolKind tool) => slot.ToString(C) + "  " + ToolName(tool);
         public static string PartCutOff(string partName) => T("Отрезано: ", "Cut off: ") + partName;
         public static string WreckDismantled(string wreckName) => wreckName + T(" разобран полностью", " fully dismantled");

@@ -67,6 +67,9 @@ namespace SpaceCleaner.Gameplay
 
         public Transform GetWreck(int wreckId) => wreckId >= 0 && wreckId < _views.Count ? _views[wreckId].Root.transform : null;
 
+        /// <summary>A12: number of attachment points / parts of a wreck view.</summary>
+        public int PartCount(int wreckId) => wreckId >= 0 && wreckId < _views.Count ? _views[wreckId].Parts.Length : 0;
+
         public WreckAttachmentPoint GetPoint(int wreckId, int point)
         {
             if (wreckId < 0 || wreckId >= _views.Count)
@@ -212,6 +215,7 @@ namespace SpaceCleaner.Gameplay
             col.direction = 1;
             col.radius = ProceduralMeshes.WreckColliderRadius;
             col.height = Mathf.Max(2f * ProceduralMeshes.WreckColliderRadius, 2f * ProceduralMeshes.WreckBodyHalfHeight(wreck.TypeIndex));
+            body.AddComponent<WreckTarget>().Setup(wreck.Id, -1); // A12: the crosshair explains what a wreck needs
 
             var view = new WreckView
             {
@@ -238,6 +242,12 @@ namespace SpaceCleaner.Gameplay
                 part.AddComponent<MeshRenderer>().sharedMaterials = debrisField != null
                     ? debrisField.MaterialsFor(chunk.TypeIndex, partMesh)
                     : new[] { RuntimeMaterials.Debris(chunk.TypeIndex) };
+                // A12: attached parts look like debris, so aiming at one must explain it (and the cutter can take it):
+                // a trigger sphere over the part, tagged with its mount.
+                var partCol = part.AddComponent<SphereCollider>();
+                partCol.isTrigger = true;
+                DebrisCluster.FitCollider(partCol, partMesh, false);
+                part.AddComponent<WreckTarget>().Setup(wreck.Id, p);
                 view.Parts[p] = part;
 
                 var point = new GameObject("AttachmentPoint_" + p);

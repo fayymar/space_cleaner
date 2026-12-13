@@ -124,6 +124,8 @@ namespace SpaceCleaner.EditorTools.Art
             lib.HandRightRig = AssetDatabase.LoadAssetAtPath<GameObject>(ArtRoot + "/Models/Rigged/Gear_HandRight.fbx");
             lib.HandLeftRig = AssetDatabase.LoadAssetAtPath<GameObject>(ArtRoot + "/Models/Rigged/Gear_HandLeft.fbx");
             sb.AppendLine("  rigged gloves: " + (lib.HandRightRig != null ? "right " : "") + (lib.HandLeftRig != null ? "left" : ""));
+            // A12: the gloves get their own baked PBR set (Textures/Hero/Gear_Hand_*), shared by both hands
+            lib.HandMaterial = ArtHeroMaterials.For("Gear_Hand", 0, sb);
             ArtEnvironmentBuilder.Build(lib, forceMaterials, sb);
             EditorUtility.SetDirty(lib);
 

@@ -100,14 +100,30 @@ namespace SpaceCleaner.Tests.PlayMode
             Assert.That(local.z, Is.LessThan(PrototypeWorldBuilder.CabinHalfLength), "The window is solid.");
             Assert.That(Root.PlayerInCapsule, Is.True);
 
-            // Through the back hatch: out into space.
-            Root.Player.Teleport(Root.SpawnPoint.position, capsule.eulerAngles.y + 180f, 0f);
+            // A12: the entrance is the side hatch (capsule +x). Closed, it holds the player in.
+            Vector3 spawnAtDoor = capsule.TransformPoint(new Vector3(0.2f, -0.25f, CapsuleHatch.DoorZCenter));
+            Root.Player.Teleport(spawnAtDoor, capsule.eulerAngles.y + 90f, 0f);
+            Assert.That(Root.Hatch, Is.Not.Null);
+            Assert.That(Root.Hatch.State, Is.EqualTo(HatchState.Closed));
+            InputScript.Held = new PlayerInputFrame { Move = new Vector2(0f, 1f) };
+            yield return WaitSeconds(2f);
+            local = capsule.InverseTransformPoint(Root.Player.transform.position);
+            Assert.That(local.x, Is.LessThan(PrototypeWorldBuilder.CabinHalfWidth), "The closed hatch is solid.");
+
+            // E opens it; through the doorway out into space; it closes by itself behind the player.
+            InputScript.Held = default;
+            Root.Player.Teleport(spawnAtDoor, capsule.eulerAngles.y + 90f, 0f);
+            yield return null;
+            Press(new PlayerInputFrame { InteractPressed = true });
+            yield return WaitUntil(() => Root.Hatch.State == HatchState.Open, 3f, "the hatch opens");
             InputScript.Held = new PlayerInputFrame { Move = new Vector2(0f, 1f) };
             yield return WaitSeconds(2.5f);
             InputScript.Held = default;
             local = capsule.InverseTransformPoint(Root.Player.transform.position);
-            Assert.That(local.z, Is.LessThan(-PrototypeWorldBuilder.CabinHalfLength - PrototypeWorldBuilder.Wall), "The hatch is open.");
+            Assert.That(local.x, Is.GreaterThan(PrototypeWorldBuilder.CapsuleHullOuterX), "The hatch let the player out.");
             Assert.That(Root.PlayerInOxygenZone, Is.False);
+            Root.Player.Teleport(capsule.TransformPoint(new Vector3(6f, 0f, 0f)), 0f, 0f);
+            yield return WaitUntil(() => Root.Hatch.State == HatchState.Closed, 6f, "the hatch closes after the player passed");
         }
 
         [UnityTest]

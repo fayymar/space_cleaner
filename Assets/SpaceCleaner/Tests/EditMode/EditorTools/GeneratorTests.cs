@@ -136,13 +136,13 @@ namespace SpaceCleaner.Tests.EditorTools
             var ship = root.Ship.transform;
             var dock = root.Ship.DockPoint;
 
-            // Where the capsule's floor and hatch end up when it is docked, in ship space.
+            // Where the capsule's floor and (A12) side hatch end up when it is docked, in ship space.
             Vector3 floor = ship.InverseTransformPoint(dock.TransformPoint(new Vector3(0f, PrototypeWorldBuilder.CabinFloorY, 0f)));
-            Vector3 hatch = ship.InverseTransformPoint(dock.TransformPoint(new Vector3(0f, 0f, -PrototypeWorldBuilder.CabinHalfLength - PrototypeWorldBuilder.Wall)));
+            Vector3 hatch = ship.InverseTransformPoint(dock.TransformPoint(new Vector3(PrototypeWorldBuilder.CapsuleHullOuterX, 0f, CapsuleHatch.DoorZCenter)));
             Assert.That(floor.y, Is.EqualTo(0f).Within(1e-4f), "Cabin floor is level with the corridor floor.");
-            Assert.That(hatch.z, Is.EqualTo(-PrototypeWorldBuilder.CorridorLength).Within(1e-4f), "The hatch touches the corridor end.");
-            Assert.That(hatch.x, Is.EqualTo(0f).Within(1e-4f));
-            Assert.That(Vector3.Dot(dock.forward, ship.forward), Is.LessThan(-0.99f), "Docked capsule looks away from the ship.");
+            Assert.That(hatch.z, Is.EqualTo(-PrototypeWorldBuilder.CorridorLength).Within(1e-4f), "The side hatch touches the corridor end.");
+            Assert.That(hatch.x, Is.EqualTo(0f).Within(1e-4f), "The doorway is centred on the corridor.");
+            Assert.That(Vector3.Dot(dock.right, ship.forward), Is.GreaterThan(0.99f), "The side hatch faces the ship.");
 
             // The field is far enough from the ship and the capsule starts at the field.
             Assert.That(Vector3.Distance(root.Capsule.transform.position, root.FieldDock.position), Is.LessThan(1e-3f));

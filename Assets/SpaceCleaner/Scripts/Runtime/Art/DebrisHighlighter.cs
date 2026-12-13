@@ -1,0 +1,462 @@
+using System.Collections.Generic;
+using SpaceCleaner.Core;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace SpaceCleaner.Gameplay
+{
+    /// <summary>
+    /// A12 — Debris Visibility System: the suit's "object detection" overlay that makes real, interactive debris
+    /// readable against the stars without turning space into a neon garland.
+    /// <list type="bullet">
+    /// <item>long range (≈22 m … detection range): a soft camera-facing halo per piece, one instanced draw;</item>
+    /// <item>mid range (≈3 … 55 m): a thin Fresnel contour over the piece's own mesh (instanced per mesh, the
+    /// object's material is never changed, no material per piece);</item>
+    /// <item>close range: both fade out, so the real model and its materials are seen;</item>
+    /// <item>under the crosshair: a stronger, brighter contour (smoothly blended).</item>
+    /// </list>
+    /// Only real interactive objects are considered: debris still in the world (ledger), in open sectors, not
+    /// flying into the suit, plus the still-attached parts of large wrecks (orange: "dismantle"). Decorative things
+    /// (cluster fragments, dust, vessels) are never touched. Depth-tested: nothing shows through vessel walls.
+    /// No lights, no per-object materials; per-frame work is a distance sort of the candidates in range.
+    /// </summary>
+    public sealed class DebrisHighlighter : MonoBehaviour
+    {
+        private const int MaxInstancesPerDraw = 1023;
+
+        private GameRoot _root;
+        private Material _rim, _halo;
+        private Mesh _quad;
+        private DebrisHighlightConfig _cfg;
+
+        private sealed class Batch
+        {
+            public Mesh Mesh;
+            public Matrix4x4[] Matrices = new Matrix4x4[64];
+            public Vector4[] Colors = new Vector4[64];
+            public float[] Inflate = new float[64];
+            public int Count;
+            public MaterialPropertyBlock Block; // created on first draw (not allowed in a MonoBehaviour field initializer)
+
+            public void Push(in Matrix4x4 m, Vector4 c, float inflate)
+            {
+                if (Count == Matrices.Length)
+                {
+                    int n = Mathf.Min(MaxInstancesPerDraw, Count * 2);
+                    if (Count >= n)
+                    {
+                        return;
+                    }
+
+                    System.Array.Resize(ref Matrices, n);
+                    System.Array.Resize(ref Colors, n);
+                    System.Array.Resize(ref Inflate, n);
+                    Block = null; // array sizes are fixed per block: a new one on the next draw
+                }
+
+                Matrices[Count] = m;
+                Colors[Count] = c;
+                Inflate[Count] = inflate;
+                Count++;
+            }
+        }
+
+        private struct Candidate
+        {
+            public float Distance;
+            public Transform Transform;
+            public Mesh Mesh;
+            public Vector3 Position;
+            public float Radius;
+            public Color Color;
+            public int Key;
+        }
+
+        private readonly Dictionary<Mesh, Batch> _rimBatches = new Dictionary<Mesh, Batch>();
+        private Batch _haloBatch;
+        private readonly List<Candidate> _rimCandidates = new List<Candidate>();
+        private readonly List<Candidate> _haloCandidates = new List<Candidate>();
+        private readonly HashSet<int> _seenFar = new HashSet<int>();
+        private readonly HashSet<int> _rimIds = new HashSet<int>();
+        private static readonly int ColorId = Shader.PropertyToID("_HLColor");
+        private static readonly int InflateId = Shader.PropertyToID("_HLInflate");
+        private static readonly System.Comparison<Candidate> ByDistance = (a, b) => a.Distance.CompareTo(b.Distance);
+
+        private int _aimKey = int.MinValue;
+        private float _aimBlend;
+
+        public int RimCount { get; private set; }
+        public int HaloCount { get; private set; }
+
+        /// <summary>Debris ids highlighted in the last frame (tests: only real world debris may be here).</summary>
+        public readonly List<int> HighlightedIds = new List<int>();
+
+        public bool Ready => _rim != null && _halo != null && _haloBatch != null && _cfg != null;
+
+        public void Bind(GameRoot root)
+        {
+            _root = root;
+            _cfg = DebrisHighlightConfig.Active;
+            var art = ArtLibrary.Active;
+            if (_rim == null && art != null && art.HighlightRim != null)
+            {
+                _rim = new Material(art.HighlightRim) { name = "SC_HighlightRim_Runtime", hideFlags = HideFlags.DontSave, enableInstancing = true };
+            }
+
+            if (_halo == null && art != null && art.HighlightHalo != null)
+            {
+                _halo = new Material(art.HighlightHalo) { name = "SC_HighlightHalo_Runtime", hideFlags = HideFlags.DontSave, enableInstancing = true };
+            }
+
+            if (_quad == null)
+            {
+                _quad = new Mesh { name = "HighlightQuad", hideFlags = HideFlags.DontSave };
+                _quad.vertices = new[] { new Vector3(-0.5f, -0.5f, 0f), new Vector3(0.5f, -0.5f, 0f), new Vector3(0.5f, 0.5f, 0f), new Vector3(-0.5f, 0.5f, 0f) };
+                _quad.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 1) };
+                _quad.triangles = new[] { 0, 2, 1, 0, 3, 2 };
+                _quad.bounds = new Bounds(Vector3.zero, Vector3.one * 2f);
+            }
+
+            _haloBatch ??= new Batch();
+            _haloBatch.Mesh = _quad;
+        }
+
+        private void OnDestroy()
+        {
+            if (_rim != null)
+            {
+                Destroy(_rim);
+            }
+
+            if (_halo != null)
+            {
+                Destroy(_halo);
+            }
+
+            if (_quad != null)
+            {
+                Destroy(_quad);
+            }
+        }
+
+        /// <summary>Detection range now: the player's setting clamped to the configured maximum.</summary>
+        public float Range => Mathf.Min(GameSettings.DebrisHighlightRange, _cfg != null ? _cfg.MaxRange : 140f);
+
+        private void LateUpdate()
+        {
+            RimCount = HaloCount = 0;
+            HighlightedIds.Clear();
+            _rimIds.Clear();
+            var streamer = _root != null ? _root.Streamer : null;
+            if (streamer != null)
+            {
+                streamer.HighlightRadius = GameSettings.DebrisHighlight ? Range : 0f;
+            }
+
+            var s = _root != null ? _root.Session : null;
+            var cam = Camera.main;
+            if (!Ready || s == null || cam == null || !GameSettings.DebrisHighlight || _root.TitleOpen || _root.IsTraveling)
+            {
+                return;
+            }
+
+            float user = GameSettings.DebrisHighlightIntensity / GameSettings.DefaultHighlightIntensity; // 55 % = 1×
+            float intensity = _cfg.Intensity * user;
+            if (intensity <= 0.001f)
+            {
+                return;
+            }
+
+            _rim.SetFloat("_Power", _cfg.RimPower);
+            Vector3 camPos = cam.transform.position;
+            Vector3 camFwd = cam.transform.forward;
+            float range = Range;
+            float pixelAngle = cam.fieldOfView * Mathf.Deg2Rad / 1080f; // radians per 1080p reference pixel
+            float cosView = Mathf.Cos(Mathf.Min(89f, cam.fieldOfView * 0.5f * Mathf.Max(1f, cam.aspect) + 12f) * Mathf.Deg2Rad);
+
+            // the aimed object (bright contour), from the crosshair logic
+            int aimKey = AimKey();
+            if (aimKey != _aimKey)
+            {
+                _aimKey = aimKey;
+                _aimBlend = 0f;
+            }
+
+            _aimBlend = Mathf.MoveTowards(_aimBlend, aimKey != int.MinValue ? 1f : 0f, Time.unscaledDeltaTime * _cfg.TransitionSpeed);
+
+            _rimCandidates.Clear();
+            _haloCandidates.Clear();
+            _seenFar.Clear();
+            CollectDebris(s, camPos, camFwd, cosView, range);
+            CollectWrecks(s, camPos, camFwd, cosView, range);
+
+            foreach (var b in _rimBatches.Values)
+            {
+                b.Count = 0;
+            }
+
+            _haloBatch.Count = 0;
+            _rimCandidates.Sort(ByDistance);
+            int rimMax = Mathf.Min(_rimCandidates.Count, _cfg.MaxRimObjects);
+            for (int i = 0; i < rimMax; i++)
+            {
+                var c = _rimCandidates[i];
+                bool aimed = c.Key == _aimKey;
+                float w = _cfg.RimWeight(c.Distance);
+                float aim = aimed ? _aimBlend : 0f;
+                w = Mathf.Max(w, aim); // the aimed object keeps its contour even very close
+                if (w <= 0.003f || c.Mesh == null)
+                {
+                    continue;
+                }
+
+                Color col = Color.Lerp(c.Color, _cfg.Aimed, aim) * (_cfg.RimIntensity * intensity * w * (1f + (_cfg.AimBoost - 1f) * aim));
+                float px = Mathf.Lerp(_cfg.OutlinePixels, _cfg.AimOutlinePixels, aim);
+                float inflate = Mathf.Clamp(px * pixelAngle * c.Distance / Mathf.Max(0.05f, c.Radius), 0.01f, 0.6f);
+                if (!_rimBatches.TryGetValue(c.Mesh, out var batch))
+                {
+                    batch = new Batch { Mesh = c.Mesh };
+                    _rimBatches[c.Mesh] = batch;
+                }
+
+                batch.Push(c.Transform.localToWorldMatrix, col, inflate);
+                RimCount++;
+                if (c.Key >= 0 && _rimIds.Add(c.Key))
+                {
+                    HighlightedIds.Add(c.Key);
+                }
+            }
+
+            _haloCandidates.Sort(ByDistance);
+            int haloMax = Mathf.Min(_haloCandidates.Count, _cfg.MaxHalos);
+            for (int i = 0; i < haloMax; i++)
+            {
+                var c = _haloCandidates[i];
+                float w = _cfg.HaloWeight(c.Distance, range);
+                if (w <= 0.003f)
+                {
+                    continue;
+                }
+
+                float size = Mathf.Max(c.Radius * 3f, _cfg.HaloPixels * pixelAngle * c.Distance);
+                Color col = c.Color * (_cfg.HaloIntensity * intensity * w);
+                _haloBatch.Push(Matrix4x4.TRS(c.Position, Quaternion.identity, Vector3.one * size), col, c.Radius);
+                HaloCount++;
+                if (c.Key >= 0 && _rimIds.Add(c.Key))
+                {
+                    HighlightedIds.Add(c.Key);
+                }
+            }
+
+            var bounds = new Bounds(camPos, Vector3.one * (range * 2f + 50f));
+            foreach (var b in _rimBatches.Values)
+            {
+                Draw(_rim, b, bounds);
+            }
+
+            Draw(_halo, _haloBatch, bounds);
+        }
+
+        private void Draw(Material mat, Batch b, Bounds bounds)
+        {
+            if (b.Count == 0 || b.Mesh == null)
+            {
+                return;
+            }
+
+            b.Block ??= new MaterialPropertyBlock();
+            b.Block.SetVectorArray(ColorId, b.Colors);
+            b.Block.SetFloatArray(InflateId, b.Inflate);
+            var rp = new RenderParams(mat)
+            {
+                worldBounds = bounds,
+                shadowCastingMode = ShadowCastingMode.Off,
+                receiveShadows = false,
+                layer = gameObject.layer,
+                matProps = b.Block,
+            };
+            Graphics.RenderMeshInstanced(rp, b.Mesh, 0, b.Matrices, b.Count);
+        }
+
+        /// <summary>Key of the object under the crosshair: debris id, or -(wreck*64+part)-2 for a wreck part.</summary>
+        private int AimKey()
+        {
+            var it = _root.Interactor;
+            if (it != null && it.Target is DebrisPiece p)
+            {
+                return p.DebrisId;
+            }
+
+            if (it != null && it.FarDebris != null)
+            {
+                return it.FarDebris.DebrisId;
+            }
+
+            var tools = _root.Tools;
+            var mount = tools != null ? tools.AimedPoint : null;
+            if (mount != null)
+            {
+                return WreckKey(mount.WreckId, mount.PointIndex);
+            }
+
+            if (it != null && it.LookWreck != null && it.LookWreck.Point >= 0)
+            {
+                return WreckKey(it.LookWreck.WreckId, it.LookWreck.Point);
+            }
+
+            return int.MinValue;
+        }
+
+        private static int WreckKey(int wreck, int part) => -(wreck * 64 + part) - 2;
+
+        private bool Visible(Vector3 pos, Vector3 camPos, Vector3 camFwd, float cosView, float radius, out float distance)
+        {
+            Vector3 d = pos - camPos;
+            distance = d.magnitude;
+            if (distance < 0.001f)
+            {
+                return false;
+            }
+
+            // generous cone test (radius-aware), the GPU clips the rest
+            return Vector3.Dot(d, camFwd) >= distance * cosView - radius;
+        }
+
+        private void CollectDebris(GameSession s, Vector3 camPos, Vector3 camFwd, float cosView, float range)
+        {
+            var field = _root.Field;
+            if (field != null)
+            {
+                var pieces = field.Pieces;
+                for (int i = 0; i < pieces.Count; i++)
+                {
+                    AddPiece(s, pieces[i], camPos, camFwd, cosView, range);
+                }
+            }
+
+            var streamer = _root.Streamer;
+            if (streamer == null)
+            {
+                return;
+            }
+
+            foreach (var p in streamer.ActivePieces)
+            {
+                AddPiece(s, p, camPos, camFwd, cosView, range);
+            }
+
+            var far = streamer.FarNearby;
+            for (int i = 0; i < far.Count; i++)
+            {
+                var f = far[i];
+                if (_seenFar.Contains(f.Id) || !s.Ledger.IsValidId(f.Id) || s.Ledger.GetLocation(f.Id) != DebrisLocation.World)
+                {
+                    continue;
+                }
+
+                if (!Visible(f.Position, camPos, camFwd, cosView, f.Radius, out float dist) || dist > range)
+                {
+                    continue;
+                }
+
+                _haloCandidates.Add(new Candidate { Distance = dist, Position = f.Position, Radius = f.Radius, Color = _cfg.Collectable, Key = f.Id });
+            }
+        }
+
+        private void AddPiece(GameSession s, DebrisPiece p, Vector3 camPos, Vector3 camFwd, float cosView, float range)
+        {
+            if (p == null || !p.gameObject.activeInHierarchy || p.IsBeingCollected)
+            {
+                return;
+            }
+
+            int id = p.DebrisId;
+            if (!s.Ledger.IsValidId(id) || s.Ledger.GetLocation(id) != DebrisLocation.World || !s.IsSectorUnlocked(s.SectorOf(id)))
+            {
+                return;
+            }
+
+            _seenFar.Add(id); // a streamed piece is never also drawn from the far list
+            var t = p.transform;
+            var filter = p.GetComponent<MeshFilter>();
+            var mesh = filter != null ? filter.sharedMesh : null;
+            float radius = DebrisCluster.MeshRadius(mesh) * t.lossyScale.x;
+            Vector3 pos = t.position;
+            if (!Visible(pos, camPos, camFwd, cosView, radius, out float dist) || dist > range)
+            {
+                return;
+            }
+
+            var c = new Candidate { Distance = dist, Transform = t, Mesh = mesh, Position = pos, Radius = radius, Color = _cfg.Collectable, Key = id };
+            if (dist < _cfg.RimFadeOutEnd || id == _aimKey)
+            {
+                _rimCandidates.Add(c);
+            }
+
+            if (dist > _cfg.HaloFadeInStart)
+            {
+                _haloCandidates.Add(c);
+            }
+        }
+
+        private void CollectWrecks(GameSession s, Vector3 camPos, Vector3 camFwd, float cosView, float range)
+        {
+            var wrecks = _root.Wrecks;
+            if (wrecks == null)
+            {
+                return;
+            }
+
+            for (int w = 0; w < wrecks.Count; w++)
+            {
+                if (s.IsWreckDestroyed(w) || !s.IsValidWreck(w) || !s.IsSectorUnlocked(s.Wrecks[w].SectorIndex))
+                {
+                    continue;
+                }
+
+                var root = wrecks.GetWreck(w);
+                if (root == null || !root.gameObject.activeInHierarchy)
+                {
+                    continue;
+                }
+
+                int parts = wrecks.PartCount(w);
+                for (int p = 0; p < parts; p++)
+                {
+                    if (s.IsPointCut(w, p))
+                    {
+                        continue;
+                    }
+
+                    var part = wrecks.GetAttachedPart(w, p);
+                    if (part == null || !part.activeInHierarchy)
+                    {
+                        continue;
+                    }
+
+                    var t = part.transform;
+                    var filter = part.GetComponent<MeshFilter>();
+                    var mesh = filter != null ? filter.sharedMesh : null;
+                    float radius = DebrisCluster.MeshRadius(mesh) * t.lossyScale.x;
+                    Vector3 pos = t.position;
+                    if (!Visible(pos, camPos, camFwd, cosView, radius, out float dist) || dist > range)
+                    {
+                        continue;
+                    }
+
+                    int key = WreckKey(w, p);
+                    var c = new Candidate { Distance = dist, Transform = t, Mesh = mesh, Position = pos, Radius = radius, Color = _cfg.Dismantle, Key = key };
+                    if (dist < _cfg.RimFadeOutEnd || key == _aimKey)
+                    {
+                        _rimCandidates.Add(c);
+                    }
+
+                    if (dist > _cfg.HaloFadeInStart)
+                    {
+                        _haloCandidates.Add(c);
+                    }
+                }
+            }
+        }
+    }
+}
