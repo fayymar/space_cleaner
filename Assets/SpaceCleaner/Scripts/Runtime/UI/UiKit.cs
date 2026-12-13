@@ -39,8 +39,9 @@ namespace SpaceCleaner.Gameplay
             var scaler = go.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920f, 1080f);
-            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-            scaler.matchWidthOrHeight = 1f;
+            // Expand: never smaller than 1920×1080 — wide screens get more width (scaled by height, as before),
+            // narrow ones (16:10, 4:3, 5:4) more height (scaled by width), so the full-screen panels always fit across.
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
             go.AddComponent<GraphicRaycaster>();
             return canvas;
         }
@@ -68,6 +69,17 @@ namespace SpaceCleaner.Gameplay
             r.anchorMax = Vector2.one;
             r.offsetMin = new Vector2(inset, inset);
             r.offsetMax = new Vector2(-inset, -inset);
+        }
+
+        /// <summary>
+        /// A centred child of a full-screen rect that is never wider than <see cref="AspectBand.MaxAspect"/> (21:9-ish):
+        /// on 32:9 screens the panels stay together in the middle, as the helmet HUD does; the parent keeps the backdrop.
+        /// </summary>
+        public static RectTransform Band(RectTransform fullScreen)
+        {
+            var band = Rect("Band", fullScreen, new Vector2(0.5f, 0f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(1920f, 0f));
+            band.gameObject.AddComponent<AspectBand>();
+            return band;
         }
 
         public static Image Fill(RectTransform r, Color c, bool raycast = false)

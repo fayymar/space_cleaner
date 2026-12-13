@@ -95,6 +95,7 @@ namespace SpaceCleaner.Gameplay
             var all = UiKit.Rect("Root", _canvas.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             UiKit.Stretch(all);
             UiKit.Fill(all, new Color(0.01f, 0.02f, 0.035f, 0.9f), raycast: true);
+            all = UiKit.Band(all); // ≤ 21:9 in the middle of 32:9 screens; the backdrop stays full-screen
 
             UiKit.Icon(all, "TitleIcon", HudIcon.Research, new Vector2(0f, 1f), new Vector2(46f, -42f), 26f, HudPalette.EmissiveCyan);
             _title = UiKit.Label(all, "Title", 30, HudPalette.OffWhite, TextAnchor.MiddleLeft, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(70f, -42f), new Vector2(600f, 40f), bold: true);

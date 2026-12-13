@@ -51,6 +51,7 @@ namespace SpaceCleaner.Gameplay
             var all = UiKit.Rect("Root", _canvas.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             UiKit.Stretch(all);
             UiKit.Fill(all, new Color(0.01f, 0.02f, 0.035f, 0.86f), raycast: true);
+            all = UiKit.Band(all); // ≤ 21:9 in the middle of 32:9 screens; the backdrop stays full-screen
 
             _title = UiKit.Label(all, "Title", 30, HudPalette.OffWhite, TextAnchor.MiddleLeft, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(70f, -44f), new Vector2(1100f, 40f), bold: true);
             UiKit.Icon(all, "TitleIcon", HudIcon.Map, new Vector2(0f, 1f), new Vector2(46f, -44f), 26f, HudPalette.EmissiveCyan);
@@ -121,6 +122,7 @@ namespace SpaceCleaner.Gameplay
                 return;
             }
 
+            EnsureTexture(Map); // the window or the resolution may change while the map is open
             PlaceCamera();
             UpdateLabels();
             if ((_refresh -= Time.unscaledDeltaTime) <= 0f)
@@ -139,16 +141,9 @@ namespace SpaceCleaner.Gameplay
             var map = Map;
             map.AutoSpin = false;
             map.SetYaw(0f);
-            var cam = map.MapCamera;
             Canvas.ForceUpdateCanvases();
-            var size = _viewport.rect.size * _canvas.scaleFactor;
-            int w = Mathf.Clamp(Mathf.RoundToInt(size.x), 256, 3840);
-            int h = Mathf.Clamp(Mathf.RoundToInt(size.y), 256, 2160);
-            _rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32) { name = "StrategicMapRT", antiAliasing = 4 };
-            cam.targetTexture = _rt;
-            cam.aspect = (float)w / h;
-            cam.enabled = true;
-            _image.texture = _rt;
+            EnsureTexture(map);
+            map.MapCamera.enabled = true;
             _title.text = UiText.MapTitle;
             _hint.text = UiText.MapHint;
             _legend.text = UiText.MapLegend;
@@ -156,6 +151,30 @@ namespace SpaceCleaner.Gameplay
             _shipLabel.text = UiText.MapShip;
             _close.Text.text = UiText.MapClose;
             _refresh = 0f;
+        }
+
+        /// <summary>The map texture always matches the on-screen size and shape of the map window (no squashed Earth).</summary>
+        private void EnsureTexture(HoloMapView map)
+        {
+            var size = _viewport.rect.size * _canvas.scaleFactor;
+            int w = Mathf.Clamp(Mathf.RoundToInt(size.x), 256, 4096);
+            int h = Mathf.Clamp(Mathf.RoundToInt(size.y), 256, 4096);
+            if (_rt != null && Mathf.Abs(_rt.width - w) <= 2 && Mathf.Abs(_rt.height - h) <= 2)
+            {
+                return;
+            }
+
+            if (_rt != null)
+            {
+                map.MapCamera.targetTexture = null;
+                _rt.Release();
+                Destroy(_rt);
+            }
+
+            _rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32) { name = "StrategicMapRT", antiAliasing = 4 };
+            map.MapCamera.targetTexture = _rt;
+            map.MapCamera.aspect = (float)w / h;
+            _image.texture = _rt;
         }
 
         private void Show(bool on)
