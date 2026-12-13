@@ -45,3 +45,7 @@ __pycache__/
 /Assets/SpaceCleanerGeneratorTest_Temp.meta
 # Hand-written projects for the logic tests are source files (Unity's own *.csproj stay ignored)
 !Tools/DotNet/**/*.csproj
+
+# Unity test runner leftovers after an interrupted run
+/Assets/InitTestScene*.unity
+/Assets/InitTestScene*.unity.meta

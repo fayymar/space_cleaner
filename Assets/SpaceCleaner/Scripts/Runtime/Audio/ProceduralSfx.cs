@@ -35,6 +35,12 @@ namespace SpaceCleaner.Gameplay
 
         /// <summary>M7: the ending screen opens (slow rising chord).</summary>
         Ending = 14,
+
+        /// <summary>A12: the side hatch motor (bolts retract, servo whirr).</summary>
+        HatchMotor = 15,
+
+        /// <summary>A12: the side hatch locks (heavy seal clunk + hiss).</summary>
+        HatchLock = 16,
     }
 
     /// <summary>Sounds that play while a tool is working.</summary>
@@ -161,6 +167,17 @@ namespace SpaceCleaner.Gameplay
             _clips[(int)SfxKind.Radio] = Make("sfx_radio", 0.55f, t => (Tone(t, t < 0.12f ? 1250f : t < 0.24f ? 1650f : 0f) * 0.35f + Noise(t) * 0.12f) * Env(t, 0.55f, 0.004f));
             _clips[(int)SfxKind.BlackBox] = Make("sfx_black_box", 0.9f, t => (Tone(t, 523f) * 0.3f + Tone(t, t < 0.3f ? 659f : 784f) * 0.3f + Noise(t) * 0.05f) * Env(t, 0.9f, 0.01f));
             _clips[(int)SfxKind.Ending] = Make("sfx_ending", 3f, t => (Tone(t, 262f) + Tone(t, 330f) * Mathf.Clamp01(t - 0.5f) + Tone(t, 392f) * Mathf.Clamp01(t - 1f) + Tone(t, 523f) * Mathf.Clamp01(t - 1.5f)) * 0.18f * Env(t, 3f, 0.2f));
+
+            // A12 hatch: a short clack of the bolts, then a filtered servo whirr that rises and settles; the lock is a
+            // low thump with a short air hiss (same synthetic palette as the other effects).
+            _clips[(int)SfxKind.HatchMotor] = Make("sfx_hatch_motor", 1.15f, t =>
+                (t < 0.06f ? Noise(t) * 0.6f * Env(t, 0.06f, 0.001f) : 0f)
+                + (Square(t, Mathf.Lerp(95f, 140f, Mathf.Clamp01(t / 0.6f))) * 0.1f + Tone(t, Mathf.Lerp(190f, 280f, Mathf.Clamp01(t / 0.6f))) * 0.18f)
+                  * Mathf.Clamp01((t - 0.12f) / 0.1f) * Mathf.Clamp01((1.15f - t) / 0.25f));
+            _clips[(int)SfxKind.HatchLock] = Make("sfx_hatch_lock", 0.6f, t =>
+                Tone(t, Mathf.Lerp(90f, 45f, t / 0.25f)) * 0.7f * Env(t, 0.25f, 0.002f)
+                + Noise(t) * 0.35f * Env(t, 0.05f, 0.001f)
+                + Noise(t) * 0.12f * Mathf.Clamp01((t - 0.12f) / 0.05f) * Mathf.Clamp01((0.6f - t) / 0.4f));
 
             // Loops: whole number of periods so they repeat without clicks.
             _loopClips = new AudioClip[2];

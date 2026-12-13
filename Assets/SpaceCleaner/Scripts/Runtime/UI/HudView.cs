@@ -25,7 +25,11 @@ namespace SpaceCleaner.Gameplay
         private GUIStyle _titleStyle;
         private Texture2D _white;
         private float _startTime;
-        private bool _confirmNewGame;
+        private GUIStyle _dialogTitle;
+        private GUIStyle _dialogBody;
+        private GUIStyle _buttonWrap;
+        private GUIStyle _labelBold;
+        private GUIStyle _labelCenterSmall;
         private float _fps;
         private int _shopTab;
         private string _journalSelected;
@@ -38,10 +42,19 @@ namespace SpaceCleaner.Gameplay
 
         public void Setup(GameRoot gameRoot) => root = gameRoot;
 
+        private HudCanvas _canvas;
+
+        /// <summary>A11: the uGUI in-game HUD (null in the IMGUI fallback).</summary>
+        public HudCanvas Canvas => _canvas;
+
         private void Start()
         {
             _startTime = Time.unscaledTime;
             _white = Texture2D.whiteTexture;
+            if (root != null)
+            {
+                _canvas = HudCanvas.Create(root, transform);
+            }
         }
 
         private void Update()
@@ -55,11 +68,6 @@ namespace SpaceCleaner.Gameplay
             if (root != null && root.TitleOpen)
             {
                 _startTime = Time.unscaledTime; // the controls hint starts counting when the game does
-            }
-
-            if (root != null && !root.IsPaused && !root.TitleOpen)
-            {
-                _confirmNewGame = false;
             }
         }
 
@@ -82,32 +90,43 @@ namespace SpaceCleaner.Gameplay
                 {
                     DrawSettings(width, true);
                 }
+                else if (root.ControlsOpen)
+                {
+                    DrawControls(width, true);
+                }
                 else
                 {
                     DrawTitleScreen(width);
                     DrawMessages(width); // M11: "the save could not be loaded" must be seen before choosing
+                    if (root.NewGameConfirmOpen)
+                    {
+                        DrawNewGameDialog(width);
+                    }
                 }
 
                 GUI.matrix = Matrix4x4.identity;
                 return;
             }
 
-            DrawOxygenVignette(s, width);
-            DrawStatusPanel(s);
-            DrawCrosshairAndPrompt(width);
-            DrawMessages(width);
-            DrawAutopilot(width);
-            bool modal = root.ShopOpen || root.NavigationOpen || root.IsPaused || root.JournalOpen || root.EndingOpen;
-            if (!modal && !root.IsTraveling)
+            // A11: the in-game HUD (status, reticle/prompts, slots, tool status, messages, oxygen vignette,
+            // context hints) is drawn by the uGUI HudCanvas; the IMGUI path stays as a fallback only.
+            if (_canvas == null)
             {
-                DrawHotbar(s, width);
-                DrawToolStatus(s, width);
+                DrawOxygenVignette(s, width);
+                DrawStatusPanel(s);
+                DrawCrosshairAndPrompt(width);
+                DrawMessages(width);
+                bool modalLegacy = root.ShopOpen || root.NavigationOpen || root.IsPaused || root.JournalOpen || root.EndingOpen;
+                if (!modalLegacy && !root.IsTraveling)
+                {
+                    DrawHotbar(s, width);
+                    DrawToolStatus(s, width);
+                }
+
+                // A12: no permanent controls text any more (context hints + pause menu → Controls).
             }
 
-            if (Time.unscaledTime - _startTime < controlsHintSeconds && !modal)
-            {
-                GUI.Label(new Rect(20, RefHeight - 100, width - 40, 90), UiText.Controls, _label);
-            }
+            DrawAutopilot(width);
 
             if (root.ShopOpen)
             {
@@ -140,9 +159,17 @@ namespace SpaceCleaner.Gameplay
                 {
                     DrawSettings(width, false);
                 }
+                else if (root.ControlsOpen)
+                {
+                    DrawControls(width, false);
+                }
                 else
                 {
                     DrawPauseMenu(width);
+                    if (root.NewGameConfirmOpen)
+                    {
+                        DrawNewGameDialog(width);
+                    }
                 }
             }
 
@@ -181,13 +208,17 @@ namespace SpaceCleaner.Gameplay
                     break;
             }
 
-            Bar(new Rect(35, 35, 440, 28), (float)s.Oxygen.Fraction, oxygenColor, UiText.Oxygen(s.Oxygen.Current));
+            // A8: header accent, icons for the four core resources (colour is never the only cue).
+            GUI.DrawTexture(new Rect(panel.x + 14, panel.y + 2, 90, 3), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, UiTheme.Orange, 0f, 1.5f);
+            Bar(new Rect(72, 35, 403, 28), (float)s.Oxygen.Fraction, oxygenColor, UiText.Oxygen(s.Oxygen.Current), UiTheme.IconOxygen);
             float cargo = s.Inventory.CapacityUnits > 0 ? (float)s.Inventory.UsedUnits / s.Inventory.CapacityUnits : 0f;
-            Bar(new Rect(35, 72, 440, 28), cargo, s.Inventory.IsFull ? new Color(1f, 0.55f, 0.2f) : new Color(0.55f, 0.85f, 0.45f),
-                UiText.Cargo(s.Inventory.UsedUnits, s.Inventory.CapacityUnits, s.CargoSpeedFactor));
+            Bar(new Rect(72, 72, 403, 28), cargo, s.Inventory.IsFull ? UiTheme.Orange : UiTheme.Green,
+                UiText.Cargo(s.Inventory.UsedUnits, s.Inventory.CapacityUnits, s.CargoSpeedFactor), UiTheme.IconCargo);
 
-            GUI.Label(new Rect(35, 110, 440, 28), UiText.Credits(s.Wallet.Credits), _label);
-            GUI.Label(new Rect(35, 140, 440, 28), UiText.Fuel(s.Wallet.Fuel, s.Balance.FuelReturnTarget), _label);
+            GUI.DrawTexture(new Rect(38, 112, 24, 24), UiTheme.IconCredits, ScaleMode.ScaleToFit, true, 0f, UiTheme.Yellow, 0f, 0f);
+            GUI.Label(new Rect(72, 110, 403, 28), UiText.Credits(s.Wallet.Credits), _label);
+            GUI.DrawTexture(new Rect(38, 142, 24, 24), UiTheme.IconFuel, ScaleMode.ScaleToFit, true, 0f, UiTheme.Cyan, 0f, 0f);
+            GUI.Label(new Rect(72, 140, 403, 28), UiText.Fuel(s.Wallet.Fuel, s.Balance.FuelReturnTarget), _label);
             // M4: cleaning and wrecks of the sector the player is in (or where the capsule is parked).
             int sector = root.CurrentSector >= 0 ? root.CurrentSector : root.CapsulePlace >= 0 ? root.CapsulePlace : 0;
             var (_, wreckCount) = s.GetSectorWrecks(sector);
@@ -203,7 +234,7 @@ namespace SpaceCleaner.Gameplay
             if (radiation)
             {
                 var radColor = s.RadiationWarning ? (Blink() ? new Color(0.9f, 1f, 0.2f) : new Color(0.5f, 0.6f, 0.1f)) : new Color(0.55f, 0.9f, 0.3f);
-                Bar(new Rect(35, y - 3, 440, 28), (float)s.RadiationDose, radColor, UiText.Radiation(s.RadiationDose));
+                Bar(new Rect(72, y - 3, 403, 28), (float)s.RadiationDose, radColor, UiText.Radiation(s.RadiationDose), UiTheme.IconRadiation);
                 y += 36f;
             }
 
@@ -239,9 +270,15 @@ namespace SpaceCleaner.Gameplay
         {
             float cx = width * 0.5f, cy = RefHeight * 0.5f;
             var target = root.Interactor != null ? root.Interactor.Target : null;
-            GUI.color = target != null ? new Color(1f, 0.85f, 0.3f) : new Color(1f, 1f, 1f, 0.7f);
-            float size = target != null ? 10f : 6f;
-            GUI.DrawTexture(new Rect(cx - size * 0.5f, cy - size * 0.5f, size, size), _white);
+            // A8: reticle - quiet when idle, orange and slightly larger on an interactive target.
+            GUI.color = target != null ? UiTheme.Orange : new Color(1f, 1f, 1f, 0.75f);
+            float size = target != null ? 34f : 26f;
+            GUI.DrawTexture(new Rect(cx - size * 0.5f, cy - size * 0.5f, size, size), target != null ? UiTheme.ReticleActive : UiTheme.Reticle);
+            if (target != null)
+            {
+                GUI.DrawTexture(new Rect(cx - 3, cy - 3, 6, 6), UiTheme.Knob);
+            }
+
             GUI.color = Color.white;
 
             if (target != null)
@@ -267,9 +304,16 @@ namespace SpaceCleaner.Gameplay
                 var r = new Rect(x + i * (slotW + gap), y, slotW, slotH);
                 bool owned = s.OwnsTool(tool);
                 bool selected = s.SelectedTool == tool;
-                GUI.color = selected ? new Color(1f, 0.8f, 0.3f, 0.9f) : new Color(0f, 0f, 0f, 0.55f);
-                GUI.DrawTexture(r, _white);
-                GUI.color = selected ? Color.black : owned ? Color.white : new Color(1f, 1f, 1f, 0.4f);
+                // A8: themed slots, the selected one in safety orange with a raised look.
+                GUI.color = Color.white;
+                GUI.DrawTexture(selected ? new Rect(r.x, r.y - 6, r.width, r.height) : r, selected ? UiTheme.SlotSelected : UiTheme.Slot,
+                    ScaleMode.StretchToFill, true, 0f, Color.white, Vector4.zero, new Vector4(8, 8, 8, 8));
+                if (selected)
+                {
+                    r.y -= 6;
+                }
+
+                GUI.color = selected ? UiTheme.Orange * 0.4f + Color.white * 0.6f : owned ? UiTheme.Text : new Color(1f, 1f, 1f, 0.4f);
                 string text = UiText.HotbarSlot(i + 1, tool) + (owned ? string.Empty : "  (" + UiText.ToolLocked + ")");
                 GUI.Label(new Rect(r.x + 10, r.y, r.width - 12, r.height), text, _labelCenter);
             }
@@ -824,11 +868,14 @@ namespace SpaceCleaner.Gameplay
             GUI.DrawTexture(new Rect(0, 0, width, RefHeight), _white);
             GUI.color = Color.white;
 
-            var rect = new Rect(width * 0.5f - 280, 230, 560, 580);
+            // A12: the long controls text moved to its own "Controls" page; the buttons stay inactive behind a dialog.
+            bool dialog = root.NewGameConfirmOpen;
+            var rect = new Rect(width * 0.5f - 280, 200, 560, 560);
             GUI.Box(rect, GUIContent.none, _box);
             GUILayout.BeginArea(new Rect(rect.x + 30, rect.y + 25, rect.width - 60, rect.height - 50));
             GUILayout.Label(UiText.Paused, _labelBig);
             GUILayout.Space(10);
+            GUI.enabled = !dialog;
             if (GUILayout.Button(UiText.Resume, _button, GUILayout.Height(54)))
             {
                 root.SetPaused(false);
@@ -844,17 +891,14 @@ namespace SpaceCleaner.Gameplay
                 root.SetSettingsOpen(true);
             }
 
-            if (GUILayout.Button(_confirmNewGame ? UiText.ConfirmNewGame : UiText.NewGame, _button, GUILayout.Height(54)))
+            if (GUILayout.Button(UiText.PauseControls, _button, GUILayout.Height(54)))
             {
-                if (_confirmNewGame)
-                {
-                    _confirmNewGame = false;
-                    root.StartNewGame();
-                }
-                else
-                {
-                    _confirmNewGame = true;
-                }
+                root.SetControlsOpen(true);
+            }
+
+            if (GUILayout.Button(UiText.TitleNewGame, _button, GUILayout.Height(54)))
+            {
+                root.RequestNewGame();
             }
 
             if (GUILayout.Button(UiText.Quit, _button, GUILayout.Height(54)))
@@ -862,53 +906,186 @@ namespace SpaceCleaner.Gameplay
                 root.QuitGame();
             }
 
-            GUILayout.Space(14);
-            GUILayout.Label(UiText.Controls, _label);
+            GUI.enabled = true;
             GUILayout.EndArea();
-            GUI.Label(new Rect(width * 0.5f - 280, 820, 560, 30), UiText.Title, _labelCenter);
+            GUI.color = new Color(1f, 1f, 1f, 0.5f);
+            GUI.Label(new Rect(width * 0.5f - 280, rect.yMax + 10, 560, 30), UiText.Title, _labelCenter);
+            GUI.color = Color.white;
+        }
+
+        /// <summary>
+        /// A12: adaptive confirmation dialog. The old version put the whole question into the label of a 480 px
+        /// button whose style did not wrap ("Really delete the save? Click again." ran past both edges). Now:
+        /// a centred window whose height follows the wrapped title and body, real paddings, two buttons side by
+        /// side (stacked when they do not fit), Esc cancels. Nothing is deleted before "Start new game".
+        /// </summary>
+        private void DrawNewGameDialog(float width)
+        {
+            DrawDialog(width, UiText.NewGameDialogTitle, UiText.NewGameDialogBody, UiText.DialogCancel, UiText.DialogConfirmNewGame,
+                out bool cancel, out bool confirm);
+            if (cancel)
+            {
+                root.CancelNewGame();
+            }
+            else if (confirm)
+            {
+                root.ConfirmNewGame();
+            }
+        }
+
+        /// <summary>Last dialog rect (tests / screenshots check it lies inside the screen).</summary>
+        public Rect LastDialogRect { get; private set; }
+
+        public static DialogLayout LayoutDialog(float screenWidth, float screenHeight, float titleH, float bodyH, float cancelW, float confirmW)
+        {
+            var l = new DialogLayout();
+            float w = Mathf.Min(720f, screenWidth - 80f);
+            float inner = w - 2f * DialogLayout.Pad;
+            float half = (inner - DialogLayout.Gap) * 0.5f;
+            l.SideBySide = cancelW <= half && confirmW <= half;
+            float buttonsH = l.SideBySide ? DialogLayout.ButtonH : DialogLayout.ButtonH * 2f + DialogLayout.Gap;
+            float h = DialogLayout.Pad + titleH + 14f + bodyH + 30f + buttonsH + 12f + 26f + DialogLayout.Pad * 0.6f;
+            h = Mathf.Min(h, screenHeight - 40f);
+            l.Rect = new Rect((screenWidth - w) * 0.5f, (screenHeight - h) * 0.5f, w, h);
+            l.Inner = inner;
+            return l;
+        }
+
+        public struct DialogLayout
+        {
+            public const float Pad = 36f;
+            public const float Gap = 16f;
+            public const float ButtonH = 56f;
+            public Rect Rect;
+            public float Inner;
+            public bool SideBySide;
+        }
+
+        private void DrawDialog(float width, string title, string body, string cancelText, string confirmText, out bool cancel, out bool confirm)
+        {
+            cancel = confirm = false;
+            GUI.color = new Color(0f, 0f, 0f, 0.55f);
+            GUI.DrawTexture(new Rect(0, 0, width, RefHeight), _white);
+            GUI.color = Color.white;
+
+            float probeInner = Mathf.Min(720f, width - 80f) - 2f * DialogLayout.Pad;
+            float titleH = _dialogTitle.CalcHeight(new GUIContent(title), probeInner);
+            float bodyH = _dialogBody.CalcHeight(new GUIContent(body), probeInner);
+            float cancelW = _buttonWrap.CalcSize(new GUIContent(cancelText)).x + 40f;
+            float confirmW = _buttonWrap.CalcSize(new GUIContent(confirmText)).x + 40f;
+            var l = LayoutDialog(width, RefHeight, titleH, bodyH, cancelW, confirmW);
+            LastDialogRect = l.Rect;
+            GUI.Box(l.Rect, GUIContent.none, _box);
+            GUI.DrawTexture(new Rect(l.Rect.x + 22, l.Rect.y + 2, 90, 3), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, UiTheme.Orange, 0f, 1.5f);
+            float x = l.Rect.x + DialogLayout.Pad;
+            float y = l.Rect.y + DialogLayout.Pad;
+            GUI.Label(new Rect(x, y, l.Inner, titleH), title, _dialogTitle);
+            y += titleH + 14f;
+            GUI.Label(new Rect(x, y, l.Inner, bodyH), body, _dialogBody);
+            y += bodyH + 30f;
+            if (l.SideBySide)
+            {
+                float bw = (l.Inner - DialogLayout.Gap) * 0.5f;
+                cancel = GUI.Button(new Rect(x, y, bw, DialogLayout.ButtonH), cancelText, _buttonWrap);
+                confirm = GUI.Button(new Rect(x + bw + DialogLayout.Gap, y, bw, DialogLayout.ButtonH), confirmText, _buttonWrap);
+                y += DialogLayout.ButtonH;
+            }
+            else
+            {
+                cancel = GUI.Button(new Rect(x, y, l.Inner, DialogLayout.ButtonH), cancelText, _buttonWrap);
+                y += DialogLayout.ButtonH + DialogLayout.Gap;
+                confirm = GUI.Button(new Rect(x, y, l.Inner, DialogLayout.ButtonH), confirmText, _buttonWrap);
+                y += DialogLayout.ButtonH;
+            }
+
+            GUI.color = new Color(1f, 1f, 1f, 0.55f);
+            GUI.Label(new Rect(x, y + 10f, l.Inner, 26f), UiText.DialogEscHint, _labelCenterSmall);
+            GUI.color = Color.white;
+        }
+
+        /// <summary>A12: the full controls list (pause menu and title screen → Controls; also a settings tab).</summary>
+        private void DrawControls(float width, bool fromTitle)
+        {
+            GUI.color = new Color(0f, 0f, 0f, fromTitle ? 0.75f : 0.6f);
+            GUI.DrawTexture(new Rect(0, 0, width, RefHeight), _white);
+            GUI.color = Color.white;
+            var rect = new Rect(width * 0.5f - 420, 140, 840, 800);
+            GUI.Box(rect, GUIContent.none, _box);
+            GUILayout.BeginArea(new Rect(rect.x + 30, rect.y + 20, rect.width - 60, rect.height - 40));
+            GUILayout.Label(UiText.ControlsTitle, _labelBig);
+            GUILayout.Space(10);
+            DrawControlsTable(rect.width - 60);
+            GUILayout.FlexibleSpace();
+            GUILayout.BeginHorizontal();
+            GUILayout.FlexibleSpace();
+            if (GUILayout.Button(UiText.SettingsBack, _button, GUILayout.Height(52), GUILayout.Width(320)))
+            {
+                root.SetControlsOpen(false);
+            }
+
+            GUILayout.EndHorizontal();
+            GUILayout.EndArea();
+        }
+
+        private void DrawControlsTable(float width)
+        {
+            const float keyW = 200f;
+            foreach (var row in UiText.ControlsTable)
+            {
+                float h = Mathf.Max(34f, _label.CalcHeight(new GUIContent(row[1]), width - keyW - 20f));
+                GUILayout.BeginHorizontal(GUILayout.Height(h));
+                GUI.color = UiTheme.Orange;
+                GUILayout.Label(row[0], _labelBold, GUILayout.Width(keyW), GUILayout.Height(h));
+                GUI.color = Color.white;
+                GUILayout.Label(row[1], _label, GUILayout.Width(width - keyW - 20f), GUILayout.Height(h));
+                GUILayout.EndHorizontal();
+            }
         }
 
         /// <summary>M8: title screen over the frozen world (the Earth and the capsule stay visible behind it).</summary>
         private void DrawTitleScreen(float width)
         {
-            GUI.color = new Color(0f, 0.01f, 0.03f, 0.7f);
+            // A8: the world stays visible behind a top/bottom gradient instead of a flat dim.
+            GUI.color = new Color(0f, 0.01f, 0.03f, 0.35f);
             GUI.DrawTexture(new Rect(0, 0, width, RefHeight), _white);
+            GUI.color = new Color(0.01f, 0.015f, 0.03f, 0.85f);
+            GUI.DrawTexture(new Rect(0, RefHeight * 0.55f, width, RefHeight * 0.45f), UiTheme.Gradient, ScaleMode.StretchToFill);
             GUI.color = Color.white;
 
-            GUI.Label(new Rect(0, 170, width, 110), "SPACE CLEANER", _titleStyle);
-            GUI.color = new Color(0.75f, 0.85f, 1f);
-            GUI.Label(new Rect(0, 280, width, 40), UiText.TitleTagline, _labelCenter);
+            // Two-tone logo after the approved art board: SPACE in off-white, CLEANER in safety orange.
+            GUI.color = new Color(0f, 0f, 0f, 0.6f);
+            GUI.Label(new Rect(4, 134, width, 110), "SPACE", _titleStyle);
+            GUI.Label(new Rect(4, 224, width, 110), "CLEANER", _titleStyle);
+            GUI.color = UiTheme.Text;
+            GUI.Label(new Rect(0, 130, width, 110), "SPACE", _titleStyle);
+            GUI.color = UiTheme.Orange;
+            GUI.Label(new Rect(0, 220, width, 110), "CLEANER", _titleStyle);
+            GUI.DrawTexture(new Rect(width * 0.5f - 160, 334, 320, 3), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, UiTheme.Orange, 0f, 1.5f);
+            GUI.color = new Color(0.85f, 0.88f, 0.92f);
+            Shadowed(new Rect(0, 342, width, 40), UiText.TitleTagline, _labelCenter);
             GUI.color = Color.white;
 
-            var area = new Rect(width * 0.5f - 240, 380, 480, 420);
+            var area = new Rect(width * 0.5f - 240, 410, 480, 480);
             GUILayout.BeginArea(area);
+            GUI.enabled = !root.NewGameConfirmOpen; // A12: the dialog owns the input while open
             if (root.LoadedFromSave && GUILayout.Button(UiText.TitleContinue, _button, GUILayout.Height(60)))
             {
                 root.CloseTitle();
             }
 
-            string newGame = root.LoadedFromSave ? (_confirmNewGame ? UiText.ConfirmNewGame : UiText.NewGame) : UiText.TitleNewGame;
-            if (GUILayout.Button(newGame, _button, GUILayout.Height(60)))
+            if (GUILayout.Button(UiText.TitleNewGame, _button, GUILayout.Height(60)))
             {
-                if (!root.LoadedFromSave)
-                {
-                    root.CloseTitle();
-                }
-                else if (_confirmNewGame)
-                {
-                    _confirmNewGame = false;
-                    root.StartNewGame();
-                }
-                else
-                {
-                    _confirmNewGame = true;
-                }
+                root.RequestNewGame();
             }
 
             if (GUILayout.Button(UiText.TitleSettings, _button, GUILayout.Height(60)))
             {
-                _confirmNewGame = false;
                 root.SetSettingsOpen(true);
+            }
+
+            if (GUILayout.Button(UiText.PauseControls, _button, GUILayout.Height(60)))
+            {
+                root.SetControlsOpen(true);
             }
 
             if (GUILayout.Button(UiText.Quit, _button, GUILayout.Height(60)))
@@ -916,6 +1093,7 @@ namespace SpaceCleaner.Gameplay
                 root.QuitGame();
             }
 
+            GUI.enabled = true;
             GUILayout.EndArea();
             GUI.color = new Color(1f, 1f, 1f, 0.5f);
             GUI.Label(new Rect(20, RefHeight - 44, width - 40, 34), UiText.Title + "   v" + Application.version, _label);
@@ -929,11 +1107,38 @@ namespace SpaceCleaner.Gameplay
             GUI.DrawTexture(new Rect(0, 0, width, RefHeight), _white);
             GUI.color = Color.white;
 
-            var rect = new Rect(width * 0.5f - 420, 140, 840, 800);
+            var rect = new Rect(width * 0.5f - 440, 110, 880, 860);
             GUI.Box(rect, GUIContent.none, _box);
             GUILayout.BeginArea(new Rect(rect.x + 30, rect.y + 20, rect.width - 60, rect.height - 40));
             GUILayout.Label(UiText.SettingsTitle, _labelBig);
-            GUILayout.Space(10);
+            GUILayout.Space(6);
+
+            // A12: tabs — general (sound, mouse, video, language), interface (helmet HUD, debris highlight), controls
+            GUILayout.BeginHorizontal();
+            string[] tabs = { UiText.SettingsTabGeneral, UiText.SettingsTabInterface, UiText.SettingsTabControls };
+            for (int i = 0; i < tabs.Length; i++)
+            {
+                if (GUILayout.Toggle(_settingsTab == i, tabs[i], _button, GUILayout.Height(44), GUILayout.Width(250)))
+                {
+                    _settingsTab = i;
+                }
+            }
+
+            GUILayout.EndHorizontal();
+            GUILayout.Space(12);
+            if (_settingsTab == 1)
+            {
+                DrawInterfaceSettings();
+                DrawSettingsFooter();
+                return;
+            }
+
+            if (_settingsTab == 2)
+            {
+                DrawControlsTable(rect.width - 60);
+                DrawSettingsFooter();
+                return;
+            }
 
             GameSettings.MasterVolume = SliderRow(UiText.SettingsMaster, GameSettings.MasterVolume, 0f, 1f, UiText.SettingsValuePercent(GameSettings.MasterVolume));
             GameSettings.MusicVolume = SliderRow(UiText.SettingsMusic, GameSettings.MusicVolume, 0f, 1f, UiText.SettingsValuePercent(GameSettings.MusicVolume));
@@ -961,6 +1166,34 @@ namespace SpaceCleaner.Gameplay
             }
 
             GUILayout.EndHorizontal();
+
+            // A9: graphics presets (visual quality only; gameplay ranges are unchanged).
+            GUILayout.Space(10);
+            GUILayout.BeginHorizontal();
+            GUILayout.Label(UiText.SettingsGraphics, _label, GUILayout.Width(320));
+            foreach (GraphicsQuality q in new[] { GraphicsQuality.Low, GraphicsQuality.Medium, GraphicsQuality.High, GraphicsQuality.Ultra })
+            {
+                if (GUILayout.Toggle(GameSettings.Graphics == q, UiText.GraphicsName(q), _button, GUILayout.Height(44), GUILayout.Width(118)))
+                {
+                    GameSettings.Graphics = q;
+                }
+            }
+
+            GUILayout.EndHorizontal();
+            DrawSettingsFooter();
+        }
+
+        private int _settingsTab;
+
+        /// <summary>A12: settings tab (0 general, 1 interface, 2 controls); the capture driver opens each.</summary>
+        public int SettingsTab
+        {
+            get => _settingsTab;
+            set => _settingsTab = Mathf.Clamp(value, 0, 2);
+        }
+
+        private void DrawSettingsFooter()
+        {
             GUILayout.FlexibleSpace();
             GUILayout.BeginHorizontal();
             if (GUILayout.Button(UiText.SettingsReset, _button, GUILayout.Height(52), GUILayout.Width(320)))
@@ -978,16 +1211,39 @@ namespace SpaceCleaner.Gameplay
             GUILayout.EndArea();
         }
 
+        /// <summary>A12: helmet HUD and debris highlight settings (stored in PlayerPrefs, applied live).</summary>
+        private void DrawInterfaceSettings()
+        {
+            GameSettings.HudScale = SliderRow(UiText.SettingsHudScale, GameSettings.HudScale, GameSettings.MinHudScale, GameSettings.MaxHudScale, UiText.SettingsValuePercent(GameSettings.HudScale));
+            GameSettings.HudOpacity = SliderRow(UiText.SettingsHudOpacity, GameSettings.HudOpacity, GameSettings.MinHudOpacity, 1f, UiText.SettingsValuePercent(GameSettings.HudOpacity));
+            GameSettings.HudGlow = SliderRow(UiText.SettingsHudGlow, GameSettings.HudGlow, 0f, 1f, UiText.SettingsValuePercent(GameSettings.HudGlow));
+            GUILayout.Space(4);
+            GameSettings.HudAnimations = GUILayout.Toggle(GameSettings.HudAnimations, "  " + UiText.SettingsHudAnimations, _toggle, GUILayout.Height(40));
+            GameSettings.HudHints = GUILayout.Toggle(GameSettings.HudHints, "  " + UiText.SettingsHudHints, _toggle, GUILayout.Height(40));
+            GameSettings.HudHidden = GUILayout.Toggle(GameSettings.HudHidden, "  " + UiText.SettingsHudHidden, _toggle, GUILayout.Height(40));
+            GUILayout.Space(14);
+            GameSettings.DebrisHighlight = GUILayout.Toggle(GameSettings.DebrisHighlight, "  " + UiText.SettingsHighlight, _toggle, GUILayout.Height(40));
+            GUI.enabled = GameSettings.DebrisHighlight;
+            GameSettings.DebrisHighlightIntensity = SliderRow(UiText.SettingsHighlightIntensity, GameSettings.DebrisHighlightIntensity, 0f, 1f,
+                UiText.SettingsValuePercent(GameSettings.DebrisHighlightIntensity));
+            GameSettings.DebrisHighlightRange = Mathf.Round(SliderRow(UiText.SettingsHighlightRange, GameSettings.DebrisHighlightRange,
+                GameSettings.MinHighlightRange, GameSettings.MaxHighlightRange, UiText.SettingsValueMetres(GameSettings.DebrisHighlightRange)) / 5f) * 5f;
+            GUI.enabled = true;
+        }
+
         private float SliderRow(string label, float value, float min, float max, string shown)
         {
-            GUILayout.BeginHorizontal(GUILayout.Height(46));
-            GUILayout.Label(label, _label, GUILayout.Width(320));
+            // A12: the label column wraps and the row grows with it (long English labels used to overlap the next row)
+            const float labelW = 360f;
+            float h = Mathf.Max(46f, _label.CalcHeight(new GUIContent(label), labelW) + 10f);
+            GUILayout.BeginHorizontal(GUILayout.Height(h));
+            GUILayout.Label(label, _label, GUILayout.Width(labelW), GUILayout.Height(h));
             GUILayout.BeginVertical();
-            GUILayout.Space(16);
+            GUILayout.Space(h * 0.5f - 7f);
             float v = GUILayout.HorizontalSlider(value, min, max, GUILayout.Width(300));
             GUILayout.EndVertical();
             GUILayout.Space(20);
-            GUILayout.Label(shown, _label, GUILayout.Width(110));
+            GUILayout.Label(shown, _label, GUILayout.Width(110), GUILayout.Height(h));
             GUILayout.EndHorizontal();
             return v;
         }
@@ -1064,14 +1320,11 @@ namespace SpaceCleaner.Gameplay
             GUILayout.EndArea();
         }
 
-        private void Bar(Rect r, float fraction, Color color, string text)
+        private void Bar(Rect r, float fraction, Color color, string text, Texture2D icon = null)
         {
-            GUI.color = new Color(0f, 0f, 0f, 0.6f);
-            GUI.DrawTexture(r, _white);
-            GUI.color = color;
-            GUI.DrawTexture(new Rect(r.x, r.y, r.width * Mathf.Clamp01(fraction), r.height), _white);
+            UiTheme.Bar(r, fraction, color, icon);
             GUI.color = Color.white;
-            Shadowed(new Rect(r.x + 10, r.y, r.width - 10, r.height), text, _label);
+            Shadowed(new Rect(r.x + 12, r.y - 1, r.width - 14, r.height), text, _label);
         }
 
         private void Shadowed(Rect r, string text, GUIStyle style)
@@ -1092,17 +1345,29 @@ namespace SpaceCleaner.Gameplay
                 return;
             }
 
-            _label = new GUIStyle(GUI.skin.label) { fontSize = 22, wordWrap = true };
-            _label.normal.textColor = Color.white;
-            _labelBig = new GUIStyle(_label) { fontSize = 30, fontStyle = FontStyle.Bold };
-            _labelCenter = new GUIStyle(_label) { alignment = TextAnchor.MiddleCenter, fontSize = 24 };
-            _box = new GUIStyle(GUI.skin.box);
-            _button = new GUIStyle(GUI.skin.button) { fontSize = 22 };
-            _toggle = new GUIStyle(GUI.skin.toggle) { fontSize = 22 };
-            _toggle.normal.textColor = Color.white;
-            _toggle.onNormal.textColor = Color.white;
-            _titleStyle = new GUIStyle(_label) { fontSize = 86, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-            _titleStyle.normal.textColor = new Color(0.85f, 0.95f, 1f);
+            // A8: styles come from the UiTheme design system (font, palette, 9-slice panels, button states).
+            _label = UiTheme.Label(GUI.skin.label, 22);
+            _labelBig = UiTheme.Label(GUI.skin.label, 30, bold: true);
+            _labelCenter = UiTheme.Label(GUI.skin.label, 24);
+            _labelCenter.alignment = TextAnchor.MiddleCenter;
+            _box = UiTheme.Box(GUI.skin.box);
+            _button = UiTheme.Button(GUI.skin.button, 22);
+            _toggle = UiTheme.Toggle(GUI.skin.toggle, 22);
+            _titleStyle = UiTheme.Label(GUI.skin.label, 92, bold: true);
+            _titleStyle.alignment = TextAnchor.MiddleCenter;
+            _titleStyle.wordWrap = false;
+            // A12 dialog typography: wrapped title and body, wrapping buttons
+            _dialogTitle = UiTheme.Label(GUI.skin.label, 30, bold: true);
+            _dialogTitle.wordWrap = true;
+            _dialogTitle.alignment = TextAnchor.UpperLeft;
+            _dialogBody = UiTheme.Label(GUI.skin.label, 22);
+            _dialogBody.wordWrap = true;
+            _dialogBody.alignment = TextAnchor.UpperLeft;
+            _buttonWrap = new GUIStyle(_button) { wordWrap = true };
+            _labelBold = UiTheme.Label(GUI.skin.label, 22, bold: true);
+            _labelCenterSmall = UiTheme.Label(GUI.skin.label, 18);
+            _labelCenterSmall.alignment = TextAnchor.MiddleCenter;
+            UiTheme.ThemeSkin(GUI.skin);
         }
     }
 }

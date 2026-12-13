@@ -79,6 +79,14 @@ namespace SpaceCleaner.Gameplay
             viewer = viewerTransform;
         }
 
+        /// <summary>A9 graphics presets: how far / how many non-interactive far pieces are drawn (near radius untouched).</summary>
+        public void SetFarDrawing(float far, int maxInstances)
+        {
+            farRadius = Mathf.Max(nearRadius, far);
+            maxFarInstances = Mathf.Max(1000, maxInstances);
+            _farDirty = true;
+        }
+
         public void SetRadii(float near, float far)
         {
             nearRadius = Mathf.Max(1f, near);
@@ -98,6 +106,25 @@ namespace SpaceCleaner.Gameplay
 
         /// <summary>A streamed piece near the player, or null.</summary>
         public DebrisPiece Get(int id) => _byId.TryGetValue(id, out var piece) ? piece : null;
+
+        /// <summary>A12: the streamed pieces that are real objects now (no allocation when enumerated).</summary>
+        public Dictionary<int, DebrisPiece>.ValueCollection ActivePieces => _byId.Values;
+
+        /// <summary>A12: a far (instanced, not yet streamed-in) piece near enough for the debris highlight.</summary>
+        public struct FarPiece
+        {
+            public int Id;
+            public Vector3 Position;
+            public float Radius;
+        }
+
+        private readonly List<FarPiece> _farNearby = new List<FarPiece>();
+
+        /// <summary>A12: far pieces within <see cref="HighlightRadius"/> (+ margin) of where the far ring was last rebuilt.</summary>
+        public IReadOnlyList<FarPiece> FarNearby => _farNearby;
+
+        /// <summary>A12: set by the debris highlighter; 0 = do not collect far pieces.</summary>
+        public float HighlightRadius { get; set; }
 
         /// <summary>Something changed what floats in space (death, unlock, debug): redraw the far ring.</summary>
         public void MarkFarDirty() => _farDirty = true;
@@ -268,8 +295,12 @@ namespace SpaceCleaner.Gameplay
                 t.localPosition = s.Position.ToVector3();
                 t.localRotation = Quaternion.Euler(s.EulerDegrees.ToVector3());
                 t.localScale = Vector3.one * s.Scale;
-                piece.GetComponent<MeshFilter>().sharedMesh = MeshFor(s.TypeIndex);
+                var mesh = field != null ? field.MeshFor(s.TypeIndex, s.Id) : ProceduralMeshes.Fallback(s.TypeIndex);
+                piece.GetComponent<MeshFilter>().sharedMesh = mesh;
                 piece.GetComponent<MeshRenderer>().sharedMaterial = MaterialFor(sector, s.TypeIndex);
+                bool dressed = DebrisCluster.Dress(t, s.Id, field, MaterialFor(sector, s.TypeIndex));
+                // A12: pooled colliders are refitted to the model they show now (a pooled bolt can become a tank).
+                DebrisCluster.FitCollider(piece.GetComponent<SphereCollider>(), mesh, dressed, field != null ? field.FragmentModelRadius : 0.5f);
                 piece.name = "Streamed_" + s.Id;
                 piece.Setup(s.Id, s.SpinDegreesPerSecond.ToVector3());
                 piece.gameObject.SetActive(true);
@@ -402,6 +433,9 @@ namespace SpaceCleaner.Gameplay
             }
 
             FarInstanceCount = 0;
+            _farNearby.Clear();
+            float hlRadius = HighlightRadius > 0f ? HighlightRadius + 15f : 0f; // the ring is rebuilt every 10 m of travel
+            float hlSqr = hlRadius * hlRadius;
             Float3 pos = viewerPos.ToFloat3();
             for (int k = 1; k < _session.SectorCount && FarInstanceCount < maxFarInstances; k++)
             {
@@ -438,30 +472,64 @@ namespace SpaceCleaner.Gameplay
                             continue;
                         }
 
-                        var batch = Batch(k, s.TypeIndex);
+                        var batch = Batch(k, s.TypeIndex, ArtLibrary.VariantIndex(s.Id, VariantCount(s.TypeIndex)));
                         if (batch.Count == batch.Matrices.Length)
                         {
                             System.Array.Resize(ref batch.Matrices, batch.Matrices.Length * 2);
                         }
 
-                        batch.Matrices[batch.Count++] = Matrix4x4.TRS(s.Position.ToVector3(), Quaternion.Euler(s.EulerDegrees.ToVector3()), Vector3.one * s.Scale);
+                        Vector3 piecePos = s.Position.ToVector3();
+                        var m = Matrix4x4.TRS(piecePos, Quaternion.Euler(s.EulerDegrees.ToVector3()), Vector3.one * s.Scale);
+                        batch.Matrices[batch.Count++] = m;
                         FarInstanceCount++;
+                        if (hlRadius > 0f && (piecePos - viewerPos).sqrMagnitude <= hlSqr)
+                        {
+                            float r = DebrisCluster.MeshRadius(batch.Mesh) * s.Scale;
+                            _farNearby.Add(new FarPiece { Id = s.Id, Position = piecePos, Radius = r });
+                        }
+                        if (ArtLibrary.Active != null && field != null)
+                        {
+                            // A11: the piece's visual aggregate (tiny fragments), LOD2, same logical object.
+                            int n = DebrisCluster.Count(s.Id);
+                            float pieceRadius = DebrisCluster.MeshRadius(field.MeshFor(s.TypeIndex, s.Id));
+                            for (int i = 0; i < n; i++)
+                            {
+                                var frag = DebrisCluster.Get(s.Id, i, field.VariantCount, pieceRadius);
+                                var fb = Batch(k, frag.Type, frag.Variant, FarLod + 1);
+                                if (fb.Count == fb.Matrices.Length)
+                                {
+                                    System.Array.Resize(ref fb.Matrices, fb.Matrices.Length * 2);
+                                }
+
+                                fb.Matrices[fb.Count++] = m * Matrix4x4.TRS(frag.Offset, frag.Rotation, Vector3.one * frag.Scale);
+                            }
+                        }
                     }
                 }
             }
         }
 
-        private FarBatch Batch(int sector, int type)
+        /// <summary>
+        /// One instanced batch per sector, type and visual variant. Far pieces use the variant's LOD1 mesh
+        /// (they are at least <see cref="NearRadius"/> away), which roughly halves the far triangle count.
+        /// </summary>
+        private FarBatch Batch(int sector, int type, int variant, int lod = FarLod)
         {
-            long key = Key(sector, type);
+            long key = Key(sector, lod * 4096 + type * 64 + variant);
             if (!_far.TryGetValue(key, out var batch))
             {
-                batch = new FarBatch { Mesh = MeshFor(type), Material = MaterialFor(sector, type) };
+                var mesh = field != null ? field.VariantMesh(type, variant, lod) : ProceduralMeshes.Fallback(type);
+                batch = new FarBatch { Mesh = mesh, Material = MaterialFor(sector, type) };
                 _far[key] = batch;
             }
 
             return batch;
         }
+
+        /// <summary>LOD level of the meshes drawn in the far ring.</summary>
+        public const int FarLod = 1;
+
+        private int VariantCount(int type) => field != null ? field.VariantCount(type) : 1;
 
         private DebrisSpawn[] Spawns(int sector, int chunk)
         {
@@ -482,18 +550,19 @@ namespace SpaceCleaner.Gameplay
 
         // ------------------------------------------------------------------ look
 
-        private Mesh MeshFor(int type) => field != null ? field.MeshFor(type) : ProceduralMeshes.Fallback(type);
-
         /// <summary>Runtime copy of the debris material, tinted with the sector colour and set up for instancing.</summary>
         private Material MaterialFor(int sector, int type)
         {
-            long key = Key(sector, type);
+            var source = field != null ? field.MaterialFor(type) : RuntimeMaterials.Debris(type);
+            // A9: with the shared art atlas every type uses the same source material, so one tinted copy per
+            // sector is enough (fewer materials, better SRP batching); prototype materials stay per type.
+            var art = ArtLibrary.Active;
+            long key = art != null && source == art.Atlas ? Key(sector, int.MaxValue) : Key(sector, type);
             if (_materials.TryGetValue(key, out var mat) && mat != null)
             {
                 return mat;
             }
 
-            var source = field != null ? field.MaterialFor(type) : RuntimeMaterials.Debris(type);
             mat = new Material(source) { name = source.name + "_" + sector, enableInstancing = true, hideFlags = HideFlags.DontSave };
             var tint = SectorColor(sector);
             if (mat.HasProperty("_BaseColor"))

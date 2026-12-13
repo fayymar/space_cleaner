@@ -1,0 +1,269 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace SpaceCleaner.Gameplay
+{
+    /// <summary>
+    /// Index of the art produced by the Asset Factory (Tools/AssetFactory): mesh variants and LODs per
+    /// game role, plus the shared materials. Built by the editor menu "Space Cleaner → Art → Rebuild Art
+    /// Library" (ArtLibraryBuilder) into Resources/SpaceCleanerArt.asset; never edited by hand.
+    ///
+    /// Purely visual: gameplay never reads it. When the asset is missing (or a role has no art yet) every
+    /// caller falls back to the procedural prototype meshes, so the game always runs.
+    ///
+    /// Roles: "debris:&lt;type index&gt;", "wreck_body:&lt;wreck type index&gt;", "tool:magnet", "tool:cutter",
+    /// "drone:&lt;tier&gt;", "capsule:exterior", ... (see Tools/AssetFactory/generators).
+    /// </summary>
+    [CreateAssetMenu(menuName = "Space Cleaner/Art Library", fileName = "SpaceCleanerArt")]
+    public sealed class ArtLibrary : ScriptableObject
+    {
+        public const string ResourcePath = "SpaceCleanerArt";
+
+        [Serializable]
+        public sealed class Variant
+        {
+            [Tooltip("LOD0 (closest) first.")] public Mesh[] Lods = new Mesh[0];
+
+            [Tooltip("A11: unique baked PBR material of a hero model (null = shared atlas).")]
+            public Material Hero;
+
+            public Mesh Lod(int level)
+            {
+                if (Lods == null || Lods.Length == 0)
+                {
+                    return null;
+                }
+
+                return Lods[Mathf.Clamp(level, 0, Lods.Length - 1)];
+            }
+        }
+
+        [Serializable]
+        public sealed class Family
+        {
+            public string Name;
+            public string Role;
+            public Variant[] Variants = new Variant[0];
+        }
+
+        [Tooltip("Shared URP Lit material using the factory atlas (almost every model).")]
+        public Material Atlas;
+
+        [Tooltip("Transparent glass (second sub-mesh of models with windows).")]
+        public Material Glass;
+
+        public List<Family> Families = new List<Family>();
+
+        [Header("Environment (A6)")]
+        public Material Skybox;
+        public Material Earth;
+        public Material Atmosphere;
+        public Material SunGlow;
+        [Tooltip("Global look: bloom, tonemapping, colour grading, vignette.")]
+        public UnityEngine.Rendering.VolumeProfile PostProfile;
+        [Tooltip("Per-sector grading blended by distance (index = sector index).")]
+        public UnityEngine.Rendering.VolumeProfile[] SectorProfiles = new UnityEngine.Rendering.VolumeProfile[0];
+
+        [Header("Rigged gloves (A11)")]
+        [Tooltip("Skinned right EVA glove (Art/Models/Rigged/Gear_HandRight.fbx), bones driven by ToolViewModel.")]
+        public GameObject HandRightRig;
+        public GameObject HandLeftRig;
+
+        /// <summary>A11: warm grading blended in while the camera is inside the capsule or the ship.</summary>
+        public UnityEngine.Rendering.VolumeProfile InteriorProfile;
+
+        [Header("UI (A8)")]
+        [Tooltip("Play Regular (SIL Open Font License, Art/Fonts/OFL.txt).")]
+        public Font UiFont;
+        public Font UiFontBold;
+
+        [Header("Effects (A7)")]
+        public Material FxGlow;
+        public Material FxBeamMagnet;
+        public Material FxBeamCutter;
+        public Material FxSpark;
+        public Material FxRing;
+        public Material FxPuff;
+
+        [Header("Debris highlight (A12)")]
+        [Tooltip("Instanced Fresnel contour drawn over interactive debris (SC_HighlightRim.shader).")]
+        public Material HighlightRim;
+        [Tooltip("Instanced long-range halo of interactive debris (SC_HighlightHalo.shader).")]
+        public Material HighlightHalo;
+
+        [Header("Capsule side hatch (A12)")]
+        [Tooltip("Unlit emissive material of the hatch status lenses (tinted per state with a property block).")]
+        public Material HatchLens;
+
+        [Header("Gloves (A12)")]
+        [Tooltip("Unique PBR material of the EVA gloves (Art/Textures/Hero/Gear_Hand_*); null = atlas.")]
+        public Material HandMaterial;
+
+        [NonSerialized] private Dictionary<string, Family> _byRole;
+        [NonSerialized] private Material[] _atlasOnly;
+        [NonSerialized] private Material[] _atlasGlass;
+
+        private static ArtLibrary _active;
+        private static bool _loaded;
+
+        /// <summary>The library in Resources, or null when no art has been built (fallback visuals).</summary>
+        public static ArtLibrary Active
+        {
+            get
+            {
+                if (!_loaded)
+                {
+                    _active = Resources.Load<ArtLibrary>(ResourcePath);
+                    _loaded = true;
+                }
+
+                return _active;
+            }
+        }
+
+        /// <summary>Tests can force the fallback visuals (null) or a specific library.</summary>
+        public static void OverrideActive(ArtLibrary library)
+        {
+            _active = library;
+            _loaded = true;
+        }
+
+        /// <summary>Forget the cached library (after a rebuild in the editor).</summary>
+        public static void ResetActive()
+        {
+            _active = null;
+            _loaded = false;
+        }
+
+        public Family Find(string role)
+        {
+            if (_byRole == null)
+            {
+                _byRole = new Dictionary<string, Family>();
+                foreach (var f in Families)
+                {
+                    if (f != null && !string.IsNullOrEmpty(f.Role) && f.Variants != null && f.Variants.Length > 0)
+                    {
+                        _byRole[f.Role] = f;
+                    }
+                }
+            }
+
+            return _byRole.TryGetValue(role, out var family) ? family : null;
+        }
+
+        public void InvalidateCache()
+        {
+            _byRole = null;
+            _atlasOnly = null;
+            _atlasGlass = null;
+            _hero = null;
+        }
+
+        /// <summary>Deterministic variant choice from an id (same piece → same look in every session).</summary>
+        public static int VariantIndex(int id, int count)
+        {
+            if (count <= 1)
+            {
+                return 0;
+            }
+
+            unchecked
+            {
+                uint h = (uint)id * 2654435761u;
+                h ^= h >> 15;
+                return (int)(h % (uint)count);
+            }
+        }
+
+        /// <summary>Mesh of a role for an id at a LOD level, or null when there is no art.</summary>
+        public Mesh MeshFor(string role, int id, int lod = 0)
+        {
+            var f = Find(role);
+            if (f == null)
+            {
+                return null;
+            }
+
+            var v = f.Variants[VariantIndex(id, f.Variants.Length)];
+            return v != null ? v.Lod(lod) : null;
+        }
+
+        public int VariantCount(string role)
+        {
+            var f = Find(role);
+            return f != null ? f.Variants.Length : 0;
+        }
+
+        public Mesh VariantMesh(string role, int variant, int lod = 0)
+        {
+            var f = Find(role);
+            if (f == null || f.Variants.Length == 0)
+            {
+                return null;
+            }
+
+            var v = f.Variants[Mathf.Clamp(variant, 0, f.Variants.Length - 1)];
+            return v != null ? v.Lod(lod) : null;
+        }
+
+        /// <summary>Materials for a mesh: atlas, plus glass on the second sub-mesh.</summary>
+        public Material[] MaterialsFor(Mesh mesh)
+        {
+            if (mesh != null && HeroMaterials().TryGetValue(mesh, out var hero))
+            {
+                return hero;
+            }
+
+            if (mesh != null && mesh.subMeshCount > 1 && Glass != null)
+            {
+                return _atlasGlass ?? (_atlasGlass = new[] { Atlas, Glass });
+            }
+
+            return _atlasOnly ?? (_atlasOnly = new[] { Atlas });
+        }
+
+        /// <summary>A11: hero meshes (every LOD of a variant with a baked material) → their material set.</summary>
+        private Dictionary<Mesh, Material[]> HeroMaterials()
+        {
+            if (_hero != null)
+            {
+                return _hero;
+            }
+
+            _hero = new Dictionary<Mesh, Material[]>();
+            foreach (var f in Families)
+            {
+                if (f?.Variants == null)
+                {
+                    continue;
+                }
+
+                foreach (var v in f.Variants)
+                {
+                    if (v?.Hero == null || v.Lods == null)
+                    {
+                        continue;
+                    }
+
+                    foreach (var m in v.Lods)
+                    {
+                        if (m != null)
+                        {
+                            _hero[m] = m.subMeshCount > 1 && Glass != null ? new[] { v.Hero, Glass } : new[] { v.Hero };
+                        }
+                    }
+                }
+            }
+
+            return _hero;
+        }
+
+        [NonSerialized] private Dictionary<Mesh, Material[]> _hero;
+
+        public static string DebrisRole(int typeIndex) => "debris:" + typeIndex;
+
+        public static string WreckBodyRole(int typeIndex) => "wreck_body:" + typeIndex;
+    }
+}

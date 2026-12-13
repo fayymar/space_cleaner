@@ -25,6 +25,18 @@ namespace SpaceCleaner.Gameplay
         /// <summary>The interactable under the crosshair, or null.</summary>
         public IInteractable Target { get; private set; }
 
+        /// <summary>A12: how far the crosshair looks for things it can explain ("fly closer", "needs the cutter").</summary>
+        public const float LookRange = 45f;
+
+        /// <summary>A12: a collectable piece under the crosshair that is out of reach (beyond the grab range), or null.</summary>
+        public DebrisPiece FarDebris { get; private set; }
+
+        /// <summary>A12: a large wreck (body or attached part) under the crosshair within <see cref="LookRange"/>, or null.</summary>
+        public WreckTarget LookWreck { get; private set; }
+
+        /// <summary>Distance to <see cref="FarDebris"/> or <see cref="LookWreck"/>.</summary>
+        public float LookDistance { get; private set; }
+
         public void Setup(Transform headTransform, PlayerInputHub inputHub, GameRoot gameRoot)
         {
             head = headTransform;
@@ -50,15 +62,71 @@ namespace SpaceCleaner.Gameplay
             if (head == null || root == null || input == null || !input.GameplayEnabled)
             {
                 Target = null;
+                FarDebris = null;
+                LookWreck = null;
                 return;
             }
 
             Target = FindTarget();
+            Look(Target == null);
             var frame = input.Frame;
             bool handsInUse = root.Session == null || root.Session.SelectedTool == ToolKind.Hands;
             if (frame.InteractPressed || (frame.PrimaryPressed && handsInUse))
             {
                 InteractWithTarget();
+            }
+        }
+
+        /// <summary>
+        /// A12: a longer, thin look ray for the crosshair explanations only (never interacts): the first collectable
+        /// piece beyond reach, or the first wreck body/part. Solid geometry blocks it like it blocks the grab ray.
+        /// </summary>
+        private void Look(bool enabled)
+        {
+            FarDebris = null;
+            LookWreck = null;
+            LookDistance = 0f;
+            if (!enabled)
+            {
+                return;
+            }
+
+            var ray = new Ray(head.position, head.forward);
+            int count = Physics.SphereCastNonAlloc(ray, 0.12f, _hits, LookRange, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide);
+            if (count == 0)
+            {
+                return;
+            }
+
+            Array.Sort(_hits, 0, count, ByDistance);
+            for (int i = 0; i < count; i++)
+            {
+                var col = _hits[i].collider;
+                if (col == null || (col.attachedRigidbody != null && col.attachedRigidbody.transform == transform))
+                {
+                    continue;
+                }
+
+                var wreck = col.GetComponent<WreckTarget>();
+                if (wreck != null)
+                {
+                    LookWreck = wreck;
+                    LookDistance = _hits[i].distance;
+                    return;
+                }
+
+                var piece = col.GetComponent<DebrisPiece>();
+                if (piece != null && piece.CanInteract(root))
+                {
+                    FarDebris = piece;
+                    LookDistance = _hits[i].distance;
+                    return;
+                }
+
+                if (!col.isTrigger)
+                {
+                    return;
+                }
             }
         }
 

@@ -34,6 +34,8 @@ namespace SpaceCleaner.Gameplay
             if (root.RecycleCarried().Success)
             {
                 _pulseTimer = pulseSeconds;
+                // Art pass A7: flash, embers and smoke out of the mouth (local -Z).
+                ArtFx.Instance?.Incinerate(transform.position - transform.forward * 0.4f, -transform.forward);
             }
         }
 

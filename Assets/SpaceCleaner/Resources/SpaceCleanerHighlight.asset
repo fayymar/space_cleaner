@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 459328800e398e44d9a729d7b280b022, type: 3}
+  m_Name: SpaceCleanerHighlight
+  m_EditorClassIdentifier: SpaceCleaner.Runtime::SpaceCleaner.Gameplay.DebrisHighlightConfig
+  MaxRange: 140
+  MinRange: 3
+  RimFadeInEnd: 7
+  RimFullUntil: 28
+  RimFadeOutEnd: 55
+  HaloFadeInStart: 22
+  HaloFadeInEnd: 42
+  HaloFadeOutFrom: 0.72
+  Intensity: 1
+  OutlinePixels: 2.2
+  AimOutlinePixels: 3.4
+  HaloPixels: 15
+  RimPower: 2.4
+  RimIntensity: 0.95
+  HaloIntensity: 0.36
+  AimBoost: 2.2
+  Collectable: {r: 0.22, g: 0.87, b: 0.92, a: 1}
+  Dismantle: {r: 0.96, g: 0.47, b: 0.13, a: 1}
+  Rare: {r: 0.98, g: 0.78, b: 0.36, a: 1}
+  Aimed: {r: 0.75, g: 1, b: 1, a: 1}
+  TransitionSpeed: 7
+  MaxRimObjects: 160
+  MaxHalos: 700

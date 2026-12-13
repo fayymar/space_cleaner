@@ -1,9 +1,11 @@
-{
+﻿{
     "name": "SpaceCleaner.Editor",
     "rootNamespace": "SpaceCleaner.EditorTools",
     "references": [
         "SpaceCleaner.Core",
-        "SpaceCleaner.Runtime"
+        "SpaceCleaner.Runtime",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
     ],
     "includePlatforms": [
         "Editor"

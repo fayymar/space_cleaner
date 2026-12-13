@@ -137,8 +137,20 @@ namespace SpaceCleaner.Gameplay
         public const float HallLength = 16f;
         public const float HallHeight = 6f;
 
-        /// <summary>Docked capsule in ship space: back hatch against the corridor end, floors level, window facing away.</summary>
-        public static readonly Vector3 ShipDockLocal = new Vector3(0f, -CabinFloorY, -CorridorLength - CabinHalfLength - Wall);
+        /// <summary>
+        /// A12: docked capsule in ship space, side-on: the side hatch (capsule +x) faces the corridor end, the
+        /// doorway centred on the corridor, floors level, the outer hull face at the corridor's end plane.
+        /// </summary>
+        public static readonly Vector3 ShipDockLocal = new Vector3(CapsuleHatch.DoorZCenter, -CabinFloorY, -CorridorLength - CapsuleHullOuterX);
+
+        /// <summary>A12: capsule +x (side hatch) → ship +z (towards the hall).</summary>
+        public static readonly Quaternion ShipDockRotation = Quaternion.Euler(0f, -90f, 0f);
+
+        /// <summary>Outer face of the capsule's side wall at the doorway (capsule local x).</summary>
+        public const float CapsuleHullOuterX = CapsuleHatch.FrameOuterX;
+
+        /// <summary>Before A12 the capsule docked back hatch first (kept for loading old saves, see GameRoot.PoseNeedsRescue).</summary>
+        public static readonly Vector3 LegacyShipDockLocal = new Vector3(0f, -CabinFloorY, -CorridorLength - CabinHalfLength - Wall);
 
         /// <summary>
         /// Builds the world under a new root object. The root stays inactive while components are
@@ -179,6 +191,10 @@ namespace SpaceCleaner.Gameplay
             capsule.SetPose(fieldDock.position, fieldDock.rotation);
 
             var ship = BuildMotherShip(rootT, assets);
+
+            // Art pass: factory models over the prototype shapes (colliders and zones untouched).
+            ArtDressing.DressCapsule(capsule.transform);
+            ArtDressing.DressShip(ship.transform);
 
             // ---- debris
             var fieldGo = Child("DebrisField", rootT);
@@ -343,7 +359,9 @@ namespace SpaceCleaner.Gameplay
             beaconLight.color = new Color(1f, 0.3f, 0.2f);
             beaconLight.range = 12f;
             beaconLight.intensity = 2f;
-            Decor("HatchFrame", outside, assets.Beacon, new Vector3(0f, hatchTop + 0.05f, -l - t - 0.01f), new Vector3(hatchHalf * 2f + 0.2f, 0.06f, 0.02f));
+            // A12: the entrance is the side hatch (CapsuleHatch, built at runtime); the right wall gets the doorway
+            // and the old back opening is closed.
+            CapsuleHatch.ConvertWalls(c);
 
             // Cabin light.
             var lampGo = Child("CabinLight", c);
@@ -489,7 +507,7 @@ namespace SpaceCleaner.Gameplay
 
             var dock = Child("CapsuleDock", s).transform;
             dock.localPosition = ShipDockLocal;
-            dock.localRotation = Quaternion.Euler(0f, 180f, 0f); // window faces away from the ship
+            dock.localRotation = ShipDockRotation; // A12: side hatch to the corridor
 
             var hallCenter = Child("HallCenter", s).transform;
             hallCenter.localPosition = new Vector3(0f, 1f, hz);

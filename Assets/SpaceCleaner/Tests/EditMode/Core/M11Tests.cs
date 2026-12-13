@@ -480,7 +480,9 @@ namespace SpaceCleaner.Tests.Core
         [Test]
         public void TyposInStoryIds_AreReported()
         {
-            string text = StoryFileTests.ReadRealStory()
+            // Art pass fix: on a Windows checkout (core.autocrlf) the story file has CRLF line endings, so the
+            // "\n"-anchored replacement below silently did nothing. Normalise first; the check itself is unchanged.
+            string text = StoryFileTests.ReadRealStory().Replace("\r\n", "\n")
                 .Replace("when = unlocked rocket_graveyard\n", "when = unlocked rocket_graveyrd\n")
                 .Replace("when = upgrade drones_1", "when = upgrade drone_1")
                 .Replace("when = flag evidence_published", "when = flag evidence_publishd")

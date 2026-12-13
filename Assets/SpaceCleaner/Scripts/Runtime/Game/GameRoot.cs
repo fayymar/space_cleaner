@@ -57,6 +57,12 @@ namespace SpaceCleaner.Gameplay
         private StoryView _storyView;
         private AmbientMusic _music;
         private PerfMonitor _perf;
+        private EnvironmentArt _environmentArt;
+        private DebrisHighlighter _highlighter;
+
+        /// <summary>A12: the debris visibility system (null before the first session).</summary>
+        public DebrisHighlighter Highlighter => _highlighter;
+        private GraphicsPresets _graphics;
         private PlatformBridge _platform;
         private static readonly Dictionary<GameLanguage, StoryDatabase> StoryDatabases = new Dictionary<GameLanguage, StoryDatabase>();
         private Dictionary<string, string> _originalNames;
@@ -105,7 +111,10 @@ namespace SpaceCleaner.Gameplay
         /// Whether the title screen appears at start. Off when tests redirect the save folder, so automated runs
         /// start playing at once.
         /// </summary>
-        public static bool ShowTitleScreen => string.IsNullOrEmpty(SaveDirectoryOverride);
+        public static bool ShowTitleScreen => ForceTitleScreen || string.IsNullOrEmpty(SaveDirectoryOverride);
+
+        /// <summary>Art QA capture (ArtCaptureDriver): show the title screen even with a sandbox save folder.</summary>
+        public static bool ForceTitleScreen;
 
         /// <summary>M7: story director (radio messages, black boxes, endings); null if the story file is missing.</summary>
         public StoryDirector Story { get; private set; }
@@ -533,6 +542,8 @@ namespace SpaceCleaner.Gameplay
             if (!paused)
             {
                 SettingsOpen = false;
+                ControlsOpen = false;
+                NewGameConfirmOpen = false;
             }
 
             if (paused)
@@ -564,6 +575,8 @@ namespace SpaceCleaner.Gameplay
 
             TitleOpen = false;
             SettingsOpen = false;
+            ControlsOpen = false;
+            NewGameConfirmOpen = false;
             RestartMessageTimers();
             Play(SfxKind.Click);
             ApplyTimeScale();
@@ -625,6 +638,66 @@ namespace SpaceCleaner.Gameplay
                 PostMessage(UiText.SaveFailed, true);
                 return false;
             }
+        }
+
+        /// <summary>A12: the "Start a new game?" confirmation dialog is open (Esc cancels it).</summary>
+        public bool NewGameConfirmOpen { get; private set; }
+
+        /// <summary>A12: the controls help (pause menu / title) is open (Esc closes it).</summary>
+        public bool ControlsOpen { get; private set; }
+
+        /// <summary>A12: true when a save file exists on disk or this run was loaded from one.</summary>
+        public bool HasSave => LoadedFromSave || (_store != null && !string.IsNullOrEmpty(_store.MainPath) && File.Exists(_store.MainPath));
+
+        /// <summary>
+        /// A12: "New game" from the title screen or the pause menu. Without a save it starts at once; with a save it
+        /// opens the confirmation dialog first. Nothing is deleted until <see cref="ConfirmNewGame"/>.
+        /// </summary>
+        public void RequestNewGame()
+        {
+            ControlsOpen = false;
+            if (!HasSave)
+            {
+                if (TitleOpen)
+                {
+                    CloseTitle();
+                }
+                else
+                {
+                    StartNewGame();
+                }
+
+                return;
+            }
+
+            NewGameConfirmOpen = true;
+            Play(SfxKind.Click);
+        }
+
+        public void CancelNewGame()
+        {
+            if (NewGameConfirmOpen)
+            {
+                NewGameConfirmOpen = false;
+                Play(SfxKind.Click);
+            }
+        }
+
+        public void ConfirmNewGame()
+        {
+            if (!NewGameConfirmOpen)
+            {
+                return;
+            }
+
+            NewGameConfirmOpen = false;
+            StartNewGame();
+        }
+
+        public void SetControlsOpen(bool open)
+        {
+            ControlsOpen = open && (TitleOpen || IsPaused);
+            Play(SfxKind.Click);
         }
 
         /// <summary>Deletes the save and starts over in place.</summary>
@@ -861,7 +934,7 @@ namespace SpaceCleaner.Gameplay
 
             if (player != null)
             {
-                if (pose.HasValue && pose.Value.Position.IsFinite)
+                if (pose.HasValue && pose.Value.Position.IsFinite && !PoseNeedsRescue(pose.Value.Position.ToVector3()))
                 {
                     player.Teleport(pose.Value.Position.ToVector3(), pose.Value.Yaw, pose.Value.Pitch);
                 }
@@ -890,9 +963,20 @@ namespace SpaceCleaner.Gameplay
             var frame = input.Frame;
             if (TitleOpen)
             {
-                if (frame.PausePressed && SettingsOpen)
+                if (frame.PausePressed)
                 {
-                    SetSettingsOpen(false);
+                    if (NewGameConfirmOpen)
+                    {
+                        CancelNewGame();
+                    }
+                    else if (ControlsOpen)
+                    {
+                        SetControlsOpen(false);
+                    }
+                    else if (SettingsOpen)
+                    {
+                        SetSettingsOpen(false);
+                    }
                 }
 
                 return;
@@ -900,7 +984,15 @@ namespace SpaceCleaner.Gameplay
 
             if (frame.PausePressed)
             {
-                if (SettingsOpen)
+                if (NewGameConfirmOpen)
+                {
+                    CancelNewGame(); // A12: Esc cancels the dialog, the game stays paused
+                }
+                else if (ControlsOpen)
+                {
+                    SetControlsOpen(false);
+                }
+                else if (SettingsOpen)
                 {
                     SetSettingsOpen(false);
                 }
@@ -1195,9 +1287,78 @@ namespace SpaceCleaner.Gameplay
             SaveNow();
         }
 
+        private CapsuleHatch _hatch;
+
+        /// <summary>A12: the capsule's side pressure hatch.</summary>
+        public CapsuleHatch Hatch => _hatch;
+
+        /// <summary>
+        /// A12 save compatibility: the capsule's entrance moved from the back to the side, and the capsule now docks
+        /// side-on. A saved position that was inside the cabin of the OLD docking pose, or that now overlaps solid
+        /// geometry, is replaced by the capsule's spawn point (inside the cabin, with air).
+        /// </summary>
+        public bool PoseNeedsRescue(Vector3 position)
+        {
+            if (OxygenZone.FindContaining(position) != null)
+            {
+                return false; // inside a vessel with air: fine as it is
+            }
+
+            if (capsule != null && CapsulePlace == ShipDestination && motherShip != null)
+            {
+                var oldDock = Matrix4x4.TRS(motherShip.transform.TransformPoint(PrototypeWorldBuilder.LegacyShipDockLocal),
+                    motherShip.transform.rotation * Quaternion.Euler(0f, 180f, 0f), Vector3.one);
+                if (CapsuleHatch.InsideCabin(oldDock.inverse.MultiplyPoint3x4(position)))
+                {
+                    return true;
+                }
+            }
+
+            Physics.SyncTransforms();
+            float half = PlayerController.BodyHeight * 0.5f - PlayerController.BodyRadius;
+            return Physics.CheckCapsule(position + Vector3.up * half, position - Vector3.up * half, PlayerController.BodyRadius * 0.9f,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        }
+
         /// <summary>Components added in M5+ that older generated scenes do not have yet.</summary>
         private void EnsureRuntimeHelpers()
         {
+            // Art pass: dress vessels of scenes generated before the art existed (no-op when already dressed).
+            ArtDressing.DressCapsule(capsule != null ? capsule.transform : null);
+            ArtDressing.DressShip(motherShip != null ? motherShip.transform : null);
+            // A12: side hatch (converts the walls of older scenes) and the side-on docking pose at the ship
+            _hatch = CapsuleHatch.Install(capsule, this);
+            if (motherShip != null && motherShip.DockPoint != null)
+            {
+                motherShip.DockPoint.localPosition = PrototypeWorldBuilder.ShipDockLocal;
+                motherShip.DockPoint.localRotation = PrototypeWorldBuilder.ShipDockRotation;
+            }
+            if (_environmentArt == null)
+            {
+                _environmentArt = new GameObject("EnvironmentArt").AddComponent<EnvironmentArt>();
+                _environmentArt.transform.SetParent(transform, false);
+            }
+
+            _environmentArt.Bind(this);
+            if (_highlighter == null)
+            {
+                _highlighter = new GameObject("DebrisHighlighter").AddComponent<DebrisHighlighter>();
+                _highlighter.transform.SetParent(transform, false);
+            }
+
+            _highlighter.Bind(this);
+            if (ArtFx.Instance == null)
+            {
+                ArtFx.Create(transform, this);
+            }
+
+            if (_graphics == null)
+            {
+                _graphics = new GameObject("GraphicsPresets").AddComponent<GraphicsPresets>();
+                _graphics.transform.SetParent(transform, false);
+            }
+
+            _graphics.Bind(this);
             if (drones == null)
             {
                 drones = new GameObject("DroneSwarm").AddComponent<DroneSwarm>();

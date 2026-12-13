@@ -36,6 +36,9 @@ namespace SpaceCleaner.Gameplay
         /// <summary>J pressed this frame: open or close the journal (M7). Works in menus too.</summary>
         public bool JournalPressed;
 
+        /// <summary>A12: F2 pressed this frame: hide / show the HUD for screenshots.</summary>
+        public bool HideHudPressed;
+
         /// <summary>1–5 when a tool key was pressed this frame, otherwise 0.</summary>
         public int ToolSlotPressed;
     }
@@ -81,6 +84,7 @@ namespace SpaceCleaner.Gameplay
             f.PausePressed |= _oneShot.PausePressed;
             f.DebugPressed |= _oneShot.DebugPressed;
             f.JournalPressed |= _oneShot.JournalPressed;
+            f.HideHudPressed |= _oneShot.HideHudPressed;
             if (_oneShot.ToolSlotPressed != 0)
             {
                 f.ToolSlotPressed = _oneShot.ToolSlotPressed;
@@ -92,10 +96,12 @@ namespace SpaceCleaner.Gameplay
                 bool pause = f.PausePressed;
                 bool debug = f.DebugPressed;
                 bool journal = f.JournalPressed;
+                bool hud = f.HideHudPressed;
                 f = default;
                 f.PausePressed = pause;
                 f.DebugPressed = debug;
                 f.JournalPressed = journal;
+                f.HideHudPressed = hud;
             }
 
             return f;
