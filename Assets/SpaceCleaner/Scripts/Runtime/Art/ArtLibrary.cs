@@ -96,6 +96,14 @@ namespace SpaceCleaner.Gameplay
         [Tooltip("Unlit emissive material of the hatch status lenses (tinted per state with a property block).")]
         public Material HatchLens;
 
+        [Header("Scanner and holograms (M12)")]
+        [Tooltip("Scanner pulse: translucent shell + surface sweep from the depth texture (SC_ScanPulse.shader).")]
+        public Material ScanPulse;
+        [Tooltip("Additive hologram (SC_Hologram.shader), tinted per object with a property block.")]
+        public Material Hologram;
+        [Tooltip("Hologram with the Earth map as a mask (continents).")]
+        public Material HologramEarth;
+
         [Header("Gloves (A12)")]
         [Tooltip("Unique PBR material of the EVA gloves (Art/Textures/Hero/Gear_Hand_*); null = atlas.")]
         public Material HandMaterial;

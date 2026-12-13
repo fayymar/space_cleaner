@@ -5,6 +5,16 @@ Capsule_HatchDoor|capsule:hatch_door|Assets/SpaceCleaner/Art/Models/Vessels/Caps
 Capsule_Incinerator|capsule:incinerator|Assets/SpaceCleaner/Art/Models/Vessels/Capsule_Incinerator.fbx
 Capsule_Interior|capsule:interior|Assets/SpaceCleaner/Art/Models/Vessels/Capsule_Interior.fbx
 Capsule_Seat|capsule:seat|Assets/SpaceCleaner/Art/Models/Vessels/Capsule_Seat.fbx
+Component_Container|component:container|Assets/SpaceCleaner/Art/Models/Components/Component_Container.fbx
+Component_DataBlock|component:data_block|Assets/SpaceCleaner/Art/Models/Components/Component_DataBlock.fbx
+Component_EnergyCore|component:energy_core|Assets/SpaceCleaner/Art/Models/Components/Component_EnergyCore.fbx
+Component_FilterModule|component:filter_module|Assets/SpaceCleaner/Art/Models/Components/Component_FilterModule.fbx
+Component_Gyroscope|component:gyroscope|Assets/SpaceCleaner/Art/Models/Components/Component_Gyroscope.fbx
+Component_HydraulicDrive|component:hydraulic_drive|Assets/SpaceCleaner/Art/Models/Components/Component_HydraulicDrive.fbx
+Component_MagneticCoil|component:magnetic_coil|Assets/SpaceCleaner/Art/Models/Components/Component_MagneticCoil.fbx
+Component_QuantumModule|component:quantum_module|Assets/SpaceCleaner/Art/Models/Components/Component_QuantumModule.fbx
+Component_RareAlloy|component:rare_alloy|Assets/SpaceCleaner/Art/Models/Components/Component_RareAlloy.fbx
+Component_SatelliteCpu|component:satellite_cpu|Assets/SpaceCleaner/Art/Models/Components/Component_SatelliteCpu.fbx
 Debris_Board|debris:2|Assets/SpaceCleaner/Art/Models/Debris/Debris_Board.fbx
 Debris_Bolt|debris:0|Assets/SpaceCleaner/Art/Models/Debris/Debris_Bolt.fbx
 Debris_EngineBlock|debris:7|Assets/SpaceCleaner/Art/Models/Debris/Debris_EngineBlock.fbx
@@ -22,7 +32,9 @@ Gear_HandRight|gear:hand_right|Assets/SpaceCleaner/Art/Models/Tools/Gear_HandRig
 Gear_Jetpack|gear:jetpack|Assets/SpaceCleaner/Art/Models/Tools/Gear_Jetpack.fbx
 Ship_Crate|ship:crate|Assets/SpaceCleaner/Art/Models/Vessels/Ship_Crate.fbx
 Ship_Exterior|ship:exterior|Assets/SpaceCleaner/Art/Models/Vessels/Ship_Exterior.fbx
+Ship_HoloTable|ship:holotable|Assets/SpaceCleaner/Art/Models/Vessels/Ship_HoloTable.fbx
 Ship_Interior|ship:interior|Assets/SpaceCleaner/Art/Models/Vessels/Ship_Interior.fbx
+Ship_Lab|ship:lab|Assets/SpaceCleaner/Art/Models/Vessels/Ship_Lab.fbx
 Ship_Terminal|ship:terminal|Assets/SpaceCleaner/Art/Models/Vessels/Ship_Terminal.fbx
 Tool_Cutter|tool:cutter|Assets/SpaceCleaner/Art/Models/Tools/Tool_Cutter.fbx
 Tool_Magnet|tool:magnet|Assets/SpaceCleaner/Art/Models/Tools/Tool_Magnet.fbx

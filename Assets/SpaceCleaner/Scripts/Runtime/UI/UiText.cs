@@ -9,7 +9,7 @@ namespace SpaceCleaner.Gameplay
     /// <see cref="GameSettings.Language"/> and can change at any moment (settings menu).
     /// Names from the config (debris, sectors, upgrades) are translated by <see cref="LocalizedNames"/>.
     /// </summary>
-    public static class UiText
+    public static partial class UiText
     {
         private static readonly CultureInfo RuCulture = CreateCulture("ru-RU");
         private static readonly CultureInfo EnCulture = CreateCulture("en-US");
@@ -147,6 +147,8 @@ namespace SpaceCleaner.Gameplay
                 case HintKind.Eva: return T("W/A/S/D — полёт   Space/Ctrl — вверх/вниз   Shift — ускорение", "W/A/S/D — fly   Space/Ctrl — up/down   Shift — boost");
                 case HintKind.Walk: return T("Space — прыжок   Shift — бег", "Space — jump   Shift — run");
                 case HintKind.Tools: return T("1 руки · 2 магнит · 3 резак   ЛКМ — применить", "1 hands · 2 magnet · 3 cutter   LMB — use");
+                case HintKind.Scanner: return HintScanner;
+                case HintKind.ShipHub: return HintShipHub;
                 case HintKind.CargoFull: return T("Груз полон — Tab: груз; сожгите его в камере капсулы", "Cargo full — Tab: cargo; burn it in the capsule incinerator");
                 default: return string.Empty;
             }
@@ -274,7 +276,9 @@ namespace SpaceCleaner.Gameplay
                 new[] { "E", "Pick up, use, open / close the hatch" },
                 new[] { "LMB", "Use the tool (hold); pick up with bare hands" },
                 new[] { "1 / 2 / 3", "Hands / magnet / cutter" },
-                new[] { "F", "Flashlight" },
+                new[] { "F", "Scanner pulse (tap)" },
+                new[] { "F (hold)", "Flashlight on / off" },
+                new[] { "T", "Track the find under the crosshair (Scanner Mk VI)" },
                 new[] { "Tab", "Cargo hold" },
                 new[] { "J", "Journal" },
                 new[] { "F2", "Hide / show the HUD" },
@@ -291,7 +295,9 @@ namespace SpaceCleaner.Gameplay
                 new[] { "E", "Подобрать, использовать, открыть / закрыть люк" },
                 new[] { "ЛКМ", "Применить инструмент (держать); подобрать руками" },
                 new[] { "1 / 2 / 3", "Руки / магнит / резак" },
-                new[] { "F", "Фонарь" },
+                new[] { "F", "Импульс сканера (коротко)" },
+                new[] { "F (удерживать)", "Фонарь вкл. / выкл." },
+                new[] { "T", "Отслеживать находку под прицелом (сканер Mk VI)" },
                 new[] { "Tab", "Грузовой отсек" },
                 new[] { "J", "Журнал" },
                 new[] { "F2", "Скрыть / показать интерфейс" },
@@ -346,17 +352,17 @@ namespace SpaceCleaner.Gameplay
 
         public static string ShipName => T("Корабль-база", "Mother ship");
 
-        public static string NavigationPrompt => T("[E] Автопилот: карта полётов (корабль и сектора)", "[E] Autopilot: flight map (ship and sectors)");
+        public static string NavigationPrompt => T("[E] Автопилот: к кораблю или в назначенный сектор", "[E] Autopilot: to the ship or the chosen sector");
 
         public static string AutopilotStarted(string place, float seconds) => En
             ? "Autopilot: heading for “" + place + "”, " + Mathf.CeilToInt(seconds).ToString(C) + " s on the way"
             : "Автопилот: курс на «" + place + "», в пути " + Mathf.CeilToInt(seconds).ToString(C) + " с";
 
-        public static string ArrivedAtShip => T("Капсула пристыкована к кораблю. Магазин — в зале за шлюзом.", "The capsule docked with the ship. The shop is in the hall behind the airlock.");
+        public static string ArrivedAtShip => T("Капсула пристыкована к кораблю. В зале: стратегический стол, лаборатория и магазин.", "The capsule docked with the ship. In the hall: the strategic table, the lab and the shop.");
 
         public static string ArrivedAtSector(string sector) => En
-            ? "The capsule is in “" + sector + "”. The hatch is at the back."
-            : "Капсула в секторе «" + sector + "». Выход — через люк сзади.";
+            ? "The capsule is in “" + sector + "”. The hatch is on the side. F: scanner pulse."
+            : "Капсула в секторе «" + sector + "». Выход — через боковой люк. F — импульс сканера.";
 
         public static string AutopilotStatus(string place, float secondsLeft)
             => T("АВТОПИЛОТ → ", "AUTOPILOT → ") + place + T("   осталось ", "   ") + Mathf.CeilToInt(secondsLeft).ToString(C) + T(" с", " s left");
@@ -412,6 +418,8 @@ namespace SpaceCleaner.Gameplay
                 case UpgradeEffectKind.RadiationShieldTier: return T("Защита от радиации", "Radiation shield");
                 case UpgradeEffectKind.ArmorTier: return T("Броня скафандра", "Suit armour");
                 case UpgradeEffectKind.FlashlightTier: return T("Фонарь шлема", "Helmet flashlight");
+                case UpgradeEffectKind.ScannerTier: return T("Сканер скафандра", "Suit scanner");
+                case UpgradeEffectKind.LabSlots: return T("Слоты лаборатории", "Lab slots");
                 default: return branch.ToString();
             }
         }
@@ -425,6 +433,8 @@ namespace SpaceCleaner.Gameplay
                 case UpgradeEffectKind.OxygenCapacity: return T("запас ", "supply ") + ((long)value).ToString(C) + T(" с", " s");
                 case UpgradeEffectKind.JetpackSpeedPercent: return T("скорость ×", "speed ×") + value.ToString("0.00", C);
                 case UpgradeEffectKind.DroneCount: return T("дронов: ", "drones: ") + ((long)value).ToString(C);
+                case UpgradeEffectKind.LabSlots: return T("слотов: ", "slots: ") + ((long)value).ToString(C);
+                case UpgradeEffectKind.ScannerTier: return Mk((int)value);
                 default: return value.ToString(C);
             }
         }
@@ -487,6 +497,8 @@ namespace SpaceCleaner.Gameplay
                 case PurchaseOutcome.NotEnoughCredits: return T("Не хватает кредитов", "Not enough credits");
                 case PurchaseOutcome.AlreadyOwned: return T("Уже куплено", "Already owned");
                 case PurchaseOutcome.MissingPrerequisite: return T("Сначала купите предыдущее улучшение", "Buy the previous upgrade first");
+                case PurchaseOutcome.ResearchRequired: return T("Сначала исследуйте технологию в лаборатории корабля", "Research the technology in the ship's lab first");
+                case PurchaseOutcome.ReservedForEssential: return T("Сначала купите плазменный резак: после этой покупки на него не хватит кредитов", "Buy the plasma cutter first: after this purchase you could no longer afford it");
                 default: return T("Покупка невозможна", "Cannot buy this");
             }
         }

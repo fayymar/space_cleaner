@@ -89,6 +89,7 @@ namespace SpaceCleaner.Tests.PlayMode
             yield return BuildWorld();
             var s = Root.Session;
             s.Wallet.TryAdd(ResourceKind.Credits, 1_000_000);
+            Root.Session.DebugCompleteAllResearch(); // M12: big holds are researched in the lab first
             while (Root.TryBuyBranch(UpgradeEffectKind.InventoryCapacity) == PurchaseOutcome.Purchased)
             {
             }
@@ -222,6 +223,7 @@ namespace SpaceCleaner.Tests.PlayMode
             yield return BuildWorld();
             var s = Root.Session;
             s.Wallet.TryAdd(ResourceKind.Credits, 1_000_000);
+            Root.Session.DebugCompleteAllResearch(); // M12: big holds are researched in the lab first
             while (Root.TryBuyBranch(UpgradeEffectKind.InventoryCapacity) == PurchaseOutcome.Purchased)
             {
             }

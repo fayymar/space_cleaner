@@ -26,6 +26,7 @@ namespace SpaceCleaner.Gameplay
         private readonly InputAction _primary;
         private readonly InputAction _secondary;
         private readonly InputAction _flashlight;
+        private readonly InputAction _track;
         private readonly InputAction _inventory;
         private readonly InputAction[] _tools = new InputAction[5];
         private readonly InputAction _pause;
@@ -54,7 +55,8 @@ namespace SpaceCleaner.Gameplay
             _interact = _player.AddAction("Interact", InputActionType.Button, "<Keyboard>/e");
             _primary = _player.AddAction("Primary", InputActionType.Button, "<Mouse>/leftButton");
             _secondary = _player.AddAction("Secondary", InputActionType.Button, "<Mouse>/rightButton");
-            _flashlight = _player.AddAction("Flashlight", InputActionType.Button, "<Keyboard>/f");
+            _flashlight = _player.AddAction("Flashlight", InputActionType.Button, "<Keyboard>/f"); // M12: tap = scanner, hold = lamp
+            _track = _player.AddAction("Track", InputActionType.Button, "<Keyboard>/t"); // M12: new key, existing ones unchanged
             _inventory = _player.AddAction("Inventory", InputActionType.Button, "<Keyboard>/tab");
             for (int i = 0; i < _tools.Length; i++)
             {
@@ -99,6 +101,8 @@ namespace SpaceCleaner.Gameplay
             f.PrimaryHeld = _primary.IsPressed();
             f.SecondaryPressed = _secondary.WasPressedThisFrame();
             f.FlashlightPressed = _flashlight.WasPressedThisFrame();
+            f.FlashlightHeld = _flashlight.IsPressed();
+            f.TrackPressed = _track.WasPressedThisFrame();
             f.InventoryPressed = _inventory.WasPressedThisFrame();
             for (int i = 0; i < _tools.Length; i++)
             {

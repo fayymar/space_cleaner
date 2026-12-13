@@ -75,6 +75,10 @@ namespace SpaceCleaner.Gameplay
         private readonly List<Text> _noteLines = new List<Text>();
 
         private readonly HintTracker _hintTracker = new HintTracker();
+        private ScannerHud _scannerHud;
+
+        /// <summary>M12: scanner indicator and markers.</summary>
+        public ScannerHud ScannerHud => _scannerHud;
         private TutorialTracker _tutorial;
         private float _lookAccum;
         private Vector3 _lastFlyPos;
@@ -143,6 +147,8 @@ namespace SpaceCleaner.Gameplay
             BuildTools();
             BuildCentre();
             BuildNotifications();
+            _scannerHud = gameObject.AddComponent<ScannerHud>();
+            _scannerHud.Build(root, _safe, all, _scaled);
             ApplySettings(true);
         }
 
@@ -368,7 +374,7 @@ namespace SpaceCleaner.Gameplay
                 GameSettings.HudHidden = !GameSettings.HudHidden;
             }
 
-            bool modal = _root == null || _root.ShopOpen || _root.NavigationOpen || _root.IsPaused || _root.JournalOpen || _root.EndingOpen || _root.InventoryOpen;
+            bool modal = _root == null || _root.IsModalOpen || _root.IsPaused;
             bool visible = s != null && !_root.TitleOpen && !modal && !GameSettings.HudHidden;
             if (_safe.gameObject.activeSelf != visible)
             {
@@ -382,6 +388,7 @@ namespace SpaceCleaner.Gameplay
             }
 
             TrackTutorial(s);
+            _scannerHud.Tick(visible);
             if (!visible)
             {
                 return;
@@ -591,7 +598,7 @@ namespace SpaceCleaner.Gameplay
             _creditsFlash = Mathf.MoveTowards(_creditsFlash, 0f, dt * 1.6f);
             _creditsValue.text = UiText.Number((long)System.Math.Round(_creditsShown));
             _creditsValue.color = Color.Lerp(HudPalette.OffWhite, HudPalette.HazardYellow, _creditsFlash);
-            long components = s.Wallet.Components;
+            long components = s.Wallet.Components + s.TotalResearchComponents; // M12: research components in the ship's storage
             _componentsRow.gameObject.SetActive(components > 0);
             if (components > 0)
             {
@@ -778,6 +785,8 @@ namespace SpaceCleaner.Gameplay
             _hintTracker.Set(HintKind.Walk, walking);
             _hintTracker.Set(HintKind.Tools, eva && hasTools);
             _hintTracker.Set(HintKind.CargoFull, false); // the cargo gauge shows the full-hold warning itself
+            _hintTracker.Set(HintKind.Scanner, eva && _tutorial.Current == TutorialStep.Done);
+            _hintTracker.Set(HintKind.ShipHub, walking && _root.CapsulePlace == GameRoot.ShipDestination);
         }
 
         private void TrackTutorial(GameSession s)
@@ -918,6 +927,12 @@ namespace SpaceCleaner.Gameplay
         Walk,
         Tools,
         CargoFull,
+
+        /// <summary>M12: first time outside with the scanner (F tap / hold).</summary>
+        Scanner,
+
+        /// <summary>M12: on the ship: the strategic table and the lab.</summary>
+        ShipHub,
     }
 
     /// <summary>
@@ -930,11 +945,12 @@ namespace SpaceCleaner.Gameplay
         public const float FadeSeconds = 1.2f;
         public const float CooldownSeconds = 240f;
         public const float MenuHintSeconds = 25f;
+        private static readonly int KindCount = System.Enum.GetValues(typeof(HintKind)).Length;
 
-        private readonly float[] _shownFor = new float[5];
-        private readonly float[] _cooldown = new float[5];
-        private readonly bool[] _active = new bool[5];
-        private readonly bool[] _was = new bool[5];
+        private readonly float[] _shownFor = new float[KindCount];
+        private readonly float[] _cooldown = new float[KindCount];
+        private readonly bool[] _active = new bool[KindCount];
+        private readonly bool[] _was = new bool[KindCount];
         private float _clock;
 
         public void ResetClock() => _clock = 0f;

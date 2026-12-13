@@ -259,6 +259,13 @@ namespace SpaceCleaner.Core
             UpgradeEffectKind.DroneTier,
         };
 
+        /// <summary>Shop tab "Scanner and lab" (M12).</summary>
+        public static readonly UpgradeEffectKind[] ScannerShopBranches =
+        {
+            UpgradeEffectKind.ScannerTier,
+            UpgradeEffectKind.LabSlots,
+        };
+
         /// <summary>Hotbar order: key 1 = hands, 2 = magnet, 3 = cutter.</summary>
         public static readonly ToolKind[] Hotbar = { ToolKind.Hands, ToolKind.Magnet, ToolKind.Cutter };
 

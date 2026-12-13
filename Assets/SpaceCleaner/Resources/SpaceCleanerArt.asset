@@ -54,6 +54,76 @@ MonoBehaviour:
     - Lods:
       - {fileID: 2953654646000043475, guid: c76bed4ab33ec794ca32ad1e8f918cb4, type: 3}
       Hero: {fileID: 0}
+  - Name: Component_Container
+    Role: component:container
+    Variants:
+    - Lods:
+      - {fileID: 7741163465636805543, guid: b4644caff9eaa58479ab8d73cdd115b8, type: 3}
+      - {fileID: 1364395439384857440, guid: b4644caff9eaa58479ab8d73cdd115b8, type: 3}
+      Hero: {fileID: 0}
+  - Name: Component_DataBlock
+    Role: component:data_block
+    Variants:
+    - Lods:
+      - {fileID: -3262081362410165014, guid: 405d8829cd4aa1340a883204e4b41f07, type: 3}
+      - {fileID: 3216812456816017804, guid: 405d8829cd4aa1340a883204e4b41f07, type: 3}
+      Hero: {fileID: 0}
+  - Name: Component_EnergyCore
+    Role: component:energy_core
+    Variants:
+    - Lods:
+      - {fileID: -3470846176708254118, guid: 47f2f4f66196c73408d704b79124f0b9, type: 3}
+      - {fileID: -74650813867515401, guid: 47f2f4f66196c73408d704b79124f0b9, type: 3}
+      Hero: {fileID: 0}
+  - Name: Component_FilterModule
+    Role: component:filter_module
+    Variants:
+    - Lods:
+      - {fileID: 3679820956033994561, guid: 7e1f579caffa1b54a97a91febc3bb1a1, type: 3}
+      - {fileID: 7551726041451934843, guid: 7e1f579caffa1b54a97a91febc3bb1a1, type: 3}
+      Hero: {fileID: 0}
+  - Name: Component_Gyroscope
+    Role: component:gyroscope
+    Variants:
+    - Lods:
+      - {fileID: -6157425135128081399, guid: 3f08ab86fce4f68429285aa659299d56, type: 3}
+      - {fileID: 2810589615218620179, guid: 3f08ab86fce4f68429285aa659299d56, type: 3}
+      Hero: {fileID: 0}
+  - Name: Component_HydraulicDrive
+    Role: component:hydraulic_drive
+    Variants:
+    - Lods:
+      - {fileID: 36016216413823379, guid: 1e5c4b23f17d1924caf87208d6fb27f6, type: 3}
+      - {fileID: -1713990805979182100, guid: 1e5c4b23f17d1924caf87208d6fb27f6, type: 3}
+      Hero: {fileID: 0}
+  - Name: Component_MagneticCoil
+    Role: component:magnetic_coil
+    Variants:
+    - Lods:
+      - {fileID: 6119910465883183476, guid: c1a614b1099481c47805b0782d4e22ba, type: 3}
+      - {fileID: -5079401993886527262, guid: c1a614b1099481c47805b0782d4e22ba, type: 3}
+      Hero: {fileID: 0}
+  - Name: Component_QuantumModule
+    Role: component:quantum_module
+    Variants:
+    - Lods:
+      - {fileID: -5707503031705148596, guid: a40dd35afaa55d94d9759dc183659221, type: 3}
+      - {fileID: 3909658743652426267, guid: a40dd35afaa55d94d9759dc183659221, type: 3}
+      Hero: {fileID: 0}
+  - Name: Component_RareAlloy
+    Role: component:rare_alloy
+    Variants:
+    - Lods:
+      - {fileID: -575135378693373011, guid: 40aa5334f64935a4794485596b46483b, type: 3}
+      - {fileID: 6572439217293253570, guid: 40aa5334f64935a4794485596b46483b, type: 3}
+      Hero: {fileID: 0}
+  - Name: Component_SatelliteCpu
+    Role: component:satellite_cpu
+    Variants:
+    - Lods:
+      - {fileID: 8633076237622897649, guid: 9aec690356261a744ae11e1c6ccb030b, type: 3}
+      - {fileID: -140641028636558960, guid: 9aec690356261a744ae11e1c6ccb030b, type: 3}
+      Hero: {fileID: 0}
   - Name: Debris_Board
     Role: debris:2
     Variants:
@@ -345,11 +415,24 @@ MonoBehaviour:
       - {fileID: 4808820143692845073, guid: 405511e907dd3d74d89f5d51777d6c95, type: 3}
       - {fileID: 8802205536517929487, guid: 405511e907dd3d74d89f5d51777d6c95, type: 3}
       Hero: {fileID: 0}
+  - Name: Ship_HoloTable
+    Role: ship:holotable
+    Variants:
+    - Lods:
+      - {fileID: -5036458202872508172, guid: 8ad17ab5809531a42aaa15eb60ba75f6, type: 3}
+      - {fileID: -5435244656637509552, guid: 8ad17ab5809531a42aaa15eb60ba75f6, type: 3}
+      Hero: {fileID: 2100000, guid: e7df7b9375106a24f814be096b45c9c8, type: 2}
   - Name: Ship_Interior
     Role: ship:interior
     Variants:
     - Lods:
       - {fileID: -1030359139620136868, guid: 7ccfed9e4712706469b379466904daf9, type: 3}
+      Hero: {fileID: 0}
+  - Name: Ship_Lab
+    Role: ship:lab
+    Variants:
+    - Lods:
+      - {fileID: 8725638196790333148, guid: 7388416c011c8b448a5c9265af049bab, type: 3}
       Hero: {fileID: 0}
   - Name: Ship_Terminal
     Role: ship:terminal
@@ -449,4 +532,7 @@ MonoBehaviour:
   HighlightRim: {fileID: 2100000, guid: fc9ca95024d658f4896adee02b02121d, type: 2}
   HighlightHalo: {fileID: 2100000, guid: 6e0fa3f7cb46dd048b17fad119985f7a, type: 2}
   HatchLens: {fileID: 2100000, guid: d13471fe712707c49b2a08170e9e86a6, type: 2}
+  ScanPulse: {fileID: 2100000, guid: 100c826051d229748acf7816ded39bda, type: 2}
+  Hologram: {fileID: 2100000, guid: 4a372ef3a79eb684f8e3486759c629ee, type: 2}
+  HologramEarth: {fileID: 2100000, guid: 805045000a9975844ac6617359f9b6c6, type: 2}
   HandMaterial: {fileID: 2100000, guid: 77e39895cb87dcc459997af7702afda5, type: 2}

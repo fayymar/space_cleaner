@@ -14,7 +14,7 @@ namespace SpaceCleaner.Gameplay
     /// Game rules live in the session; this class only orchestrates.
     /// </summary>
     [DefaultExecutionOrder(-50)]
-    public sealed class GameRoot : MonoBehaviour
+    public sealed partial class GameRoot : MonoBehaviour
     {
         public const string SaveFileName = "space_cleaner_slot0.sav";
 
@@ -343,6 +343,16 @@ namespace SpaceCleaner.Gameplay
                 {
                     PostLockedMessage(target);
                 }
+                else if (Session != null && capsule != null && !_traveling && !IsPaused)
+                {
+                    // M12: say why (no sector chosen on the table, from a sector only to the ship...)
+                    var check = Session.CheckFlight(target);
+                    if (check != FlightCheck.Allowed)
+                    {
+                        PostMessage(UiText.FlightRefused(check), true, 5f);
+                        Play(SfxKind.Denied);
+                    }
+                }
 
                 return false;
             }
@@ -404,7 +414,8 @@ namespace SpaceCleaner.Gameplay
                 return false;
             }
 
-            return target == ShipDestination || (Session.IsValidSector(target) && Session.IsSectorUnlocked(target));
+            // M12: the ship is the only place to choose a sector (strategic table); from a sector only back to the ship.
+            return Session.CheckFlight(target) == FlightCheck.Allowed;
         }
 
         /// <summary>Flight time from where the capsule is parked to a destination, seconds.</summary>
@@ -552,6 +563,8 @@ namespace SpaceCleaner.Gameplay
                 ShopOpen = false;
                 NavigationOpen = false;
                 JournalOpen = false;
+                MapOpen = false;
+                ResearchOpen = false;
             }
 
             ApplyTimeScale();
@@ -597,7 +610,7 @@ namespace SpaceCleaner.Gameplay
 
         public void SetInventoryOpen(bool open)
         {
-            InventoryOpen = open && !IsPaused && !ShopOpen && !NavigationOpen && !JournalOpen;
+            InventoryOpen = open && !IsPaused && !ShopOpen && !NavigationOpen && !JournalOpen && !MapOpen && !ResearchOpen;
         }
 
         public void SetDebugOpen(bool open)
@@ -886,6 +899,8 @@ namespace SpaceCleaner.Gameplay
             _traveling = false;
             ShopOpen = false;
             NavigationOpen = false;
+            MapOpen = false;
+            ResearchOpen = false;
             Session = session;
             Session.DebrisCollected += OnDebrisCollected;
             Session.DebrisRecycled += OnDebrisRecycled;
@@ -897,6 +912,8 @@ namespace SpaceCleaner.Gameplay
             Session.SectorUnlocked += OnSectorUnlocked;
             Session.DronePickedUp += OnDronePickedUp;
             Session.DroneDelivered += OnDroneDelivered;
+            Session.ResearchCompleted += OnResearchCompleted;
+            Session.ComponentsFound += OnComponentsFound;
             JournalOpen = false;
             ShownEnding = null;
             ApplyTimeScale();
@@ -1015,6 +1032,14 @@ namespace SpaceCleaner.Gameplay
                 else if (NavigationOpen)
                 {
                     SetNavigationOpen(false);
+                }
+                else if (MapOpen)
+                {
+                    SetMapOpen(false);
+                }
+                else if (ResearchOpen)
+                {
+                    SetResearchOpen(false);
                 }
                 else
                 {
@@ -1401,6 +1426,7 @@ namespace SpaceCleaner.Gameplay
             }
 
             _platform.Bind(this);
+            EnsureM12Helpers();
         }
 
         // ---------------------------------------------------------------- M7 story
@@ -1864,7 +1890,7 @@ namespace SpaceCleaner.Gameplay
         {
             if (input != null)
             {
-                input.SetGameplayEnabled(!IsPaused && !DebugOpen && !ShopOpen && !NavigationOpen && !JournalOpen && !EndingOpen && !TitleOpen);
+                input.SetGameplayEnabled(!IsPaused && !DebugOpen && !ShopOpen && !NavigationOpen && !JournalOpen && !EndingOpen && !TitleOpen && !MapOpen && !ResearchOpen);
             }
         }
 
@@ -1893,6 +1919,8 @@ namespace SpaceCleaner.Gameplay
             Session.SectorUnlocked -= OnSectorUnlocked;
             Session.DronePickedUp -= OnDronePickedUp;
             Session.DroneDelivered -= OnDroneDelivered;
+            Session.ResearchCompleted -= OnResearchCompleted;
+            Session.ComponentsFound -= OnComponentsFound;
             if (Story != null)
             {
                 Story.MessageDelivered -= OnStoryMessage;

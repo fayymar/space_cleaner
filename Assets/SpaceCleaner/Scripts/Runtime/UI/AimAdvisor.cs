@@ -65,6 +65,18 @@ namespace SpaceCleaner.Gameplay
                 info.Target = AimTarget.Device;
                 info.State = AimState.Available;
                 SplitPrompt(target.GetPrompt(root), out info.Key, out info.Action);
+                if (target is IInteractableTitle titled)
+                {
+                    info.Title = titled.GetTitle(root); // M12: containers, strategic table, lab terminal
+                }
+
+                if (target is IInteractableTitle && string.IsNullOrEmpty(info.Key))
+                {
+                    info.State = AimState.Blocked; // a prompt without a key is a reason ("the sector is closed")
+                    info.Reason = info.Action;
+                    info.Action = null;
+                }
+
                 return info;
             }
 

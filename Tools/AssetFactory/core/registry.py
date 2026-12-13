@@ -26,6 +26,7 @@ HERO = {
     "Drone_Collector": 1024,
     "Gear_Jetpack": 1024,
     "Gear_CargoContainer": 1024,
+    "Ship_HoloTable": 2048,         # strategic holo table (M12), hero prop in the hall
 }
 
 

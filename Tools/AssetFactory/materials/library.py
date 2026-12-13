@@ -114,6 +114,9 @@ MATERIALS = [
     # --- art pass 2 additions (appended: existing indices stay stable)
     dict(key="anodized_orange", kind="anodized", base="#D8641C", metal=0.9, smooth=0.55, meters=0.4),
     dict(key="anodized_blue", kind="anodized", base="#2C5C9A", metal=0.9, smooth=0.55, meters=0.4),
+    # --- M12 research components (appended: existing indices stay stable)
+    dict(key="emissive_violet", kind="emissive", base="#9A6BFF", metal=0.0, smooth=0.9, emit=1.0, meters=1.0),
+    dict(key="alloy_gold", kind="anodized", base="#C9A55C", metal=1.0, smooth=0.72, meters=0.3),
 ]
 
 # How hero bakes (textures/hero_bake.py) wear each material kind:

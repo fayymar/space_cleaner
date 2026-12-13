@@ -85,6 +85,7 @@ namespace SpaceCleaner.Tests.PlayMode
             Assert.That(piece, Is.SameAs(Root.Streamer.Get(id)));
             Assert.That(piece.CanInteract(Root), Is.True);
             s.Wallet.TryAdd(ResourceKind.Credits, 1_000_000);
+            Root.Session.DebugCompleteAllResearch(); // M12: big holds are researched in the lab first
             while (Root.TryBuyBranch(UpgradeEffectKind.InventoryCapacity) == PurchaseOutcome.Purchased)
             {
             }
@@ -123,6 +124,10 @@ namespace SpaceCleaner.Tests.PlayMode
             Assert.That(Root.Streamer.PooledCount, Is.LessThan(loaded), "…made from pooled objects.");
         }
 
+        /// <summary>
+        /// M12 navigation: from a sector the capsule flies only to the ship; from the ship only to the sector chosen on
+        /// the strategic table (closed sectors cannot be chosen). It still docks at the sector centre and stays there.
+        /// </summary>
         [UnityTest]
         public IEnumerator Autopilot_FliesOnlyToOpenSectors_AndDocksAtTheCentre()
         {
@@ -134,6 +139,13 @@ namespace SpaceCleaner.Tests.PlayMode
 
             Root.DebugUnlockAllSectors();
             Root.Player.Teleport(Root.SpawnPoint.position, Root.Capsule.transform.eulerAngles.y, 0f);
+            Assert.That(Root.StartAutopilotTo(1), Is.False, "From a sector the capsule flies only to the ship.");
+            Assert.That(Root.StartAutopilotTo(GameRoot.ShipDestination), Is.True);
+            yield return WaitUntil(() => !Root.IsTraveling, 10f, "arrival at the ship");
+            Assert.That(Root.StartAutopilotTo(1), Is.False, "Not chosen on the strategic table yet.");
+            Assert.That(Root.SetDestination(1), Is.EqualTo(DestinationOutcome.Set));
+            Root.Player.Teleport(Root.SpawnPoint.position, Root.Capsule.transform.eulerAngles.y, 0f);
+            Assert.That(Root.StartAutopilotTo(0), Is.False, "Only the chosen sector.");
             Assert.That(Root.StartAutopilotTo(1), Is.True);
             Assert.That(Root.TravelTarget, Is.EqualTo(1));
             yield return WaitUntil(() => !Root.IsTraveling, 10f, "arrival at the rocket graveyard");
@@ -153,9 +165,15 @@ namespace SpaceCleaner.Tests.PlayMode
             Assert.That(Root.Session.CapsuleSector, Is.EqualTo(1));
             Assert.That(Vector3.Distance(Root.Capsule.transform.position, SectorCentre(1)), Is.LessThan(0.01f));
 
-            // And back to the landing zone through the old API.
+            // And back to the landing zone: through the ship, where the table chooses it (old API for the ship leg).
             Root.Player.Teleport(Root.SpawnPoint.position, Root.Capsule.transform.eulerAngles.y, 0f);
             Root.DebugUnlockAllSectors();
+            Assert.That(Root.StartAutopilot(CapsuleLocation.DebrisField), Is.False, "Not directly from sector to sector.");
+            Assert.That(Root.StartAutopilot(CapsuleLocation.MotherShip), Is.True);
+            yield return WaitUntil(() => !Root.IsTraveling, 10f, "arrival at the ship");
+            Root.SetDestination(0); // (the debug unlock is not saved: after the restart the table already fell back to the landing zone)
+            Assert.That(Root.Session.DestinationSector, Is.Zero);
+            Root.Player.Teleport(Root.SpawnPoint.position, Root.Capsule.transform.eulerAngles.y, 0f);
             Assert.That(Root.StartAutopilot(CapsuleLocation.DebrisField), Is.True);
             yield return WaitUntil(() => !Root.IsTraveling, 10f, "arrival at the landing zone");
             Assert.That(Vector3.Distance(Root.Capsule.transform.position, Root.FieldDock.position), Is.LessThan(0.01f));

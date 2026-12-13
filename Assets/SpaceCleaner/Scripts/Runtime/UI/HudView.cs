@@ -54,6 +54,8 @@ namespace SpaceCleaner.Gameplay
             if (root != null)
             {
                 _canvas = HudCanvas.Create(root, transform);
+                StrategicMapScreen.Create(root, transform); // M12
+                TechTreeScreen.Create(root, transform);
             }
         }
 
@@ -473,30 +475,36 @@ namespace SpaceCleaner.Gameplay
             GUILayout.Space(8);
 
             GUILayout.BeginHorizontal();
-            if (GUILayout.Toggle(_shopTab == 0, UiText.ShopTabSuit, _button, GUILayout.Height(44), GUILayout.Width(200)))
+            if (GUILayout.Toggle(_shopTab == 0, UiText.ShopTabSuit, _button, GUILayout.Height(44), GUILayout.Width(176)))
             {
                 SetShopTab(0);
             }
 
-            if (GUILayout.Toggle(_shopTab == 1, UiText.ShopTabTools, _button, GUILayout.Height(44), GUILayout.Width(200)))
+            if (GUILayout.Toggle(_shopTab == 1, UiText.ShopTabTools, _button, GUILayout.Height(44), GUILayout.Width(176)))
             {
                 SetShopTab(1);
             }
 
-            if (GUILayout.Toggle(_shopTab == 2, UiText.ShopTabDrones, _button, GUILayout.Height(44), GUILayout.Width(200)))
+            if (GUILayout.Toggle(_shopTab == 2, UiText.ShopTabDrones, _button, GUILayout.Height(44), GUILayout.Width(176)))
             {
                 SetShopTab(2);
             }
 
-            if (GUILayout.Toggle(_shopTab == 3, UiText.ShopTabProtection, _button, GUILayout.Height(44), GUILayout.Width(200)))
+            if (GUILayout.Toggle(_shopTab == 3, UiText.ShopTabProtection, _button, GUILayout.Height(44), GUILayout.Width(176)))
             {
                 SetShopTab(3);
+            }
+
+            if (GUILayout.Toggle(_shopTab == 4, UiText.ShopTabScanner, _button, GUILayout.Height(44), GUILayout.Width(176)))
+            {
+                SetShopTab(4);
             }
 
             GUILayout.EndHorizontal();
             GUILayout.Space(10);
 
-            var branches = _shopTab == 1 ? GameSession.ToolShopBranches
+            var branches = _shopTab == 4 ? GameSession.ScannerShopBranches
+                : _shopTab == 1 ? GameSession.ToolShopBranches
                 : _shopTab == 2 ? GameSession.DroneShopBranches
                 : _shopTab == 3 ? GameSession.ProtectionShopBranches
                 : GameSession.ShopBranches;
@@ -523,7 +531,11 @@ namespace SpaceCleaner.Gameplay
                     double value = branch == UpgradeEffectKind.JetpackSpeedPercent ? next.EffectValue / 100.0 : next.EffectValue;
                     string effect = toolsTab ? UiText.ToolTierEffect(branch, (int)next.EffectValue, s.Balance) : UiText.BranchEffect(branch, value);
                     string line = next.DisplayName + " → " + effect;
-                    if (!offer.Affordable)
+                    if (offer.ResearchNeeded != null)
+                    {
+                        line += "  (" + UiText.ShopResearchNeeded(offer.ResearchNeeded.DisplayName) + ")";
+                    }
+                    else if (!offer.Affordable)
                     {
                         line += "  (" + UiText.ShopNotEnough + ")";
                     }
@@ -775,23 +787,38 @@ namespace SpaceCleaner.Gameplay
             GUI.DrawTexture(new Rect(0, 0, width, RefHeight), _white);
             GUI.color = Color.white;
 
-            float height = Mathf.Min(RefHeight - 120f, 250f + 118f * (s.SectorCount + 1));
+            // M12: one allowed destination. From a sector: the ship. From the ship: the sector chosen on the strategic table.
+            const float height = 470f;
             var rect = new Rect(width * 0.5f - 520, (RefHeight - height) * 0.5f, 1040, height);
             GUI.Box(rect, GUIContent.none, _box);
             GUILayout.BeginArea(new Rect(rect.x + 30, rect.y + 20, rect.width - 60, rect.height - 40));
-            GUILayout.Label(UiText.NavigationTitle, _labelBig);
-            GUILayout.Space(8);
+            GUILayout.Label(UiText.AutopilotTitle, _labelBig);
+            GUILayout.Space(4);
+            bool atShip = s.CapsuleLocation == CapsuleLocation.MotherShip;
+            GUI.color = new Color(0.6f, 0.85f, 1f);
+            GUILayout.Label(atShip ? UiText.AutopilotRuleShip : UiText.AutopilotRuleSector, _label);
+            GUI.color = Color.white;
+            GUILayout.Space(10);
 
-            NavigationRow(GameRoot.ShipDestination, UiText.ShipName, UiText.NavigationShipNote, null, new Color(0.75f, 0.85f, 1f));
-            for (int k = 0; k < s.SectorCount; k++)
+            int target = s.NextFlightTarget;
+            if (target == -2)
             {
-                string info = UiText.NavigationSector(s.GetSectorName(k), s.GetSectorCleanedFraction(k), s.GetSectorTotalUnits(k));
-                string locked = s.IsSectorUnlocked(k)
-                    ? null
-                    : UiText.NavigationLocked(s.GetSectorName(k - 1), s.GetUnlockFraction(k), s.GetSectorCleanedFraction(k - 1));
-                var layout = s.GetSectorLayout(k);
+                GUILayout.BeginVertical(_box);
+                GUI.color = new Color(1f, 0.73f, 0.39f);
+                GUILayout.Label(UiText.FlightRefused(s.CheckFlight(s.DestinationSector)), _label);
+                GUI.color = Color.white;
+                GUILayout.EndVertical();
+            }
+            else if (target == GameRoot.ShipDestination)
+            {
+                NavigationRow(GameRoot.ShipDestination, UiText.ShipName, UiText.NavigationShipNote, null, new Color(0.75f, 0.85f, 1f));
+            }
+            else
+            {
+                string info = UiText.NavigationSector(s.GetSectorName(target), s.GetSectorCleanedFraction(target), s.GetSectorTotalUnits(target));
+                var layout = s.GetSectorLayout(target);
                 var tint = layout != null ? new Color(layout.Definition.TintR, layout.Definition.TintG, layout.Definition.TintB) : new Color(1f, 0.8f, 0.5f);
-                NavigationRow(k, s.GetSectorName(k), info, locked, tint);
+                NavigationRow(target, s.GetSectorName(target), info, null, tint);
             }
 
             GUILayout.FlexibleSpace();
@@ -1115,10 +1142,10 @@ namespace SpaceCleaner.Gameplay
 
             // A12: tabs — general (sound, mouse, video, language), interface (helmet HUD, debris highlight), controls
             GUILayout.BeginHorizontal();
-            string[] tabs = { UiText.SettingsTabGeneral, UiText.SettingsTabInterface, UiText.SettingsTabControls };
+            string[] tabs = { UiText.SettingsTabGeneral, UiText.SettingsTabInterface, UiText.SettingsTabControls, UiText.SettingsScanner };
             for (int i = 0; i < tabs.Length; i++)
             {
-                if (GUILayout.Toggle(_settingsTab == i, tabs[i], _button, GUILayout.Height(44), GUILayout.Width(250)))
+                if (GUILayout.Toggle(_settingsTab == i, tabs[i], _button, GUILayout.Height(44), GUILayout.Width(200)))
                 {
                     _settingsTab = i;
                 }
@@ -1136,6 +1163,13 @@ namespace SpaceCleaner.Gameplay
             if (_settingsTab == 2)
             {
                 DrawControlsTable(rect.width - 60);
+                DrawSettingsFooter();
+                return;
+            }
+
+            if (_settingsTab == 3)
+            {
+                DrawScannerSettings();
                 DrawSettingsFooter();
                 return;
             }
@@ -1189,7 +1223,7 @@ namespace SpaceCleaner.Gameplay
         public int SettingsTab
         {
             get => _settingsTab;
-            set => _settingsTab = Mathf.Clamp(value, 0, 2);
+            set => _settingsTab = Mathf.Clamp(value, 0, 3);
         }
 
         private void DrawSettingsFooter()
@@ -1229,6 +1263,18 @@ namespace SpaceCleaner.Gameplay
             GameSettings.DebrisHighlightRange = Mathf.Round(SliderRow(UiText.SettingsHighlightRange, GameSettings.DebrisHighlightRange,
                 GameSettings.MinHighlightRange, GameSettings.MaxHighlightRange, UiText.SettingsValueMetres(GameSettings.DebrisHighlightRange)) / 5f) * 5f;
             GUI.enabled = true;
+        }
+
+        /// <summary>M12: scanner and F-key settings (stored in PlayerPrefs, applied live).</summary>
+        private void DrawScannerSettings()
+        {
+            GameSettings.LongPressSeconds = Mathf.Round(SliderRow(UiText.SettingsLongPress, GameSettings.LongPressSeconds, GameSettings.MinLongPress, GameSettings.MaxLongPress,
+                UiText.SettingsValueSeconds(GameSettings.LongPressSeconds)) * 20f) / 20f;
+            GameSettings.ScanEffectIntensity = SliderRow(UiText.SettingsScanFx, GameSettings.ScanEffectIntensity, 0f, 1f, UiText.SettingsValuePercent(GameSettings.ScanEffectIntensity));
+            GameSettings.ScannerVolume = SliderRow(UiText.SettingsScanVolume, GameSettings.ScannerVolume, 0f, 1f, UiText.SettingsValuePercent(GameSettings.ScannerVolume));
+            GUILayout.Space(6);
+            GameSettings.ScanDebrisMarkers = GUILayout.Toggle(GameSettings.ScanDebrisMarkers, "  " + UiText.SettingsScanDebris, _toggle, GUILayout.Height(40));
+            GameSettings.ReducedFlashes = GUILayout.Toggle(GameSettings.ReducedFlashes, "  " + UiText.SettingsReducedFlashes, _toggle, GUILayout.Height(40));
         }
 
         private float SliderRow(string label, float value, float min, float max, string shown)

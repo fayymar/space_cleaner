@@ -69,6 +69,29 @@ namespace SpaceCleaner.EditorTools.Art
             lib.HatchLens = Fx("SC_HatchLens", "SC_FX_Glow.png", Color.white, 3f, force, sb);
             EnsureHighlightConfig(sb);
 
+            // M12: scanner pulse (shell + surface sweep) and holograms (strategic table, lab indicators)
+            lib.ScanPulse = Mat("SC_ScanPulse", "SpaceCleaner/ScanPulse", force, sb, m =>
+            {
+                m.SetColor("_Color", new Color(0.22f, 0.87f, 0.92f, 1f));
+                m.SetFloat("_Width", 2.5f);
+            });
+            lib.Hologram = Mat("SC_Hologram", "SpaceCleaner/Hologram", force, sb, m =>
+            {
+                m.SetColor("_Color", new Color(0.22f, 0.87f, 0.92f, 1f));
+                m.SetFloat("_Body", 0.25f);
+                m.SetFloat("_Rim", 0.9f);
+                m.SetFloat("_Cull", 0f); // rings and panels are flat: both sides
+            });
+            lib.HologramEarth = Mat("SC_HologramEarth", "SpaceCleaner/Hologram", force, sb, m =>
+            {
+                m.SetColor("_Color", new Color(0.22f, 0.87f, 0.92f, 1f));
+                m.SetTexture("_MainTex", Tex("SC_Earth_Day.png"));
+                m.SetFloat("_TexStrength", 0.85f);
+                m.SetFloat("_Body", 0.32f);
+                m.SetFloat("_Rim", 1.1f);
+                m.SetFloat("_Lines", 26f);
+            });
+
             lib.PostProfile = Profile("SC_Post_Global", force, sb, p =>
             {
                 var bloom = Add<Bloom>(p);

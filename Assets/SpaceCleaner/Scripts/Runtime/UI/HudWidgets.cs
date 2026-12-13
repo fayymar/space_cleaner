@@ -447,6 +447,19 @@ namespace SpaceCleaner.Gameplay
         Lock,
         Cargo,
         Fuel,
+
+        // M12
+        Scanner,
+        Research,
+        Map,
+        Data,
+        Warning,
+        Diamond,
+        LifeSupport,
+        Mobility,
+        Automation,
+        Shield,
+        Arrow,
     }
 
     /// <summary>A12: crisp line icons (unit box −1..1, drawn with the HUD stroke and glow). Extensible: add a shape.</summary>
@@ -511,6 +524,62 @@ namespace SpaceCleaner.Gameplay
             {
                 Arc(0f, -0.25f, 0.55f, 150f, 390f, 14),
                 P(-0.476f, 0.025f, 0f, 0.95f, 0.476f, 0.025f),
+            },
+
+            // M12: scanner (pulse arcs from a point), research (flask), map (orbit), data (black box), warning, find marker
+            [HudIcon.Scanner] = new[]
+            {
+                Arc(0f, -0.7f, 0.45f, 45f, 135f, 6), Arc(0f, -0.7f, 0.9f, 50f, 130f, 8), Arc(0f, -0.7f, 1.35f, 55f, 125f, 10),
+                P(-0.08f, -0.7f, 0.08f, -0.7f),
+            },
+            [HudIcon.Research] = new[]
+            {
+                P(-0.25f, 0.9f, 0.25f, 0.9f), P(-0.18f, 0.9f, -0.18f, 0.2f, -0.7f, -0.75f, 0.7f, -0.75f, 0.18f, 0.2f, 0.18f, 0.9f),
+                P(-0.42f, -0.25f, 0.42f, -0.25f),
+            },
+            [HudIcon.Map] = new[]
+            {
+                Arc(0f, 0f, 0.35f, 0f, 360f, 14),
+                Arc(0f, 0f, 0.85f, 0f, 360f, 24),
+                P(0.6f, 0.6f, 0.72f, 0.48f, 0.6f, 0.36f, 0.48f, 0.48f, 0.6f, 0.6f),
+            },
+            [HudIcon.Data] = new[]
+            {
+                P(-0.75f, -0.55f, -0.75f, 0.55f, 0.75f, 0.55f, 0.75f, -0.55f, -0.75f, -0.55f),
+                P(-0.45f, 0.2f, 0.45f, 0.2f), P(-0.45f, -0.15f, 0.2f, -0.15f),
+            },
+            [HudIcon.Warning] = new[]
+            {
+                P(0f, 0.9f, 0.9f, -0.75f, -0.9f, -0.75f, 0f, 0.9f),
+                P(0f, 0.35f, 0f, -0.2f), P(0f, -0.42f, 0f, -0.5f),
+            },
+            [HudIcon.Diamond] = new[]
+            {
+                P(0f, 0.9f, 0.7f, 0f, 0f, -0.9f, -0.7f, 0f, 0f, 0.9f),
+                P(0f, 0.4f, 0.3f, 0f, 0f, -0.4f, -0.3f, 0f, 0f, 0.4f),
+            },
+            [HudIcon.LifeSupport] = new[]
+            {
+                P(0f, 0.9f, 0.55f, 0.05f), Arc(0f, -0.25f, 0.55f, 0f, -180f, 12), P(-0.55f, 0.05f, 0f, 0.9f),
+                P(-0.25f, -0.2f, 0.25f, -0.2f), P(0f, -0.45f, 0f, 0.05f),
+            },
+            [HudIcon.Mobility] = new[]
+            {
+                P(-0.8f, -0.3f, 0.1f, -0.3f, 0.1f, -0.65f, 0.85f, 0f, 0.1f, 0.65f, 0.1f, 0.3f, -0.8f, 0.3f, -0.8f, -0.3f),
+            },
+            [HudIcon.Automation] = new[]
+            {
+                Arc(0f, 0f, 0.28f, 0f, 360f, 12),
+                P(-0.28f, 0f, -0.85f, 0f), P(0.28f, 0f, 0.85f, 0f), Arc(-0.85f, 0.18f, 0.18f, 0f, 360f, 8), Arc(0.85f, 0.18f, 0.18f, 0f, 360f, 8),
+                P(-0.2f, -0.2f, -0.45f, -0.7f), P(0.2f, -0.2f, 0.45f, -0.7f),
+            },
+            [HudIcon.Shield] = new[]
+            {
+                P(0f, 0.9f, 0.75f, 0.6f, 0.75f, 0f, 0f, -0.9f, -0.75f, 0f, -0.75f, 0.6f, 0f, 0.9f),
+            },
+            [HudIcon.Arrow] = new[]
+            {
+                P(-0.55f, -0.6f, 0f, 0.8f, 0.55f, -0.6f, 0f, -0.25f, -0.55f, -0.6f),
             },
         };
 

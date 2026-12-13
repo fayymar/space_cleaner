@@ -41,6 +41,18 @@ namespace SpaceCleaner.Gameplay
 
         /// <summary>A12: the side hatch locks (heavy seal clunk + hiss).</summary>
         HatchLock = 16,
+
+        /// <summary>M12: scanner pulse (soft rising sweep with a short shimmer).</summary>
+        ScanPulse = 17,
+
+        /// <summary>M12: the pulse reached a valuable find (quiet high ping).</summary>
+        ScanPing = 18,
+
+        /// <summary>M12: research components taken (container opened, wreck salvaged).</summary>
+        ComponentFound = 19,
+
+        /// <summary>M12: a research is complete (bright three-note chime).</summary>
+        ResearchDone = 20,
     }
 
     /// <summary>Sounds that play while a tool is working.</summary>
@@ -80,7 +92,10 @@ namespace SpaceCleaner.Gameplay
             }
         }
 
-        public void Play(SfxKind kind)
+        public void Play(SfxKind kind) => Play(kind, 1f);
+
+        /// <summary>M12: plays with an extra volume factor (the scanner has its own volume setting).</summary>
+        public void Play(SfxKind kind, float extraVolume)
         {
             EnsureClips();
             if (_source == null)
@@ -91,7 +106,7 @@ namespace SpaceCleaner.Gameplay
             var clip = _clips[(int)kind];
             if (clip != null)
             {
-                _source.PlayOneShot(clip, volume * _scale);
+                _source.PlayOneShot(clip, volume * _scale * Mathf.Clamp01(extraVolume));
             }
         }
 
@@ -178,6 +193,15 @@ namespace SpaceCleaner.Gameplay
                 Tone(t, Mathf.Lerp(90f, 45f, t / 0.25f)) * 0.7f * Env(t, 0.25f, 0.002f)
                 + Noise(t) * 0.35f * Env(t, 0.05f, 0.001f)
                 + Noise(t) * 0.12f * Mathf.Clamp01((t - 0.12f) / 0.05f) * Mathf.Clamp01((0.6f - t) / 0.4f));
+
+            // M12: scanner and lab. The pulse is a filtered rising sweep with a shimmer on top, not a beep.
+            _clips[(int)SfxKind.ScanPulse] = Make("sfx_scan_pulse", 1.1f, t =>
+                (Tone(t, Mathf.Lerp(220f, 660f, Mathf.Sqrt(t / 1.1f))) * 0.28f + Tone(t, Mathf.Lerp(440f, 1320f, Mathf.Sqrt(t / 1.1f))) * 0.12f * Tone(t, 9f)
+                 + Noise(t) * 0.04f) * Mathf.Clamp01(t / 0.04f) * Mathf.Pow(Mathf.Clamp01(1f - t / 1.1f), 1.6f));
+            _clips[(int)SfxKind.ScanPing] = Make("sfx_scan_ping", 0.35f, t => (Tone(t, 1760f) * 0.25f + Tone(t, 2637f) * 0.1f) * Env(t, 0.35f, 0.003f));
+            _clips[(int)SfxKind.ComponentFound] = Make("sfx_component_found", 0.6f, t => (Tone(t, t < 0.1f ? 784f : 1046f) * 0.3f + Tone(t, 1568f) * 0.08f + Noise(t) * 0.03f) * Env(t, 0.6f, 0.004f));
+            _clips[(int)SfxKind.ResearchDone] = Make("sfx_research_done", 1.1f, t =>
+                (Tone(t, 523f) * 0.25f + Tone(t, 659f) * 0.25f * Mathf.Clamp01((t - 0.12f) * 30f) + Tone(t, 988f) * 0.22f * Mathf.Clamp01((t - 0.26f) * 30f)) * Env(t, 1.1f, 0.01f));
 
             // Loops: whole number of periods so they repeat without clicks.
             _loopClips = new AudioClip[2];

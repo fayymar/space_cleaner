@@ -185,6 +185,7 @@ namespace SpaceCleaner.Tests.PlayMode
             Assert.That(Root.ShopOpen, Is.True);
             Assert.That(Root.Input.GameplayEnabled, Is.False, "The mouse is free to click the shop window.");
 
+            Root.Session.DebugCompleteAllResearch(); // M12: later jetpack levels are researched in the lab first
             for (int level = 1; level <= 3; level++)
             {
                 Assert.That(Root.TryBuyBranch(UpgradeEffectKind.JetpackSpeedPercent), Is.EqualTo(PurchaseOutcome.Purchased));
@@ -214,6 +215,7 @@ namespace SpaceCleaner.Tests.PlayMode
             Assert.That(baseSpeed, Is.EqualTo(Root.Config.Flight.MaxSpeed).Within(0.2f));
 
             Root.Session.Wallet.TryAdd(ResourceKind.Credits, 1000);
+            Root.Session.DebugCompleteAllResearch(); // M12: later jetpack levels are researched in the lab first
             Root.TryBuyBranch(UpgradeEffectKind.JetpackSpeedPercent);
             Root.TryBuyBranch(UpgradeEffectKind.JetpackSpeedPercent);
             Root.TryBuyBranch(UpgradeEffectKind.JetpackSpeedPercent);
