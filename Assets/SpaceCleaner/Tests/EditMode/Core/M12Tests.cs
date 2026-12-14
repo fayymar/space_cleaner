@@ -160,7 +160,7 @@ namespace SpaceCleaner.Tests.Core
             var b = GameSession.CreateNew(GameBalance.CreatePrototypeDefaults());
             Assert.That(a.ComponentSources.Count, Is.EqualTo(b.ComponentSources.Count));
             Assert.That(ComponentSourceGenerator.Fingerprint(a.ComponentSources), Is.EqualTo(ComponentSourceGenerator.Fingerprint(b.ComponentSources)));
-            Assert.That(a.ComponentSources.Count(s => s.IsContainer), Is.EqualTo(4 + 6 + 8));
+            Assert.That(a.ComponentSources.Count(s => s.IsContainer), Is.EqualTo(4 + 6 + 8 + (3 + 12 + 10 + 8)), "M12 containers + the M13 ones appended at the end.");
             Assert.That(a.ComponentSources.Count(s => !s.IsContainer), Is.EqualTo(10 + 18 + 24), "One per wreck.");
         }
 

@@ -521,15 +521,20 @@ namespace SpaceCleaner.Tests.Core
             Assert.That(rockets, Is.EqualTo(35_550));
             Assert.That(satellites, Is.EqualTo(599_800));
 
-            long shop = 0, m4Shop = 0;
+            long shop = 0, m4Shop = 0, fullShop = 0;
             foreach (var u in b.Upgrades)
             {
-                shop += u.CostCredits;
+                fullShop += u.CostCredits;
+                shop += EquipmentDefaults.IsEquipmentEffect(u.Effect) ? 0 : u.CostCredits; // the shop up to M12
                 m4Shop += u.Effect <= UpgradeEffectKind.CutterTier ? u.CostCredits : 0; // suit + tools: the M4 shop (M5 drones: +50 400)
             }
 
             Assert.That(m4Shop, Is.EqualTo(158_440));
             Assert.That((landing + rockets + satellites) * b.CreditsPerUnit, Is.GreaterThan(shop * 5 / 2), "The sectors pay for the whole shop with room to spare (2.5x since M6).");
+
+            // M13 (owner decision pending, see docs/EQUIPMENT_BALANCE.md): the industrial equipment is a late-game choice paid by
+            // the late game itself; the world still pays for every item including the equipment, with a 10 % margin.
+            Assert.That((landing + rockets + satellites) * b.CreditsPerUnit, Is.GreaterThan(fullShop * 11 / 10), "The world pays for the full shop with the M13 equipment.");
             Assert.That(b.Sectors[0].UnitMultiplier, Is.EqualTo(10));
             Assert.That(b.Sectors[1].UnitMultiplier, Is.EqualTo(100));
         }
@@ -662,7 +667,7 @@ namespace SpaceCleaner.Tests.Core
             var migrated = BalanceMigration.Migrate(mine, BalanceMigration.CurrentVersion, new List<string>());
             Assert.That(migrated.Sectors[0].DisplayName, Is.EqualTo("Моё кладбище"));
             Assert.That(migrated.Sectors[0].UnlockCleanFraction, Is.EqualTo(0.4));
-            Assert.That(BalanceMigration.CurrentVersion, Is.EqualTo(7)); // data version 7: lock magnet
+            Assert.That(BalanceMigration.CurrentVersion, Is.EqualTo(8)); // data version 8: M13 equipment
         }
 
         [Test]

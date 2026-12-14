@@ -23,6 +23,22 @@ namespace SpaceCleaner.Core
         /// on delivery. Saves do not record it, so after loading such a piece floats in the world again.
         /// </summary>
         Hauled = 4,
+
+        /// <summary>
+        /// M13: held by a hand tool in flight (capture net bundle, winch). Still physically in space; it becomes
+        /// <see cref="Carried"/> or <see cref="Stored"/> on arrival, or <see cref="World"/> when let go. Saves do not
+        /// record it: after loading or a death such a piece floats free again.
+        /// </summary>
+        Captured = 5,
+
+        /// <summary>
+        /// M13: inside an equipment store (towed container, magnetic beacon, salvage vessel hold). Not paid yet:
+        /// it is recycled only by the capsule incinerator or processed by a recycling station. Saved per store.
+        /// </summary>
+        Stored = 6,
+
+        /// <summary>M13: delivered to a recycling station's buffer and waiting to be processed (paid when processed).</summary>
+        Buffered = 7,
     }
 
     /// <summary>
@@ -66,7 +82,7 @@ namespace SpaceCleaner.Core
 
     /// <summary>
     /// Source of truth for the location of every piece of debris. Maintains running totals so that
-    /// <c>World + Carried + Recycled + Attached == Total</c> holds after every operation (checked by
+    /// <c>World + Carried + Recycled + Attached + Hauled + Captured + Stored + Buffered == Total</c> holds after every operation (checked by
     /// <see cref="CheckInvariant"/>), overall and per group (sector). Parts of large wrecks are in the
     /// ledger from the start (as Attached), so cutting a wreck only moves units, never creates them.
     ///
@@ -77,7 +93,7 @@ namespace SpaceCleaner.Core
     /// </summary>
     public sealed class DebrisLedger
     {
-        private const int LocationCount = 5;
+        private const int LocationCount = 8;
 
         private readonly Seg[] _segments;
         private readonly long[] _groupTotals;
@@ -184,6 +200,9 @@ namespace SpaceCleaner.Core
         public long RecycledUnits { get; private set; }
         public long AttachedUnits { get; private set; }
         public long HauledUnits { get; private set; }
+        public long CapturedUnits { get; private set; }
+        public long StoredUnits { get; private set; }
+        public long BufferedUnits { get; private set; }
 
         public int RecycledCount { get; private set; }
 
@@ -296,7 +315,26 @@ namespace SpaceCleaner.Core
                 || (from == DebrisLocation.Carried && to == DebrisLocation.Recycled)
                 || (from == DebrisLocation.Attached && to == DebrisLocation.World)
                 || (from == DebrisLocation.World && to == DebrisLocation.Hauled)
-                || (from == DebrisLocation.Hauled && to == DebrisLocation.Recycled);
+                || (from == DebrisLocation.Hauled && to == DebrisLocation.Recycled)
+                // M13: hand tools that hold debris in flight (net, winch)
+                || (from == DebrisLocation.World && to == DebrisLocation.Captured)
+                || (from == DebrisLocation.Captured && to == DebrisLocation.World)
+                || (from == DebrisLocation.Captured && to == DebrisLocation.Carried)
+                || (from == DebrisLocation.Captured && to == DebrisLocation.Stored)
+                // M13: equipment stores (container, beacon, vessel) and their logistics
+                || (from == DebrisLocation.World && to == DebrisLocation.Stored)
+                || (from == DebrisLocation.Carried && to == DebrisLocation.Stored)
+                || (from == DebrisLocation.Stored && to == DebrisLocation.World)
+                || (from == DebrisLocation.Stored && to == DebrisLocation.Carried)
+                || (from == DebrisLocation.Stored && to == DebrisLocation.Hauled)
+                || (from == DebrisLocation.Stored && to == DebrisLocation.Recycled)
+                || (from == DebrisLocation.Stored && to == DebrisLocation.Buffered)
+                || (from == DebrisLocation.Hauled && to == DebrisLocation.Stored)
+                || (from == DebrisLocation.Hauled && to == DebrisLocation.Buffered)
+                || (from == DebrisLocation.Hauled && to == DebrisLocation.World)
+                // M13: recycling station
+                || (from == DebrisLocation.Carried && to == DebrisLocation.Buffered)
+                || (from == DebrisLocation.Buffered && to == DebrisLocation.Recycled);
         }
 
         /// <summary>
@@ -331,7 +369,7 @@ namespace SpaceCleaner.Core
                 sums[seg.Group * LocationCount + (int)seg.Initial] += seg.TotalUnits - touchedUnits;
             }
 
-            long w = 0, c = 0, r = 0, a = 0, h = 0;
+            long w = 0, c = 0, r = 0, a = 0, h = 0, cap = 0, st = 0, bu = 0;
             for (int g = 0; g < GroupCount; g++)
             {
                 long groupSum = 0;
@@ -356,11 +394,16 @@ namespace SpaceCleaner.Core
                 r += sums[g * LocationCount + (int)DebrisLocation.Recycled];
                 a += sums[g * LocationCount + (int)DebrisLocation.Attached];
                 h += sums[g * LocationCount + (int)DebrisLocation.Hauled];
+                cap += sums[g * LocationCount + (int)DebrisLocation.Captured];
+                st += sums[g * LocationCount + (int)DebrisLocation.Stored];
+                bu += sums[g * LocationCount + (int)DebrisLocation.Buffered];
             }
 
             return w == WorldUnits && c == CarriedUnits && r == RecycledUnits && a == AttachedUnits && h == HauledUnits
-                && checked(WorldUnits + CarriedUnits + RecycledUnits + AttachedUnits + HauledUnits) == TotalUnits
-                && WorldUnits >= 0 && CarriedUnits >= 0 && RecycledUnits >= 0 && AttachedUnits >= 0 && HauledUnits >= 0;
+                && cap == CapturedUnits && st == StoredUnits && bu == BufferedUnits
+                && checked(WorldUnits + CarriedUnits + RecycledUnits + AttachedUnits + HauledUnits + CapturedUnits + StoredUnits + BufferedUnits) == TotalUnits
+                && WorldUnits >= 0 && CarriedUnits >= 0 && RecycledUnits >= 0 && AttachedUnits >= 0 && HauledUnits >= 0
+                && CapturedUnits >= 0 && StoredUnits >= 0 && BufferedUnits >= 0;
         }
 
         public List<int> GetIds(DebrisLocation location) => GetIds(location, 0, Count);
@@ -462,6 +505,9 @@ namespace SpaceCleaner.Core
             RecycledUnits = 0;
             AttachedUnits = 0;
             HauledUnits = 0;
+            CapturedUnits = 0;
+            StoredUnits = 0;
+            BufferedUnits = 0;
             RecycledCount = 0;
             Array.Clear(_groupUnits, 0, _groupUnits.Length);
             foreach (var seg in _segments)
@@ -584,6 +630,9 @@ namespace SpaceCleaner.Core
                 case DebrisLocation.Recycled: RecycledUnits = checked(RecycledUnits + delta); break;
                 case DebrisLocation.Attached: AttachedUnits = checked(AttachedUnits + delta); break;
                 case DebrisLocation.Hauled: HauledUnits = checked(HauledUnits + delta); break;
+                case DebrisLocation.Captured: CapturedUnits = checked(CapturedUnits + delta); break;
+                case DebrisLocation.Stored: StoredUnits = checked(StoredUnits + delta); break;
+                case DebrisLocation.Buffered: BufferedUnits = checked(BufferedUnits + delta); break;
             }
         }
 

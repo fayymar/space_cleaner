@@ -549,13 +549,16 @@ namespace SpaceCleaner.Core
             session.Ledger.RestoreFrom(released, recycled, new List<int>());
 
             // Carried debris that no longer fits (capacity lowered in config) goes back to the world.
+            // M13: pressed pieces keep their pressed volume.
+            var cargoVolumes = session.PreloadCargoVolumes(save);
             foreach (int id in carriedOrder)
             {
                 long u = session.Ledger.GetUnits(id);
-                if (session.Inventory.CanFit(u))
+                long vol = cargoVolumes.TryGetValue(id, out long v) ? Math.Max(1, Math.Min(v, u)) : u;
+                if (session.Inventory.CanFit(vol))
                 {
                     session.Ledger.TryMove(id, DebrisLocation.World, DebrisLocation.Carried);
-                    session.Inventory.TryAdd(id, u);
+                    session.Inventory.TryAdd(id, u, vol);
                 }
             }
 
@@ -588,6 +591,13 @@ namespace SpaceCleaner.Core
                 return null;
             }
 
+            string equipmentError = session.RestoreEquipment(save);
+            if (equipmentError != null)
+            {
+                error = equipmentError;
+                return null;
+            }
+
             session.Deaths = save.Deaths;
             session.PlayTimeSeconds = Math.Max(0, save.PlayTimeSeconds);
             session.LastOxygenStatus = session.Oxygen.Status;
@@ -598,6 +608,7 @@ namespace SpaceCleaner.Core
         {
             var data = CreateBaseSaveData(pose, gameVersion);
             WriteResearch(data);
+            WriteEquipment(data);
             return data;
         }
 
@@ -964,14 +975,21 @@ namespace SpaceCleaner.Core
                 case ToolKind.Hands: return true;
                 case ToolKind.Magnet: return MagnetTier > 0;
                 case ToolKind.Cutter: return CutterTier > 0;
+                case ToolKind.Winch: return WinchTier > 0;
+                case ToolKind.GravityCollector: return GravityTier > 0;
+                case ToolKind.CaptureNet: return NetTier > 0;
+                case ToolKind.Shredder: return ShredderTier > 0;
                 default: return false;
             }
         }
 
-        /// <summary>Switches the tool in hand. Returns false (and keeps the current one) for a tool not bought yet.</summary>
+        /// <summary>
+        /// Switches the tool in hand. Returns false (and keeps the current one) for a tool not bought yet or not in the
+        /// loadout (M13: the hands are always there; other tools are taken along via the ship's equipment terminal).
+        /// </summary>
         public bool TrySelectTool(ToolKind tool)
         {
-            if (!Enum.IsDefined(typeof(ToolKind), tool) || !OwnsTool(tool))
+            if (!Enum.IsDefined(typeof(ToolKind), tool) || !OwnsTool(tool) || !IsInLoadout(tool))
             {
                 return false;
             }
@@ -1258,6 +1276,13 @@ namespace SpaceCleaner.Core
                 Ledger.TryMove(id, DebrisLocation.Carried, DebrisLocation.World);
             }
 
+            // M13: what a hand tool held in flight (net bundle, harpoon) floats free; equipment stores keep their cargo.
+            ReleaseAllCaptured();
+            if (Container != null)
+            {
+                Container.Feeding = false;
+            }
+
             Oxygen.FillToMax();
             RadiationDose = 0;
             Deaths++;
@@ -1414,7 +1439,7 @@ namespace SpaceCleaner.Core
                 return false;
             }
 
-            if (Inventory.UsedUnits != Ledger.CarriedUnits || Inventory.Count != Ledger.GetIds(DebrisLocation.Carried).Count)
+            if (Inventory.ContentUnits != Ledger.CarriedUnits || Inventory.Count != Ledger.GetIds(DebrisLocation.Carried).Count)
             {
                 problem = "Inventory and ledger disagree about carried debris.";
                 return false;
@@ -1432,6 +1457,11 @@ namespace SpaceCleaner.Core
             if (Inventory.UsedUnits > Inventory.CapacityUnits)
             {
                 problem = "Inventory exceeds capacity.";
+                return false;
+            }
+
+            if (!CheckEquipmentInvariants(out problem))
+            {
                 return false;
             }
 
@@ -1493,9 +1523,11 @@ namespace SpaceCleaner.Core
                     break;
                 case UpgradeEffectKind.MagnetTier:
                     MagnetTier = (int)Math.Max(MagnetTier, Math.Min(def.EffectValue, int.MaxValue));
+                    AutoLoadout(ToolKind.Magnet); // M13: a bought tool lands in a free loadout slot
                     break;
                 case UpgradeEffectKind.CutterTier:
                     CutterTier = (int)Math.Max(CutterTier, Math.Min(def.EffectValue, int.MaxValue));
+                    AutoLoadout(ToolKind.Cutter);
                     break;
                 case UpgradeEffectKind.DroneCount:
                     SetDroneCount((int)Math.Max(DroneCount, Math.Min(def.EffectValue, int.MaxValue)));
@@ -1518,6 +1550,9 @@ namespace SpaceCleaner.Core
                     break;
                 case UpgradeEffectKind.LabSlots:
                     LabSlotsBought = (int)Math.Max(LabSlotsBought, Math.Min(def.EffectValue, ResearchValidation.MaxLabSlots));
+                    break;
+                default:
+                    ApplyEquipmentEffect(def); // M13
                     break;
             }
         }

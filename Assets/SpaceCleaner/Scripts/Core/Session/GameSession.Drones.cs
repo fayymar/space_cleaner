@@ -37,6 +37,11 @@ namespace SpaceCleaner.Core
         public readonly float Progress;
 
         public DroneView(DronePhase phase, int targetId, bool carrying, Float3 home, Float3 target, float progress)
+            : this(phase, targetId, carrying, home, target, progress, home, carrying ? 1 : 0)
+        {
+        }
+
+        public DroneView(DronePhase phase, int targetId, bool carrying, Float3 home, Float3 target, float progress, Float3 from, int pieces)
         {
             Phase = phase;
             TargetId = targetId;
@@ -44,16 +49,24 @@ namespace SpaceCleaner.Core
             Home = home;
             Target = target;
             Progress = progress;
+            From = from;
+            Pieces = pieces;
         }
 
-        /// <summary>Where the drone is now, on the straight line between the capsule and the target.</summary>
+        /// <summary>M13: where the current outbound leg started (the capsule, or the previous piece for a multi-piece hold).</summary>
+        public readonly Float3 From;
+
+        /// <summary>M13: pieces in the drone's hold.</summary>
+        public readonly int Pieces;
+
+        /// <summary>Where the drone is now, on the straight line of its current leg.</summary>
         public Float3 Position
         {
             get
             {
                 switch (Phase)
                 {
-                    case DronePhase.Outbound: return Home + (Target - Home) * Progress;
+                    case DronePhase.Outbound: return From + (Target - From) * Progress;
                     case DronePhase.Pickup: return Target;
                     case DronePhase.Returning: return Target + (Home - Target) * Progress;
                     default: return Home;
@@ -99,6 +112,12 @@ namespace SpaceCleaner.Core
             public Float3 Target;
             public double Elapsed;
             public double Duration;
+
+            /// <summary>M13: start of the current outbound leg (home, or the previous piece).</summary>
+            public Float3 From;
+
+            /// <summary>M13: pieces picked up on this trip (ledger: Hauled). Tier 1 holds one piece, as in M5.</summary>
+            public List<int> Hold;
         }
 
         private struct DroneTarget
@@ -150,7 +169,8 @@ namespace SpaceCleaner.Core
 
             var d = _drones[index];
             float progress = d.Duration > 0 ? (float)Math.Min(1.0, d.Elapsed / d.Duration) : 1f;
-            return new DroneView(d.Phase, d.TargetId, d.Carrying, DroneHome, d.Target, progress);
+            int pieces = d.Hold?.Count ?? 0;
+            return new DroneView(d.Phase, d.TargetId, pieces > 0, DroneHome, d.Target, progress, d.Phase == DronePhase.Outbound ? d.From : DroneHome, pieces);
         }
 
         /// <summary>Number of drones that are not docked.</summary>
@@ -205,13 +225,19 @@ namespace SpaceCleaner.Core
             int burned = 0;
             for (int i = 0; i < _drones.Length; i++)
             {
-                if (_drones[i].Carrying)
+                int carried = _drones[i].Hold?.Count ?? 0;
+                if (carried > 0)
                 {
                     Deliver(i);
-                    burned++;
+                    burned += carried;
                 }
 
-                _drones[i] = new Drone { Phase = DronePhase.Idle, TargetId = -1 };
+                if (_drones[i].Phase == DronePhase.Outbound || _drones[i].Phase == DronePhase.Pickup)
+                {
+                    Unreserve(_drones[i].TargetId, ReservationOwner.Drone);
+                }
+
+                _drones[i] = new Drone { Phase = DronePhase.Idle, TargetId = -1, Hold = _drones[i].Hold };
             }
 
             _droneTargetsValid = false;
@@ -230,7 +256,7 @@ namespace SpaceCleaner.Core
             var resized = new Drone[count];
             for (int i = 0; i < count; i++)
             {
-                resized[i] = i < _drones.Length ? _drones[i] : new Drone { Phase = DronePhase.Idle, TargetId = -1 };
+                resized[i] = i < _drones.Length ? _drones[i] : new Drone { Phase = DronePhase.Idle, TargetId = -1, Hold = new List<int>() };
             }
 
             _drones = resized;
@@ -247,6 +273,7 @@ namespace SpaceCleaner.Core
         private double AdvanceDrone(int i, double seconds)
         {
             ref var d = ref _drones[i];
+            d.Hold = d.Hold ?? new List<int>();
             if (d.Phase == DronePhase.Idle)
             {
                 if (!TryClaimTarget(out var target))
@@ -258,6 +285,7 @@ namespace SpaceCleaner.Core
                 d.Phase = DronePhase.Outbound;
                 d.TargetId = target.Id;
                 d.Target = target.Position;
+                d.From = DroneHome;
                 d.Carrying = false;
                 d.Elapsed = 0;
                 d.Duration = Math.Max(0.05, Math.Sqrt(target.DistanceSquared) / speed);
@@ -274,49 +302,94 @@ namespace SpaceCleaner.Core
             switch (d.Phase)
             {
                 case DronePhase.Outbound:
-                    // The player may have taken the piece meanwhile: then the drone turns back empty.
+                    // The player may have taken the piece meanwhile: then the drone turns back (with what it already holds).
                     d.Elapsed = 0;
                     if (Ledger.GetLocation(d.TargetId) == DebrisLocation.World)
                     {
                         d.Phase = DronePhase.Pickup;
                         d.Duration = Math.Max(0, _balance.Drones?.PickupSeconds ?? 0);
-                        d.Carrying = false;
                     }
                     else
                     {
+                        Unreserve(d.TargetId, ReservationOwner.Drone);
                         d.Phase = DronePhase.Returning;
-                        d.Duration = legSeconds;
+                        d.Duration = Math.Max(0.05, (d.Target - DroneHome).Magnitude / Math.Max(0.01f, DroneSpeed));
                     }
 
                     break;
                 case DronePhase.Pickup:
                     d.Elapsed = 0;
-                    d.Phase = DronePhase.Returning;
-                    d.Duration = Math.Max(0.05, (d.Target - DroneHome).Magnitude / Math.Max(0.01f, DroneSpeed));
+                    Unreserve(d.TargetId, ReservationOwner.Drone);
                     if (Ledger.TryMove(d.TargetId, DebrisLocation.World, DebrisLocation.Hauled))
                     {
+                        d.Hold.Add(d.TargetId);
                         d.Carrying = true;
                         DronePickedUp?.Invoke(i, d.TargetId);
                     }
 
+                    // M13: a bigger hold goes on to the next piece before flying home
+                    if (d.Hold.Count < CollectorHoldPieces && TryClaimTarget(out var next))
+                    {
+                        d.From = d.Target;
+                        d.Phase = DronePhase.Outbound;
+                        d.TargetId = next.Id;
+                        d.Target = next.Position;
+                        d.Duration = Math.Max(0.05, (next.Position - d.From).Magnitude / Math.Max(0.01f, DroneSpeed));
+                        break;
+                    }
+
+                    d.Phase = DronePhase.Returning;
+                    d.Duration = Math.Max(0.05, (d.Target - DroneHome).Magnitude / Math.Max(0.01f, DroneSpeed));
                     break;
                 case DronePhase.Returning:
-                    if (d.Carrying)
+                    if (d.Hold.Count > 0)
                     {
                         Deliver(i);
                     }
 
-                    d = new Drone { Phase = DronePhase.Idle, TargetId = -1 };
+                    d = new Drone { Phase = DronePhase.Idle, TargetId = -1, Hold = d.Hold };
                     break;
             }
 
             return rest;
         }
 
+        /// <summary>M13: pieces a collector drone carries per trip (by the drone tier).</summary>
+        public int CollectorHoldPieces => Math.Max(1, TierValue(Equip.DroneRoles.CollectorHoldPiecesByTier, Math.Max(1, DroneTier)));
+
+        private long DroneCarriedUnits(int i)
+        {
+            long u = 0;
+            foreach (int id in _drones[i].Hold ?? new List<int>())
+            {
+                u += Ledger.GetUnits(id);
+            }
+
+            return u;
+        }
+
+        /// <summary>Delivers everything the drone holds: into a station of the capsule's sector if there is room, else burned in the capsule.</summary>
         private void Deliver(int i)
         {
-            int id = _drones[i].TargetId;
+            var hold = _drones[i].Hold ?? new List<int>();
             _drones[i].Carrying = false;
+            foreach (int id in hold)
+            {
+                if (Station != null && Station.Placed && Station.Sector == CapsuleSector && Station.Buffer.CanFit(Ledger.GetUnits(id))
+                    && Ledger.TryMove(id, DebrisLocation.Hauled, DebrisLocation.Buffered))
+                {
+                    Station.Buffer.TryAdd(id, Ledger.GetUnits(id));
+                    continue;
+                }
+
+                DeliverOne(i, id);
+            }
+
+            hold.Clear();
+        }
+
+        private void DeliverOne(int i, int id)
+        {
             if (!Ledger.TryMove(id, DebrisLocation.Hauled, DebrisLocation.Recycled))
             {
                 return;
@@ -348,9 +421,9 @@ namespace SpaceCleaner.Core
             while (_droneCursor < _droneTargets.Count)
             {
                 target = _droneTargets[_droneCursor++];
-                if (Ledger.GetLocation(target.Id) == DebrisLocation.World)
+                if (Ledger.GetLocation(target.Id) == DebrisLocation.World && TryReserve(target.Id, ReservationOwner.Drone))
                 {
-                    return true;
+                    return true; // M13: reserved, so no other drone, beacon or the player's magnet goes for it
                 }
             }
 
