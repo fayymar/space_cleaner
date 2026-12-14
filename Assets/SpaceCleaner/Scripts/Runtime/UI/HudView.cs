@@ -1932,6 +1932,12 @@ namespace SpaceCleaner.Gameplay
                 s.Wallet.TryAdd(ResourceKind.Credits, 50_000);
             }
 
+            if (GUILayout.Button("+500 000 кредитов и все исследования (отладка M13)", _button))
+            {
+                s.Wallet.TryAdd(ResourceKind.Credits, 500_000);
+                s.DebugCompleteAllResearch();
+            }
+
             if (GUILayout.Button("Открыть все сектора (до перезапуска)", _button))
             {
                 root.DebugUnlockAllSectors();
