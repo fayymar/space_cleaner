@@ -73,6 +73,12 @@ namespace SpaceCleaner.Gameplay
 
             /// <summary>M12: scanner pulse weight 0..1 (0 = not revealed by a pulse).</summary>
             public float Scan;
+
+            /// <summary>
+            /// M14: in dense clusters there are far more candidates than outlines; the cap keeps the aimed object (3),
+            /// component containers (2) and wreck parts (1) before ordinary debris (0), each group nearest first.
+            /// </summary>
+            public int Priority;
         }
 
         private readonly Dictionary<Mesh, Batch> _rimBatches = new Dictionary<Mesh, Batch>();
@@ -83,7 +89,7 @@ namespace SpaceCleaner.Gameplay
         private readonly HashSet<int> _rimIds = new HashSet<int>();
         private static readonly int ColorId = Shader.PropertyToID("_HLColor");
         private static readonly int InflateId = Shader.PropertyToID("_HLInflate");
-        private static readonly System.Comparison<Candidate> ByDistance = (a, b) => a.Distance.CompareTo(b.Distance);
+        private static readonly System.Comparison<Candidate> ByDistance = (a, b) => a.Priority != b.Priority ? b.Priority.CompareTo(a.Priority) : a.Distance.CompareTo(b.Distance);
 
         private int _aimKey = int.MinValue;
         private float _aimBlend;
@@ -465,7 +471,7 @@ namespace SpaceCleaner.Gameplay
                 return;
             }
 
-            var c = new Candidate { Distance = dist, Transform = t, Mesh = mesh, Position = pos, Radius = radius, Color = _cfg.Collectable, Key = id, Scan = sw };
+            var c = new Candidate { Distance = dist, Transform = t, Mesh = mesh, Position = pos, Radius = radius, Color = _cfg.Collectable, Key = id, Scan = sw, Priority = id == _aimKey ? 3 : 0 };
             if (dist < _cfg.RimFadeOutEnd || id == _aimKey || sw > 0f)
             {
                 _rimCandidates.Add(c);
@@ -510,7 +516,7 @@ namespace SpaceCleaner.Gameplay
                     continue;
                 }
 
-                var c = new Candidate { Distance = dist, Transform = t, Mesh = mesh, Position = pos, Radius = radius, Color = _cfg.Rare, Key = -1_000_000 - v.SourceIndex, Scan = sw };
+                var c = new Candidate { Distance = dist, Transform = t, Mesh = mesh, Position = pos, Radius = radius, Color = _cfg.Rare, Key = -1_000_000 - v.SourceIndex, Scan = sw, Priority = 2 };
                 if (dist < _cfg.RimFadeOutEnd || sw > 0f)
                 {
                     _rimCandidates.Add(c);
@@ -575,7 +581,7 @@ namespace SpaceCleaner.Gameplay
                     }
 
                     int key = WreckKey(w, p);
-                    var c = new Candidate { Distance = dist, Transform = t, Mesh = mesh, Position = pos, Radius = radius, Color = _cfg.Dismantle, Key = key, Scan = sw };
+                    var c = new Candidate { Distance = dist, Transform = t, Mesh = mesh, Position = pos, Radius = radius, Color = _cfg.Dismantle, Key = key, Scan = sw, Priority = key == _aimKey ? 3 : 1 };
                     if (dist < _cfg.RimFadeOutEnd || key == _aimKey || sw > 0f)
                     {
                         _rimCandidates.Add(c);

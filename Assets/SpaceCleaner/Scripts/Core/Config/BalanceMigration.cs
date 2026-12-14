@@ -19,13 +19,22 @@ namespace SpaceCleaner.Core
         /// Version 6 = M12 (technology tree, research components, scanner generations, lab slots).
         /// Version 7 = directional lock magnet (Tools.Lock: wide capture cone, magnetic lock, catch-up pull).
         /// Version 8 = M13 equipment (Equipment block, equipment upgrades, M13 technologies and component sources).
+        /// Version 9 = M14 debris clusters (Sector.Clusters), denser landing field, retuned economy.
         /// </summary>
-        public const int CurrentVersion = 8;
+        public const int CurrentVersion = 9;
 
-        /// <summary>The data-version-7 defaults: today's defaults without the M13 equipment. Pinned to the v7 hash.</summary>
-        public static GameBalance M7Defaults()
+        /// <summary>The data-version-8 defaults: today's defaults without the M14 density changes. Pinned to the v8 hash.</summary>
+        public static GameBalance M8Defaults()
         {
             var b = GameBalance.CreatePrototypeDefaults();
+            DensityDefaults.Strip(b);
+            return b;
+        }
+
+        /// <summary>The data-version-7 defaults: the version-8 ones without the M13 equipment. Pinned to the v7 hash.</summary>
+        public static GameBalance M7Defaults()
+        {
+            var b = M8Defaults();
             EquipmentDefaults.Strip(b);
             return b;
         }
@@ -180,7 +189,7 @@ namespace SpaceCleaner.Core
         /// <summary>The defaults a config of <paramref name="version"/> was created from.</summary>
         public static GameBalance DefaultsOfVersion(int version)
             => version <= 1 ? M1Defaults() : version == 2 ? M2Defaults() : version == 3 ? M3Defaults() : version == 4 ? M4Defaults() : version == 5 ? M5Defaults()
-                : version == 6 ? M6Defaults() : M7Defaults();
+                : version == 6 ? M6Defaults() : version == 7 ? M7Defaults() : M8Defaults();
 
         private static void Chain(GameBalance b, UpgradeEffectKind effect, params (string id, string name, long cost, long value)[] levels)
         {
@@ -340,6 +349,37 @@ namespace SpaceCleaner.Core
                 }
 
                 notes.Add("Research: the M13 equipment technologies were added.");
+            }
+
+            // M14 (data version 9): debris clusters for the default sectors the designer kept (matched by id). A sector the
+            // designer added or reshaped keeps the even grid until clusters are set for it in the asset.
+            if (fromVersion < 9)
+            {
+                foreach (var sector in result.Sectors ?? new List<SectorDefinition>())
+                {
+                    var fresh = current.Sectors.Find(x => x != null && sector != null && x.Id == sector.Id);
+                    if (sector != null && (sector.Clusters == null || !sector.Clusters.Enabled) && fresh?.Clusters != null)
+                    {
+                        sector.Clusters = fresh.Clusters.Clone();
+                        notes.Add("Sector '" + sector.Id + "': debris clusters added (M14).");
+                    }
+                }
+
+                // the station and the vessel come earlier in the tree (only where the designer kept the version-8 node)
+                foreach (string id in new[] { "t_m13_station_1", "t_m13_vessel_1" })
+                {
+                    var mine = result.Research?.FindTech(id);
+                    var was = oldDefaults.Research?.FindTech(id);
+                    var now = current.Research?.FindTech(id);
+                    if (mine != null && was != null && now != null && mine.Tier == was.Tier && mine.ResearchSeconds == was.ResearchSeconds
+                        && string.Join(";", mine.RequiresTechIds ?? new List<string>()) == string.Join(";", was.RequiresTechIds ?? new List<string>()))
+                    {
+                        mine.Tier = now.Tier;
+                        mine.ResearchSeconds = now.ResearchSeconds;
+                        mine.RequiresTechIds = new List<string>(now.RequiresTechIds);
+                        notes.Add("Research: " + id + " moved earlier in the tree (M14).");
+                    }
+                }
             }
 
             if (fromVersion < 3)

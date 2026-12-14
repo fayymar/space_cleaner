@@ -320,7 +320,8 @@ High.
         {
             var m4 = BalanceMigration.M4Defaults();
             Assert.That(m4.FuelReturnTarget, Is.EqualTo(1_000_000));
-            Assert.That(BalanceMigration.Migrate(m4, 4, new List<string>()).FuelReturnTarget, Is.EqualTo(250_000));
+            Assert.That(BalanceMigration.Migrate(m4, 4, new List<string>()).FuelReturnTarget, Is.EqualTo(GameBalance.CreatePrototypeDefaults().FuelReturnTarget));
+            Assert.That(GameBalance.CreatePrototypeDefaults().FuelReturnTarget, Is.LessThan(1_000_000));
             m4.FuelReturnTarget = 77_000;
             Assert.That(BalanceMigration.Migrate(m4, 4, new List<string>()).FuelReturnTarget, Is.EqualTo(77_000));
         }
@@ -396,7 +397,7 @@ High.
         public void Validate_RejectsAWayHomeThatCannotBeFuelled()
         {
             var b = GameBalance.CreatePrototypeDefaults();
-            Assert.That(b.FuelReturnTarget, Is.EqualTo(250_000));
+            Assert.That(b.FuelReturnTarget, Is.EqualTo(550_000)); // data version 9 (M14: ten times more debris)
             b.FuelReturnTarget = 10_000_000;
             Assert.That(b.Validate(), Has.Some.Contains("way home"));
         }

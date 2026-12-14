@@ -27,6 +27,11 @@ namespace SpaceCleaner.Gameplay
             public bool Post;
             public float FarRadius;
             public int FarInstances;
+
+            /// <summary>M14: interactive pieces, outer ring radius and its thinned instances.</summary>
+            public int ActivePieces;
+            public float OuterRadius;
+            public int OuterInstances;
         }
 
         public static Preset For(GraphicsQuality q)
@@ -34,13 +39,13 @@ namespace SpaceCleaner.Gameplay
             switch (q)
             {
                 case GraphicsQuality.Low:
-                    return new Preset { RenderScale = 0.8f, Msaa = 1, ShadowDistance = 30f, LodBias = 0.6f, MipLimit = 1, Post = false, FarRadius = 250f, FarInstances = 15000 };
+                    return new Preset { RenderScale = 0.8f, Msaa = 1, ShadowDistance = 30f, LodBias = 0.6f, MipLimit = 1, Post = false, FarRadius = 250f, FarInstances = 15000, ActivePieces = 1500, OuterRadius = 700f, OuterInstances = 10000 };
                 case GraphicsQuality.Medium:
-                    return new Preset { RenderScale = 1f, Msaa = 1, ShadowDistance = 45f, LodBias = 0.8f, MipLimit = 0, Post = true, FarRadius = 320f, FarInstances = 25000 };
+                    return new Preset { RenderScale = 1f, Msaa = 1, ShadowDistance = 45f, LodBias = 0.8f, MipLimit = 0, Post = true, FarRadius = 320f, FarInstances = 25000, ActivePieces = 2000, OuterRadius = 1000f, OuterInstances = 18000 };
                 case GraphicsQuality.Ultra:
-                    return new Preset { RenderScale = 1f, Msaa = 4, ShadowDistance = 90f, LodBias = 1.6f, MipLimit = 0, Post = true, FarRadius = 600f, FarInstances = 60000 };
+                    return new Preset { RenderScale = 1f, Msaa = 4, ShadowDistance = 90f, LodBias = 1.6f, MipLimit = 0, Post = true, FarRadius = 600f, FarInstances = 60000, ActivePieces = 4000, OuterRadius = 1800f, OuterInstances = 40000 };
                 default:
-                    return new Preset { RenderScale = 1f, Msaa = 2, ShadowDistance = 60f, LodBias = 1.1f, MipLimit = 0, Post = true, FarRadius = 400f, FarInstances = 40000 };
+                    return new Preset { RenderScale = 1f, Msaa = 2, ShadowDistance = 60f, LodBias = 1.1f, MipLimit = 0, Post = true, FarRadius = 400f, FarInstances = 40000, ActivePieces = 2500, OuterRadius = 1200f, OuterInstances = 25000 };
             }
         }
 
@@ -117,6 +122,7 @@ namespace SpaceCleaner.Gameplay
             if (_root != null && _root.Streamer != null)
             {
                 _root.Streamer.SetFarDrawing(p.FarRadius, p.FarInstances);
+                _root.Streamer.SetBudgets(p.ActivePieces, p.OuterRadius, p.OuterInstances);
             }
         }
     }

@@ -1,0 +1,324 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Text;
+using SpaceCleaner.Core;
+using Unity.Profiling;
+using UnityEngine;
+
+namespace SpaceCleaner.Gameplay
+{
+    /// <summary>
+    /// M14 stress test (not used in normal play). Started with <c>-sc-stress &lt;folder&gt;</c> on the player command line
+    /// (sandbox save, in-memory settings, every sector open). For each target of pieces around the player (1k … 100k:
+    /// interactive objects + instanced rings) it measures several scenarios — standing, fast camera turns, flying through
+    /// the cluster, mass collection, a sector change — and writes the frame statistics and the profiler counters the
+    /// player exposes to stress_&lt;resolution&gt;.md. Counters the build does not provide are written as "n/a".
+    /// </summary>
+    public sealed class M14StressProbe : MonoBehaviour
+    {
+        private const float SecondsPerScenario = 6f;
+        private string _dir;
+        private int _collected;
+        private float _maxRebuild;
+        private int _streamedChunks;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void Boot()
+        {
+            string dir = null;
+            var args = System.Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length - 1; i++)
+            {
+                if (args[i] == "-sc-stress")
+                {
+                    dir = args[i + 1];
+                }
+            }
+
+            if (string.IsNullOrEmpty(dir))
+            {
+                return;
+            }
+
+            Directory.CreateDirectory(dir);
+            string save = Path.Combine(dir, "save_sandbox");
+            Directory.CreateDirectory(save);
+            GameRoot.SaveDirectoryOverride = save;
+            GameSettings.UseInMemoryDefaults(true);
+            var go = new GameObject("M14StressProbe");
+            DontDestroyOnLoad(go);
+            go.AddComponent<M14StressProbe>()._dir = dir;
+        }
+
+        private enum Scenario
+        {
+            Static,
+            Turn,
+            Fly,
+            MassCollect,
+            SectorChange,
+        }
+
+        private sealed class Row
+        {
+            public int Target, Pieces, Active, Far, Outer, Aggregate;
+            public Scenario Mode;
+            public float AvgMs, Low1Fps, P99Ms, MaxMs;
+            public string Cpu, Gpu, DrawCalls, Batches, Tris, Gc, Sys, Gfx, Physics, Note;
+        }
+
+        private IEnumerator Start()
+        {
+            Application.targetFrameRate = -1;
+            QualitySettings.vSyncCount = 0;
+            for (int i = 0; i < 120; i++)
+            {
+                yield return null;
+            }
+
+            var root = FindFirstObjectByType<GameRoot>();
+            if (root == null)
+            {
+                Application.Quit(2);
+                yield break;
+            }
+
+            if (root.TitleOpen)
+            {
+                root.CloseTitle();
+            }
+
+            var s = root.Session;
+            root.DebugUnlockAllSectors();
+            s.Wallet.TryAdd(ResourceKind.Credits, 10_000_000);
+            s.DebugCompleteAllResearch();
+            for (int i = 0; i < 32 && root.TryBuyBranch(UpgradeEffectKind.InventoryCapacity) == PurchaseOutcome.Purchased; i++)
+            {
+            }
+
+            var player = root.Player;
+            var head = player.GetComponentInChildren<Camera>().transform;
+            player.enabled = false; // the probe drives the camera
+            var rb = player.GetComponent<Rigidbody>();
+            if (rb != null)
+            {
+                rb.isKinematic = true;
+            }
+
+            GameSettings.Graphics = GraphicsQuality.High;
+            var streamer = root.Streamer;
+            int dense = s.SectorCount > 2 ? 2 : 1;
+            var belt = s.GetSectorLayout(dense);
+            var junk = belt.Center.ToVector3();
+            foreach (var c in belt.Clusters)
+            {
+                if (c.Shape == ClusterShape.Junkyard)
+                {
+                    junk = c.Center.ToVector3();
+                    break;
+                }
+            }
+
+            var other = s.GetSectorLayout(dense == 2 ? 1 : 2);
+            Vector3 otherPos = other != null ? other.Center.ToVector3() + new Vector3(0, 4, -30) : junk + new Vector3(0, 0, 500);
+            Vector3 standAt = junk + new Vector3(0, 3, -55);
+            var rows = new List<Row>();
+            int[] targets = { 1_000, 5_000, 10_000, 25_000, 50_000, 100_000 };
+            foreach (int target in targets)
+            {
+                // the target is split between real objects (at most the default budget) and the instanced far ring
+                int active = Mathf.Min(2500, Mathf.Max(200, target / 4));
+                streamer.SetRadii(70f, 3000f);
+                streamer.SetFarDrawing(3000f, Mathf.Max(1000, target - active));
+                streamer.SetBudgets(active, 3000f, 0);
+                foreach (Scenario mode in System.Enum.GetValues(typeof(Scenario)))
+                {
+                    player.transform.position = standAt;
+                    streamer.StreamNow();
+                    for (int i = 0; i < 40; i++)
+                    {
+                        head.rotation = Quaternion.LookRotation(junk - head.position, Vector3.up);
+                        yield return null; // streaming / rings settle
+                    }
+
+                    _collected = 0;
+                    _maxRebuild = 0f;
+                    _streamedChunks = 0;
+                    var row = new Row { Target = target, Mode = mode };
+                    yield return Measure(root, head, player.transform, standAt, junk, otherPos, mode, row);
+                    row.Active = streamer.ActivePieceCount;
+                    row.Far = streamer.FarInstanceCount;
+                    row.Outer = streamer.OuterInstanceCount;
+                    row.Aggregate = streamer.AggregateInstanceCount;
+                    row.Pieces = row.Active + row.Far + row.Outer;
+                    row.Note = (mode == Scenario.MassCollect ? _collected + " collected; " : string.Empty)
+                               + "rebuild max " + _maxRebuild.ToString("0.0", CultureInfo.InvariantCulture) + " ms; chunks loaded " + _streamedChunks
+                               + "; near r " + streamer.EffectiveNearRadius.ToString("0", CultureInfo.InvariantCulture) + " m";
+                    rows.Add(row);
+                }
+            }
+
+            Write(rows);
+            Application.Quit(0);
+        }
+
+        private readonly List<DebrisPiece> _near = new List<DebrisPiece>();
+
+        private IEnumerator Measure(GameRoot root, Transform head, Transform body, Vector3 standAt, Vector3 look, Vector3 otherPos, Scenario mode, Row row)
+        {
+            var frames = new List<float>();
+            using var sys = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "System Used Memory");
+            using var dc = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count");
+            using var bc = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Batches Count");
+            using var tr = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Triangles Count");
+            using var gc = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame");
+            using var gfx = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "Gfx Used Memory");
+            using var phys = ProfilerRecorder.StartNew(ProfilerCategory.Physics, "Physics.Processing");
+            var timings = new FrameTiming[1];
+            double cpu = 0, gpu = 0, physSum = 0;
+            int timingN = 0, physN = 0;
+            long threadStart = System.GC.GetAllocatedBytesForCurrentThread();
+            float t0 = Time.realtimeSinceStartup;
+            float budget = 0f;
+            int loadedBefore = root.Streamer.LoadedChunkCount;
+            bool switched = false;
+            while (Time.realtimeSinceStartup - t0 < SecondsPerScenario)
+            {
+                float t = Time.realtimeSinceStartup - t0;
+                switch (mode)
+                {
+                    case Scenario.Turn:
+                        // a fast look around: 180°/s yaw with a pitch wave
+                        head.rotation = Quaternion.Euler(Mathf.Sin(t * 2f) * 35f, t * 180f, 0f);
+                        break;
+                    case Scenario.Fly:
+                    {
+                        Vector3 to = look + (look - standAt);
+                        float k = Mathf.PingPong(t * 20f / Mathf.Max(1f, (to - standAt).magnitude), 1f); // 20 m/s
+                        body.position = Vector3.Lerp(standAt, to, k);
+                        head.rotation = Quaternion.LookRotation(to - standAt, Vector3.up);
+                        break;
+                    }
+
+                    case Scenario.MassCollect:
+                        head.rotation = Quaternion.LookRotation(look - head.position, Vector3.up);
+                        Collect(root, head.position, ref budget);
+                        break;
+                    case Scenario.SectorChange:
+                        // jump to the other sector halfway (the capsule travel ends like this: everything restreams)
+                        if (!switched && t > SecondsPerScenario * 0.5f)
+                        {
+                            body.position = otherPos;
+                            switched = true;
+                        }
+
+                        head.rotation = Quaternion.LookRotation((switched ? otherPos + Vector3.forward * 40f : look) - head.position, Vector3.up);
+                        break;
+                    default:
+                        head.rotation = Quaternion.LookRotation(look - head.position, Vector3.up);
+                        break;
+                }
+
+                yield return null;
+                frames.Add(Time.unscaledDeltaTime * 1000f);
+                _maxRebuild = Mathf.Max(_maxRebuild, root.Streamer.LastRebuildMs);
+                FrameTimingManager.CaptureFrameTimings();
+                if (FrameTimingManager.GetLatestTimings(1, timings) > 0)
+                {
+                    cpu += timings[0].cpuFrameTime;
+                    gpu += timings[0].gpuFrameTime;
+                    timingN++;
+                }
+
+                if (phys.Valid)
+                {
+                    physSum += phys.LastValue / 1e6;
+                    physN++;
+                }
+            }
+
+            _streamedChunks = Mathf.Abs(root.Streamer.LoadedChunkCount - loadedBefore);
+            frames.Sort();
+            float sum = 0f;
+            foreach (float x in frames)
+            {
+                sum += x;
+            }
+
+            row.AvgMs = frames.Count > 0 ? sum / frames.Count : 0f;
+            row.P99Ms = frames.Count > 0 ? frames[Mathf.Min(frames.Count - 1, (int)(frames.Count * 0.99f))] : 0f;
+            row.MaxMs = frames.Count > 0 ? frames[frames.Count - 1] : 0f;
+            int worst = Mathf.Max(1, frames.Count / 100);
+            float worstSum = 0f;
+            for (int i = frames.Count - worst; i < frames.Count; i++)
+            {
+                worstSum += frames[i];
+            }
+
+            row.Low1Fps = worstSum > 0f ? 1000f / (worstSum / worst) : 0f;
+            row.Cpu = timingN > 0 && cpu > 0 ? (cpu / timingN).ToString("0.00", CultureInfo.InvariantCulture) : "n/a";
+            row.Gpu = timingN > 0 && gpu > 0 ? (gpu / timingN).ToString("0.00", CultureInfo.InvariantCulture) : "n/a";
+            row.DrawCalls = dc.Valid ? dc.LastValue.ToString(CultureInfo.InvariantCulture) : "n/a (" + root.Streamer.LastDrawCalls + " instanced)";
+            row.Batches = bc.Valid ? bc.LastValue.ToString(CultureInfo.InvariantCulture) : "n/a";
+            row.Tris = tr.Valid ? tr.LastValue.ToString(CultureInfo.InvariantCulture) : "n/a";
+            long thread = System.GC.GetAllocatedBytesForCurrentThread() - threadStart;
+            row.Gc = gc.Valid ? gc.LastValue + " B" : frames.Count > 0 && thread >= 0 ? "~" + (thread / frames.Count) + " B" : "n/a";
+            row.Sys = sys.Valid ? (sys.LastValue / (1024 * 1024)) + " MB" : (System.Diagnostics.Process.GetCurrentProcess().WorkingSet64 / (1024 * 1024)) + " MB (WS)";
+            row.Gfx = gfx.Valid ? (gfx.LastValue / (1024 * 1024)) + " MB" : "n/a";
+            row.Physics = physN > 0 ? (physSum / physN).ToString("0.00", CultureInfo.InvariantCulture) : "n/a";
+        }
+
+        /// <summary>Mass collection: 40 pieces a second around the camera (real pickups; a full hold is burned, sandbox).</summary>
+        private void Collect(GameRoot root, Vector3 at, ref float budget)
+        {
+            budget += Time.unscaledDeltaTime * 40f;
+            _near.Clear();
+            _near.AddRange(root.Streamer.ActivePieces);
+            foreach (var piece in _near)
+            {
+                if (budget < 1f)
+                {
+                    break;
+                }
+
+                if (piece == null || !piece.gameObject.activeInHierarchy || (piece.transform.position - at).sqrMagnitude > 40f * 40f)
+                {
+                    continue;
+                }
+
+                var outcome = root.TryCollectDebris(piece.DebrisId);
+                if (outcome == CollectOutcome.Collected)
+                {
+                    budget -= 1f;
+                    _collected++;
+                }
+                else if (outcome == CollectOutcome.InventoryFull)
+                {
+                    root.Session.RecycleCarried();
+                    break;
+                }
+            }
+        }
+
+        private void Write(List<Row> rows)
+        {
+            var sb = new StringBuilder();
+            sb.AppendLine("# M14 stress " + Screen.width + "x" + Screen.height + " (" + SystemInfo.graphicsDeviceName + ", " + SystemInfo.processorType + ", "
+                          + SystemInfo.systemMemorySize + " MB RAM, " + SystemInfo.graphicsMemorySize + " MB VRAM)");
+            sb.AppendLine();
+            sb.AppendLine("| Target | Pieces shown (objects / far / outer, aggregates) | Scenario | FPS avg | 1% low FPS | ms p99 | ms max | CPU ms | GPU ms | Draw calls | Batches | Tris | GC/frame | RAM | VRAM (Gfx) | Physics ms | Note |");
+            sb.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
+            foreach (var r in rows)
+            {
+                sb.AppendLine(string.Format(CultureInfo.InvariantCulture,
+                    "| {0} | {1} ({2} / {3} / {4}, {5}) | {6} | {7:0} | {8:0} | {9:0.0} | {10:0.0} | {11} | {12} | {13} | {14} | {15} | {16} | {17} | {18} | {19} | {20} |",
+                    r.Target, r.Pieces, r.Active, r.Far, r.Outer, r.Aggregate, r.Mode, r.AvgMs > 0 ? 1000f / r.AvgMs : 0f, r.Low1Fps, r.P99Ms, r.MaxMs,
+                    r.Cpu, r.Gpu, r.DrawCalls, r.Batches, r.Tris, r.Gc, r.Sys, r.Gfx, r.Physics, r.Note));
+            }
+
+            File.WriteAllText(Path.Combine(_dir, "stress_" + Screen.width + "x" + Screen.height + ".md"), sb.ToString());
+        }
+    }
+}

@@ -953,6 +953,14 @@ namespace SpaceCleaner.Gameplay
             _storyTimer = 0f;
             EnsureRuntimeHelpers();
 
+            // M14: the debris families of the Asset Factory join the variants of their types (visual only)
+            var typeIds = new List<string>();
+            foreach (var t in Session.Balance.DebrisTypes)
+            {
+                typeIds.Add(t?.Id);
+            }
+
+            ArtLibrary.RegisterDebrisTypes(typeIds);
             if (debrisField != null)
             {
                 debrisField.Spawn(Session);
@@ -966,7 +974,7 @@ namespace SpaceCleaner.Gameplay
             foreach (string note in Session.RestoreNotes)
             {
                 Debug.LogWarning("[SpaceCleaner] " + note);
-                PostMessage(UiText.SectorProgressReset, true, 8f);
+                PostMessage(note.Contains("carried over") ? UiText.SectorProgressCarriedOver : UiText.SectorProgressReset, !note.Contains("carried over"), 8f);
             }
 
             if (wreckField != null)
@@ -1319,8 +1327,34 @@ namespace SpaceCleaner.Gameplay
                 piece.PlayCollected(player != null ? player.Head : null, config.CollectFlightSeconds);
             }
 
-            Play(SfxKind.Pickup);
+            // M14: mass collection (gravity collector, net, dense clusters) takes dozens of pieces a second; one pickup
+            // sound per 70 ms, a little louder for a bigger burst, instead of dozens of overlapping clicks
+            float now = Time.unscaledTime;
+            bool sameBurst = now - _lastPickup < 0.6f;
+            _collectBurst = sameBurst ? _collectBurst + 1 : 1;
+            long u = Session != null && Session.Ledger.IsValidId(id) ? Session.Ledger.GetUnits(id) : 0;
+            _collectBurstUnits = sameBurst ? _collectBurstUnits + u : u;
+            _lastPickup = now;
+            if (now - _lastPickupSound >= 0.07f)
+            {
+                _lastPickupSound = now;
+                PlaySound(SfxKind.Pickup, Mathf.Min(0.3f, 0.02f * (_collectBurst - 1)));
+            }
         }
+
+        private float _lastPickupSound = -1f;
+        private float _lastPickup = -10f;
+        private int _collectBurst;
+        private long _collectBurstUnits;
+
+        /// <summary>M14: pieces collected in the current burst (it ends after 0.6 s without a pickup; shown a while longer).</summary>
+        public int CollectBurst => Time.unscaledTime - _lastPickup < 1.6f ? _collectBurst : 0;
+
+        /// <summary>M14: units collected in the current burst.</summary>
+        public long CollectBurstUnits => Time.unscaledTime - _lastPickup < 1.6f ? _collectBurstUnits : 0;
+
+        /// <summary>M14: 1 right after a pickup, fading to 0 once the burst is over (HUD counter).</summary>
+        public float CollectBurstAlpha => Mathf.Clamp01(1.6f - (Time.unscaledTime - _lastPickup));
 
         private void OnDebrisRecycled(RecycleResult result)
         {

@@ -109,6 +109,12 @@ namespace SpaceCleaner.Core
             public int PageSize;
             public long TotalUnits;
             public readonly Dictionary<int, byte[]> Pages = new Dictionary<int, byte[]>();
+
+            /// <summary>M14: units of this segment per location (cluster remaining / cleaned share).</summary>
+            public readonly long[] LocUnits = new long[LocationCount];
+
+            /// <summary>M14: change stamp of each touched page (renderers rebuild only what changed).</summary>
+            public readonly Dictionary<int, long> Stamps = new Dictionary<int, long>();
         }
 
         public DebrisLedger(IReadOnlyList<long> unitsPerPiece)
@@ -226,6 +232,13 @@ namespace SpaceCleaner.Core
 
         public long GetGroupTotal(int group) => group >= 0 && group < GroupCount ? _groupTotals[group] : 0;
 
+        /// <summary>M14: number of segments (in the order they were given).</summary>
+        public int SegmentCount => _segments.Length;
+
+        public long GetSegmentTotal(int segment) => _segments[segment].TotalUnits;
+
+        public long GetSegmentUnits(int segment, DebrisLocation location) => _segments[segment].LocUnits[(int)location];
+
         public long GetGroupUnits(int group, DebrisLocation location)
             => group >= 0 && group < GroupCount ? _groupUnits[group * LocationCount + (int)location] : 0;
 
@@ -237,6 +250,23 @@ namespace SpaceCleaner.Core
         }
 
         public bool IsValidId(int id) => id >= 0 && id < Count;
+
+        private long _version = 1;
+        private long _resetStamp = 1;
+
+        /// <summary>M14: grows with every change of any piece.</summary>
+        public long Version => _version;
+
+        /// <summary>
+        /// M14: a stamp that changes whenever a piece of the page (chunk) holding <paramref name="id"/> changes place, so a
+        /// view can keep what it built for a chunk until the stamp moves. Cheap: one dictionary lookup.
+        /// </summary>
+        public long PageStamp(int id)
+        {
+            EnsureValid(id);
+            var seg = FindSegment(id);
+            return seg.Stamps.TryGetValue((id - seg.Start) / seg.PageSize, out long s) ? s : _resetStamp;
+        }
 
         public int GroupOf(int id)
         {
@@ -299,7 +329,10 @@ namespace SpaceCleaner.Core
             long u = seg.Pattern[local % seg.Pattern.Length];
             AddToTotal(seg.Group, from, -u);
             AddToTotal(seg.Group, to, u);
+            seg.LocUnits[(int)from] -= u;
+            seg.LocUnits[(int)to] += u;
             page[local % seg.PageSize] = (byte)to;
+            seg.Stamps[pageIndex] = ++_version;
             if (to == DebrisLocation.Recycled)
             {
                 RecycledCount++;
@@ -500,6 +533,7 @@ namespace SpaceCleaner.Core
 
         private void ResetLocations()
         {
+            _resetStamp = ++_version;
             WorldUnits = 0;
             CarriedUnits = 0;
             RecycledUnits = 0;
@@ -513,6 +547,9 @@ namespace SpaceCleaner.Core
             foreach (var seg in _segments)
             {
                 seg.Pages.Clear();
+                seg.Stamps.Clear();
+                Array.Clear(seg.LocUnits, 0, seg.LocUnits.Length);
+                seg.LocUnits[(int)seg.Initial] = seg.TotalUnits;
                 AddToTotal(seg.Group, seg.Initial, seg.TotalUnits);
             }
         }

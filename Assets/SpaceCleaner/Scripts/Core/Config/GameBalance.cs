@@ -381,11 +381,18 @@ namespace SpaceCleaner.Core
         public float TintG = 0.6f;
         public float TintB = 0.3f;
 
+        /// <summary>
+        /// M14 (data version 9): debris clusters instead of the even grid (null or disabled = the M4 grid). Saves made with
+        /// the grid are migrated: the recycled units stay exactly, placed where the player had cleaned.
+        /// </summary>
+        public SectorClusterSettings Clusters;
+
         public Float3 Center => new Float3(CenterX, CenterY, CenterZ);
 
         public SectorDefinition Clone()
         {
             var copy = (SectorDefinition)MemberwiseClone();
+            copy.Clusters = Clusters?.Clone();
             copy.Debris = new List<SectorDebrisEntry>();
             foreach (var d in Debris ?? new List<SectorDebrisEntry>())
             {
@@ -634,6 +641,9 @@ namespace SpaceCleaner.Core
 
             // M13: equipment, its upgrades, technologies and component sources (data version 8).
             EquipmentDefaults.Apply(b);
+
+            // M14: dense debris clusters, a denser start, the economy retuned (data version 9).
+            DensityDefaults.Apply(b);
             return b;
         }
 

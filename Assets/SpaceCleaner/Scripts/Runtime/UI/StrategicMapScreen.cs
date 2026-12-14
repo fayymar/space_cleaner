@@ -406,6 +406,25 @@ namespace SpaceCleaner.Gameplay
                 }
             }
 
+            // M14: how many clusters the sector holds and how many are cleared (≥ 95 % recycled)
+            var lay = k > 0 ? s.GetSectorLayout(k) : null;
+            if (lay != null && lay.IsClustered)
+            {
+                int clusters = 0, cleared = 0;
+                foreach (var c in lay.Clusters)
+                {
+                    if (c.Shape == ClusterShape.FineField)
+                    {
+                        continue;
+                    }
+
+                    clusters++;
+                    cleared += s.ClusterCleanedFraction(k, c.Index) >= 0.95 ? 1 : 0;
+                }
+
+                sb.Append('\n').Append(UiText.ClusterSummary(clusters, cleared));
+            }
+
             _recommend.text = sb.ToString();
             bool vessel = s.Vessel != null;
             _vesselButton.Rect.gameObject.SetActive(vessel && open);

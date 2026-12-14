@@ -510,7 +510,8 @@ namespace SpaceCleaner.Tests.Core
         [Test]
         public void Defaults_AreValid_AndThreeSectorsGrowTenfold()
         {
-            var b = GameBalance.CreatePrototypeDefaults();
+            // the even-grid world of data versions 4–8 (frozen; M14 clusters: M14Tests.Economy_*)
+            var b = BalanceMigration.M8Defaults();
             Assert.That(b.Validate(), Is.Empty);
             Assert.That(b.Sectors.Count, Is.EqualTo(2), "Landing zone + 2 sectors = 3 approved sectors.");
             var s = GameSession.CreateNew(b);
@@ -576,6 +577,7 @@ namespace SpaceCleaner.Tests.Core
             Assert.That(b.Validate(), Has.Some.Contains("centre"));
 
             b = GameBalance.CreatePrototypeDefaults();
+            b.Sectors[1].Clusters = null; // the even grid grows with the sector (clusters: M14Tests)
             b.Sectors[1].PiecesPerChunk = SectorDefinition.MaxPiecesPerChunk;
             b.Sectors[1].RadiusMeters = 5000f;
             b.Sectors[1].HalfHeightMeters = 2000f;
@@ -594,7 +596,8 @@ namespace SpaceCleaner.Tests.Core
         [Test]
         public void UnreachableThreshold_IsADeadEnd()
         {
-            var b = GameBalance.CreatePrototypeDefaults();
+            // relies on the heavy (×100) belt pieces of the even-grid world; the M14 variant is in M14Tests
+            var b = BalanceMigration.M8Defaults();
             b.Upgrades.RemoveAll(u => u.Id == "capacity_8" || u.Id == "capacity_7" || u.Id == "capacity_6" || u.Id == "capacity_5");
             var errors = b.Validate();
             Assert.That(errors, Has.Some.Contains("never opens").Or.Some.Contains("can never be collected"));
@@ -612,8 +615,8 @@ namespace SpaceCleaner.Tests.Core
         public void CargoLevelBoughtTooLate_IsFoundByTheSimulation()
         {
             // The satellite belt has pieces of up to 500 units (tank x100 is absent; panel 5 x 100).
-            // Without a hold for them the belt can only be cleaned partly.
-            var b = GameBalance.CreatePrototypeDefaults();
+            // Without a hold for them the belt can only be cleaned partly. (Even-grid world of data version 8; M14: M14Tests.)
+            var b = BalanceMigration.M8Defaults();
             b.Upgrades.RemoveAll(u => u.Effect == UpgradeEffectKind.InventoryCapacity && u.EffectValue > 300);
             Assert.That(b.Validate(), Has.Some.Contains("Dead end"));
         }
@@ -667,7 +670,7 @@ namespace SpaceCleaner.Tests.Core
             var migrated = BalanceMigration.Migrate(mine, BalanceMigration.CurrentVersion, new List<string>());
             Assert.That(migrated.Sectors[0].DisplayName, Is.EqualTo("Моё кладбище"));
             Assert.That(migrated.Sectors[0].UnlockCleanFraction, Is.EqualTo(0.4));
-            Assert.That(BalanceMigration.CurrentVersion, Is.EqualTo(8)); // data version 8: M13 equipment
+            Assert.That(BalanceMigration.CurrentVersion, Is.EqualTo(9)); // data version 9: M14 debris clusters
         }
 
         [Test]

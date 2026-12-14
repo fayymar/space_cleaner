@@ -40,6 +40,11 @@ namespace SpaceCleaner.Tests.PlayMode
             Vector3 viewer = Root.Player.Head.position;
             var layout = s.GetSectorLayout(1);
             int checkedPieces = 0;
+
+            // M14: the interactive radius follows the piece budget in dense clusters; inside it, no ghosts
+            float interactive = Root.Streamer.InteractiveReach;
+            Assert.That(interactive, Is.GreaterThan(12f), "even in a dense cluster the player has real objects around");
+            Assert.That(Root.Streamer.ActivePieceCount, Is.LessThanOrEqualTo(Root.Streamer.MaxActivePieces));
             for (int id = layout.FirstId; id < layout.FirstWreckPartId; id++)
             {
                 if (s.Ledger.GetLocation(id) != DebrisLocation.World)
@@ -49,7 +54,8 @@ namespace SpaceCleaner.Tests.PlayMode
 
                 var spawn = s.GetSpawn(id);
                 Vector3 pos = new Vector3(spawn.Position.X, spawn.Position.Y, spawn.Position.Z);
-                if (Vector3.Distance(pos, viewer) > Root.Streamer.NearRadius - layout.ChunkSize)
+                // a piece at distance d is in a chunk whose centre is at most d + half the chunk's diagonal away
+                if (Vector3.Distance(pos, viewer) + layout.ChunkEdge(layout.ChunkOfId(id)) * 0.8660254f >= interactive)
                 {
                     continue;
                 }

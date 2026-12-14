@@ -147,6 +147,19 @@ namespace SpaceCleaner.Core
                 }
 
                 long chunks = SectorLayout.CountChunks(s);
+                if (s.Clusters != null && s.Clusters.Enabled)
+                {
+                    try
+                    {
+                        chunks = SectorLayout.Build(b, b.Sectors.IndexOf(s) + 1, 0, 0).ChunkCount; // M14: the real cluster cells
+                    }
+                    catch (ArgumentException e)
+                    {
+                        errors.Add($"{label}: {e.Message}");
+                        continue;
+                    }
+                }
+
                 if (chunks == 0)
                 {
                     errors.Add($"{label} has no chunks: the safe radius covers it or it is too flat.");
@@ -201,9 +214,9 @@ namespace SpaceCleaner.Core
                 {
                     var layout = SectorLayout.Build(b, k, 0, 0);
                     pools[k] = new Pool(layout.Definition.DisplayName) { UnlockFraction = layout.Definition.UnlockCleanFraction };
-                    foreach (long u in layout.SlotUnits)
+                    foreach (var pair in layout.SmallUnitHistogram()) // M14: exact for the cluster recipes too
                     {
-                        pools[k].Add(pools[k].Small, u, layout.ChunkCount);
+                        pools[k].Add(pools[k].Small, pair.Key, pair.Value);
                     }
 
                     foreach (var part in layout.WreckParts)

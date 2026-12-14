@@ -21,7 +21,7 @@ MonoBehaviour:
     InventoryBaseCapacityUnits: 10
     CreditsPerUnit: 1
     FuelPerUnit: 1
-    FuelReturnTarget: 250000
+    FuelReturnTarget: 550000
     CargoSpeedPenalty: 0.3
     DebrisCount: 300
     WorldSeed: 20261207
@@ -643,7 +643,7 @@ MonoBehaviour:
       ChunkSizeMeters: 28
       SafeRadiusMeters: 15
       PiecesPerChunk: 12
-      UnitMultiplier: 10
+      UnitMultiplier: 3
       UnlockCleanFraction: 0.6
       Debris:
       - TypeId: bolt
@@ -671,6 +671,103 @@ MonoBehaviour:
       TintR: 1
       TintG: 0.55
       TintB: 0.25
+      Clusters:
+        Enabled: 1
+        RouteClearance: 28
+        Kinds:
+        - Shape: 5
+          Count: 0
+          RadiusMin: 10
+          RadiusMax: 13
+          Density: 30
+          CoreFraction: 0.45
+          Mix: []
+          CoreMix:
+          - TypeId: panel
+            Weight: 2
+          - TypeId: tank
+            Weight: 3
+          - TypeId: bolt
+            Weight: 1
+          Hazard: 0
+        - Shape: 4
+          Count: 1
+          RadiusMin: 30
+          RadiusMax: 32
+          Density: 170
+          CoreFraction: 0.4
+          Mix: []
+          CoreMix:
+          - TypeId: tank
+            Weight: 3
+          - TypeId: panel
+            Weight: 3
+          - TypeId: wire
+            Weight: 1
+          Hazard: 1
+        - Shape: 0
+          Count: 1
+          RadiusMin: 21
+          RadiusMax: 23
+          Density: 120
+          CoreFraction: 0.3
+          Mix: []
+          CoreMix:
+          - TypeId: tank
+            Weight: 2
+          - TypeId: panel
+            Weight: 2
+          - TypeId: board
+            Weight: 1
+          Hazard: 0
+        - Shape: 0
+          Count: 10
+          RadiusMin: 12
+          RadiusMax: 20
+          Density: 26
+          CoreFraction: 0
+          Mix: []
+          CoreMix: []
+          Hazard: 0
+        - Shape: 1
+          Count: 5
+          RadiusMin: 7
+          RadiusMax: 10
+          Density: 28
+          CoreFraction: 0
+          Mix: []
+          CoreMix: []
+          Hazard: 0
+        - Shape: 2
+          Count: 10
+          RadiusMin: 5
+          RadiusMax: 7
+          Density: 220
+          CoreFraction: 0
+          Mix:
+          - TypeId: tank
+            Weight: 3
+          - TypeId: panel
+            Weight: 2
+          - TypeId: bolt
+            Weight: 1
+          CoreMix: []
+          Hazard: 0
+        - Shape: 6
+          Count: 1
+          RadiusMin: 0
+          RadiusMax: 0
+          Density: 0.6
+          CoreFraction: 0
+          Mix:
+          - TypeId: bolt
+            Weight: 3
+          - TypeId: wire
+            Weight: 2
+          - TypeId: board
+            Weight: 1
+          CoreMix: []
+          Hazard: 0
     - Id: satellite_belt
       DisplayName: "\u041F\u043E\u044F\u0441 \u0441\u043F\u0443\u0442\u043D\u0438\u043A\u043E\u0432"
       CenterX: 1300
@@ -681,8 +778,8 @@ MonoBehaviour:
       ChunkSizeMeters: 30
       SafeRadiusMeters: 15
       PiecesPerChunk: 20
-      UnitMultiplier: 100
-      UnlockCleanFraction: 0.6
+      UnitMultiplier: 15
+      UnlockCleanFraction: 0.1
       Debris:
       - TypeId: bolt
         Weight: 6
@@ -706,6 +803,108 @@ MonoBehaviour:
       TintR: 0.35
       TintG: 0.8
       TintB: 1
+      Clusters:
+        Enabled: 1
+        RouteClearance: 32
+        Kinds:
+        - Shape: 5
+          Count: 0
+          RadiusMin: 9
+          RadiusMax: 12
+          Density: 30
+          CoreFraction: 0.45
+          Mix: []
+          CoreMix:
+          - TypeId: board
+            Weight: 3
+          - TypeId: panel
+            Weight: 2
+          Hazard: 0
+        - Shape: 4
+          Count: 2
+          RadiusMin: 40
+          RadiusMax: 46
+          Density: 82
+          CoreFraction: 0.35
+          Mix: []
+          CoreMix:
+          - TypeId: panel
+            Weight: 3
+          - TypeId: board
+            Weight: 2
+          - TypeId: bolt
+            Weight: 1
+          Hazard: 2
+        - Shape: 3
+          Count: 2
+          RadiusMin: 30
+          RadiusMax: 40
+          Density: 28
+          CoreFraction: 0
+          Mix: []
+          CoreMix: []
+          Hazard: 0
+        - Shape: 0
+          Count: 1
+          RadiusMin: 23
+          RadiusMax: 25
+          Density: 100
+          CoreFraction: 0.3
+          Mix: []
+          CoreMix:
+          - TypeId: panel
+            Weight: 2
+          - TypeId: board
+            Weight: 2
+          - TypeId: bolt
+            Weight: 1
+          Hazard: 0
+        - Shape: 0
+          Count: 12
+          RadiusMin: 12
+          RadiusMax: 22
+          Density: 22
+          CoreFraction: 0
+          Mix: []
+          CoreMix: []
+          Hazard: 0
+        - Shape: 1
+          Count: 6
+          RadiusMin: 8
+          RadiusMax: 12
+          Density: 24
+          CoreFraction: 0
+          Mix: []
+          CoreMix: []
+          Hazard: 0
+        - Shape: 2
+          Count: 8
+          RadiusMin: 5
+          RadiusMax: 7
+          Density: 200
+          CoreFraction: 0
+          Mix:
+          - TypeId: panel
+            Weight: 3
+          - TypeId: board
+            Weight: 2
+          CoreMix: []
+          Hazard: 0
+        - Shape: 6
+          Count: 1
+          RadiusMin: 0
+          RadiusMax: 0
+          Density: 0.5
+          CoreFraction: 0
+          Mix:
+          - TypeId: bolt
+            Weight: 3
+          - TypeId: wire
+            Weight: 2
+          - TypeId: board
+            Weight: 1
+          CoreMix: []
+          Hazard: 0
     Research:
       Components:
       - Id: satellite_cpu
@@ -1989,12 +2188,11 @@ MonoBehaviour:
           \u0438 \u043F\u0435\u0440\u0435\u0440\u0430\u0431\u0430\u0442\u044B\u0432\u0430\u0435\u0442
           \u0438\u0445."
         Branch: 4
-        Tier: 4
+        Tier: 3
         Subtree: 
         UpgradeId: station_1
         RequiresTechIds:
         - t_m13_hauler_1
-        - t_m13_shredder_1
         Components:
         - ComponentId: energy_core
           Count: 1
@@ -2004,7 +2202,7 @@ MonoBehaviour:
           Count: 1
         - ComponentId: hydraulic_drive
           Count: 1
-        ResearchSeconds: 1050
+        ResearchSeconds: 600
         Column: 4
         Row: 7
       - Id: t_m13_station_2
@@ -2051,12 +2249,11 @@ MonoBehaviour:
           \u043F\u043B\u0430\u0442\u0444\u043E\u0440\u043C\u0430 \u043C\u0430\u0441\u0441\u043E\u0432\u043E\u0439
           \u043E\u0447\u0438\u0441\u0442\u043A\u0438 \u0441\u0435\u043A\u0442\u043E\u0440\u0430."
         Branch: 4
-        Tier: 5
+        Tier: 4
         Subtree: 
         UpgradeId: vessel_1
         RequiresTechIds:
         - t_m13_station_1
-        - t_m13_dismantler_1
         Components:
         - ComponentId: quantum_module
           Count: 2
@@ -2064,7 +2261,7 @@ MonoBehaviour:
           Count: 1
         - ComponentId: rare_alloy
           Count: 1
-        ResearchSeconds: 1650
+        ResearchSeconds: 1050
         Column: 5
         Row: 8
       - Id: t_m13_vessel_2
@@ -2501,4 +2698,4 @@ MonoBehaviour:
   interactAimRadius: 0.3
   collectFlightSeconds: 0.3
   autosaveIntervalSeconds: 60
-  dataVersion: 8
+  dataVersion: 9

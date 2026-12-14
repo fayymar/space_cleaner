@@ -303,6 +303,26 @@ namespace SpaceCleaner.Gameplay
             _toolGauge.Fill = HudPalette.EmissiveCyan;
             _containerLine = Label("Container", _toolbar, 16, HudPalette.OffWhite, TextAnchor.MiddleCenter);
             Place(_containerLine.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, h + 76f), new Vector2(700f, 22f), new Vector2(0.5f, 0.5f));
+
+            // M14: one compact counter for mass collection instead of a message per piece
+            _burstLine = Label("CollectBurst", _toolbar, 18, HudPalette.EmissiveCyan, TextAnchor.MiddleCenter, bold: true);
+            Place(_burstLine.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, h + 100f), new Vector2(500f, 24f), new Vector2(0.5f, 0.5f));
+        }
+
+        private Text _burstLine;
+
+        private void UpdateBurst()
+        {
+            int n = _root.CollectBurst;
+            bool show = n >= 3; // single pickups keep the quiet look
+            _burstLine.enabled = show;
+            if (show)
+            {
+                _burstLine.text = UiText.CollectBurst(n, _root.CollectBurstUnits);
+                var c = HudPalette.EmissiveCyan;
+                c.a = _root.CollectBurstAlpha;
+                _burstLine.color = c;
+            }
         }
 
         private Text _toolStatus;
@@ -324,6 +344,7 @@ namespace SpaceCleaner.Gameplay
 
         private void UpdateToolStatus(GameSession s)
         {
+            UpdateBurst();
             var current = _root.Tools != null ? _root.Tools.Current : null;
             var winch = _root.Tools != null ? _root.Tools.Module<WinchTool>() : null;
             string status = current != null && current.Kind != ToolKind.Magnet ? current.HudStatus : null; // the magnet keeps its own centre line
