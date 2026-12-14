@@ -4,3 +4,4 @@ from generators import a2_debris  # noqa: F401
 from generators import a3_vessels  # noqa: F401
 from generators import a4_a5_gear  # noqa: F401
 from generators import m12_research  # noqa: F401
+from generators import m13_equipment  # noqa: F401
