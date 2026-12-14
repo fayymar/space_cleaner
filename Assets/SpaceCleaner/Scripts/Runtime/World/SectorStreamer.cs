@@ -37,7 +37,7 @@ namespace SpaceCleaner.Gameplay
         [SerializeField, Range(1000, 200000)] private int maxFarInstances = 40000;
 
         [Tooltip("M14: at most this many streamed pieces are real objects (dense clusters shrink the interactive radius).")]
-        [SerializeField, Range(200, 10000)] private int maxActivePieces = 2500;
+        [SerializeField, Range(200, 10000)] private int maxActivePieces = 1200; // M14 measured: ~7 ms CPU per 1000 objects with their fragments
 
         [Tooltip("M14: beyond the far ring, up to this distance every fourth piece is drawn with the coarsest mesh.")]
         [SerializeField, Range(100f, 5000f)] private float outerRadius = 1200f;
@@ -132,7 +132,16 @@ namespace SpaceCleaner.Gameplay
         }
 
         private readonly Dictionary<long, ChunkDraw> _farChunks = new Dictionary<long, ChunkDraw>();
+        private readonly Dictionary<long, ChunkDraw> _midChunks = new Dictionary<long, ChunkDraw>();
         private readonly Dictionary<long, ChunkDraw> _outerChunks = new Dictionary<long, ChunkDraw>();
+
+        /// <summary>M14 (measured): inside this distance the far ring keeps LOD1 meshes and the A11 fragments; beyond it LOD2, no fragments.</summary>
+        public const float FarDetailRadius = 110f;
+
+        /// <summary>M14 (measured): chunk contributions built per ring rebuild at most; the rest follows next frames (no 100 ms hitches).</summary>
+        public const int ChunkBuildsPerRebuild = 160;
+
+        private int _buildsLeft;
         private float _nearEffective = 70f;
         private float _streamTimer;
         private Vector3 _streamedAt = new Vector3(float.MaxValue, 0f, 0f);
@@ -180,6 +189,7 @@ namespace SpaceCleaner.Gameplay
             UnloadAll();
             _chunkCache.Clear();
             _farChunks.Clear();
+            _midChunks.Clear();
             _outerChunks.Clear();
             _session = session;
             _farDirty = true;
@@ -610,6 +620,14 @@ namespace SpaceCleaner.Gameplay
                 _outerChunks.Clear();
             }
 
+            if (_midChunks.Count > 30000)
+            {
+                _midChunks.Clear();
+            }
+
+            _buildsLeft = ChunkBuildsPerRebuild;
+            float detailSqr = FarDetailRadius * FarDetailRadius;
+
             for (int k = 1; k < _session.SectorCount; k++)
             {
                 if (!_session.IsSectorUnlocked(k))
@@ -635,13 +653,20 @@ namespace SpaceCleaner.Gameplay
                         continue; // real objects there
                     }
 
-                    bool far = (layout.ChunkCenter(c) - pos).SqrMagnitude <= farSqr && FarInstanceCount < maxFarInstances;
+                    float dSqr = (layout.ChunkCenter(c) - pos).SqrMagnitude;
+                    bool far = dSqr <= farSqr && FarInstanceCount < maxFarInstances;
                     if (!far && OuterInstanceCount >= maxOuterInstances)
                     {
                         break; // sorted by distance: everything after is further
                     }
 
-                    var draw = ChunkFor(k, c, far);
+                    int tier = !far ? 2 : dSqr <= detailSqr ? 0 : 1;
+                    var draw = ChunkFor(k, c, tier);
+                    if (draw == null)
+                    {
+                        _farDirty = true; // build budget spent: this chunk comes in a following frame
+                        continue;
+                    }
                     for (int i = 0; i < draw.Matrices.Count; i++)
                     {
                         draw.Batches[i].Add(draw.Matrices[i]);
@@ -673,9 +698,15 @@ namespace SpaceCleaner.Gameplay
         }
 
 
-        private ChunkDraw ChunkFor(int sector, int chunk, bool far)
+        /// <summary>Far variants: a spread subset (instanced batches are per mesh, 170+ looks would cost a draw call each).</summary>
+        private static int SubsetVariant(int variant, int count, int subset)
+            => count <= subset ? variant : (variant % subset) * count / subset;
+
+        /// <summary>tier 0 = far ring up close (LOD1 + fragments), 1 = far ring (LOD2), 2 = outer ring (LOD2, every fourth piece).</summary>
+        private ChunkDraw ChunkFor(int sector, int chunk, int tier)
         {
-            var cache = far ? _farChunks : _outerChunks;
+            bool far = tier < 2;
+            var cache = tier == 0 ? _farChunks : tier == 1 ? _midChunks : _outerChunks;
             long key = Key(sector, chunk);
             var layout = _session.GetSectorLayout(sector);
             long stamp = _session.Ledger.PageStamp(layout.IdOf(chunk, 0));
@@ -684,6 +715,12 @@ namespace SpaceCleaner.Gameplay
                 return draw;
             }
 
+            if (_buildsLeft <= 0)
+            {
+                return draw; // stale is better than a hole; null when never built
+            }
+
+            _buildsLeft--;
             draw = draw ?? new ChunkDraw();
             draw.Stamp = stamp;
             draw.Batches.Clear();
@@ -705,8 +742,10 @@ namespace SpaceCleaner.Gameplay
                     continue; // outer ring: every fourth piece stands for its neighbours
                 }
 
-                int variant = ArtLibrary.VariantIndex(s.Id, VariantCount(s.TypeIndex));
-                var batch = far ? Batch(sector, s.TypeIndex, variant) : Batch(sector, s.TypeIndex, variant % 3, FarLod + 1);
+                int count = VariantCount(s.TypeIndex);
+                int variant = ArtLibrary.VariantIndex(s.Id, count);
+                var batch = tier == 0 ? Batch(sector, s.TypeIndex, SubsetVariant(variant, count, 12))
+                    : Batch(sector, s.TypeIndex, SubsetVariant(variant, count, 6), FarLod + 1);
                 float scale = far ? s.Scale : s.Scale * 1.6f;
                 var m = Matrix4x4.TRS(s.Position.ToVector3(), Quaternion.Euler(s.EulerDegrees.ToVector3()), Vector3.one * scale);
                 draw.Batches.Add(batch);
@@ -720,15 +759,15 @@ namespace SpaceCleaner.Gameplay
                 draw.Ids.Add(s.Id);
                 draw.ItemOfPiece.Add(draw.Matrices.Count - 1);
                 draw.Radii.Add(DebrisCluster.MeshRadius(batch.Mesh) * s.Scale);
-                if (ArtLibrary.Active != null && field != null)
+                if (tier == 0 && ArtLibrary.Active != null && field != null)
                 {
-                    // A11: the piece's visual aggregate (tiny fragments), LOD2, same logical object.
+                    // A11: the piece's visual aggregate (tiny fragments), LOD2, same logical object; only up close
                     int n = DebrisCluster.Count(s.Id);
                     float pieceRadius = DebrisCluster.MeshRadius(field.MeshFor(s.TypeIndex, s.Id));
                     for (int i = 0; i < n; i++)
                     {
                         var frag = DebrisCluster.Get(s.Id, i, field.VariantCount, pieceRadius);
-                        draw.Batches.Add(Batch(sector, frag.Type, frag.Variant, FarLod + 1));
+                        draw.Batches.Add(Batch(sector, frag.Type, SubsetVariant(frag.Variant, VariantCount(frag.Type), 4), FarLod + 1));
                         draw.Matrices.Add(m * Matrix4x4.TRS(frag.Offset, frag.Rotation, Vector3.one * frag.Scale));
                     }
                 }

@@ -59,7 +59,12 @@ namespace SpaceCleaner.Gameplay
             Fly,
             MassCollect,
             SectorChange,
+
+            /// <summary>Gravity collector held + magnet-style pickups + 4 collector drones + a beacon, at once.</summary>
+            ToolsAndDrones,
         }
+
+        private ScriptedInputSource _input;
 
         private sealed class Row
         {
@@ -98,6 +103,20 @@ namespace SpaceCleaner.Gameplay
             {
             }
 
+            foreach (var u in s.Balance.Upgrades)
+            {
+                if (u.Effect == UpgradeEffectKind.DroneCount || u.Effect == UpgradeEffectKind.DroneTier || u.Effect == UpgradeEffectKind.GravityTier
+                    || u.Effect == UpgradeEffectKind.MagnetTier || u.Effect == UpgradeEffectKind.BeaconCount || u.Effect == UpgradeEffectKind.NetTier)
+                {
+                    BuyChain(s, u);
+                }
+            }
+
+            s.TrySetLoadoutSlot(0, ToolKind.Magnet);
+            s.TrySetLoadoutSlot(1, ToolKind.GravityCollector);
+            s.TrySetLoadoutSlot(2, ToolKind.CaptureNet);
+            _input = new ScriptedInputSource();
+            root.Input.SetSource(_input);
             var player = root.Player;
             var head = player.GetComponentInChildren<Camera>().transform;
             player.enabled = false; // the probe drives the camera
@@ -109,6 +128,8 @@ namespace SpaceCleaner.Gameplay
 
             GameSettings.Graphics = GraphicsQuality.High;
             var streamer = root.Streamer;
+            yield return null;
+            int presetActive = streamer.MaxActivePieces; // the High preset's interactive budget
             int dense = s.SectorCount > 2 ? 2 : 1;
             var belt = s.GetSectorLayout(dense);
             var junk = belt.Center.ToVector3();
@@ -129,7 +150,7 @@ namespace SpaceCleaner.Gameplay
             foreach (int target in targets)
             {
                 // the target is split between real objects (at most the default budget) and the instanced far ring
-                int active = Mathf.Min(2500, Mathf.Max(200, target / 4));
+                int active = Mathf.Min(presetActive, Mathf.Max(200, target / 4));
                 streamer.SetRadii(70f, 3000f);
                 streamer.SetFarDrawing(3000f, Mathf.Max(1000, target - active));
                 streamer.SetBudgets(active, 3000f, 0);
@@ -153,7 +174,8 @@ namespace SpaceCleaner.Gameplay
                     row.Outer = streamer.OuterInstanceCount;
                     row.Aggregate = streamer.AggregateInstanceCount;
                     row.Pieces = row.Active + row.Far + row.Outer;
-                    row.Note = (mode == Scenario.MassCollect ? _collected + " collected; " : string.Empty)
+                    row.Note = (mode == Scenario.ToolsAndDrones ? _toolsNote : string.Empty)
+                               + (mode == Scenario.MassCollect || mode == Scenario.ToolsAndDrones ? _collected + " collected; " : string.Empty)
                                + "rebuild max " + _maxRebuild.ToString("0.0", CultureInfo.InvariantCulture) + " ms; chunks loaded " + _streamedChunks
                                + "; near r " + streamer.EffectiveNearRadius.ToString("0", CultureInfo.InvariantCulture) + " m";
                     rows.Add(row);
@@ -165,6 +187,22 @@ namespace SpaceCleaner.Gameplay
         }
 
         private readonly List<DebrisPiece> _near = new List<DebrisPiece>();
+        private string _toolsNote = string.Empty;
+
+        private static void BuyChain(GameSession s, UpgradeDefinition u)
+        {
+            if (u == null || s.Upgrades.IsOwned(u.Id))
+            {
+                return;
+            }
+
+            if (!string.IsNullOrEmpty(u.RequiresUpgradeId))
+            {
+                BuyChain(s, s.Balance.FindUpgrade(u.RequiresUpgradeId));
+            }
+
+            s.TryPurchaseUpgrade(u.Id);
+        }
 
         private IEnumerator Measure(GameRoot root, Transform head, Transform body, Vector3 standAt, Vector3 look, Vector3 otherPos, Scenario mode, Row row)
         {
@@ -206,6 +244,18 @@ namespace SpaceCleaner.Gameplay
                         head.rotation = Quaternion.LookRotation(look - head.position, Vector3.up);
                         Collect(root, head.position, ref budget);
                         break;
+                    case Scenario.ToolsAndDrones:
+                        if (!switched)
+                        {
+                            switched = true;
+                            root.Session.TrySelectTool(ToolKind.GravityCollector);
+                            root.Session.TryDeployBeacon(root.CurrentSector, (look + Vector3.left * 15f).ToFloat3());
+                            _input.Held = new PlayerInputFrame { PrimaryHeld = true };
+                        }
+
+                        head.rotation = Quaternion.LookRotation(look - head.position, Vector3.up);
+                        Collect(root, head.position, ref budget);
+                        break;
                     case Scenario.SectorChange:
                         // jump to the other sector halfway (the capsule travel ends like this: everything restreams)
                         if (!switched && t > SecondsPerScenario * 0.5f)
@@ -237,6 +287,12 @@ namespace SpaceCleaner.Gameplay
                     physSum += phys.LastValue / 1e6;
                     physN++;
                 }
+            }
+
+            if (mode == Scenario.ToolsAndDrones)
+            {
+                _input.Held = default;
+                _toolsNote = root.Session.BusyDroneCount + "/" + root.Session.DroneCount + " drones busy, tool " + root.Session.SelectedTool + "; ";
             }
 
             _streamedChunks = Mathf.Abs(root.Streamer.LoadedChunkCount - loadedBefore);

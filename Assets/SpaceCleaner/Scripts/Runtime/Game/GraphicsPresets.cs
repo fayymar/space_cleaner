@@ -39,13 +39,13 @@ namespace SpaceCleaner.Gameplay
             switch (q)
             {
                 case GraphicsQuality.Low:
-                    return new Preset { RenderScale = 0.8f, Msaa = 1, ShadowDistance = 30f, LodBias = 0.6f, MipLimit = 1, Post = false, FarRadius = 250f, FarInstances = 15000, ActivePieces = 1500, OuterRadius = 700f, OuterInstances = 10000 };
+                    return new Preset { RenderScale = 0.8f, Msaa = 1, ShadowDistance = 30f, LodBias = 0.6f, MipLimit = 1, Post = false, FarRadius = 250f, FarInstances = 8000, ActivePieces = 600, OuterRadius = 700f, OuterInstances = 3000 };
                 case GraphicsQuality.Medium:
-                    return new Preset { RenderScale = 1f, Msaa = 1, ShadowDistance = 45f, LodBias = 0.8f, MipLimit = 0, Post = true, FarRadius = 320f, FarInstances = 25000, ActivePieces = 2000, OuterRadius = 1000f, OuterInstances = 18000 };
+                    return new Preset { RenderScale = 1f, Msaa = 1, ShadowDistance = 45f, LodBias = 0.8f, MipLimit = 0, Post = true, FarRadius = 320f, FarInstances = 15000, ActivePieces = 900, OuterRadius = 1000f, OuterInstances = 6000 };
                 case GraphicsQuality.Ultra:
-                    return new Preset { RenderScale = 1f, Msaa = 4, ShadowDistance = 90f, LodBias = 1.6f, MipLimit = 0, Post = true, FarRadius = 600f, FarInstances = 60000, ActivePieces = 4000, OuterRadius = 1800f, OuterInstances = 40000 };
+                    return new Preset { RenderScale = 1f, Msaa = 4, ShadowDistance = 90f, LodBias = 1.6f, MipLimit = 0, Post = true, FarRadius = 600f, FarInstances = 40000, ActivePieces = 2000, OuterRadius = 1800f, OuterInstances = 20000 };
                 default:
-                    return new Preset { RenderScale = 1f, Msaa = 2, ShadowDistance = 60f, LodBias = 1.1f, MipLimit = 0, Post = true, FarRadius = 400f, FarInstances = 40000, ActivePieces = 2500, OuterRadius = 1200f, OuterInstances = 25000 };
+                    return new Preset { RenderScale = 1f, Msaa = 2, ShadowDistance = 60f, LodBias = 1.1f, MipLimit = 0, Post = true, FarRadius = 400f, FarInstances = 22000, ActivePieces = 1200, OuterRadius = 1200f, OuterInstances = 8000 }; // M14: ~31k instances, the stable 60 FPS level measured on the target PC
             }
         }
 
