@@ -15,6 +15,11 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../../Assets/SpaceCleaner/Tests/EditMode/Core/**/*.cs" />
+    <!-- A11/A12 art tests use UnityEngine and the Gameplay assembly: Unity-only. -->
+    <Compile Remove="../../../Assets/SpaceCleaner/Tests/EditMode/Core/A11ArtTests.cs" />
+    <Compile Remove="../../../Assets/SpaceCleaner/Tests/EditMode/Core/A12Tests.cs" />
+    <Compile Remove="../../../Assets/SpaceCleaner/Tests/EditMode/Core/M12UnityTests.cs" />
+    <Compile Remove="../../../Assets/SpaceCleaner/Tests/EditMode/Core/UiTextAuditTests.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Core/SpaceCleaner.Core.csproj" />

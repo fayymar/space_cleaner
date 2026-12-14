@@ -70,6 +70,9 @@ namespace SpaceCleaner.Gameplay
             public float Radius;
             public Color Color;
             public int Key;
+
+            /// <summary>M12: scanner pulse weight 0..1 (0 = not revealed by a pulse).</summary>
+            public float Scan;
         }
 
         private readonly Dictionary<Mesh, Batch> _rimBatches = new Dictionary<Mesh, Batch>();
@@ -91,7 +94,60 @@ namespace SpaceCleaner.Gameplay
         /// <summary>Debris ids highlighted in the last frame (tests: only real world debris may be here).</summary>
         public readonly List<int> HighlightedIds = new List<int>();
 
+        /// <summary>Debris ids the lock magnet is pulling now (set by ToolController; outlined cyan like a scan).</summary>
+        public static readonly HashSet<int> MagnetLocked = new HashSet<int>();
+
         public bool Ready => _rim != null && _halo != null && _haloBatch != null && _cfg != null;
+
+        // ---------------------------------------------------------------- M12: scanner pulse
+
+        private Vector3 _scanOrigin;
+        private float _scanStart = -1e6f;
+        private float _scanSpeed = 80f;
+        private float _scanRadius;
+        private float _scanHold;
+        private bool _scanDebris;
+
+        /// <summary>
+        /// M12: a scanner pulse outlines the debris (cyan) and wreck parts (orange) it passes, for <paramref name="hold"/>
+        /// seconds after the front reached each of them. Uses the same instanced contours (nothing new is created).
+        /// </summary>
+        public void BeginScan(Vector3 origin, float radius, float speed, float hold, bool debris)
+        {
+            _scanOrigin = origin;
+            _scanStart = Time.time;
+            _scanRadius = Mathf.Max(0f, radius);
+            _scanSpeed = Mathf.Max(1f, speed);
+            _scanHold = Mathf.Max(0f, hold);
+            _scanDebris = debris;
+        }
+
+        public bool ScanActive => _scanDebris && Time.time - _scanStart < _scanRadius / _scanSpeed + _scanHold;
+
+        /// <summary>Pulse weight of a position now: flashes when the front passes, holds, fades over the last 1.5 s.</summary>
+        public float ScanWeight(Vector3 position)
+        {
+            if (!_scanDebris)
+            {
+                return 0f;
+            }
+
+            float d = Vector3.Distance(position, _scanOrigin);
+            if (d > _scanRadius)
+            {
+                return 0f;
+            }
+
+            float t = Time.time - _scanStart - d / _scanSpeed;
+            if (t < 0f || t > _scanHold)
+            {
+                return 0f;
+            }
+
+            float flash = 1f + 0.6f * Mathf.Clamp01(1f - t / 0.5f);
+            float fade = Mathf.Clamp01((_scanHold - t) / 1.5f);
+            return 0.75f * flash * fade;
+        }
 
         public void Bind(GameRoot root)
         {
@@ -148,21 +204,24 @@ namespace SpaceCleaner.Gameplay
             HighlightedIds.Clear();
             _rimIds.Clear();
             var streamer = _root != null ? _root.Streamer : null;
+            bool normal = GameSettings.DebrisHighlight;
+            bool scan = ScanActive;
             if (streamer != null)
             {
-                streamer.HighlightRadius = GameSettings.DebrisHighlight ? Range : 0f;
+                streamer.HighlightRadius = Mathf.Max(normal ? Range : 0f, scan ? _scanRadius : 0f);
             }
 
             var s = _root != null ? _root.Session : null;
             var cam = Camera.main;
-            if (!Ready || s == null || cam == null || !GameSettings.DebrisHighlight || _root.TitleOpen || _root.IsTraveling)
+            if (!Ready || s == null || cam == null || (!normal && !scan) || _root.TitleOpen || _root.IsTraveling)
             {
                 return;
             }
 
             float user = GameSettings.DebrisHighlightIntensity / GameSettings.DefaultHighlightIntensity; // 55 % = 1×
-            float intensity = _cfg.Intensity * user;
-            if (intensity <= 0.001f)
+            float intensity = normal ? _cfg.Intensity * user : 0f;
+            float scanIntensity = _cfg.Intensity * Mathf.Lerp(0.6f, 1f, GameSettings.ScanEffectIntensity);
+            if (intensity <= 0.001f && !scan)
             {
                 return;
             }
@@ -170,7 +229,7 @@ namespace SpaceCleaner.Gameplay
             _rim.SetFloat("_Power", _cfg.RimPower);
             Vector3 camPos = cam.transform.position;
             Vector3 camFwd = cam.transform.forward;
-            float range = Range;
+            float range = Mathf.Max(normal ? Range : 0f, scan ? _scanRadius : 0f);
             float pixelAngle = cam.fieldOfView * Mathf.Deg2Rad / 1080f; // radians per 1080p reference pixel
             float cosView = Mathf.Cos(Mathf.Min(89f, cam.fieldOfView * 0.5f * Mathf.Max(1f, cam.aspect) + 12f) * Mathf.Deg2Rad);
 
@@ -189,6 +248,7 @@ namespace SpaceCleaner.Gameplay
             _seenFar.Clear();
             CollectDebris(s, camPos, camFwd, cosView, range);
             CollectWrecks(s, camPos, camFwd, cosView, range);
+            CollectContainers(s, camPos, camFwd, cosView, range);
 
             foreach (var b in _rimBatches.Values)
             {
@@ -202,15 +262,16 @@ namespace SpaceCleaner.Gameplay
             {
                 var c = _rimCandidates[i];
                 bool aimed = c.Key == _aimKey;
-                float w = _cfg.RimWeight(c.Distance);
-                float aim = aimed ? _aimBlend : 0f;
+                float w = intensity > 0f ? _cfg.RimWeight(c.Distance) : 0f;
+                float aim = aimed && normal ? _aimBlend : 0f;
                 w = Mathf.Max(w, aim); // the aimed object keeps its contour even very close
-                if (w <= 0.003f || c.Mesh == null)
+                if ((w <= 0.003f && c.Scan <= 0.003f) || c.Mesh == null)
                 {
                     continue;
                 }
 
-                Color col = Color.Lerp(c.Color, _cfg.Aimed, aim) * (_cfg.RimIntensity * intensity * w * (1f + (_cfg.AimBoost - 1f) * aim));
+                float strength = Mathf.Max(_cfg.RimIntensity * intensity * w * (1f + (_cfg.AimBoost - 1f) * aim), _cfg.RimIntensity * scanIntensity * c.Scan);
+                Color col = Color.Lerp(c.Color, _cfg.Aimed, aim) * strength;
                 float px = Mathf.Lerp(_cfg.OutlinePixels, _cfg.AimOutlinePixels, aim);
                 float inflate = Mathf.Clamp(px * pixelAngle * c.Distance / Mathf.Max(0.05f, c.Radius), 0.01f, 0.6f);
                 if (!_rimBatches.TryGetValue(c.Mesh, out var batch))
@@ -232,14 +293,14 @@ namespace SpaceCleaner.Gameplay
             for (int i = 0; i < haloMax; i++)
             {
                 var c = _haloCandidates[i];
-                float w = _cfg.HaloWeight(c.Distance, range);
-                if (w <= 0.003f)
+                float w = intensity > 0f ? _cfg.HaloWeight(c.Distance, Range) : 0f;
+                if (w <= 0.003f && c.Scan <= 0.003f)
                 {
                     continue;
                 }
 
                 float size = Mathf.Max(c.Radius * 3f, _cfg.HaloPixels * pixelAngle * c.Distance);
-                Color col = c.Color * (_cfg.HaloIntensity * intensity * w);
+                Color col = c.Color * Mathf.Max(_cfg.HaloIntensity * intensity * w, _cfg.HaloIntensity * 1.6f * scanIntensity * c.Scan);
                 _haloBatch.Push(Matrix4x4.TRS(c.Position, Quaternion.identity, Vector3.one * size), col, c.Radius);
                 HaloCount++;
                 if (c.Key >= 0 && _rimIds.Add(c.Key))
@@ -359,7 +420,13 @@ namespace SpaceCleaner.Gameplay
                     continue;
                 }
 
-                _haloCandidates.Add(new Candidate { Distance = dist, Position = f.Position, Radius = f.Radius, Color = _cfg.Collectable, Key = f.Id });
+                float sw = ScanWeight(f.Position);
+                if ((dist > Range || !GameSettings.DebrisHighlight) && sw <= 0f)
+                {
+                    continue;
+                }
+
+                _haloCandidates.Add(new Candidate { Distance = dist, Position = f.Position, Radius = f.Radius, Color = _cfg.Collectable, Key = f.Id, Scan = sw });
             }
         }
 
@@ -387,8 +454,19 @@ namespace SpaceCleaner.Gameplay
                 return;
             }
 
-            var c = new Candidate { Distance = dist, Transform = t, Mesh = mesh, Position = pos, Radius = radius, Color = _cfg.Collectable, Key = id };
-            if (dist < _cfg.RimFadeOutEnd || id == _aimKey)
+            float sw = ScanWeight(pos);
+            if (MagnetLocked.Contains(id))
+            {
+                sw = Mathf.Max(sw, 0.85f); // the lock magnet holds it: a soft cyan contour at any distance
+            }
+
+            if ((dist > Range || !GameSettings.DebrisHighlight) && sw <= 0f)
+            {
+                return;
+            }
+
+            var c = new Candidate { Distance = dist, Transform = t, Mesh = mesh, Position = pos, Radius = radius, Color = _cfg.Collectable, Key = id, Scan = sw };
+            if (dist < _cfg.RimFadeOutEnd || id == _aimKey || sw > 0f)
             {
                 _rimCandidates.Add(c);
             }
@@ -396,6 +474,52 @@ namespace SpaceCleaner.Gameplay
             if (dist > _cfg.HaloFadeInStart)
             {
                 _haloCandidates.Add(c);
+            }
+        }
+
+        /// <summary>M12: technical containers with research components (gold: "rare").</summary>
+        private void CollectContainers(GameSession s, Vector3 camPos, Vector3 camFwd, float cosView, float range)
+        {
+            var field = _root.Components;
+            if (field == null)
+            {
+                return;
+            }
+
+            var views = field.Views;
+            for (int i = 0; i < views.Count; i++)
+            {
+                var v = views[i];
+                if (v == null || !v.gameObject.activeInHierarchy || !v.CanInteract(_root))
+                {
+                    continue;
+                }
+
+                var t = v.transform;
+                var mesh = v.GetComponent<MeshFilter>().sharedMesh;
+                float radius = DebrisCluster.MeshRadius(mesh) * t.lossyScale.x;
+                Vector3 pos = t.position;
+                if (!Visible(pos, camPos, camFwd, cosView, radius, out float dist) || dist > range)
+                {
+                    continue;
+                }
+
+                float sw = ScanWeight(pos);
+                if ((dist > Range || !GameSettings.DebrisHighlight) && sw <= 0f)
+                {
+                    continue;
+                }
+
+                var c = new Candidate { Distance = dist, Transform = t, Mesh = mesh, Position = pos, Radius = radius, Color = _cfg.Rare, Key = -1_000_000 - v.SourceIndex, Scan = sw };
+                if (dist < _cfg.RimFadeOutEnd || sw > 0f)
+                {
+                    _rimCandidates.Add(c);
+                }
+
+                if (dist > _cfg.HaloFadeInStart)
+                {
+                    _haloCandidates.Add(c);
+                }
             }
         }
 
@@ -444,9 +568,15 @@ namespace SpaceCleaner.Gameplay
                         continue;
                     }
 
+                    float sw = ScanWeight(pos);
+                    if ((dist > Range || !GameSettings.DebrisHighlight) && sw <= 0f)
+                    {
+                        continue;
+                    }
+
                     int key = WreckKey(w, p);
-                    var c = new Candidate { Distance = dist, Transform = t, Mesh = mesh, Position = pos, Radius = radius, Color = _cfg.Dismantle, Key = key };
-                    if (dist < _cfg.RimFadeOutEnd || key == _aimKey)
+                    var c = new Candidate { Distance = dist, Transform = t, Mesh = mesh, Position = pos, Radius = radius, Color = _cfg.Dismantle, Key = key, Scan = sw };
+                    if (dist < _cfg.RimFadeOutEnd || key == _aimKey || sw > 0f)
                     {
                         _rimCandidates.Add(c);
                     }

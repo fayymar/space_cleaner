@@ -12,7 +12,9 @@
 * `ArtScreenshotCapture` (PlayMode, explicit; env `SC_CAPTURE_DIR`, `SC_CAPTURE_TAG`) — кадры мира из реальной сцены.
 * `SpaceCleaner.exe -sc-capture <dir> [-sc-lang en] -screen-width W -screen-height H -screen-fullscreen 0` — все экраны UI.
 * `SpaceCleaner.exe -sc-perf <dir> ...` — замеры по пресетам.
-Оба режима используют песочницу сохранений и не трогают настоящий сейв/настройки.
+* `SpaceCleaner.exe -sc-capture <dir> -sc-scenario display ...` — все экраны для проверки масштаба UI (настройки «Графика», список, окно подтверждения, HUD, магазин, карта, дерево).
+* `SpaceCleaner.exe -sc-display <dir> -sc-display-phase 1|2|3` — настоящие переключения режимов экрана, лимиты FPS, VSync, откат через 15 с, перезапуск и смена монитора (`docs/DISPLAY_SETTINGS.md`). Ключи настроек — отдельные `space_cleaner.display_qa.*`. Окно игры должно быть активным, иначе DXGI не даёт эксклюзивный режим; драйвер сам выводит окно вперёд.
+Режимы используют песочницу сохранений и не трогают настоящий сейв/настройки.
 
 ## Известные недостатки / ограничения
 * **UI остаётся на IMGUI** (тематизирован). Полная миграция на uGUI/UI Toolkit не делалась: 970 строк поведения

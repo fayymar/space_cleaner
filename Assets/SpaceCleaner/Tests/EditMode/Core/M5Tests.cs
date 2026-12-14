@@ -238,6 +238,7 @@ namespace SpaceCleaner.Tests.Core
             var s = GameSession.CreateNew(b);
             s.ForceUnlockAllSectors();
             s.Wallet.TryAdd(ResourceKind.Credits, 1_000_000);
+            s.DebugCompleteAllResearch(); // M12: drones are researched in the lab first
             foreach (var id in new[] { "drones_1", "drones_2", "drones_3", "drones_4", "drone_tier_2", "drone_tier_3" })
             {
                 Assert.That(s.TryPurchaseUpgrade(id), Is.EqualTo(PurchaseOutcome.Purchased), id);
@@ -268,6 +269,7 @@ namespace SpaceCleaner.Tests.Core
             // cannot even park there; the test checks exactly that, and that they do work in the open one.)
             var s = GameSession.CreateNew(GameBalance.CreatePrototypeDefaults());
             s.Wallet.TryAdd(ResourceKind.Credits, 1000);
+            s.DebugCompleteAllResearch(); // M12: drones are researched in the lab first
             Assert.That(s.TryPurchaseUpgrade("drones_1"), Is.EqualTo(PurchaseOutcome.Purchased));
             Assert.That(s.SetCapsuleSector(1), Is.False, "Closed.");
             Assert.That(s.CapsuleSector, Is.Zero);

@@ -90,17 +90,20 @@ namespace SpaceCleaner.Tests.PlayMode
             Assert.That(player.Velocity.y, Is.LessThan(-1f));
         }
 
+        /// <summary>M12: holding F toggles the lamp (a short press fires the scanner instead, see M12SmokeTests).</summary>
         [UnityTest]
         public IEnumerator Flashlight_TogglesWithF()
         {
             yield return BuildWorld();
             Assert.That(Root.Flashlight.IsOn, Is.False);
-            Press(new PlayerInputFrame { FlashlightPressed = true });
-            yield return null;
+            InputScript.Held = new PlayerInputFrame { FlashlightHeld = true };
+            yield return WaitSeconds(GameSettings.LongPressSeconds + 0.2f);
+            InputScript.Held = default;
             yield return null;
             Assert.That(Root.Flashlight.IsOn, Is.True);
-            Press(new PlayerInputFrame { FlashlightPressed = true });
-            yield return null;
+            InputScript.Held = new PlayerInputFrame { FlashlightHeld = true };
+            yield return WaitSeconds(GameSettings.LongPressSeconds + 0.2f);
+            InputScript.Held = default;
             yield return null;
             Assert.That(Root.Flashlight.IsOn, Is.False);
         }

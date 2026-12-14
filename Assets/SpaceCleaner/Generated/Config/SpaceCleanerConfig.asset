@@ -295,6 +295,50 @@ MonoBehaviour:
       Effect: 9
       EffectValue: 2
       RequiresUpgradeId: lamp_1
+    - Id: scanner_2
+      DisplayName: "\u0421\u043A\u0430\u043D\u0435\u0440 Mk II \xAB\u0423\u0441\u0438\u043B\u0438\u0442\u0435\u043B\u044C\xBB"
+      CostCredits: 150
+      Effect: 10
+      EffectValue: 2
+      RequiresUpgradeId: 
+    - Id: scanner_3
+      DisplayName: "\u0421\u043A\u0430\u043D\u0435\u0440 Mk III \xAB\u0421\u043F\u0435\u043A\u0442\u0440\xBB"
+      CostCredits: 500
+      Effect: 10
+      EffectValue: 3
+      RequiresUpgradeId: scanner_2
+    - Id: scanner_4
+      DisplayName: "\u0421\u043A\u0430\u043D\u0435\u0440 Mk IV \xAB\u0413\u043B\u0443\u0431\u0438\u043D\u0430\xBB"
+      CostCredits: 1500
+      Effect: 10
+      EffectValue: 4
+      RequiresUpgradeId: scanner_3
+    - Id: scanner_5
+      DisplayName: "\u0421\u043A\u0430\u043D\u0435\u0440 Mk V \xAB\u042D\u043A\u0441\u043F\u0435\u0440\u0438\u043C\u0435\u043D\u0442\xBB"
+      CostCredits: 4000
+      Effect: 10
+      EffectValue: 5
+      RequiresUpgradeId: scanner_4
+    - Id: scanner_6
+      DisplayName: "\u0421\u043A\u0430\u043D\u0435\u0440 Mk VI \xAB\u041A\u0432\u0430\u043D\u0442\xBB"
+      CostCredits: 9000
+      Effect: 10
+      EffectValue: 6
+      RequiresUpgradeId: scanner_5
+    - Id: lab_slot_2
+      DisplayName: "\u0412\u0442\u043E\u0440\u043E\u0439 \u0438\u0441\u0441\u043B\u0435\u0434\u043E\u0432\u0430\u0442\u0435\u043B\u044C\u0441\u043A\u0438\u0439
+        \u0441\u043B\u043E\u0442"
+      CostCredits: 500
+      Effect: 11
+      EffectValue: 2
+      RequiresUpgradeId: 
+    - Id: lab_slot_3
+      DisplayName: "\u0418\u0441\u0441\u043B\u0435\u0434\u043E\u0432\u0430\u0442\u0435\u043B\u044C\u0441\u043A\u0438\u0439
+        \u043A\u043B\u0430\u0441\u0442\u0435\u0440"
+      CostCredits: 3000
+      Effect: 11
+      EffectValue: 3
+      RequiresUpgradeId: lab_slot_2
     Wrecks:
       Count: 10
       MinDistance: 80
@@ -326,6 +370,21 @@ MonoBehaviour:
       Radius: 1.9
     Tools:
       MagnetConeHalfAngleDegrees: 25
+      Lock:
+        ConeFullAngleByTier:
+        - 90
+        - 100
+        - 110
+        HoldRangeByTier:
+        - 22
+        - 30
+        - 40
+        MaxLockedByTier: 04000000080000000c000000
+        PullAcceleration: 30
+        CatchUpFactor: 1.35
+        MaxPullSpeed: 60
+        ArriveRadius: 2.5
+        CollectDistance: 1.3
       MagnetRangeByTier:
       - 9
       - 13
@@ -440,6 +499,876 @@ MonoBehaviour:
       TintR: 0.35
       TintG: 0.8
       TintB: 1
+    Research:
+      Components:
+      - Id: satellite_cpu
+        DisplayName: "\u041F\u0440\u043E\u0446\u0435\u0441\u0441\u043E\u0440 \u0441\u043F\u0443\u0442\u043D\u0438\u043A\u0430"
+        Rarity: 0
+      - Id: magnetic_coil
+        DisplayName: "\u041C\u0430\u0433\u043D\u0438\u0442\u043D\u0430\u044F \u043A\u0430\u0442\u0443\u0448\u043A\u0430"
+        Rarity: 0
+      - Id: energy_core
+        DisplayName: "\u042D\u043D\u0435\u0440\u0433\u0435\u0442\u0438\u0447\u0435\u0441\u043A\u043E\u0435
+          \u044F\u0434\u0440\u043E"
+        Rarity: 1
+      - Id: gyroscope
+        DisplayName: "\u0413\u0438\u0440\u043E\u0441\u043A\u043E\u043F"
+        Rarity: 0
+      - Id: filter_module
+        DisplayName: "\u041C\u043E\u0434\u0443\u043B\u044C \u0444\u0438\u043B\u044C\u0442\u0440\u0430\u0446\u0438\u0438"
+        Rarity: 0
+      - Id: data_block
+        DisplayName: "\u0411\u043B\u043E\u043A \u0434\u0430\u043D\u043D\u044B\u0445"
+        Rarity: 0
+      - Id: hydraulic_drive
+        DisplayName: "\u0413\u0438\u0434\u0440\u043E\u043F\u0440\u0438\u0432\u043E\u0434"
+        Rarity: 0
+      - Id: rare_alloy
+        DisplayName: "\u0420\u0435\u0434\u043A\u0438\u0439 \u0441\u043F\u043B\u0430\u0432"
+        Rarity: 1
+      - Id: quantum_module
+        DisplayName: "\u041A\u0432\u0430\u043D\u0442\u043E\u0432\u044B\u0439 \u043C\u043E\u0434\u0443\u043B\u044C"
+        Rarity: 2
+      Techs:
+      - Id: t_oxygen_1
+        DisplayName: "\u0411\u043E\u043B\u044C\u0448\u043E\u0439 \u0431\u0430\u043B\u043B\u043E\u043D"
+        Description: "\u0411\u0430\u043B\u043B\u043E\u043D \u0443\u0432\u0435\u043B\u0438\u0447\u0435\u043D\u043D\u043E\u0433\u043E
+          \u043E\u0431\u044A\u0451\u043C\u0430."
+        Branch: 0
+        Tier: 0
+        Subtree: 
+        UpgradeId: oxygen_1
+        RequiresTechIds: []
+        Components: []
+        ResearchSeconds: 0
+        Column: 0
+        Row: 0
+      - Id: t_oxygen_2
+        DisplayName: "\u0421\u0434\u0432\u043E\u0435\u043D\u043D\u044B\u0439 \u0431\u0430\u043B\u043B\u043E\u043D"
+        Description: "\u0414\u0432\u0430 \u0431\u0430\u043B\u043B\u043E\u043D\u0430
+          \u0441 \u043E\u0431\u0449\u0438\u043C \u0440\u0435\u0433\u0443\u043B\u044F\u0442\u043E\u0440\u043E\u043C."
+        Branch: 0
+        Tier: 1
+        Subtree: 
+        UpgradeId: oxygen_2
+        RequiresTechIds:
+        - t_oxygen_1
+        Components:
+        - ComponentId: filter_module
+          Count: 1
+        ResearchSeconds: 150
+        Column: 1
+        Row: 0
+      - Id: t_oxygen_3
+        DisplayName: "\u0420\u0435\u0433\u0435\u043D\u0435\u0440\u0430\u0442\u043E\u0440
+          \u043A\u0438\u0441\u043B\u043E\u0440\u043E\u0434\u0430"
+        Description: "\u0417\u0430\u043C\u043A\u043D\u0443\u0442\u044B\u0439 \u0446\u0438\u043A\u043B:
+          \u0444\u0438\u043B\u044C\u0442\u0440\u044B \u0432\u043E\u0437\u0432\u0440\u0430\u0449\u0430\u044E\u0442
+          \u043A\u0438\u0441\u043B\u043E\u0440\u043E\u0434 \u0438\u0437 \u0432\u044B\u0434\u043E\u0445\u0430."
+        Branch: 0
+        Tier: 2
+        Subtree: 
+        UpgradeId: oxygen_3
+        RequiresTechIds:
+        - t_oxygen_2
+        Components:
+        - ComponentId: filter_module
+          Count: 1
+        - ComponentId: energy_core
+          Count: 1
+        ResearchSeconds: 300
+        Column: 2
+        Row: 0
+      - Id: t_rad_1
+        DisplayName: "\u0421\u0432\u0438\u043D\u0446\u043E\u0432\u0430\u044F \u043F\u043E\u0434\u043A\u043B\u0430\u0434\u043A\u0430"
+        Description: "\u0421\u043B\u043E\u0439 \u0441\u0432\u0438\u043D\u0446\u0430
+          \u043F\u043E\u0434 \u043E\u0431\u0448\u0438\u0432\u043A\u043E\u0439 \u0441\u043A\u0430\u0444\u0430\u043D\u0434\u0440\u0430."
+        Branch: 0
+        Tier: 1
+        Subtree: 
+        UpgradeId: rad_shield_1
+        RequiresTechIds:
+        - t_oxygen_1
+        Components:
+        - ComponentId: filter_module
+          Count: 1
+        - ComponentId: rare_alloy
+          Count: 1
+        ResearchSeconds: 150
+        Column: 1
+        Row: 1
+      - Id: t_rad_2
+        DisplayName: "\u0420\u0430\u0434\u0438\u0430\u0446\u0438\u043E\u043D\u043D\u044B\u0439
+          \u044D\u043A\u0440\u0430\u043D"
+        Description: "\u0410\u043A\u0442\u0438\u0432\u043D\u044B\u0439 \u044D\u043A\u0440\u0430\u043D
+          \u0438\u0437 \u043C\u0430\u0433\u043D\u0438\u0442\u043D\u044B\u0445 \u043A\u0430\u0442\u0443\u0448\u0435\u043A."
+        Branch: 0
+        Tier: 2
+        Subtree: 
+        UpgradeId: rad_shield_2
+        RequiresTechIds:
+        - t_rad_1
+        Components:
+        - ComponentId: rare_alloy
+          Count: 1
+        - ComponentId: magnetic_coil
+          Count: 1
+        ResearchSeconds: 300
+        Column: 2
+        Row: 1
+      - Id: t_rad_3
+        DisplayName: "\u041F\u043E\u043B\u0435 \xAB\u041A\u043E\u043A\u043E\u043D\xBB"
+        Description: "\u042D\u043A\u0441\u043F\u0435\u0440\u0438\u043C\u0435\u043D\u0442\u0430\u043B\u044C\u043D\u043E\u0435
+          \u043F\u043E\u043B\u0435, \u043E\u0442\u043A\u043B\u043E\u043D\u044F\u044E\u0449\u0435\u0435
+          \u0447\u0430\u0441\u0442\u0438\u0446\u044B."
+        Branch: 0
+        Tier: 4
+        Subtree: 
+        UpgradeId: rad_shield_3
+        RequiresTechIds:
+        - t_rad_2
+        - t_oxygen_3
+        Components:
+        - ComponentId: rare_alloy
+          Count: 1
+        - ComponentId: quantum_module
+          Count: 1
+        - ComponentId: filter_module
+          Count: 1
+        ResearchSeconds: 1050
+        Column: 4
+        Row: 1
+      - Id: t_jetpack_1
+        DisplayName: "\u0424\u043E\u0440\u0441\u0443\u043D\u043A\u0438 \u0440\u0430\u043D\u0446\u0430"
+        Description: "\u041D\u043E\u0432\u044B\u0435 \u0444\u043E\u0440\u0441\u0443\u043D\u043A\u0438
+          \u0440\u0430\u043D\u0446\u0430."
+        Branch: 1
+        Tier: 0
+        Subtree: 
+        UpgradeId: jetpack_1
+        RequiresTechIds: []
+        Components: []
+        ResearchSeconds: 0
+        Column: 0
+        Row: 0
+      - Id: t_jetpack_2
+        DisplayName: "\u0423\u0441\u0438\u043B\u0435\u043D\u043D\u044B\u0439 \u0440\u0430\u043D\u0435\u0446"
+        Description: "\u0413\u0438\u0434\u0440\u0430\u0432\u043B\u0438\u043A\u0430
+          \u0443\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u0438\u044F \u0442\u044F\u0433\u043E\u0439."
+        Branch: 1
+        Tier: 1
+        Subtree: 
+        UpgradeId: jetpack_2
+        RequiresTechIds:
+        - t_jetpack_1
+        Components:
+        - ComponentId: hydraulic_drive
+          Count: 1
+        ResearchSeconds: 150
+        Column: 1
+        Row: 0
+      - Id: t_jetpack_3
+        DisplayName: "\u0420\u0430\u043D\u0435\u0446 \xAB\u041A\u043E\u043C\u0435\u0442\u0430\xBB"
+        Description: "\u0413\u0438\u0440\u043E\u0441\u043A\u043E\u043F\u0438\u0447\u0435\u0441\u043A\u0430\u044F
+          \u0441\u0442\u0430\u0431\u0438\u043B\u0438\u0437\u0430\u0446\u0438\u044F
+          \u043D\u0430 \u0432\u044B\u0441\u043E\u043A\u043E\u0439 \u0441\u043A\u043E\u0440\u043E\u0441\u0442\u0438."
+        Branch: 1
+        Tier: 2
+        Subtree: 
+        UpgradeId: jetpack_3
+        RequiresTechIds:
+        - t_jetpack_2
+        Components:
+        - ComponentId: hydraulic_drive
+          Count: 1
+        - ComponentId: gyroscope
+          Count: 1
+        ResearchSeconds: 300
+        Column: 2
+        Row: 0
+      - Id: t_cargo_1
+        DisplayName: "\u0413\u0440\u0443\u0437\u043E\u0432\u0430\u044F \u0441\u0435\u0442\u043A\u0430
+          Mk II"
+        Description: "\u0421\u0435\u0442\u043A\u0430 \u0434\u043B\u044F \u043C\u0435\u043B\u043A\u043E\u0433\u043E
+          \u043C\u0443\u0441\u043E\u0440\u0430."
+        Branch: 2
+        Tier: 0
+        Subtree: 
+        UpgradeId: capacity_1
+        RequiresTechIds: []
+        Components: []
+        ResearchSeconds: 0
+        Column: 0
+        Row: 0
+      - Id: t_cargo_2
+        DisplayName: "\u0413\u0440\u0443\u0437\u043E\u0432\u0430\u044F \u0441\u0435\u0442\u043A\u0430
+          Mk III"
+        Description: "\u0421\u0435\u0442\u043A\u0430 \u0431\u043E\u043B\u044C\u0448\u0435\u0433\u043E
+          \u043E\u0431\u044A\u0451\u043C\u0430."
+        Branch: 2
+        Tier: 0
+        Subtree: 
+        UpgradeId: capacity_2
+        RequiresTechIds:
+        - t_cargo_1
+        Components: []
+        ResearchSeconds: 0
+        Column: 0
+        Row: 1
+      - Id: t_cargo_3
+        DisplayName: "\u0413\u0440\u0443\u0437\u043E\u0432\u043E\u0439 \u043A\u043E\u043D\u0442\u0435\u0439\u043D\u0435\u0440"
+        Description: "\u0416\u0451\u0441\u0442\u043A\u0438\u0439 \u043A\u043E\u043D\u0442\u0435\u0439\u043D\u0435\u0440
+          \u043D\u0430 \u0440\u0430\u043D\u0446\u0435."
+        Branch: 2
+        Tier: 0
+        Subtree: 
+        UpgradeId: capacity_3
+        RequiresTechIds:
+        - t_cargo_2
+        Components: []
+        ResearchSeconds: 0
+        Column: 0
+        Row: 2
+      - Id: t_cargo_4
+        DisplayName: "\u0413\u0440\u0443\u0437\u043E\u0432\u043E\u0439 \u043C\u043E\u0434\u0443\u043B\u044C"
+        Description: "\u041C\u043E\u0434\u0443\u043B\u044C \u0441 \u044D\u043B\u0435\u043A\u0442\u0440\u043E\u043C\u0430\u0433\u043D\u0438\u0442\u043D\u044B\u043C\u0438
+          \u0437\u0430\u043C\u043A\u0430\u043C\u0438 \u2014 \u0434\u043B\u044F \u0442\u044F\u0436\u0451\u043B\u044B\u0445
+          \u0434\u0435\u0442\u0430\u043B\u0435\u0439 \u043A\u043B\u0430\u0434\u0431\u0438\u0449\u0430."
+        Branch: 2
+        Tier: 1
+        Subtree: 
+        UpgradeId: capacity_4
+        RequiresTechIds:
+        - t_cargo_3
+        Components:
+        - ComponentId: satellite_cpu
+          Count: 1
+        - ComponentId: magnetic_coil
+          Count: 1
+        ResearchSeconds: 150
+        Column: 1
+        Row: 0
+      - Id: t_cargo_5
+        DisplayName: "\u0413\u0440\u0443\u0437\u043E\u0432\u043E\u0439 \u043E\u0442\u0441\u0435\u043A
+          \xAB\u0411\u0430\u0440\u0436\u0430\xBB"
+        Description: "\u0413\u0438\u0434\u0440\u0430\u0432\u043B\u0438\u0447\u0435\u0441\u043A\u0430\u044F
+          \u0440\u0430\u043C\u0430 \u0434\u043B\u044F \u0434\u0435\u0442\u0430\u043B\u0435\u0439
+          \u043F\u043E\u044F\u0441\u0430 \u0441\u043F\u0443\u0442\u043D\u0438\u043A\u043E\u0432."
+        Branch: 2
+        Tier: 2
+        Subtree: 
+        UpgradeId: capacity_5
+        RequiresTechIds:
+        - t_cargo_4
+        Components:
+        - ComponentId: hydraulic_drive
+          Count: 1
+        - ComponentId: magnetic_coil
+          Count: 1
+        ResearchSeconds: 300
+        Column: 2
+        Row: 0
+      - Id: t_cargo_6
+        DisplayName: "\u0422\u0440\u044E\u043C \xAB\u041A\u0438\u0442\xBB"
+        Description: "\u041F\u0440\u043E\u043C\u044B\u0448\u043B\u0435\u043D\u043D\u044B\u0439
+          \u0442\u0440\u044E\u043C."
+        Branch: 2
+        Tier: 3
+        Subtree: 
+        UpgradeId: capacity_6
+        RequiresTechIds:
+        - t_cargo_5
+        Components:
+        - ComponentId: hydraulic_drive
+          Count: 1
+        - ComponentId: rare_alloy
+          Count: 1
+        - ComponentId: energy_core
+          Count: 1
+        ResearchSeconds: 600
+        Column: 3
+        Row: 0
+      - Id: t_cargo_7
+        DisplayName: "\u0422\u0440\u044E\u043C \xAB\u041B\u0435\u0432\u0438\u0430\u0444\u0430\u043D\xBB"
+        Description: "\u0422\u0440\u044E\u043C \u0441\u043E \u0441\u0442\u0430\u0431\u0438\u043B\u0438\u0437\u0430\u0446\u0438\u0435\u0439
+          \u0433\u0440\u0443\u0437\u0430."
+        Branch: 2
+        Tier: 4
+        Subtree: 
+        UpgradeId: capacity_7
+        RequiresTechIds:
+        - t_cargo_6
+        Components:
+        - ComponentId: rare_alloy
+          Count: 1
+        - ComponentId: gyroscope
+          Count: 1
+        - ComponentId: quantum_module
+          Count: 1
+        ResearchSeconds: 1050
+        Column: 4
+        Row: 0
+      - Id: t_cargo_8
+        DisplayName: "\u0422\u0440\u044E\u043C \xAB\u0413\u0440\u0430\u0432\u0438\u0442\u043E\u043D\xBB"
+        Description: "\u0413\u0440\u0430\u0432\u0438\u0442\u0430\u0446\u0438\u043E\u043D\u043D\u043E\u0435
+          \u0441\u0436\u0430\u0442\u0438\u0435 \u0433\u0440\u0443\u0437\u0430."
+        Branch: 2
+        Tier: 5
+        Subtree: 
+        UpgradeId: capacity_8
+        RequiresTechIds:
+        - t_cargo_7
+        Components:
+        - ComponentId: quantum_module
+          Count: 2
+        - ComponentId: energy_core
+          Count: 1
+        ResearchSeconds: 1650
+        Column: 5
+        Row: 0
+      - Id: t_magnet_1
+        DisplayName: "\u041C\u0430\u0433\u043D\u0438\u0442"
+        Description: "\u041F\u0440\u0438\u0442\u044F\u0433\u0438\u0432\u0430\u0435\u0442
+          \u043C\u0435\u043B\u043A\u0438\u0439 \u043C\u0443\u0441\u043E\u0440."
+        Branch: 3
+        Tier: 0
+        Subtree: 
+        UpgradeId: magnet_1
+        RequiresTechIds: []
+        Components: []
+        ResearchSeconds: 0
+        Column: 0
+        Row: 0
+      - Id: t_magnet_2
+        DisplayName: "\u041C\u0430\u0433\u043D\u0438\u0442 Mk II"
+        Description: "\u041A\u0430\u0442\u0443\u0448\u043A\u0438 \u0431\u043E\u043B\u044C\u0448\u0435\u0439
+          \u043C\u043E\u0449\u043D\u043E\u0441\u0442\u0438."
+        Branch: 3
+        Tier: 1
+        Subtree: 
+        UpgradeId: magnet_2
+        RequiresTechIds:
+        - t_magnet_1
+        Components:
+        - ComponentId: magnetic_coil
+          Count: 1
+        ResearchSeconds: 150
+        Column: 1
+        Row: 0
+      - Id: t_magnet_3
+        DisplayName: "\u041C\u0430\u0433\u043D\u0438\u0442\u043D\u0430\u044F \u043B\u043E\u0432\u0443\u0448\u043A\u0430"
+        Description: "\u0421\u0432\u0435\u0440\u0445\u043F\u0440\u043E\u0432\u043E\u0434\u044F\u0449\u0438\u0435
+          \u043A\u0430\u0442\u0443\u0448\u043A\u0438 \u0441 \u043F\u0438\u0442\u0430\u043D\u0438\u0435\u043C
+          \u043E\u0442 \u044F\u0434\u0440\u0430."
+        Branch: 3
+        Tier: 2
+        Subtree: 
+        UpgradeId: magnet_3
+        RequiresTechIds:
+        - t_magnet_2
+        Components:
+        - ComponentId: magnetic_coil
+          Count: 1
+        - ComponentId: energy_core
+          Count: 1
+        ResearchSeconds: 300
+        Column: 2
+        Row: 0
+      - Id: t_cutter_1
+        DisplayName: "\u041F\u043B\u0430\u0437\u043C\u0435\u043D\u043D\u044B\u0439
+          \u0440\u0435\u0437\u0430\u043A"
+        Description: "\u0420\u0430\u0437\u0440\u0435\u0437\u0430\u0435\u0442 \u043A\u0440\u0435\u043F\u043B\u0435\u043D\u0438\u044F
+          \u043A\u0440\u0443\u043F\u043D\u044B\u0445 \u043E\u0431\u043B\u043E\u043C\u043A\u043E\u0432."
+        Branch: 3
+        Tier: 0
+        Subtree: 
+        UpgradeId: cutter_1
+        RequiresTechIds: []
+        Components: []
+        ResearchSeconds: 0
+        Column: 0
+        Row: 1
+      - Id: t_cutter_2
+        DisplayName: "\u0420\u0435\u0437\u0430\u043A Mk II"
+        Description: "\u0411\u043E\u043B\u0435\u0435 \u0433\u043E\u0440\u044F\u0447\u0430\u044F
+          \u043F\u043B\u0430\u0437\u043C\u0430."
+        Branch: 3
+        Tier: 1
+        Subtree: 
+        UpgradeId: cutter_2
+        RequiresTechIds:
+        - t_cutter_1
+        Components:
+        - ComponentId: magnetic_coil
+          Count: 1
+        ResearchSeconds: 150
+        Column: 1
+        Row: 1
+      - Id: t_cutter_3
+        DisplayName: "\u0420\u0435\u0437\u0430\u043A \xAB\u0421\u0432\u0435\u0440\u0445\u043D\u043E\u0432\u0430\u044F\xBB"
+        Description: "\u041F\u043B\u0430\u0437\u043C\u0430 \u0432 \u0441\u043F\u043B\u0430\u0432\u043D\u043E\u043C
+          \u0441\u043E\u043F\u043B\u0435, \u043F\u0438\u0442\u0430\u043D\u0438\u0435
+          \u043E\u0442 \u044F\u0434\u0440\u0430."
+        Branch: 3
+        Tier: 3
+        Subtree: 
+        UpgradeId: cutter_3
+        RequiresTechIds:
+        - t_cutter_2
+        Components:
+        - ComponentId: energy_core
+          Count: 1
+        - ComponentId: rare_alloy
+          Count: 1
+        ResearchSeconds: 600
+        Column: 3
+        Row: 1
+      - Id: t_lab_2
+        DisplayName: "\u0412\u0442\u043E\u0440\u043E\u0439 \u0438\u0441\u0441\u043B\u0435\u0434\u043E\u0432\u0430\u0442\u0435\u043B\u044C\u0441\u043A\u0438\u0439
+          \u0441\u043B\u043E\u0442"
+        Description: "\u041B\u0430\u0431\u043E\u0440\u0430\u0442\u043E\u0440\u0438\u044F
+          \u0432\u0435\u0434\u0451\u0442 \u0434\u0432\u0430 \u0438\u0441\u0441\u043B\u0435\u0434\u043E\u0432\u0430\u043D\u0438\u044F
+          \u043E\u0434\u043D\u043E\u0432\u0440\u0435\u043C\u0435\u043D\u043D\u043E."
+        Branch: 4
+        Tier: 1
+        Subtree: 
+        UpgradeId: lab_slot_2
+        RequiresTechIds: []
+        Components:
+        - ComponentId: data_block
+          Count: 1
+        - ComponentId: satellite_cpu
+          Count: 1
+        ResearchSeconds: 150
+        Column: 1
+        Row: 0
+      - Id: t_lab_3
+        DisplayName: "\u0418\u0441\u0441\u043B\u0435\u0434\u043E\u0432\u0430\u0442\u0435\u043B\u044C\u0441\u043A\u0438\u0439
+          \u043A\u043B\u0430\u0441\u0442\u0435\u0440"
+        Description: "\u0422\u0440\u0435\u0442\u0438\u0439 \u0441\u043B\u043E\u0442
+          \u043B\u0430\u0431\u043E\u0440\u0430\u0442\u043E\u0440\u0438\u0438."
+        Branch: 4
+        Tier: 3
+        Subtree: 
+        UpgradeId: lab_slot_3
+        RequiresTechIds:
+        - t_lab_2
+        Components:
+        - ComponentId: data_block
+          Count: 2
+        ResearchSeconds: 600
+        Column: 3
+        Row: 0
+      - Id: t_drones_1
+        DisplayName: "\u0414\u0440\u043E\u043D-\u0441\u0431\u043E\u0440\u0449\u0438\u043A"
+        Description: "\u0421\u043E\u0431\u0438\u0440\u0430\u0435\u0442 \u043C\u0435\u043B\u043A\u0438\u0439
+          \u043C\u0443\u0441\u043E\u0440 \u0432\u043E\u043A\u0440\u0443\u0433 \u043F\u0440\u0438\u043F\u0430\u0440\u043A\u043E\u0432\u0430\u043D\u043D\u043E\u0439
+          \u043A\u0430\u043F\u0441\u0443\u043B\u044B."
+        Branch: 4
+        Tier: 1
+        Subtree: 
+        UpgradeId: drones_1
+        RequiresTechIds:
+        - t_cutter_1
+        Components:
+        - ComponentId: satellite_cpu
+          Count: 1
+        - ComponentId: hydraulic_drive
+          Count: 1
+        ResearchSeconds: 150
+        Column: 1
+        Row: 1
+      - Id: t_drones_2
+        DisplayName: "\u0412\u0442\u043E\u0440\u043E\u0439 \u0434\u0440\u043E\u043D"
+        Description: "\u0415\u0449\u0451 \u043E\u0434\u0438\u043D \u0434\u0440\u043E\u043D."
+        Branch: 4
+        Tier: 2
+        Subtree: 
+        UpgradeId: drones_2
+        RequiresTechIds:
+        - t_drones_1
+        Components:
+        - ComponentId: satellite_cpu
+          Count: 1
+        - ComponentId: gyroscope
+          Count: 1
+        ResearchSeconds: 300
+        Column: 2
+        Row: 1
+      - Id: t_drones_3
+        DisplayName: "\u0417\u0432\u0435\u043D\u043E \u0434\u0440\u043E\u043D\u043E\u0432"
+        Description: "\u0422\u0440\u0435\u0442\u0438\u0439 \u0434\u0440\u043E\u043D
+          \u0438 \u043E\u0431\u0449\u0430\u044F \u043D\u0430\u0432\u0438\u0433\u0430\u0446\u0438\u044F."
+        Branch: 4
+        Tier: 3
+        Subtree: 
+        UpgradeId: drones_3
+        RequiresTechIds:
+        - t_drones_2
+        Components:
+        - ComponentId: satellite_cpu
+          Count: 1
+        - ComponentId: hydraulic_drive
+          Count: 1
+        - ComponentId: data_block
+          Count: 1
+        ResearchSeconds: 600
+        Column: 3
+        Row: 1
+      - Id: t_drones_4
+        DisplayName: "\u0420\u043E\u0439 \u0434\u0440\u043E\u043D\u043E\u0432"
+        Description: "\u041F\u044F\u0442\u044C \u0434\u0440\u043E\u043D\u043E\u0432."
+        Branch: 4
+        Tier: 4
+        Subtree: 
+        UpgradeId: drones_4
+        RequiresTechIds:
+        - t_drones_3
+        Components:
+        - ComponentId: quantum_module
+          Count: 1
+        - ComponentId: satellite_cpu
+          Count: 1
+        - ComponentId: energy_core
+          Count: 1
+        ResearchSeconds: 1050
+        Column: 4
+        Row: 1
+      - Id: t_dtier_2
+        DisplayName: "\u0414\u0440\u043E\u043D\u044B Mk II"
+        Description: "\u0411\u044B\u0441\u0442\u0440\u0435\u0435 \u0438 \u0434\u0430\u043B\u044C\u0448\u0435."
+        Branch: 4
+        Tier: 2
+        Subtree: 
+        UpgradeId: drone_tier_2
+        RequiresTechIds:
+        - t_drones_1
+        Components:
+        - ComponentId: data_block
+          Count: 1
+        - ComponentId: magnetic_coil
+          Count: 1
+        ResearchSeconds: 300
+        Column: 2
+        Row: 2
+      - Id: t_dtier_3
+        DisplayName: "\u0414\u0440\u043E\u043D\u044B \xAB\u0421\u0442\u0440\u0438\u0436\xBB"
+        Description: "\u041A\u0432\u0430\u043D\u0442\u043E\u0432\u0430\u044F \u043D\u0430\u0432\u0438\u0433\u0430\u0446\u0438\u044F
+          \u0434\u0440\u043E\u043D\u043E\u0432."
+        Branch: 4
+        Tier: 4
+        Subtree: 
+        UpgradeId: drone_tier_3
+        RequiresTechIds:
+        - t_dtier_2
+        Components:
+        - ComponentId: quantum_module
+          Count: 1
+        - ComponentId: gyroscope
+          Count: 1
+        - ComponentId: data_block
+          Count: 1
+        ResearchSeconds: 1050
+        Column: 4
+        Row: 2
+      - Id: t_lamp_1
+        DisplayName: "\u041C\u043E\u0449\u043D\u044B\u0439 \u0444\u043E\u043D\u0430\u0440\u044C"
+        Description: "\u0424\u043E\u043D\u0430\u0440\u044C \u0448\u043B\u0435\u043C\u0430
+          \u0434\u0430\u043B\u044C\u043D\u0435\u0433\u043E \u0441\u0432\u0435\u0442\u0430."
+        Branch: 5
+        Tier: 0
+        Subtree: 
+        UpgradeId: lamp_1
+        RequiresTechIds: []
+        Components: []
+        ResearchSeconds: 0
+        Column: 0
+        Row: 0
+      - Id: t_lamp_2
+        DisplayName: "\u041F\u0440\u043E\u0436\u0435\u043A\u0442\u043E\u0440 \u0448\u043B\u0435\u043C\u0430"
+        Description: "\u041F\u0440\u043E\u0436\u0435\u043A\u0442\u043E\u0440 \u0441
+          \u043F\u0440\u043E\u0446\u0435\u0441\u0441\u043E\u0440\u043D\u043E\u0439
+          \u0444\u043E\u043A\u0443\u0441\u0438\u0440\u043E\u0432\u043A\u043E\u0439."
+        Branch: 5
+        Tier: 2
+        Subtree: 
+        UpgradeId: lamp_2
+        RequiresTechIds:
+        - t_lamp_1
+        Components:
+        - ComponentId: satellite_cpu
+          Count: 1
+        - ComponentId: filter_module
+          Count: 1
+        ResearchSeconds: 300
+        Column: 2
+        Row: 0
+      - Id: t_armor_1
+        DisplayName: "\u0411\u0440\u043E\u043D\u0435\u043F\u043B\u0430\u0441\u0442\u0438\u043D\u044B"
+        Description: "\u041F\u043B\u0430\u0441\u0442\u0438\u043D\u044B \u043F\u0440\u043E\u0442\u0438\u0432
+          \u043F\u043E\u0442\u043E\u043A\u043E\u0432 \u043E\u0431\u043B\u043E\u043C\u043A\u043E\u0432."
+        Branch: 5
+        Tier: 1
+        Subtree: 
+        UpgradeId: armor_1
+        RequiresTechIds:
+        - t_cutter_1
+        Components:
+        - ComponentId: rare_alloy
+          Count: 1
+        ResearchSeconds: 150
+        Column: 1
+        Row: 1
+      - Id: t_armor_2
+        DisplayName: "\u041A\u0435\u0432\u043B\u0430\u0440\u043E\u0432\u044B\u0439
+          \u0441\u043B\u043E\u0439"
+        Description: "\u0421\u043B\u043E\u0439 \u0441 \u0433\u0438\u0434\u0440\u0430\u0432\u043B\u0438\u0447\u0435\u0441\u043A\u0438\u043C
+          \u0434\u0435\u043C\u043F\u0444\u0435\u0440\u043E\u043C."
+        Branch: 5
+        Tier: 2
+        Subtree: 
+        UpgradeId: armor_2
+        RequiresTechIds:
+        - t_armor_1
+        Components:
+        - ComponentId: rare_alloy
+          Count: 1
+        - ComponentId: hydraulic_drive
+          Count: 1
+        ResearchSeconds: 300
+        Column: 2
+        Row: 1
+      - Id: t_armor_3
+        DisplayName: "\u0429\u0438\u0442 \xAB\u0427\u0435\u0440\u0435\u043F\u0430\u0445\u0430\xBB"
+        Description: "\u042D\u043A\u0441\u043F\u0435\u0440\u0438\u043C\u0435\u043D\u0442\u0430\u043B\u044C\u043D\u0430\u044F
+          \u0431\u0440\u043E\u043D\u044F."
+        Branch: 5
+        Tier: 4
+        Subtree: 
+        UpgradeId: armor_3
+        RequiresTechIds:
+        - t_armor_2
+        Components:
+        - ComponentId: rare_alloy
+          Count: 1
+        - ComponentId: quantum_module
+          Count: 1
+        ResearchSeconds: 1050
+        Column: 4
+        Row: 1
+      - Id: t_scanner_2
+        DisplayName: "\u0421\u043A\u0430\u043D\u0435\u0440 Mk II \xAB\u0423\u0441\u0438\u043B\u0438\u0442\u0435\u043B\u044C\xBB"
+        Description: "\u0414\u0430\u043B\u044C\u043D\u043E\u0441\u0442\u044C 50 \u043C,
+          \u043F\u043E\u043A\u0430\u0437\u044B\u0432\u0430\u0435\u0442 \u0440\u0430\u0441\u0441\u0442\u043E\u044F\u043D\u0438\u0435
+          \u0434\u043E \u043D\u0430\u0445\u043E\u0434\u043E\u043A."
+        Branch: 5
+        Tier: 0
+        Subtree: scanner
+        UpgradeId: scanner_2
+        RequiresTechIds: []
+        Components: []
+        ResearchSeconds: 0
+        Column: 0
+        Row: 2
+      - Id: t_scanner_3
+        DisplayName: "\u0421\u043A\u0430\u043D\u0435\u0440 Mk III \xAB\u0421\u043F\u0435\u043A\u0442\u0440\xBB"
+        Description: "\u0414\u0430\u043B\u044C\u043D\u043E\u0441\u0442\u044C 80 \u043C,
+          \u043E\u043F\u0440\u0435\u0434\u0435\u043B\u044F\u0435\u0442 \u0442\u0438\u043F
+          \u043A\u043E\u043C\u043F\u043E\u043D\u0435\u043D\u0442\u0430 \u0438 \u043A\u0430\u043A
+          \u0435\u0433\u043E \u043F\u043E\u043B\u0443\u0447\u0438\u0442\u044C."
+        Branch: 5
+        Tier: 2
+        Subtree: scanner
+        UpgradeId: scanner_3
+        RequiresTechIds:
+        - t_scanner_2
+        Components:
+        - ComponentId: data_block
+          Count: 1
+        - ComponentId: satellite_cpu
+          Count: 1
+        ResearchSeconds: 300
+        Column: 2
+        Row: 2
+      - Id: t_scanner_4
+        DisplayName: "\u0421\u043A\u0430\u043D\u0435\u0440 Mk IV \xAB\u0413\u043B\u0443\u0431\u0438\u043D\u0430\xBB"
+        Description: "\u0414\u0430\u043B\u044C\u043D\u043E\u0441\u0442\u044C 120
+          \u043C, \u043D\u0430\u0445\u043E\u0434\u0438\u0442 \u043A\u043E\u043C\u043F\u043E\u043D\u0435\u043D\u0442\u044B
+          \u0432\u043D\u0443\u0442\u0440\u0438 \u043A\u0440\u0443\u043F\u043D\u044B\u0445
+          \u043E\u0431\u043B\u043E\u043C\u043A\u043E\u0432."
+        Branch: 5
+        Tier: 3
+        Subtree: scanner
+        UpgradeId: scanner_4
+        RequiresTechIds:
+        - t_scanner_3
+        Components:
+        - ComponentId: gyroscope
+          Count: 1
+        - ComponentId: data_block
+          Count: 1
+        - ComponentId: energy_core
+          Count: 1
+        ResearchSeconds: 600
+        Column: 3
+        Row: 2
+      - Id: t_scanner_5
+        DisplayName: "\u0421\u043A\u0430\u043D\u0435\u0440 Mk V \xAB\u042D\u043A\u0441\u043F\u0435\u0440\u0438\u043C\u0435\u043D\u0442\xBB"
+        Description: "\u0414\u0430\u043B\u044C\u043D\u043E\u0441\u0442\u044C 170
+          \u043C, \u043D\u0430\u0445\u043E\u0434\u0438\u0442 \u044D\u043A\u0441\u043F\u0435\u0440\u0438\u043C\u0435\u043D\u0442\u0430\u043B\u044C\u043D\u044B\u0435
+          \u0442\u0435\u0445\u043D\u043E\u043B\u043E\u0433\u0438\u0438."
+        Branch: 5
+        Tier: 4
+        Subtree: scanner
+        UpgradeId: scanner_5
+        RequiresTechIds:
+        - t_scanner_4
+        Components:
+        - ComponentId: quantum_module
+          Count: 1
+        - ComponentId: gyroscope
+          Count: 1
+        - ComponentId: data_block
+          Count: 1
+        ResearchSeconds: 1050
+        Column: 4
+        Row: 2
+      - Id: t_scanner_6
+        DisplayName: "\u0421\u043A\u0430\u043D\u0435\u0440 Mk VI \xAB\u041A\u0432\u0430\u043D\u0442\xBB"
+        Description: "\u0414\u0430\u043B\u044C\u043D\u043E\u0441\u0442\u044C 240
+          \u043C, \u0432\u0435\u0434\u0451\u0442 \u0432\u044B\u0431\u0440\u0430\u043D\u043D\u0443\u044E
+          \u043D\u0430\u0445\u043E\u0434\u043A\u0443 \u0434\u043E \u043F\u043E\u043B\u0443\u0447\u0435\u043D\u0438\u044F."
+        Branch: 5
+        Tier: 5
+        Subtree: scanner
+        UpgradeId: scanner_6
+        RequiresTechIds:
+        - t_scanner_5
+        Components:
+        - ComponentId: quantum_module
+          Count: 1
+        - ComponentId: satellite_cpu
+          Count: 1
+        - ComponentId: energy_core
+          Count: 1
+        - ComponentId: gyroscope
+          Count: 1
+        ResearchSeconds: 1650
+        Column: 5
+        Row: 2
+      Sources:
+      - SectorId: 
+        Kind: 1
+        WreckTypeId: 
+        Count: 4
+        Contents:
+        - satellite_cpu+magnetic_coil
+        - data_block+filter_module
+        - hydraulic_drive+gyroscope
+        - magnetic_coil+energy_core
+      - SectorId: 
+        Kind: 0
+        WreckTypeId: satellite
+        Count: 0
+        Contents:
+        - satellite_cpu
+        - gyroscope
+        - data_block
+      - SectorId: 
+        Kind: 0
+        WreckTypeId: fuel_tank
+        Count: 0
+        Contents:
+        - filter_module
+        - magnetic_coil
+      - SectorId: 
+        Kind: 0
+        WreckTypeId: rocket_stage
+        Count: 0
+        Contents:
+        - hydraulic_drive
+        - energy_core
+      - SectorId: rocket_graveyard
+        Kind: 1
+        WreckTypeId: 
+        Count: 6
+        Contents:
+        - energy_core+magnetic_coil
+        - rare_alloy+hydraulic_drive
+        - filter_module+gyroscope
+        - satellite_cpu+data_block
+        - rare_alloy+energy_core
+        - magnetic_coil+hydraulic_drive
+      - SectorId: rocket_graveyard
+        Kind: 0
+        WreckTypeId: rocket_stage
+        Count: 0
+        Contents:
+        - hydraulic_drive
+        - energy_core
+        - rare_alloy
+      - SectorId: rocket_graveyard
+        Kind: 0
+        WreckTypeId: fuel_tank
+        Count: 0
+        Contents:
+        - filter_module
+        - rare_alloy
+        - magnetic_coil
+      - SectorId: satellite_belt
+        Kind: 1
+        WreckTypeId: 
+        Count: 8
+        Contents:
+        - quantum_module+energy_core
+        - quantum_module+satellite_cpu
+        - rare_alloy+gyroscope
+        - data_block+quantum_module
+        - energy_core+rare_alloy
+        - quantum_module+rare_alloy
+        - magnetic_coil+data_block
+        - hydraulic_drive+quantum_module
+      - SectorId: satellite_belt
+        Kind: 0
+        WreckTypeId: satellite
+        Count: 0
+        Contents:
+        - satellite_cpu
+        - gyroscope
+        - data_block
+        - quantum_module
+      BaseLabSlots: 1
+      EssentialUpgradeIds:
+      - cutter_1
+      Scanner:
+        RadiusByTier:
+        - 30
+        - 50
+        - 80
+        - 120
+        - 170
+        - 240
+        CooldownByTier:
+        - 15
+        - 12
+        - 10
+        - 7
+        - 5
+        - 3
+        HighlightByTier:
+        - 8
+        - 12
+        - 18
+        - 25
+        - 40
+        - 60
+        WaveSpeed: 80
+        DistanceTier: 2
+        IdentifyTier: 3
+        DeepTier: 4
+        RareTier: 5
+        TrackTier: 6
+        MaxLabels: 6
   flight:
     MaxSpeed: 6
     BoostMultiplier: 2.2
@@ -460,4 +1389,4 @@ MonoBehaviour:
   interactAimRadius: 0.3
   collectFlightSeconds: 0.3
   autosaveIntervalSeconds: 60
-  dataVersion: 5
+  dataVersion: 7

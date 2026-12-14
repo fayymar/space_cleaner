@@ -14,6 +14,7 @@ namespace SpaceCleaner.Tests.PlayMode
         {
             var s = Root.Session;
             s.Wallet.TryAdd(ResourceKind.Credits, 100_000);
+            s.DebugCompleteAllResearch(); // M12: drones are researched in the lab first
             Assert.That(s.TryPurchaseUpgrade("drones_1"), Is.EqualTo(PurchaseOutcome.Purchased));
             Assert.That(s.TryPurchaseUpgrade("drones_2"), Is.EqualTo(PurchaseOutcome.Purchased));
         }

@@ -28,7 +28,15 @@ namespace SpaceCleaner.Gameplay
         public bool PrimaryHeld;
 
         public bool SecondaryPressed;
+
+        /// <summary>F went down this frame (M12: a short press fires the scanner, a long hold toggles the lamp).</summary>
         public bool FlashlightPressed;
+
+        /// <summary>M12: F is held down this frame.</summary>
+        public bool FlashlightHeld;
+
+        /// <summary>M12: T pressed this frame: track the scanner find under the crosshair (Mk VI).</summary>
+        public bool TrackPressed;
         public bool InventoryPressed;
         public bool PausePressed;
         public bool DebugPressed;
@@ -80,6 +88,8 @@ namespace SpaceCleaner.Gameplay
             f.PrimaryPressed |= _oneShot.PrimaryPressed;
             f.SecondaryPressed |= _oneShot.SecondaryPressed;
             f.FlashlightPressed |= _oneShot.FlashlightPressed;
+            f.FlashlightHeld |= _oneShot.FlashlightHeld;
+            f.TrackPressed |= _oneShot.TrackPressed;
             f.InventoryPressed |= _oneShot.InventoryPressed;
             f.PausePressed |= _oneShot.PausePressed;
             f.DebugPressed |= _oneShot.DebugPressed;

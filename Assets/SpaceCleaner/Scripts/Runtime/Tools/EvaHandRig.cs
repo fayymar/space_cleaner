@@ -120,6 +120,7 @@ namespace SpaceCleaner.Gameplay
                 rig.Renderer.lightProbeUsage = LightProbeUsage.Off;
                 rig.Renderer.updateWhenOffscreen = true;
                 rig.Renderer.skinnedMotionVectors = false;
+                rig.Renderer.renderingLayerMask = ArtLighting.ExteriorLayer | ArtLighting.InteriorLayer; // lit by the sun and by cabin lights
             }
 
             return rig;
@@ -170,6 +171,9 @@ namespace SpaceCleaner.Gameplay
             Vector3 rest = Root.TransformDirection(Vector3.back);
             Forearm.rotation = Quaternion.FromToRotation(rest, worldDir.normalized) * Forearm.rotation;
         }
+
+        /// <summary>A bone or helper of this glove by name (e.g. "wrist_screen_L"), or null.</summary>
+        public Transform Find(string name) => Root != null ? FindDeep(Root, name) : null;
 
         public void SetVisible(bool on)
         {

@@ -16,8 +16,31 @@ namespace SpaceCleaner.Core
         /// Version 0/1 = M1 (one upgrade, all debris worth 1 unit). Version 2 = M2 (3×3 suit shop).
         /// Version 3 = M3 (tools, wreck parts, large wrecks). Version 4 = M4 (sectors, bigger cargo levels).
         /// Version 5 = M5–M9 (drones, hazards and protection, story, balance pass).
+        /// Version 6 = M12 (technology tree, research components, scanner generations, lab slots).
+        /// Version 7 = directional lock magnet (Tools.Lock: wide capture cone, magnetic lock, catch-up pull).
         /// </summary>
-        public const int CurrentVersion = 5;
+        public const int CurrentVersion = 7;
+
+        /// <summary>The M12 defaults (data version 6): today's defaults without the lock magnet block. Pinned to the v6 hash.</summary>
+        public static GameBalance M6Defaults()
+        {
+            var b = GameBalance.CreatePrototypeDefaults();
+            b.Tools.Lock = null;
+            return b;
+        }
+
+        /// <summary>
+        /// The M5–M11 defaults (data version 5): today's defaults without the M12 additions. A test pins its dump to
+        /// the hash shipped with version 5, so this stays frozen.
+        /// </summary>
+        public static GameBalance M5Defaults()
+        {
+            var b = GameBalance.CreatePrototypeDefaults();
+            b.Upgrades.RemoveAll(u => u.Effect == UpgradeEffectKind.ScannerTier || u.Effect == UpgradeEffectKind.LabSlots);
+            b.Research = new ResearchSettings();
+            b.Tools.Lock = null; // data version 7
+            return b;
+        }
 
         /// <summary>The M1 defaults exactly as they shipped, frozen for comparison.</summary>
         public static GameBalance M1Defaults()
@@ -147,7 +170,7 @@ namespace SpaceCleaner.Core
 
         /// <summary>The defaults a config of <paramref name="version"/> was created from.</summary>
         public static GameBalance DefaultsOfVersion(int version)
-            => version <= 1 ? M1Defaults() : version == 2 ? M2Defaults() : version == 3 ? M3Defaults() : M4Defaults();
+            => version <= 1 ? M1Defaults() : version == 2 ? M2Defaults() : version == 3 ? M3Defaults() : version == 4 ? M4Defaults() : version == 5 ? M5Defaults() : M6Defaults();
 
         private static void Chain(GameBalance b, UpgradeEffectKind effect, params (string id, string name, long cost, long value)[] levels)
         {
@@ -211,6 +234,15 @@ namespace SpaceCleaner.Core
                 result.Tools.MagnetPullSpeedByTier = (float[])current.Tools.MagnetPullSpeedByTier.Clone();
             }
 
+            // version 7: the lock magnet. A config without the block (or with a broken one) gets the defaults.
+            if (result.Tools.Lock == null || result.Tools.Lock.ConeFullAngleByTier == null || result.Tools.Lock.ConeFullAngleByTier.Length == 0
+                || result.Tools.Lock.HoldRangeByTier == null || result.Tools.Lock.HoldRangeByTier.Length == 0
+                || result.Tools.Lock.MaxLockedByTier == null || result.Tools.Lock.MaxLockedByTier.Length == 0)
+            {
+                result.Tools.Lock = current.Tools.Lock.Clone();
+                notes.Add("Tools.Lock: the directional lock magnet was added (wide capture cone, lock, catch-up pull).");
+            }
+
             if (result.Tools.CutterSpeedByTier == null || result.Tools.CutterSpeedByTier.Length == 0)
             {
                 result.Tools.CutterSpeedByTier = (float[])current.Tools.CutterSpeedByTier.Clone();
@@ -250,6 +282,18 @@ namespace SpaceCleaner.Core
             if (result.Protection.FlashlightRangeByTier == null || result.Protection.FlashlightRangeByTier.Length == 0)
             {
                 result.Protection.FlashlightRangeByTier = (float[])current.Protection.FlashlightRangeByTier.Clone();
+            }
+
+            // M12 addition: the technology tree. An asset saved before it existed has an empty block (Unity fills the
+            // field defaults); it gets the default tree. A tree the designer filled in is kept as it is.
+            if (result.Research == null || result.Research.IsEmpty)
+            {
+                result.Research = current.Research.Clone();
+                notes.Add("Research: the M12 technology tree, components and scanner were added.");
+            }
+            else if (result.Research.Scanner == null || result.Research.Scanner.Generations == 0)
+            {
+                result.Research.Scanner = current.Research.Scanner.Clone();
             }
 
             if (fromVersion < 3)

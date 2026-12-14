@@ -29,6 +29,9 @@ namespace SpaceCleaner.Gameplay
         /// <summary>Current light factor (1 = full sun). Tests read it.</summary>
         public float LightFactor => 1f - 0.85f * _darkness;
 
+        /// <summary>M12: where debris streams fly to (the scanner marks where they come from).</summary>
+        public Vector3 StreamDirection => _streamDirection;
+
         /// <summary>Streaks visible now (0 outside streams).</summary>
         public int ActiveStreaks { get; private set; }
 

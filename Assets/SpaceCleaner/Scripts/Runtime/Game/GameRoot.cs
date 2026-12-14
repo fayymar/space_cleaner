@@ -14,7 +14,7 @@ namespace SpaceCleaner.Gameplay
     /// Game rules live in the session; this class only orchestrates.
     /// </summary>
     [DefaultExecutionOrder(-50)]
-    public sealed class GameRoot : MonoBehaviour
+    public sealed partial class GameRoot : MonoBehaviour
     {
         public const string SaveFileName = "space_cleaner_slot0.sav";
 
@@ -167,7 +167,15 @@ namespace SpaceCleaner.Gameplay
 
         public string SavePath => _store?.MainPath;
 
-        public IReadOnlyList<Message> Messages => _messages;
+        /// <summary>All current notifications, on screen and waiting (tests and the title screen read them).</summary>
+        public IReadOnlyList<Message> Messages
+        {
+            get
+            {
+                RebuildMessages();
+                return _messages;
+            }
+        }
 
         public readonly struct Message
         {
@@ -343,6 +351,16 @@ namespace SpaceCleaner.Gameplay
                 {
                     PostLockedMessage(target);
                 }
+                else if (Session != null && capsule != null && !_traveling && !IsPaused)
+                {
+                    // M12: say why (no sector chosen on the table, from a sector only to the ship...)
+                    var check = Session.CheckFlight(target);
+                    if (check != FlightCheck.Allowed)
+                    {
+                        PostMessage(UiText.FlightRefused(check), true, 5f);
+                        Play(SfxKind.Denied);
+                    }
+                }
 
                 return false;
             }
@@ -404,7 +422,8 @@ namespace SpaceCleaner.Gameplay
                 return false;
             }
 
-            return target == ShipDestination || (Session.IsValidSector(target) && Session.IsSectorUnlocked(target));
+            // M12: the ship is the only place to choose a sector (strategic table); from a sector only back to the ship.
+            return Session.CheckFlight(target) == FlightCheck.Allowed;
         }
 
         /// <summary>Flight time from where the capsule is parked to a destination, seconds.</summary>
@@ -552,6 +571,8 @@ namespace SpaceCleaner.Gameplay
                 ShopOpen = false;
                 NavigationOpen = false;
                 JournalOpen = false;
+                MapOpen = false;
+                ResearchOpen = false;
             }
 
             ApplyTimeScale();
@@ -585,6 +606,11 @@ namespace SpaceCleaner.Gameplay
 
         public void SetSettingsOpen(bool open)
         {
+            if (!open && DisplayManager.Instance != null && DisplayManager.Instance.Pending)
+            {
+                DisplayManager.Instance.Revert(); // leaving the settings without confirming keeps the last working setup
+            }
+
             SettingsOpen = open && (TitleOpen || IsPaused);
             Play(SfxKind.Click);
             if (!SettingsOpen)
@@ -597,7 +623,7 @@ namespace SpaceCleaner.Gameplay
 
         public void SetInventoryOpen(bool open)
         {
-            InventoryOpen = open && !IsPaused && !ShopOpen && !NavigationOpen && !JournalOpen;
+            InventoryOpen = open && !IsPaused && !ShopOpen && !NavigationOpen && !JournalOpen && !MapOpen && !ResearchOpen;
         }
 
         public void SetDebugOpen(bool open)
@@ -709,7 +735,7 @@ namespace SpaceCleaner.Gameplay
             }
 
             // M11: the warnings of the previous run do not belong to the new game.
-            _messages.Clear();
+            _notes.Clear();
             _lockedMessageTimer = 0f;
             _radiationAlarmTimer = 0f;
             StartSession(GameSession.CreateNew(_balance), null);
@@ -734,21 +760,25 @@ namespace SpaceCleaner.Gameplay
         /// Messages posted while the title screen hid the game (load warnings) start counting again when it closes,
         /// so they are seen in the game too.
         /// </summary>
-        private void RestartMessageTimers(float seconds = 6f)
-        {
-            for (int i = 0; i < _messages.Count; i++)
-            {
-                var m = _messages[i];
-                _messages[i] = new Message(m.Text, Mathf.Max(m.ExpiresAt, Time.unscaledTime + seconds), m.Important);
-            }
-        }
+        private void RestartMessageTimers(float seconds = 6f) => _notes.RestartShown(Time.unscaledTime);
 
-        public void PostMessage(string text, bool important, float seconds = 4f)
+        /// <summary>
+        /// Posts a centre-screen notification. It goes through the queue: at most two on screen, important ones first,
+        /// repeats merged («×2»), the time counts from when it is shown and grows with the length of the text.
+        /// </summary>
+        public void PostMessage(string text, bool important, float seconds = 4f, bool critical = false) => _notes.Post(text, important, seconds, Time.unscaledTime, critical);
+
+        private readonly NotificationQueue _notes = new NotificationQueue();
+
+        /// <summary>The notification queue (the HUD shows <see cref="NotificationQueue.Visible"/>).</summary>
+        public NotificationQueue Notifications => _notes;
+
+        private void RebuildMessages()
         {
-            _messages.Add(new Message(text, Time.unscaledTime + seconds, important));
-            if (_messages.Count > 5)
+            _messages.Clear();
+            foreach (var n in _notes.All)
             {
-                _messages.RemoveAt(0);
+                _messages.Add(new Message(n.Text, n.Shown ? n.EndsAt : float.MaxValue, n.Important));
             }
         }
 
@@ -886,6 +916,8 @@ namespace SpaceCleaner.Gameplay
             _traveling = false;
             ShopOpen = false;
             NavigationOpen = false;
+            MapOpen = false;
+            ResearchOpen = false;
             Session = session;
             Session.DebrisCollected += OnDebrisCollected;
             Session.DebrisRecycled += OnDebrisRecycled;
@@ -897,6 +929,8 @@ namespace SpaceCleaner.Gameplay
             Session.SectorUnlocked += OnSectorUnlocked;
             Session.DronePickedUp += OnDronePickedUp;
             Session.DroneDelivered += OnDroneDelivered;
+            Session.ResearchCompleted += OnResearchCompleted;
+            Session.ComponentsFound += OnComponentsFound;
             JournalOpen = false;
             ShownEnding = null;
             ApplyTimeScale();
@@ -952,7 +986,7 @@ namespace SpaceCleaner.Gameplay
         {
             if (!TitleOpen)
             {
-                _messages.RemoveAll(m => m.ExpiresAt < Time.unscaledTime); // the title screen keeps load warnings up
+                _notes.Tick(Time.unscaledTime); // the title screen keeps load warnings up (nothing is shown or expires there)
             }
 
             if (Session == null || input == null)
@@ -961,6 +995,23 @@ namespace SpaceCleaner.Gameplay
             }
 
             var frame = input.Frame;
+            if (frame.PausePressed)
+            {
+                // Display settings: Esc cancels a screen change waiting for confirmation, or closes an open drop-down list
+                var display = DisplayManager.Instance;
+                if (display != null && display.Pending)
+                {
+                    display.Revert();
+                    return;
+                }
+
+                if (HudView.PopupOpen)
+                {
+                    HudView.RequestClosePopup();
+                    return;
+                }
+            }
+
             if (TitleOpen)
             {
                 if (frame.PausePressed)
@@ -1015,6 +1066,14 @@ namespace SpaceCleaner.Gameplay
                 else if (NavigationOpen)
                 {
                     SetNavigationOpen(false);
+                }
+                else if (MapOpen)
+                {
+                    SetMapOpen(false);
+                }
+                else if (ResearchOpen)
+                {
+                    SetResearchOpen(false);
                 }
                 else
                 {
@@ -1270,7 +1329,7 @@ namespace SpaceCleaner.Gameplay
             }
 
             RespawnPlayer();
-            PostMessage(Session.LastDeathCause == DeathCause.Radiation ? UiText.RespawnedRadiation : UiText.Respawned, true, 7f);
+            PostMessage(Session.LastDeathCause == DeathCause.Radiation ? UiText.RespawnedRadiation : UiText.Respawned, true, 7f, critical: true);
             Play(SfxKind.Death);
             SaveNow();
         }
@@ -1401,6 +1460,7 @@ namespace SpaceCleaner.Gameplay
             }
 
             _platform.Bind(this);
+            EnsureM12Helpers();
         }
 
         // ---------------------------------------------------------------- M7 story
@@ -1650,6 +1710,22 @@ namespace SpaceCleaner.Gameplay
             return true;
         }
 
+        /// <summary>QA capture only: shows an ending screen as it is (nothing is recorded or saved).</summary>
+        public void DebugShowEnding(StoryEnding ending)
+        {
+            ShownEnding = ending;
+            ApplyTimeScale();
+            UpdateInputMode();
+        }
+
+        /// <summary>QA capture only: hides an ending shown by <see cref="DebugShowEnding"/> without recording it.</summary>
+        public void DebugHideEnding()
+        {
+            ShownEnding = null;
+            ApplyTimeScale();
+            UpdateInputMode();
+        }
+
         /// <summary>Closes the ending screen and lets the player keep cleaning (the ending was recorded when shown).</summary>
         public void CloseEnding()
         {
@@ -1787,7 +1863,7 @@ namespace SpaceCleaner.Gameplay
             var type = Session.GetWreckType(result.WreckId);
             if (result.WreckDestroyed)
             {
-                PostMessage(UiText.WreckDismantled(type != null ? type.DisplayName : "?"), true, 5f);
+                PostMessage(UiText.WreckDismantled(type != null ? type.DisplayName : UiText.WreckGeneric), true, 5f);
                 Play(SfxKind.WreckBreak);
             }
             else
@@ -1864,7 +1940,7 @@ namespace SpaceCleaner.Gameplay
         {
             if (input != null)
             {
-                input.SetGameplayEnabled(!IsPaused && !DebugOpen && !ShopOpen && !NavigationOpen && !JournalOpen && !EndingOpen && !TitleOpen);
+                input.SetGameplayEnabled(!IsPaused && !DebugOpen && !ShopOpen && !NavigationOpen && !JournalOpen && !EndingOpen && !TitleOpen && !MapOpen && !ResearchOpen);
             }
         }
 
@@ -1893,6 +1969,8 @@ namespace SpaceCleaner.Gameplay
             Session.SectorUnlocked -= OnSectorUnlocked;
             Session.DronePickedUp -= OnDronePickedUp;
             Session.DroneDelivered -= OnDroneDelivered;
+            Session.ResearchCompleted -= OnResearchCompleted;
+            Session.ComponentsFound -= OnComponentsFound;
             if (Story != null)
             {
                 Story.MessageDelivered -= OnStoryMessage;

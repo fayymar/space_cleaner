@@ -6,14 +6,19 @@ namespace SpaceCleaner.Gameplay
 {
     /// <summary>
     /// M8: translates the names that live in the balance config (debris, wrecks, sectors, upgrades).
-    /// The config keeps its Russian names; for English they come from Resources/Localization/names_en.txt.
+    /// The config keeps its Russian names; for English they come from Resources/Localization/names_en.txt,
+    /// editorial fixes of the Russian ones from names_ru.txt.
     /// Works on the session's own copy of the balance, never on the config asset.
     /// </summary>
     public static class LocalizedNames
     {
         public const string EnglishResourcePath = "Localization/names_en";
 
+        /// <summary>Editorial corrections of Russian config names (without a new data version); usually almost empty.</summary>
+        public const string RussianResourcePath = "Localization/names_ru";
+
         private static Dictionary<string, string> _english;
+        private static Dictionary<string, string> _russian;
 
         /// <summary>Parses "kind.id = Name" lines; '#' starts a comment. Malformed lines are skipped and reported.</summary>
         public static Dictionary<string, string> Parse(string text, List<string> errors)
@@ -60,11 +65,16 @@ namespace SpaceCleaner.Gameplay
         public static void Apply(GameBalance b, Dictionary<string, string> original, GameLanguage language)
         {
             var english = language == GameLanguage.English ? English() : null;
+            var russian = language == GameLanguage.English ? null : Russian();
             Visit(b, (key, get, set) =>
             {
                 if (english != null && english.TryGetValue(key, out string en))
                 {
                     set(en);
+                }
+                else if (russian != null && russian.TryGetValue(key, out string fixedRu))
+                {
+                    set(fixedRu); // editorial fix of a config name, the data itself stays as saved
                 }
                 else if (original != null && original.TryGetValue(key, out string ru))
                 {
@@ -87,6 +97,22 @@ namespace SpaceCleaner.Gameplay
             }
 
             return _english;
+        }
+
+        private static Dictionary<string, string> Russian()
+        {
+            if (_russian == null)
+            {
+                var asset = Resources.Load<TextAsset>(RussianResourcePath);
+                var errors = new List<string>();
+                _russian = Parse(asset != null ? asset.text : string.Empty, errors);
+                foreach (string e in errors)
+                {
+                    Debug.LogWarning("[SpaceCleaner] " + e);
+                }
+            }
+
+            return _russian;
         }
 
         private delegate void NameVisitor(string key, System.Func<string> get, System.Action<string> set);
@@ -121,6 +147,20 @@ namespace SpaceCleaner.Gameplay
             {
                 var item = u;
                 visit("upgrade." + item.Id, () => item.DisplayName, v => item.DisplayName = v);
+            }
+
+            // M12: research components and technologies (name and description).
+            foreach (var c in b.Research?.Components ?? new List<ComponentDefinition>())
+            {
+                var item = c;
+                visit("component." + item.Id, () => item.DisplayName, v => item.DisplayName = v);
+            }
+
+            foreach (var t in b.Research?.Techs ?? new List<TechDefinition>())
+            {
+                var item = t;
+                visit("tech." + item.Id, () => item.DisplayName, v => item.DisplayName = v);
+                visit("techdesc." + item.Id, () => item.Description, v => item.Description = v);
             }
         }
     }

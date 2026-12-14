@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace SpaceCleaner.Gameplay
 {
-    /// <summary>Helmet lamp toggled with F.</summary>
+    /// <summary>Helmet lamp. M12: toggled by holding F (a short F press fires the scanner; see <see cref="ScannerController"/>).</summary>
     [RequireComponent(typeof(Light))]
     public sealed class Flashlight : MonoBehaviour
     {
@@ -42,9 +42,10 @@ namespace SpaceCleaner.Gameplay
             }
         }
 
-        private void Update()
+        /// <summary>M12: the F key belongs to the scanner controller (tap = pulse, hold = this lamp).</summary>
+        public void SetOn(bool on)
         {
-            if (input != null && input.Frame.FlashlightPressed)
+            if (Lamp.enabled != on)
             {
                 Toggle();
             }

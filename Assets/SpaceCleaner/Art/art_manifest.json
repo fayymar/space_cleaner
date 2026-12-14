@@ -456,6 +456,640 @@
     }
    ]
   },
+  "Component_Container": {
+   "category": "Components",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Components/Component_Container.fbx",
+   "name": "Component_Container",
+   "notes": "Floating technical container holding components; 0.9 x 0.55 x 0.55 m.",
+   "preview": "docs/art/renders/Component_Container.jpg",
+   "role": "component:container",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "hazard_stripes",
+        "marking_chevrons",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "paint_yellow",
+        "rubber",
+        "screen_cyan",
+        "steel"
+       ],
+       "name": "Component_Container_V0_LOD0",
+       "size_unity": [
+        1.053,
+        0.582,
+        0.55
+       ],
+       "tris": 3308,
+       "verts": 1736,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "hazard_stripes",
+        "marking_chevrons",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "paint_yellow",
+        "rubber",
+        "screen_cyan",
+        "steel"
+       ],
+       "name": "Component_Container_V0_LOD1",
+       "size_unity": [
+        1.051,
+        0.581,
+        0.55
+       ],
+       "tris": 1654,
+       "verts": 909,
+       "warnings": []
+      }
+     ],
+     "name": "Component_Container_V0"
+    }
+   ]
+  },
+  "Component_DataBlock": {
+   "category": "Components",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Components/Component_DataBlock.fbx",
+   "name": "Component_DataBlock",
+   "notes": "Ruggedised data brick with orange bumpers, connector and LEDs; 0.27 m.",
+   "preview": "docs/art/renders/Component_DataBlock.jpg",
+   "role": "component:data_block",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "gold_foil",
+        "hazard_stripes",
+        "marking_chevrons",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "plastic_dark",
+        "screen_cyan",
+        "steel"
+       ],
+       "name": "Component_DataBlock_V0_LOD0",
+       "size_unity": [
+        0.285,
+        0.076,
+        0.162
+       ],
+       "tris": 1016,
+       "verts": 560,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "gold_foil",
+        "hazard_stripes",
+        "marking_chevrons",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "plastic_dark",
+        "screen_cyan",
+        "steel"
+       ],
+       "name": "Component_DataBlock_V0_LOD1",
+       "size_unity": [
+        0.285,
+        0.077,
+        0.163
+       ],
+       "tris": 508,
+       "verts": 306,
+       "warnings": []
+      }
+     ],
+     "name": "Component_DataBlock_V0"
+    }
+   ]
+  },
+  "Component_EnergyCore": {
+   "category": "Components",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Components/Component_EnergyCore.fbx",
+   "name": "Component_EnergyCore",
+   "notes": "Cylindrical cell along X, cyan core window; 0.34 m.",
+   "preview": "docs/art/renders/Component_EnergyCore.jpg",
+   "role": "component:energy_core",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "chrome",
+        "copper",
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "glass_clear",
+        "hazard_stripes",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white"
+       ],
+       "name": "Component_EnergyCore_V0_LOD0",
+       "size_unity": [
+        0.356,
+        0.159,
+        0.158
+       ],
+       "tris": 2932,
+       "verts": 1498,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "chrome",
+        "copper",
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "glass_clear",
+        "hazard_stripes",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white"
+       ],
+       "name": "Component_EnergyCore_V0_LOD1",
+       "size_unity": [
+        0.356,
+        0.159,
+        0.158
+       ],
+       "tris": 1466,
+       "verts": 765,
+       "warnings": []
+      }
+     ],
+     "name": "Component_EnergyCore_V0"
+    }
+   ]
+  },
+  "Component_FilterModule": {
+   "category": "Components",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Components/Component_FilterModule.fbx",
+   "name": "Component_FilterModule",
+   "notes": "Filter cartridge: end caps, exposed yellow pleats, ports; 0.3 m.",
+   "preview": "docs/art/renders/Component_FilterModule.jpg",
+   "role": "component:filter_module",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "emissive_cyan",
+        "hazard_stripes",
+        "paint_blue",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "paint_yellow",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Component_FilterModule_V0_LOD0",
+       "size_unity": [
+        0.188,
+        0.365,
+        0.181
+       ],
+       "tris": 2994,
+       "verts": 1529,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "emissive_cyan",
+        "hazard_stripes",
+        "paint_blue",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "paint_yellow",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Component_FilterModule_V0_LOD1",
+       "size_unity": [
+        0.188,
+        0.365,
+        0.181
+       ],
+       "tris": 1496,
+       "verts": 780,
+       "warnings": []
+      }
+     ],
+     "name": "Component_FilterModule_V0"
+    }
+   ]
+  },
+  "Component_Gyroscope": {
+   "category": "Components",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Components/Component_Gyroscope.fbx",
+   "name": "Component_Gyroscope",
+   "notes": "Three nested gimbal rings around a chrome rotor on a stand; 0.3 m.",
+   "preview": "docs/art/renders/Component_Gyroscope.jpg",
+   "role": "component:gyroscope",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "anodized_blue",
+        "chrome",
+        "dark_metal",
+        "emissive_cyan",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "screen_cyan",
+        "steel"
+       ],
+       "name": "Component_Gyroscope_V0_LOD0",
+       "size_unity": [
+        0.28,
+        0.36,
+        0.212
+       ],
+       "tris": 2944,
+       "verts": 1496,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "anodized_blue",
+        "chrome",
+        "dark_metal",
+        "emissive_cyan",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "screen_cyan",
+        "steel"
+       ],
+       "name": "Component_Gyroscope_V0_LOD1",
+       "size_unity": [
+        0.28,
+        0.36,
+        0.212
+       ],
+       "tris": 1472,
+       "verts": 760,
+       "warnings": []
+      }
+     ],
+     "name": "Component_Gyroscope_V0"
+    }
+   ]
+  },
+  "Component_HydraulicDrive": {
+   "category": "Components",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Components/Component_HydraulicDrive.fbx",
+   "name": "Component_HydraulicDrive",
+   "notes": "Tie-rod hydraulic actuator with chrome piston and hoses; fitted to 0.44 m.",
+   "preview": "docs/art/renders/Component_HydraulicDrive.jpg",
+   "role": "component:hydraulic_drive",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "chrome",
+        "dark_metal",
+        "emissive_amber",
+        "hazard_stripes",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_yellow",
+        "rubber",
+        "steel"
+       ],
+       "name": "Component_HydraulicDrive_V0_LOD0",
+       "size_unity": [
+        0.44,
+        0.166,
+        0.102
+       ],
+       "tris": 2932,
+       "verts": 1528,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "chrome",
+        "dark_metal",
+        "emissive_amber",
+        "hazard_stripes",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_yellow",
+        "rubber",
+        "steel"
+       ],
+       "name": "Component_HydraulicDrive_V0_LOD1",
+       "size_unity": [
+        0.44,
+        0.167,
+        0.103
+       ],
+       "tris": 1466,
+       "verts": 795,
+       "warnings": []
+      }
+     ],
+     "name": "Component_HydraulicDrive_V0"
+    }
+   ]
+  },
+  "Component_MagneticCoil": {
+   "category": "Components",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Components/Component_MagneticCoil.fbx",
+   "name": "Component_MagneticCoil",
+   "notes": "Copper toroid on a core post, terminals; 0.26 m.",
+   "preview": "docs/art/renders/Component_MagneticCoil.jpg",
+   "role": "component:magnetic_coil",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "copper",
+        "dark_metal",
+        "emissive_cyan",
+        "hazard_stripes",
+        "paint_charcoal",
+        "paint_orange",
+        "plastic_white",
+        "steel"
+       ],
+       "name": "Component_MagneticCoil_V0_LOD0",
+       "size_unity": [
+        0.26,
+        0.153,
+        0.266
+       ],
+       "tris": 2760,
+       "verts": 1412,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "copper",
+        "dark_metal",
+        "emissive_cyan",
+        "hazard_stripes",
+        "paint_charcoal",
+        "paint_orange",
+        "plastic_white",
+        "steel"
+       ],
+       "name": "Component_MagneticCoil_V0_LOD1",
+       "size_unity": [
+        0.26,
+        0.151,
+        0.267
+       ],
+       "tris": 1380,
+       "verts": 722,
+       "warnings": []
+      }
+     ],
+     "name": "Component_MagneticCoil_V0"
+    }
+   ]
+  },
+  "Component_QuantumModule": {
+   "category": "Components",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Components/Component_QuantumModule.fbx",
+   "name": "Component_QuantumModule",
+   "notes": "Sealed cryo module with a violet/cyan core window; 0.26 m.",
+   "preview": "docs/art/renders/Component_QuantumModule.jpg",
+   "role": "component:quantum_module",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "anodized_blue",
+        "chrome",
+        "dark_metal",
+        "emissive_cyan",
+        "emissive_violet",
+        "glass_clear",
+        "hazard_stripes",
+        "paint_charcoal",
+        "paint_white"
+       ],
+       "name": "Component_QuantumModule_V0_LOD0",
+       "size_unity": [
+        0.304,
+        0.187,
+        0.219
+       ],
+       "tris": 2936,
+       "verts": 1506,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "anodized_blue",
+        "chrome",
+        "dark_metal",
+        "emissive_cyan",
+        "emissive_violet",
+        "glass_clear",
+        "hazard_stripes",
+        "paint_charcoal",
+        "paint_white"
+       ],
+       "name": "Component_QuantumModule_V0_LOD1",
+       "size_unity": [
+        0.304,
+        0.187,
+        0.22
+       ],
+       "tris": 1468,
+       "verts": 772,
+       "warnings": []
+      }
+     ],
+     "name": "Component_QuantumModule_V0"
+    }
+   ]
+  },
+  "Component_RareAlloy": {
+   "category": "Components",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Components/Component_RareAlloy.fbx",
+   "name": "Component_RareAlloy",
+   "notes": "Machined faceted alloy billet with stamped marks; 0.27 m.",
+   "preview": "docs/art/renders/Component_RareAlloy.jpg",
+   "role": "component:rare_alloy",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "alloy_gold",
+        "anodized_blue",
+        "anodized_orange",
+        "dark_metal",
+        "titanium"
+       ],
+       "name": "Component_RareAlloy_V0_LOD0",
+       "size_unity": [
+        0.27,
+        0.071,
+        0.142
+       ],
+       "tris": 840,
+       "verts": 440,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "alloy_gold",
+        "anodized_blue",
+        "anodized_orange",
+        "dark_metal",
+        "titanium"
+       ],
+       "name": "Component_RareAlloy_V0_LOD1",
+       "size_unity": [
+        0.27,
+        0.071,
+        0.142
+       ],
+       "tris": 420,
+       "verts": 230,
+       "warnings": []
+      }
+     ],
+     "name": "Component_RareAlloy_V0"
+    }
+   ]
+  },
+  "Component_SatelliteCpu": {
+   "category": "Components",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Components/Component_SatelliteCpu.fbx",
+   "name": "Component_SatelliteCpu",
+   "notes": "Satellite processor board, 0.26 x 0.2 m.",
+   "preview": "docs/art/renders/Component_SatelliteCpu.jpg",
+   "role": "component:satellite_cpu",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "gold_foil",
+        "paint_blue",
+        "paint_charcoal",
+        "paint_orange",
+        "pcb_green",
+        "plastic_dark",
+        "steel"
+       ],
+       "name": "Component_SatelliteCpu_V0_LOD0",
+       "size_unity": [
+        0.26,
+        0.047,
+        0.206
+       ],
+       "tris": 1968,
+       "verts": 1144,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "gold_foil",
+        "paint_blue",
+        "paint_charcoal",
+        "paint_orange",
+        "pcb_green",
+        "plastic_dark",
+        "steel"
+       ],
+       "name": "Component_SatelliteCpu_V0_LOD1",
+       "size_unity": [
+        0.258,
+        0.046,
+        0.205
+       ],
+       "tris": 984,
+       "verts": 652,
+       "warnings": []
+      }
+     ],
+     "name": "Component_SatelliteCpu_V0"
+    }
+   ]
+  },
   "Debris_Board": {
    "category": "Debris",
    "errors": [],
@@ -3822,6 +4456,102 @@
     }
    ]
   },
+  "Ship_HoloTable": {
+   "category": "Vessels",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Vessels/Ship_HoloTable.fbx",
+   "hero": [
+    {
+     "density_px_per_m": 253.8,
+     "files": {
+      "BaseColor": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Ship_HoloTable_BaseColor.png",
+      "Emission": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Ship_HoloTable_Emission.png",
+      "MetallicSmoothness": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Ship_HoloTable_MetallicSmoothness.png",
+      "Normal": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Ship_HoloTable_Normal.png",
+      "Occlusion": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Ship_HoloTable_Occlusion.png"
+     },
+     "prefix": "Ship_HoloTable",
+     "seconds": 55.4,
+     "size": 2048,
+     "uv_coverage": 0.361,
+     "warning": null
+    }
+   ],
+   "name": "Ship_HoloTable",
+   "notes": "Strategic holo table, local origin = floor centre (placed at ship-local (-4.2, 0, 8.0)). Octagonal, 2.6 m across the rim vertices; deck top y 1.02; projector lens centre (0.0, 0.995, 0.0), emissive ring r 0.64, bowl r 0.90. Interaction panel on +X. Nothing above y 1.05 (hologram volume).",
+   "preview": "docs/art/renders/Ship_HoloTable.jpg",
+   "preview_hero": "docs/art/renders/Ship_HoloTable_Hero.jpg",
+   "role": "ship:holotable",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "glass_clear",
+        "hazard_stripes",
+        "led_strip",
+        "marking_chevrons",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_red",
+        "paint_white",
+        "paint_yellow",
+        "plastic_dark",
+        "screen_cyan",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Ship_HoloTable_V0_LOD0",
+       "size_unity": [
+        3.08,
+        1.039,
+        2.807
+       ],
+       "tris": 17526,
+       "verts": 9101,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "glass_clear",
+        "hazard_stripes",
+        "led_strip",
+        "marking_chevrons",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_red",
+        "paint_white",
+        "paint_yellow",
+        "plastic_dark",
+        "screen_cyan",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Ship_HoloTable_V0_LOD1",
+       "size_unity": [
+        3.078,
+        1.04,
+        2.807
+       ],
+       "tris": 8762,
+       "verts": 4719,
+       "warnings": []
+      }
+     ],
+     "name": "Ship_HoloTable_V0"
+    }
+   ]
+  },
   "Ship_Interior": {
    "category": "Vessels",
    "errors": [],
@@ -3872,6 +4602,63 @@
       }
      ],
      "name": "Ship_Interior_V0"
+    }
+   ]
+  },
+  "Ship_Lab": {
+   "category": "Vessels",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Vessels/Ship_Lab.fbx",
+   "name": "Ship_Lab",
+   "notes": "Research lab zone in ship local space x 4.3..7.95, z 8.3..15.3, below y 3.3. Research terminal fills the gameplay box centre (7.35, 1.0, 11.8) size (1.1, 2.0, 1.8), screen faces -X. Holo emitters: wall frame (7.84, 2.4, 11.8), bench (7.22, 1.005, 13.45), pedestal (5.0, 1.12, 9.2), analyser (6.5, 1.735, 9.35); analysis chamber (6.5, 1.17, 9.35); workbench top (7.3, 0.95, 14.075).",
+   "preview": "docs/art/renders/Ship_Lab.jpg",
+   "role": "ship:lab",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "chrome",
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "emissive_violet",
+        "emissive_white",
+        "floor_plate",
+        "glass_clear",
+        "glass_dark",
+        "hazard_stripes",
+        "insulation_white",
+        "led_strip",
+        "marking_chevrons",
+        "paint_blue",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_red",
+        "paint_white",
+        "paint_yellow",
+        "plastic_dark",
+        "plastic_white",
+        "rubber",
+        "screen_amber",
+        "screen_cyan",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Ship_Lab_V0_LOD0",
+       "size_unity": [
+        3.655,
+        2.705,
+        7.01
+       ],
+       "tris": 40574,
+       "verts": 21240,
+       "warnings": []
+      }
+     ],
+     "name": "Ship_Lab_V0"
     }
    ]
   },

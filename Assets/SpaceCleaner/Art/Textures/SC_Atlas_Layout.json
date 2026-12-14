@@ -552,6 +552,26 @@
     0.2425
    ],
    "kind": "anodized"
+  },
+  "emissive_violet": {
+   "index": 55,
+   "rect": [
+    0.8825,
+    0.1325,
+    0.9925,
+    0.2425
+   ],
+   "kind": "emissive"
+  },
+  "alloy_gold": {
+   "index": 56,
+   "rect": [
+    0.0075,
+    0.0075,
+    0.1175,
+    0.1175
+   ],
+   "kind": "anodized"
   }
  }
 }

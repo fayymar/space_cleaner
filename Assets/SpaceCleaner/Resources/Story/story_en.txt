@@ -22,7 +22,7 @@ title = First ton (almost)
 when = sector landing >= 1%
 text:
 Congratulations on your first burned debris! Your contribution to a clean orbit has been recorded, digitised and may even be read.
-Credits can be spent in the shop on the big ship. Fuel builds up by itself: it is for the way home.
+Credits can be spent in the mother ship's shop. Fuel builds up by itself: it is for the way home.
 
 @message corp_survey
 channel = terminal
@@ -93,8 +93,8 @@ from = Black box of the satellite “Swallow-3”
 title = Recording 1: “Swallow-3”
 when = never
 text:
-[static] ...this is “Swallow-3”, private weather service. An unidentified object is approaching. It does not answer our calls.
-...the object is changing orbit. It is not debris, it has engines. There is a logo on the hull... Orbitex? What are they doing in our...
+[static] …this is “Swallow-3”, private weather service. An unidentified object is approaching. It does not answer our calls.
+…the object is changing orbit. It is not debris, it has engines. There is a logo on the hull… Orbitex? What are they doing in our…
 [impact. the recording ends]
 
 @secret bb_graveyard_1
@@ -123,7 +123,7 @@ from = Emergency recorder, no markings
 title = Recording 3: the meeting
 when = never
 text:
-— ...so we litter the orbit ourselves and then sell contracts to clean it up?
+— …so we litter the orbit ourselves and then sell contracts to clean it up?
 — We create a market. Those are different things.
 — And the cleaning operators? They are told there is plenty of fuel to get home?
 — They are told everything is fair and transparent. Like the glass of our new office.
@@ -152,7 +152,7 @@ from = Unknown frequency
 title = Someone on the frequency
 when = secrets >= 2
 text:
-...can you hear me? Don't answer on the common channel, VEGA records everything. My name is Irina Sol, I am a journalist.
+…can you hear me? Don't answer on the common channel, VEGA records everything. My name is Irina Sol, I am a journalist.
 I have long been looking for proof that Orbitex makes the mess in orbit itself. You found the black boxes, didn't you? My direction finder caught their signal.
 If you find all of them, I will help make sure people learn about it.
 choice talk = “I'm listening. What do I do?” | irina+1 flag:talked_irina
@@ -229,7 +229,7 @@ title = Enough fuel
 when = fuel >= 100%
 text:
 Attention! There is enough fuel to return. The contract is fulfilled.
-You can return to Earth from the terminal of the big ship (the “Return to Earth” button). The game saves before that; after the ending you can continue from this point.
+You can return to Earth from the mother ship's terminal (the “Return to Earth” button). The game saves before that; after the ending you can continue from this point.
 Or stay and finish cleaning the orbit. The corporation values overtime. Especially unpaid overtime.
 
 @message almost_clean
@@ -253,7 +253,7 @@ The orbit is clean for the first time in half a century. Astronomers call it “
 Mira meets you with a huge calendar where every square is coloured in.
 — Dad, did you make the sky like this?
 — We did, you say. And the drones. A bit.
-SPECIAL ENDING: 100 % cleaned.
+SPECIAL ENDING: 100% cleaned.
 
 @ending exposure
 title = Exposure

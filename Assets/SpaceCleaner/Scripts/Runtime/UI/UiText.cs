@@ -9,7 +9,7 @@ namespace SpaceCleaner.Gameplay
     /// <see cref="GameSettings.Language"/> and can change at any moment (settings menu).
     /// Names from the config (debris, sectors, upgrades) are translated by <see cref="LocalizedNames"/>.
     /// </summary>
-    public static class UiText
+    public static partial class UiText
     {
         private static readonly CultureInfo RuCulture = CreateCulture("ru-RU");
         private static readonly CultureInfo EnCulture = CreateCulture("en-US");
@@ -24,7 +24,7 @@ namespace SpaceCleaner.Gameplay
 
         // ---------------------------------------------------------------- menus
 
-        public static string Title => T("SPACE CLEANER — прототип M8", "SPACE CLEANER — prototype M8");
+        public static string Title => T("SPACE CLEANER — прототип", "SPACE CLEANER — prototype");
         public static string Paused => T("ПАУЗА", "PAUSED");
         public static string Resume => T("Продолжить", "Resume");
         public static string SaveGame => T("Сохранить", "Save");
@@ -33,13 +33,13 @@ namespace SpaceCleaner.Gameplay
         public static string Quit => T("Выйти из игры", "Quit the game");
         public static string Saved => T("Игра сохранена", "Game saved");
         public static string SaveFailed => T("Не удалось сохранить игру", "Could not save the game");
-        public static string LoadedBackup => T("Основное сохранение повреждено — загружена резервная копия", "The main save is damaged: the backup was loaded");
+        public static string LoadedBackup => T("Основное сохранение повреждено — загружена резервная копия", "The main save is damaged. The backup was loaded.");
         /// <summary>M11: the unusable save was renamed, so the new game cannot overwrite it.</summary>
-        public static string LoadFailedKept(string fileName) => T("Сохранение не подходит к этой версии игры — начата новая игра. Старый файл сохранён как ",
-                                                                  "The save does not fit this version of the game: a new game was started. The old file was kept as ") + fileName;
+        public static string LoadFailedKept(string fileName) => T("Сохранение несовместимо с этой версией игры — начата новая игра. Старый файл сохранён как ",
+                                                                  "The save is not compatible with this version of the game, so a new game was started. The old file was kept as ") + fileName;
 
-        public static string LoadFailedSavingOff => T("Сохранение не читается и его не удалось отложить — запись сохранений в этом запуске выключена",
-                                                      "The save cannot be read and could not be moved aside: saving is off for this run");
+        public static string LoadFailedSavingOff => T("Сохранение не читается, и его не удалось отложить — до перезапуска игра сохраняться не будет",
+                                                      "The save cannot be read or moved aside. Saving is off until you restart the game");
 
         // M8: title screen and settings
         public static string TitleContinue => T("Продолжить", "Continue");
@@ -55,7 +55,6 @@ namespace SpaceCleaner.Gameplay
         public static string SettingsMouse => T("Чувствительность мыши", "Mouse sensitivity");
         public static string SettingsInvertY => T("Инвертировать мышь по вертикали", "Invert mouse Y");
         public static string SettingsFov => T("Угол обзора", "Field of view");
-        public static string SettingsFullscreen => T("Полный экран", "Fullscreen");
         public static string SettingsGraphics => T("Качество графики", "Graphics quality");
 
         public static string GraphicsName(GraphicsQuality q)
@@ -70,24 +69,24 @@ namespace SpaceCleaner.Gameplay
         }
         public static string SettingsLanguage => T("Язык / Language", "Language / Язык");
         public static string LanguageName(GameLanguage language) => language == GameLanguage.English ? "English" : "Русский";
-        public static string SettingsValuePercent(float v) => Mathf.RoundToInt(v * 100f).ToString(C) + " %";
+        public static string SettingsValuePercent(float v) => Pct(Mathf.RoundToInt(v * 100f).ToString(C));
         public static string SettingsValueScale(float v) => "×" + v.ToString("0.00", C);
         public static string SettingsValueDegrees(float v) => Mathf.RoundToInt(v).ToString(C) + "°";
 
         // ---------------------------------------------------------------- oxygen, shop, cargo
 
-        public static string OxygenWarning => T("Кислород на исходе — вернитесь в капсулу", "Oxygen is running low: go back to the capsule");
-        public static string OxygenCritical => T("КИСЛОРОД КРИТИЧЕСКИЙ!", "OXYGEN CRITICAL!");
-        public static string Respawned => T("Кислород закончился. Вы очнулись в капсуле. Несданный мусор вернулся в космос.",
-            "You ran out of oxygen and woke up in the capsule. Debris you carried drifted back into space.");
-        public static string ShopPrompt => T("[E] Магазин улучшений", "[E] Upgrade shop");
+        public static string OxygenWarning => T("Кислород на исходе — вернитесь в капсулу", "Oxygen is running low: return to the capsule");
+        public static string OxygenCritical => T("КРИТИЧЕСКИЙ УРОВЕНЬ КИСЛОРОДА!", "OXYGEN CRITICAL!");
+        public static string Respawned => T("Кислород закончился. Вы очнулись в капсуле. Мусор из грузового отсека вернулся в космос.",
+            "You ran out of oxygen and woke up in the capsule. The debris in your hold drifted back into space.");
+        public static string ShopPrompt => T("[E] Открыть магазин улучшений", "[E] Open the upgrade shop");
         public static string ShopTitle => T("МАГАЗИН УЛУЧШЕНИЙ", "UPGRADE SHOP");
         public static string ShopTabSuit => T("Скафандр", "Suit");
         public static string ShopTabTools => T("Инструменты", "Tools");
         public static string ShopTabDrones => T("Дроны", "Drones");
         public static string ShopTabProtection => T("Защита", "Protection");
         public static string ShopClose => T("Закрыть (Esc)", "Close (Esc)");
-        public static string ShopMaxLevel => T("Максимальный уровень", "Maximum level");
+        public static string ShopMaxLevel => T("Максимальный уровень", "Max level");
         public static string ShopNotEnough => T("не хватает кредитов", "not enough credits");
         public static string ShopNow(string effect) => T("сейчас: ", "now: ") + effect;
         public static string ShipZoneLabel => T("Корабль", "Ship");
@@ -96,21 +95,21 @@ namespace SpaceCleaner.Gameplay
         public static string InventoryEmpty => T("Пусто", "Empty");
         public static string UpgradesTitle => T("Улучшения", "Upgrades");
         public static string NoUpgrades => T("Нет", "None");
-        public static string IncineratorEmptyPrompt => T("Камера сжигания: груз пуст", "Incinerator: the hold is empty");
+        public static string IncineratorEmptyPrompt => T("Камера сжигания: грузовой отсек пуст", "Incinerator: the cargo hold is empty");
         public static string ToolsTitle => T("Инструменты", "Tools");
-        public static string ToolLocked => T("магазин", "shop");
-        public static string CutterCutPrompt => T("Удерживайте ЛКМ — резать крепление", "Hold LMB to cut the mount");
-        public static string CutterTakePrompt => T("Крепление обломка: возьмите резак [3]", "Wreck mount: take the cutter [3]");
-        public static string CutterBuyPrompt => T("Крепление обломка: нужен резак (магазин корабля)", "Wreck mount: you need a cutter (ship shop)");
-        public static string InventoryFull => T("Грузовой отсек заполнен — сдайте мусор в камеру сжигания", "The cargo hold is full: burn the debris in the incinerator");
+        public static string ToolLocked => T("не куплен", "not bought");
+        public static string CutterCutPrompt => T("[ЛКМ] Срезать крепление (удерживайте)", "[LMB] Cut the mount (hold)");
+        public static string CutterTakePrompt => T("[3] Взять резак, чтобы срезать крепление", "[3] Take the cutter to cut the mount");
+        public static string CutterBuyPrompt => T("Крепление обломка: нужен резак (магазин корабля)", "Wreck mount: needs a cutter (ship shop)");
+        public static string InventoryFull => T("Грузовой отсек заполнен — сожгите мусор в камере сжигания", "The cargo hold is full: burn the debris in the incinerator");
 
         public static string Controls => T(
             "Мышь — обзор   W/S — вперёд/назад по взгляду   A/D — вбок   Space/Ctrl — вверх/вниз   Shift — ускорение\n" +
-            "На корабле: WASD — ходьба, Space — прыжок, Shift — бег   Пульт в капсуле — карта полётов\n" +
-            "E — подобрать/использовать   1 руки, 2 магнит, 3 резак; ЛКМ — применить (держать)   F — фонарь   Tab — груз   J — журнал   Esc — пауза   F1 — отладка",
-            "Mouse: look   W/S: forward/back along the view   A/D: strafe   Space/Ctrl: up/down   Shift: boost\n" +
-            "On the ship: WASD walk, Space jump, Shift run   Capsule console: flight map\n" +
-            "E: pick up / use   1 hands, 2 magnet, 3 cutter; LMB: use (hold)   F: flashlight   Tab: cargo   J: journal   Esc: pause   F1: debug");
+            "На корабле: WASD — ходьба, Space — прыжок, Shift — бег   Пульт в капсуле — автопилот\n" +
+            "E — подобрать/использовать   1 — руки, 2 — магнит, 3 — резак   ЛКМ — применить (удерживать)   F — сканер (удерживать — фонарь)   Tab — груз   J — журнал   Esc — пауза",
+            "Mouse — look   W/S — forward/back along the view   A/D — strafe   Space/Ctrl — up/down   Shift — boost\n" +
+            "On the ship: WASD — walk, Space — jump, Shift — run   Capsule console — autopilot\n" +
+            "E — pick up / use   1 — hands, 2 — magnet, 3 — cutter   LMB — use (hold)   F — scanner (hold — flashlight)   Tab — cargo   J — journal   Esc — pause");
 
         public static string ToolName(ToolKind tool)
         {
@@ -127,15 +126,15 @@ namespace SpaceCleaner.Gameplay
         {
             switch (tool)
             {
-                case ToolKind.Magnet: return T("Магнит: держите ЛКМ — мелкий мусор перед вами летит в грузовой отсек", "Magnet: hold LMB and small debris in front of you flies into the hold");
-                case ToolKind.Cutter: return T("Резак: наведите на светящееся крепление обломка и держите ЛКМ", "Cutter: aim at a glowing wreck mount and hold LMB");
+                case ToolKind.Magnet: return T("Магнит: удерживайте ЛКМ — мелкий мусор перед вами полетит в грузовой отсек", "Magnet: hold LMB to pull small debris in front of you into the hold");
+                case ToolKind.Cutter: return T("Резак: наведите на светящееся крепление обломка и удерживайте ЛКМ", "Cutter: aim at a glowing wreck mount and hold LMB");
                 default: return T("Руки: E или ЛКМ — подобрать", "Hands: E or LMB to pick up");
             }
         }
 
         public static string ToolNotOwned(ToolKind tool) => En
-            ? ToolName(tool) + " is not bought yet: ship shop, “Tools” tab"
-            : ToolName(tool) + " ещё не куплен — магазин на корабле, вкладка «Инструменты»";
+            ? "The " + ToolName(tool).ToLowerInvariant() + " is not bought yet: ship shop, “Tools” tab"
+            : ToolName(tool) + " ещё не куплен — магазин корабля, вкладка «Инструменты»";
 
         public static string EmptyToolSlot(int slot) => T("Слот ", "Slot ") + slot.ToString(C) + T(" пуст", " is empty");
         /// <summary>A11: short contextual control hints (the full list is in the pause menu).</summary>
@@ -143,11 +142,13 @@ namespace SpaceCleaner.Gameplay
         {
             switch (kind)
             {
-                case HintKind.Menu: return T("Esc — меню и список управления", "Esc — menu and controls");
+                case HintKind.Menu: return T("Esc — меню и управление", "Esc — menu and controls");
                 case HintKind.Eva: return T("W/A/S/D — полёт   Space/Ctrl — вверх/вниз   Shift — ускорение", "W/A/S/D — fly   Space/Ctrl — up/down   Shift — boost");
                 case HintKind.Walk: return T("Space — прыжок   Shift — бег", "Space — jump   Shift — run");
-                case HintKind.Tools: return T("1 руки · 2 магнит · 3 резак   ЛКМ — применить", "1 hands · 2 magnet · 3 cutter   LMB — use");
-                case HintKind.CargoFull: return T("Груз полон — Tab: груз; сожгите его в камере капсулы", "Cargo full — Tab: cargo; burn it in the capsule incinerator");
+                case HintKind.Tools: return T("1 — руки · 2 — магнит · 3 — резак   ЛКМ — применить", "1 — hands · 2 — magnet · 3 — cutter   LMB — use");
+                case HintKind.Scanner: return HintScanner;
+                case HintKind.ShipHub: return HintShipHub;
+                case HintKind.CargoFull: return T("Отсек полон — сожгите мусор в камере сжигания капсулы   Tab — груз", "Hold full — burn the debris in the capsule incinerator   Tab — cargo");
                 default: return string.Empty;
             }
         }
@@ -160,13 +161,16 @@ namespace SpaceCleaner.Gameplay
         public static string AimTooHeavy => T("Объект слишком тяжёлый — нужен грузовой отсек побольше", "Too heavy: you need a bigger cargo hold");
         public static string AimFlyCloser => T("Подлетите ближе", "Fly closer");
         public static string AimNeedCutter => T("Требуется плазменный резак (магазин корабля)", "Plasma cutter required (ship shop)");
-        public static string AimTakeCutter => T("Возьмите резак — клавиша 3", "Take the cutter: key 3");
-        public static string AimHoldToCut => T("Удерживайте — резать крепление", "Hold to cut the mount");
+        public static string AimTakeCutter => T("Возьмите резак (клавиша 3)", "Take the cutter (key 3)");
+        public static string AimHoldToCut => T("Срезать крепление (удерживайте)", "Cut the mount (hold)");
         public static string AimMountTitle => T("Крепление обломка", "Wreck mount");
         public static string AimWreckHint => T("Крупный обломок: срежьте резаком светящиеся крепления", "Large wreck: cut its glowing mounts with the cutter");
         public static string AimCutPartHint => T("Деталь на креплении: подлетите и срежьте её резаком", "Mounted part: get closer and cut it free with the cutter");
-        public static string AimSectorClosed => T("Сектор ещё закрыт", "This sector is not open yet");
+        public static string AimSectorClosed => T("Сектор ещё закрыт", "This sector is still closed");
         public static string WreckGeneric => T("Крупный обломок", "Large wreck");
+
+        /// <summary>Shown instead of an internal id when a save mentions something the current config no longer has.</summary>
+        public static string UnknownEntry => T("(нет в текущей версии)", "(not in this version)");
 
         // ---------------------------------------------------------------- A12: helmet HUD
 
@@ -176,16 +180,14 @@ namespace SpaceCleaner.Gameplay
         public static string HudOrbitProgress(double fraction) => T("Вся орбита  ", "Whole orbit  ") + PercentAdaptive(fraction);
         public static string HudCredits => T("КРЕДИТЫ", "CREDITS");
         public static string HudComponents => T("КОМПОНЕНТЫ", "COMPONENTS");
-        public static string HudOxygenSeconds(double seconds) => "O2  " + ((int)System.Math.Ceiling(System.Math.Max(0.0, seconds))).ToString(C) + T(" с", " s");
+        public static string HudOxygenSeconds(double seconds) => "O₂ " + ((int)System.Math.Ceiling(System.Math.Max(0.0, seconds))).ToString(C) + T(" с", " s");
         public static string HudReturnToCapsule => T("ВЕРНИТЕСЬ В КАПСУЛУ", "RETURN TO THE CAPSULE");
         public static string HudOxygenLow => T("Кислород на исходе", "Oxygen low");
-        public static string HudCargoFull => T("Отсек полон — утилизируйте мусор", "Hold full: recycle the debris");
+        public static string HudCargoFull => T("Отсек полон — сожгите мусор", "Hold full — burn the debris");
         public static string HudFuelReady => T("Топлива хватает для возвращения на Землю", "Enough fuel to return to Earth");
-        public static string HudJetpackLoad(double speedFactor) => T("Ранец  −", "Jetpack  −") + ((int)System.Math.Round((1.0 - speedFactor) * 100.0)).ToString(C) + " %";
+        public static string HudJetpackLoad(double speedFactor) => T("Ранец  −", "Jetpack  −") + Pct(((int)System.Math.Round((1.0 - speedFactor) * 100.0)).ToString(C));
         public static string HudCargoValue(long used, long capacity) => Number(used) + " / " + Number(capacity);
         public static string HudFuelValue(long fuel, long target) => Number(fuel) + " / " + Number(target);
-        public static string HudLocked => T("НЕТ", "LOCKED");
-        public static string HudNoSector => T("Открытый космос", "Open space");
         public static string HudJournal(int unread, bool pending) => pending ? T("J — ждёт ответа", "J — answer needed") : T("J — новых: ", "J — new: ") + unread.ToString(C);
 
         /// <summary>
@@ -196,13 +198,13 @@ namespace SpaceCleaner.Gameplay
         {
             if (!(fraction > 0.0))
             {
-                return 0.ToString(C) + " %";
+                return Pct(0.ToString(C));
             }
 
             double p = System.Math.Min(100.0, fraction * 100.0);
             if (p < 100.0 && p >= 99.5)
             {
-                return System.Math.Min(99.9, System.Math.Floor(p * 10.0) / 10.0).ToString("0.0", C) + " %"; // not finished yet
+                return Pct(System.Math.Min(99.9, System.Math.Floor(p * 10.0) / 10.0).ToString("0.0", C)); // not finished yet
             }
 
             string format;
@@ -224,18 +226,43 @@ namespace SpaceCleaner.Gameplay
                 format = "0." + new string('0', decimals);
             }
 
-            return p.ToString(format, C) + " %";
+            return Pct(p.ToString(format, C));
         }
 
-        public static string NotifyFuel(long fuel) => T("Получено топливо  +", "Fuel received  +") + Number(fuel);
-        public static string NotifyRecycled(int pieces) => T("Мусор утилизирован: ", "Debris recycled: ") + pieces.ToString(C) + T(" шт.", " pcs");
+        /// <summary>
+        /// Typography rule for percentages: Russian puts a space before the sign ("45 %", "1,4 %"),
+        /// English does not ("45%", "1.4%"). Every percentage on screen goes through here.
+        /// </summary>
+        private static string Pct(string number) => En ? number + "%" : number + " %";
+
+        /// <summary>
+        /// Russian plural form agreeing with <paramref name="n"/>: <paramref name="one"/> for 1, 21, 101…,
+        /// <paramref name="few"/> for 2–4, 22–24…, <paramref name="many"/> for 0, 5–20, 25… (1 сигнал / 2 сигнала / 5 сигналов).
+        /// </summary>
+        public static string Plural(long n, string one, string few, string many)
+        {
+            long a = System.Math.Abs(n) % 100;
+            long b = a % 10;
+            if (a >= 11 && a <= 19)
+            {
+                return many;
+            }
+
+            if (b == 1)
+            {
+                return one;
+            }
+
+            return b >= 2 && b <= 4 ? few : many;
+        }
+
 
         // ---------------------------------------------------------------- A12: capsule side hatch
 
         public static string HatchOpenPrompt => T("[E] Открыть люк", "[E] Open the hatch");
         public static string HatchClosePrompt => T("[E] Закрыть люк", "[E] Close the hatch");
         public static string HatchMovingPrompt => T("Люк движется…", "Hatch moving…");
-        public static string HatchBlockedPrompt => T("Проём занят — люк не закроется", "Doorway occupied: the hatch will not close");
+        public static string HatchBlockedPrompt => T("Проём занят — люк не закроется", "The doorway is blocked: the hatch cannot close");
 
         // ---------------------------------------------------------------- A12: dialogs, pause, settings
 
@@ -274,7 +301,9 @@ namespace SpaceCleaner.Gameplay
                 new[] { "E", "Pick up, use, open / close the hatch" },
                 new[] { "LMB", "Use the tool (hold); pick up with bare hands" },
                 new[] { "1 / 2 / 3", "Hands / magnet / cutter" },
-                new[] { "F", "Flashlight" },
+                new[] { "F", "Scanner pulse (tap)" },
+                new[] { "F (hold)", "Flashlight on / off" },
+                new[] { "T", "Track the find under the crosshair (Scanner Mk VI)" },
                 new[] { "Tab", "Cargo hold" },
                 new[] { "J", "Journal" },
                 new[] { "F2", "Hide / show the HUD" },
@@ -291,7 +320,9 @@ namespace SpaceCleaner.Gameplay
                 new[] { "E", "Подобрать, использовать, открыть / закрыть люк" },
                 new[] { "ЛКМ", "Применить инструмент (держать); подобрать руками" },
                 new[] { "1 / 2 / 3", "Руки / магнит / резак" },
-                new[] { "F", "Фонарь" },
+                new[] { "F", "Импульс сканера (короткое нажатие)" },
+                new[] { "F (удерживать)", "Фонарь вкл. / выкл." },
+                new[] { "T", "Отслеживать находку под прицелом (сканер Mk VI)" },
                 new[] { "Tab", "Грузовой отсек" },
                 new[] { "J", "Журнал" },
                 new[] { "F2", "Скрыть / показать интерфейс" },
@@ -314,10 +345,14 @@ namespace SpaceCleaner.Gameplay
 
         public static string HotbarSlot(int slot, ToolKind tool) => slot.ToString(C) + "  " + ToolName(tool);
         public static string PartCutOff(string partName) => T("Отрезано: ", "Cut off: ") + partName;
-        public static string WreckDismantled(string wreckName) => wreckName + T(" разобран полностью", " fully dismantled");
+        // The wreck name can be any gender ("Ступень ракеты"), so the participle agrees with «обломок».
+        public static string WreckDismantled(string wreckName) => T("Обломок разобран полностью: ", "Wreck fully dismantled: ") + wreckName;
         public static string CutProgress(double fraction, double secondsLeft)
-            => T("Резка ", "Cutting ") + ((int)(fraction * 100)).ToString(C) + " %   " + T("ещё ", "") + secondsLeft.ToString("0.0", C) + T(" с", " s left");
-        public static string MagnetStatus(int pulled) => pulled > 0 ? T("Магнит: тянет ", "Magnet: pulling ") + pulled.ToString(C) : T("Магнит: нет мусора в конусе", "Magnet: no debris in the cone");
+            => T("Резка ", "Cutting ") + Pct(((int)(fraction * 100)).ToString(C)) + "   " + T("ещё ", "") + secondsLeft.ToString("0.0", C) + T(" с", " s left");
+        public static string MagnetStatus(int pulled) => pulled > 0
+            ? (En ? "Magnet: pulling " + pulled.ToString(C) + (pulled == 1 ? " piece" : " pieces")
+                  : "Магнит: тянет " + pulled.ToString(C) + " " + Plural(pulled, "обломок", "обломка", "обломков"))
+            : T("Магнит: нет мусора в конусе", "Magnet: no debris in the cone");
         public static string Wrecks(int dismantled, int total) => T("Крупные обломки  ", "Large wrecks  ") + dismantled.ToString(C) + " / " + total.ToString(C) + T(" разобрано", " dismantled");
 
         /// <summary>M9: the prompt shows the weight, so ×10 / ×100 pieces of far sectors are noticeable.</summary>
@@ -341,41 +376,45 @@ namespace SpaceCleaner.Gameplay
             return label + T(": кислород пополняется", ": oxygen refills");
         }
 
-        public static string LocationName(CapsuleLocation location)
-            => location == CapsuleLocation.MotherShip ? T("корабль", "ship") : T("сектор", "sector");
-
         public static string ShipName => T("Корабль-база", "Mother ship");
 
-        public static string NavigationPrompt => T("[E] Автопилот: карта полётов (корабль и сектора)", "[E] Autopilot: flight map (ship and sectors)");
+        /// <summary>Fallback prompt of the capsule autopilot console (no session yet).</summary>
+        public static string NavigationPrompt => T("[E] Пульт автопилота", "[E] Autopilot console");
+
+        /// <summary>Autopilot console in a sector: the capsule can only fly back to the mother ship.</summary>
+        public static string AutopilotPromptToShip => T("[E] Вернуться на корабль-базу", "[E] Return to the mother ship");
+
+        /// <summary>Autopilot console at the ship with an open destination chosen on the strategic table.</summary>
+        public static string AutopilotPromptToSector(string sector) => T("[E] Отправиться: ", "[E] Fly to: ") + sector;
+
+        /// <summary>Autopilot console at the ship without a usable destination (E still opens the console).</summary>
+        public static string AutopilotPromptNoDestination => T("Сначала выберите сектор на стратегическом столе", "Choose a sector on the strategic table first");
 
         public static string AutopilotStarted(string place, float seconds) => En
             ? "Autopilot: heading for “" + place + "”, " + Mathf.CeilToInt(seconds).ToString(C) + " s on the way"
             : "Автопилот: курс на «" + place + "», в пути " + Mathf.CeilToInt(seconds).ToString(C) + " с";
 
-        public static string ArrivedAtShip => T("Капсула пристыкована к кораблю. Магазин — в зале за шлюзом.", "The capsule docked with the ship. The shop is in the hall behind the airlock.");
+        public static string ArrivedAtShip => T("Капсула пристыкована к кораблю-базе. В зале — стратегический стол, лаборатория и магазин.", "The capsule has docked with the mother ship. In the hall: the strategic table, the lab and the shop.");
 
         public static string ArrivedAtSector(string sector) => En
-            ? "The capsule is in “" + sector + "”. The hatch is at the back."
-            : "Капсула в секторе «" + sector + "». Выход — через люк сзади.";
+            ? "The capsule is in “" + sector + "”. Exit through the side hatch. F — scanner pulse."
+            : "Капсула в секторе «" + sector + "». Выход — через боковой люк. F — импульс сканера.";
 
         public static string AutopilotStatus(string place, float secondsLeft)
             => T("АВТОПИЛОТ → ", "AUTOPILOT → ") + place + T("   осталось ", "   ") + Mathf.CeilToInt(secondsLeft).ToString(C) + T(" с", " s left");
 
         // ---- M4: sectors and the flight map
 
-        public static string NavigationTitle => T("Карта полётов", "Flight map");
         public static string NavigationClose => T("Закрыть (Esc)", "Close (Esc)");
         public static string NavigationHere => T("Капсула здесь", "Capsule is here");
         public static string NavigationShipNote => T("магазин, кислород", "shop, oxygen");
-        public static string OpenSpace => T("Открытый космос", "Open space");
-
-        public static string SectorProgressReset => T("Сектор изменён в настройках: его прогресс начат заново (остальное сохранение цело).",
-            "A sector was changed in the config: its progress starts over (the rest of the save is intact).");
+        public static string SectorProgressReset => T("Сектор изменён в конфигурации игры: его очистка начата заново (остальной прогресс сохранён).",
+            "A sector was changed in the game config: its cleanup starts over (the rest of your progress is kept).");
 
         public static string NavigationFly(float seconds) => T("Лететь (~", "Fly (~") + Mathf.CeilToInt(seconds).ToString(C) + T(" с)", " s)");
 
         public static string NavigationSector(string name, double cleaned, long units)
-            => name + T("   очищено ", "   cleaned ") + Percent(cleaned) + T("   (мусора на ", "   (debris: ") + Units(units) + ")";
+            => name + T("   очищено ", "   cleaned ") + Percent(cleaned) + T("   (мусора: ", "   (debris: ") + Units(units) + ")";
 
         public static string NavigationLocked(string previous, double need, double now) => En
             ? "Closed: clean “" + previous + "” to " + Percent(need) + " (now " + Percent(now) + ")"
@@ -384,11 +423,11 @@ namespace SpaceCleaner.Gameplay
         public static string NavigationDistance(float metres)
             => metres >= 1000f ? (metres / 1000f).ToString("0.0", C) + T(" км", " km") : Mathf.RoundToInt(metres).ToString(C) + T(" м", " m");
 
-        public static string NavigationTotal(double fraction) => T("Всё пространство очищено на ", "All of space cleaned: ") + Percent(fraction);
+        public static string NavigationTotal(double fraction) => T("Вся орбита очищена на ", "Whole orbit cleaned: ") + Percent(fraction);
 
         public static string SectorUnlocked(string sector) => En
-            ? "New sector open: “" + sector + "”. Fly there from the capsule console."
-            : "Открыт новый сектор: «" + sector + "». Лететь — через пульт капсулы.";
+            ? "New sector open: “" + sector + "”. Choose it on the strategic table in the ship's hall."
+            : "Открыт новый сектор: «" + sector + "». Выберите его на стратегическом столе в зале корабля.";
 
         public static string SectorLocked(string sector, string previous, double need, double now) => En
             ? "Sector “" + sector + "” is closed: clean “" + previous + "” to " + Percent(need) + " (now " + Percent(now) + ")"
@@ -396,7 +435,7 @@ namespace SpaceCleaner.Gameplay
 
         public static string SectorCleaned(string sector, double fraction) => sector + T(": очищено ", ": cleaned ") + Percent(fraction);
 
-        public static string Percent(double fraction) => (fraction * 100.0).ToString(fraction > 0 && fraction < 0.1 ? "0.0" : "0", C) + " %";
+        public static string Percent(double fraction) => Pct((fraction * 100.0).ToString(fraction > 0 && fraction < 0.1 ? "0.0" : "0", C));
 
         public static string BranchName(UpgradeEffectKind branch)
         {
@@ -412,6 +451,8 @@ namespace SpaceCleaner.Gameplay
                 case UpgradeEffectKind.RadiationShieldTier: return T("Защита от радиации", "Radiation shield");
                 case UpgradeEffectKind.ArmorTier: return T("Броня скафандра", "Suit armour");
                 case UpgradeEffectKind.FlashlightTier: return T("Фонарь шлема", "Helmet flashlight");
+                case UpgradeEffectKind.ScannerTier: return T("Сканер скафандра", "Suit scanner");
+                case UpgradeEffectKind.LabSlots: return T("Слоты лаборатории", "Lab slots");
                 default: return branch.ToString();
             }
         }
@@ -425,6 +466,8 @@ namespace SpaceCleaner.Gameplay
                 case UpgradeEffectKind.OxygenCapacity: return T("запас ", "supply ") + ((long)value).ToString(C) + T(" с", " s");
                 case UpgradeEffectKind.JetpackSpeedPercent: return T("скорость ×", "speed ×") + value.ToString("0.00", C);
                 case UpgradeEffectKind.DroneCount: return T("дронов: ", "drones: ") + ((long)value).ToString(C);
+                case UpgradeEffectKind.LabSlots: return T("слотов: ", "slots: ") + ((long)value).ToString(C);
+                case UpgradeEffectKind.ScannerTier: return Mk((int)value);
                 default: return value.ToString(C);
             }
         }
@@ -472,9 +515,9 @@ namespace SpaceCleaner.Gameplay
             return values[System.Math.Max(0, System.Math.Min(tier, values.Length) - 1)];
         }
 
-        public static string ShopLevel(int owned, int total) => T("уровень ", "level ") + owned.ToString(C) + " / " + total.ToString(C);
+        public static string ShopLevel(int owned, int total) => T("уровень", "level") + " " + owned.ToString(C) + " / " + total.ToString(C); // never split across lines
         public static string ShopBuy(long cost) => T("Купить за ", "Buy for ") + Number(cost) + T(" кр.", " cr");
-        public static string NextUpgradeHint(string name, long cost) => T("Следующее: ", "Next: ") + name + " — " + Number(cost) + T(" кр. (магазин на корабле)", " cr (ship shop)");
+        public static string NextUpgradeHint(string name, long cost) => T("Следующее: ", "Next: ") + name + " — " + Number(cost) + T(" кр. (магазин корабля)", " cr (ship shop)");
 
         public static string Recycled(RecycleResult r)
             => T("Сожжено: ", "Burned: ") + Units(r.Units) + "   +" + Number(r.Credits) + T(" кр.   +", " cr   +") + Number(r.Fuel) + T(" топлива", " fuel");
@@ -487,6 +530,8 @@ namespace SpaceCleaner.Gameplay
                 case PurchaseOutcome.NotEnoughCredits: return T("Не хватает кредитов", "Not enough credits");
                 case PurchaseOutcome.AlreadyOwned: return T("Уже куплено", "Already owned");
                 case PurchaseOutcome.MissingPrerequisite: return T("Сначала купите предыдущее улучшение", "Buy the previous upgrade first");
+                case PurchaseOutcome.ResearchRequired: return T("Сначала исследуйте технологию в лаборатории корабля", "Research the technology in the ship's lab first");
+                case PurchaseOutcome.ReservedForEssential: return T("Сначала купите плазменный резак: после этой покупки на него не хватит кредитов", "Buy the plasma cutter first: after this purchase you could no longer afford it");
                 default: return T("Покупка невозможна", "Cannot buy this");
             }
         }
@@ -496,11 +541,11 @@ namespace SpaceCleaner.Gameplay
         {
             string text = T("Груз  ", "Cargo  ") + Number(used) + " / " + Number(capacity);
             int slower = (int)System.Math.Round((1.0 - speedFactor) * 100.0);
-            return slower >= 5 ? text + T("   ранец −", "   jetpack −") + slower.ToString(C) + " %" : text;
+            return slower >= 5 ? text + T("   ранец −", "   jetpack −") + Pct(slower.ToString(C)) : text;
         }
         public static string Credits(long credits) => T("Кредиты  ", "Credits  ") + Number(credits);
-        public static string Fuel(long fuel, long target) => T("Топливо до Земли  ", "Fuel for Earth  ") + Number(fuel) + " / " + Number(target);
-        public static string Cleaned(double fraction) => T("Сектор очищен  ", "Sector cleaned  ") + (fraction * 100.0).ToString("0.0", C) + " %";
+        public static string Fuel(long fuel, long target) => T("Топливо до Земли  ", "Fuel to Earth  ") + Number(fuel) + " / " + Number(target);
+        public static string Cleaned(double fraction) => T("Сектор очищен  ", "Sector cleaned  ") + Pct((fraction * 100.0).ToString("0.0", C));
 
         public static string Number(long value) => value.ToString("N0", C);
 
@@ -524,7 +569,7 @@ namespace SpaceCleaner.Gameplay
         public static string DroneStatus(int busy, int count, bool canWork, bool traveling, long deliveredUnits)
         {
             string state = traveling ? T("на борту (полёт)", "on board (flying)")
-                : !canWork ? T("ждут у капсулы в секторе", "waiting for the capsule in a sector")
+                : !canWork ? T("ждут, пока капсула встанет в секторе", "waiting for the capsule to park in a sector")
                 : busy == 0 ? T("в радиусе нет мусора", "no debris in range")
                 : busy.ToString(C) + T(" из ", " of ") + count.ToString(C) + T(" в работе", " working");
             return T("Дроны: ", "Drones: ") + state + (deliveredUnits > 0 ? T(" · сожгли ", " · burned ") + Units(deliveredUnits) : string.Empty);
@@ -536,11 +581,11 @@ namespace SpaceCleaner.Gameplay
 
         // ---------------------------------------------------------------- M6 hazards
 
-        public static string RespawnedRadiation => T("Доза радиации смертельна. Вы очнулись в капсуле. Несданный мусор вернулся в космос.",
-            "The radiation dose was lethal. You woke up in the capsule. Debris you carried drifted back into space.");
+        public static string RespawnedRadiation => T("Доза радиации оказалась смертельной. Вы очнулись в капсуле. Мусор из грузового отсека вернулся в космос.",
+            "The radiation dose was lethal. You woke up in the capsule. The debris in your hold drifted back into space.");
         public static string StormStarted => T("Поток обломков! Снаружи кислород уходит быстрее — укройтесь в капсуле", "Debris stream! Outside, oxygen drains faster: take cover in the capsule");
         public static string StormEnded => T("Поток обломков прошёл", "The debris stream has passed");
-        public static string DarkSector => T("Здесь темно — включите фонарь [F]", "It is dark here: turn on the flashlight [F]");
+        public static string DarkSector => T("Здесь темно — включите фонарь (удерживайте F)", "It's dark here: hold F to turn on the flashlight");
 
         private static string Seconds(float seconds) => System.Math.Max(1, (int)System.Math.Ceiling(seconds)).ToString(C) + T(" с", " s");
 
@@ -613,9 +658,9 @@ namespace SpaceCleaner.Gameplay
 
         public static string StoryIncoming(StoryMessage m, bool needsAnswer)
         {
-            string head = m.Channel == StoryChannel.Radio ? ChannelName(StoryChannel.Radio) + " · " + m.From + ": “" + FirstSentence(m.Text) + "”"
+            string head = m.Channel == StoryChannel.Radio ? ChannelName(StoryChannel.Radio) + " · " + m.From + ": " + T("«", "“") + FirstSentence(m.Text) + T("»", "”")
                 : ChannelName(m.Channel) + " — " + (string.IsNullOrEmpty(m.Title) ? m.From : m.Title);
-            return head + T("   [J — журнал", "   [J: journal") + (needsAnswer ? T(", ждут ответа", ", answer needed") : string.Empty) + "]";
+            return head + T("   [J — журнал", "   [J — journal") + (needsAnswer ? T(", ждут ответа", ", answer needed") : string.Empty) + "]";
         }
 
         /// <summary>Status line under the HUD panel: unread messages and a pending choice.</summary>
@@ -646,11 +691,11 @@ namespace SpaceCleaner.Gameplay
             var t = System.TimeSpan.FromSeconds(System.Math.Max(0, s.PlayTimeSeconds));
             string time = ((int)t.TotalHours).ToString(C) + T(" ч ", " h ") + t.Minutes.ToString(C) + T(" мин", " min");
             return T("Время в космосе: ", "Time in space: ") + time + "\n" +
-                   T("Очищено всего пространства: ", "All of space cleaned: ") + Percent(s.CleanedFraction) + "\n" +
+                   T("Орбита очищена: ", "Orbit cleaned: ") + Percent(s.CleanedFraction) + "\n" +
                    T("Сожжено мусора: ", "Debris burned: ") + Units(s.Ledger.RecycledUnits) + "\n" +
                    T("Гибелей: ", "Deaths: ") + s.Deaths.ToString(C) + "\n" +
                    SecretsProgress(secretsFound, secretsTotal) + "\n" +
-                   T("Финалов увидено: ", "Endings seen: ") + endingsSeen.ToString(C) + T(" из ", " of ") + endingsTotal.ToString(C);
+                   T("Открыто финалов: ", "Endings seen: ") + endingsSeen.ToString(C) + T(" из ", " of ") + endingsTotal.ToString(C);
         }
 
         // ---------------------------------------------------------------- M10 platform

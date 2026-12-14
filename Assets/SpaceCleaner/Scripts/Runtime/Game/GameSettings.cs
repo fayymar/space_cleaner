@@ -166,6 +166,74 @@ namespace SpaceCleaner.Gameplay
             set => SetFloat("highlight_range", ClampOr(value, MinHighlightRange, MaxHighlightRange, DefaultHighlightRange));
         }
 
+        // ---------------------------------------------------------------- M12: scanner and the F key
+
+        public const float MinLongPress = 0.25f;
+        public const float MaxLongPress = 1.2f;
+        public const float DefaultLongPress = 0.45f;
+
+        /// <summary>Holding F this long toggles the flashlight; a shorter press fires the scanner.</summary>
+        public static float LongPressSeconds
+        {
+            get => ClampOr(GetFloat("long_press", DefaultLongPress), MinLongPress, MaxLongPress, DefaultLongPress);
+            set => SetFloat("long_press", ClampOr(value, MinLongPress, MaxLongPress, DefaultLongPress));
+        }
+
+        /// <summary>Strength of the scanner pulse effect (0 = only the markers).</summary>
+        public static float ScanEffectIntensity
+        {
+            get => ClampOr(GetFloat("scan_fx", 1f), 0f, 1f, 1f);
+            set => SetFloat("scan_fx", ClampOr(value, 0f, 1f, 1f));
+        }
+
+        /// <summary>Scanner sounds, on top of the effects volume.</summary>
+        public static float ScannerVolume
+        {
+            get => ClampOr(GetFloat("scan_volume", 0.8f), 0f, 1f, 0.8f);
+            set => SetFloat("scan_volume", ClampOr(value, 0f, 1f, 0.8f));
+        }
+
+        /// <summary>The pulse also outlines ordinary debris (cyan) and large wrecks (orange), not only valuable finds.</summary>
+        public static bool ScanDebrisMarkers
+        {
+            get => GetInt("scan_debris", 1) != 0;
+            set => SetInt("scan_debris", value ? 1 : 0);
+        }
+
+        /// <summary>For players sensitive to flashes: a softer, slower pulse without the bright front.</summary>
+        public static bool ReducedFlashes
+        {
+            get => GetInt("reduced_flashes", 0) != 0;
+            set => SetInt("reduced_flashes", value ? 1 : 0);
+        }
+
+        // ---------------------------------------------------------------- dual hands
+
+        /// <summary>
+        /// Decorative hand motion: 0 off, 1 low (default), 2 medium, 3 high. Affects idle sway, flight inertia and camera
+        /// lag of the first-person hands only; grabbing, tools, the wrist scanner and buttons always animate.
+        /// </summary>
+        public static int HandMotion
+        {
+            get => Mathf.Clamp(GetInt("hand_motion", 1), 0, 3);
+            set => SetInt("hand_motion", Mathf.Clamp(value, 0, 3));
+        }
+
+        /// <summary>Multiplier of the decorative hand motion for the current setting (0, 0.55, 1, 1.5).</summary>
+        public static float HandMotionScale
+        {
+            get
+            {
+                switch (HandMotion)
+                {
+                    case 0: return 0f;
+                    case 1: return 0.55f;
+                    case 3: return 1.5f;
+                    default: return 1f;
+                }
+            }
+        }
+
         /// <summary>Which first-time tutorial steps were completed (bit mask; per computer, not in the save).</summary>
         public static int TutorialDone
         {
@@ -178,6 +246,7 @@ namespace SpaceCleaner.Gameplay
             "master_volume", "music_volume", "sfx_volume", "mouse_scale", "invert_y", "fov", "language", "graphics_quality",
             "hud_scale", "hud_opacity", "hud_glow", "hud_animations", "hud_hints", "hud_hidden",
             "highlight_on", "highlight_intensity", "highlight_range",
+            "long_press", "scan_fx", "scan_volume", "scan_debris", "reduced_flashes", "hand_motion",
         };
 
         /// <summary>Restores every value to its default (the tutorial progress is kept).</summary>

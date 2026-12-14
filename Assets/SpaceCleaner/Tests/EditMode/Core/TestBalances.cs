@@ -20,6 +20,7 @@ namespace SpaceCleaner.Tests.Core
             b.Upgrades.RemoveAll(u => u.Effect == UpgradeEffectKind.InventoryCapacity && u.EffectValue > 45);
             b.Upgrades.RemoveAll(u => u.Effect > UpgradeEffectKind.CutterTier);
             b.FuelReturnTarget = 1_000_000; // M1–M4 value: the landing zone alone never reaches it
+            b.Research = new ResearchSettings(); // M12: the technology tree belongs to the full game
             return b;
         }
 

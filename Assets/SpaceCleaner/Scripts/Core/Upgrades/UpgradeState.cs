@@ -10,6 +10,12 @@ namespace SpaceCleaner.Core
         MissingPrerequisite = 3,
         NotEnoughCredits = 4,
         NotAvailableNow = 5,
+
+        /// <summary>M12: the technology must be researched in the lab first.</summary>
+        ResearchRequired = 6,
+
+        /// <summary>M12 (audit D1): buying this now would leave too few credits for an essential tool (the cutter).</summary>
+        ReservedForEssential = 7,
     }
 
     /// <summary>Which upgrades the player owns. Upgrades are permanent.</summary>
