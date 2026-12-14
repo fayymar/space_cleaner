@@ -392,10 +392,12 @@ namespace SpaceCleaner.Core
         /// <summary>Fixed safe anchor of the station in a sector: off the sector centre, away from the capsule's parking spot.</summary>
         public Float3 StationAnchor(int sector)
         {
+            // just outside the sector's debris (edge + offset), away from the ship's route: never inside the field
             var dir = new Float3(-0.62f, 0.22f, -0.75f);
             float len = dir.Magnitude;
             Float3 c = sector > 0 ? GetSectorCenter(sector) : Float3.Zero;
-            return c + dir * (Equip.Station.AnchorOffsetMeters / len);
+            float edge = sector > 0 ? _layouts[sector].Definition.RadiusMeters : (_balance.Field?.OuterRadius ?? 70f);
+            return c + dir * ((edge + Equip.Station.AnchorOffsetMeters) / len);
         }
 
         /// <summary>Places (or moves) the station in an open sector, from the strategic table aboard the ship.</summary>
@@ -593,7 +595,7 @@ namespace SpaceCleaner.Core
             Vessel.Gatherer.Radius = Equip.Vessel.WorkRadius;
             Vessel.Status = sameSector ? VesselStatus.Working : VesselStatus.Transit;
             Vessel.TransitLeft = sameSector ? 0 : VesselTransitSeconds;
-            Vessel.Position = workCenter + new Float3(0f, 25f, 0f);
+            Vessel.Position = workCenter + new Float3(0f, 55f, 0f); // hovers above its work area, clear of the debris
             RefreshVesselHold();
             return EquipmentOutcome.Ok;
         }

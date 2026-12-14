@@ -106,10 +106,12 @@ namespace SpaceCleaner.Gameplay
         public static string Controls => T(
             "Мышь — обзор   W/S — вперёд/назад по взгляду   A/D — вбок   Space/Ctrl — вверх/вниз   Shift — ускорение\n" +
             "На корабле: WASD — ходьба, Space — прыжок, Shift — бег   Пульт в капсуле — автопилот\n" +
-            "E — подобрать/использовать   1 — руки, 2 — магнит, 3 — резак   ЛКМ — применить (удерживать)   F — сканер (удерживать — фонарь)   Tab — груз   J — журнал   Esc — пауза",
+            "E — подобрать/использовать   1 — руки, 2–4 — инструменты снаряжения, колесо мыши — смена   ЛКМ — применить   ПКМ — отцепить трос / отпустить сеть\n" +
+            "B — поставить магнитный буй   F — сканер (удерживать — фонарь)   Tab — груз   J — журнал   Esc — пауза",
             "Mouse — look   W/S — forward/back along the view   A/D — strafe   Space/Ctrl — up/down   Shift — boost\n" +
             "On the ship: WASD — walk, Space — jump, Shift — run   Capsule console — autopilot\n" +
-            "E — pick up / use   1 — hands, 2 — magnet, 3 — cutter   LMB — use (hold)   F — scanner (hold — flashlight)   Tab — cargo   J — journal   Esc — pause");
+            "E — pick up / use   1 — hands, 2–4 — loadout tools, mouse wheel — switch   LMB — use   RMB — release the cable / the net\n" +
+            "B — deploy a magnetic beacon   F — scanner (hold — flashlight)   Tab — cargo   J — journal   Esc — pause");
 
         public static string ToolName(ToolKind tool)
         {
@@ -118,6 +120,10 @@ namespace SpaceCleaner.Gameplay
                 case ToolKind.Hands: return T("Руки", "Hands");
                 case ToolKind.Magnet: return T("Магнит", "Magnet");
                 case ToolKind.Cutter: return T("Резак", "Cutter");
+                case ToolKind.Winch: return T("Лебёдка", "Winch");
+                case ToolKind.GravityCollector: return T("Грав. сборщик", "Gravity collector");
+                case ToolKind.CaptureNet: return T("Сеть", "Net");
+                case ToolKind.Shredder: return T("Измельчитель", "Shredder");
                 default: return tool.ToString();
             }
         }
@@ -128,6 +134,10 @@ namespace SpaceCleaner.Gameplay
             {
                 case ToolKind.Magnet: return T("Магнит: удерживайте ЛКМ — мелкий мусор перед вами полетит в грузовой отсек", "Magnet: hold LMB to pull small debris in front of you into the hold");
                 case ToolKind.Cutter: return T("Резак: наведите на светящееся крепление обломка и удерживайте ЛКМ", "Cutter: aim at a glowing wreck mount and hold LMB");
+                case ToolKind.Winch: return WinchReady;
+                case ToolKind.GravityCollector: return T("Гравитационный сборщик: удерживайте ЛКМ и ведите поле по скоплению", "Gravity collector: hold LMB and sweep the field over a cluster");
+                case ToolKind.CaptureNet: return T("Сеть: наведите кольцо на скопление и нажмите ЛКМ", "Net: aim the ring at a cluster and press LMB");
+                case ToolKind.Shredder: return ShredderAim;
                 default: return T("Руки: E или ЛКМ — подобрать", "Hands: E or LMB to pick up");
             }
         }
@@ -453,6 +463,18 @@ namespace SpaceCleaner.Gameplay
                 case UpgradeEffectKind.FlashlightTier: return T("Фонарь шлема", "Helmet flashlight");
                 case UpgradeEffectKind.ScannerTier: return T("Сканер скафандра", "Suit scanner");
                 case UpgradeEffectKind.LabSlots: return T("Слоты лаборатории", "Lab slots");
+                case UpgradeEffectKind.WinchTier: return T("Гарпун с лебёдкой", "Grappling winch");
+                case UpgradeEffectKind.GravityTier: return T("Гравитационный сборщик", "Gravity collector");
+                case UpgradeEffectKind.NetTier: return T("Захватная сеть", "Capture net");
+                case UpgradeEffectKind.ShredderTier: return T("Промышленный измельчитель", "Industrial shredder");
+                case UpgradeEffectKind.ContainerTier: return T("Буксируемый контейнер", "Towable container");
+                case UpgradeEffectKind.CompactorTier: return T("Компрессор груза", "Cargo compactor");
+                case UpgradeEffectKind.BeaconCount: return T("Магнитные буи", "Magnetic beacons");
+                case UpgradeEffectKind.BeaconTier: return T("Модель буёв", "Beacon model");
+                case UpgradeEffectKind.HaulerDroneCount: return T("Дроны-транспортировщики", "Hauler drones");
+                case UpgradeEffectKind.DismantlerDroneCount: return T("Дроны-демонтажники", "Dismantler drones");
+                case UpgradeEffectKind.StationTier: return T("Перерабатывающая станция", "Recycling station");
+                case UpgradeEffectKind.VesselTier: return T("Корабль-сборщик", "Salvage vessel");
                 default: return branch.ToString();
             }
         }
@@ -468,6 +490,9 @@ namespace SpaceCleaner.Gameplay
                 case UpgradeEffectKind.DroneCount: return T("дронов: ", "drones: ") + ((long)value).ToString(C);
                 case UpgradeEffectKind.LabSlots: return T("слотов: ", "slots: ") + ((long)value).ToString(C);
                 case UpgradeEffectKind.ScannerTier: return Mk((int)value);
+                case UpgradeEffectKind.BeaconCount: return T("буёв: ", "beacons: ") + ((long)value).ToString(C);
+                case UpgradeEffectKind.HaulerDroneCount: return T("транспортировщиков: ", "haulers: ") + ((long)value).ToString(C);
+                case UpgradeEffectKind.DismantlerDroneCount: return T("демонтажников: ", "dismantlers: ") + ((long)value).ToString(C);
                 default: return value.ToString(C);
             }
         }
@@ -501,7 +526,7 @@ namespace SpaceCleaner.Gameplay
                     return balance.Drones == null ? tier.ToString(C)
                         : T("радиус ", "radius ") + Pick(balance.Drones.RangeByTier, tier).ToString("0", C) + m + T(", скорость ", ", speed ") + Pick(balance.Drones.SpeedByTier, tier).ToString("0", C) + ms;
                 default:
-                    return tier.ToString(C);
+                    return EquipmentTierEffect(branch, tier, balance.Equipment) ?? tier.ToString(C);
             }
         }
 

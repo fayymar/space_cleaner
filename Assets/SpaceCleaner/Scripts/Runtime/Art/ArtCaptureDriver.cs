@@ -11,7 +11,7 @@ namespace SpaceCleaner.Gameplay
     /// (ScreenCapture, i.e. the final frame with the HUD) and quits. Run it with different
     /// <c>-screen-width/-screen-height</c> to check UI scaling. Does nothing in normal play.
     /// </summary>
-    public sealed class ArtCaptureDriver : MonoBehaviour
+    public sealed partial class ArtCaptureDriver : MonoBehaviour
     {
         private string _dir;
 
@@ -85,6 +85,14 @@ namespace SpaceCleaner.Gameplay
             if (Arg("-sc-scenario") == "audit")
             {
                 yield return AuditScreens(root, tag);
+                Debug.Log("[ArtCapture] done: " + _dir);
+                Application.Quit(0);
+                yield break;
+            }
+
+            if (Arg("-sc-scenario") == "m13")
+            {
+                yield return M13(root, tag);
                 Debug.Log("[ArtCapture] done: " + _dir);
                 Application.Quit(0);
                 yield break;

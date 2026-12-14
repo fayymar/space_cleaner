@@ -353,8 +353,8 @@ namespace SpaceCleaner.Core
         /// </summary>
         public int[] BonusCreditsPercentByTier = { 0, 5, 10 };
 
-        /// <summary>Distance from the sector centre where the station is anchored, metres (a fixed, safe spot).</summary>
-        public float AnchorOffsetMeters = 60f;
+        /// <summary>Distance beyond the sector's debris edge where the station is anchored, metres (a fixed, safe spot).</summary>
+        public float AnchorOffsetMeters = 45f;
 
         public StationSettings Clone()
         {

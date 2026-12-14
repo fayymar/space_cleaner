@@ -110,6 +110,9 @@ namespace SpaceCleaner.Gameplay
             public Text Key;
             public Text Name;
             public float Selected;
+
+            /// <summary>M13: cooldown / charge strip at the bottom of the slot.</summary>
+            public SegmentedBarGauge Cooldown;
         }
 
         // ------------------------------------------------------------------ building
@@ -266,18 +269,22 @@ namespace SpaceCleaner.Gameplay
         private void BuildTools()
         {
             _toolbar = Group("Tools", new Vector2(0.5f, 0f), new Vector2(0f, 34f));
-            var bar = GameSession.Hotbar;
+            const int slots = 4; // M13: key 1 = hands, keys 2–4 = the loadout (the session fills them every frame)
             const float w = 88f, h = 70f, gap = 14f;
-            float total = bar.Length * w + (bar.Length - 1) * gap;
-            for (int i = 0; i < bar.Length; i++)
+            float total = slots * w + (slots - 1) * gap;
+            for (int i = 0; i < slots; i++)
             {
-                var v = new ToolSlotView { Tool = bar[i] };
+                var v = new ToolSlotView { Tool = i == 0 ? ToolKind.Hands : ToolKind.Hands };
                 v.Root = Rect("Slot" + (i + 1), _toolbar, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
                     new Vector2(-total * 0.5f + i * (w + gap) + w * 0.5f, 26f), new Vector2(w, h));
                 v.Root.pivot = new Vector2(0.5f, 0f);
                 v.Frame = Add<FrameGraphic>(v.Root);
                 v.Frame.FillAlpha = 0.28f;
-                v.Icon = Icon("Icon", v.Root, IconFor(bar[i]), new Vector2(0.5f, 0.5f), new Vector2(0f, 4f), 36f);
+                v.Icon = Icon("Icon", v.Root, HudIcon.Hands, new Vector2(0.5f, 0.5f), new Vector2(0f, 4f), 36f);
+                v.Cooldown = Add<SegmentedBarGauge>(Rect("Cooldown", v.Root, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 5f), new Vector2(-14f, 4f)));
+                v.Cooldown.Segments = 8;
+                v.Cooldown.Gap = 2f;
+                v.Cooldown.Fill = HudPalette.EmissiveCyan;
                 v.Lock = Icon("Lock", v.Root, HudIcon.Lock, new Vector2(1f, 1f), new Vector2(-14f, -14f), 13f);
                 v.Lock.Stroke = 1.6f;
                 v.Key = Label("Key", v.Root, 14, HudPalette.Neutral, TextAnchor.MiddleLeft, bold: true);
@@ -286,9 +293,86 @@ namespace SpaceCleaner.Gameplay
                 Place(v.Name.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, -22f), new Vector2(w + gap, 20f), new Vector2(0.5f, 0.5f));
                 _slots.Add(v);
             }
+
+            // M13: one status line of the tool in hand (only that tool's numbers, never all at once) and its gauge
+            _toolStatus = Label("ToolStatus", _toolbar, 17, HudPalette.EmissiveCyan, TextAnchor.MiddleCenter);
+            Place(_toolStatus.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, h + 52f), new Vector2(900f, 24f), new Vector2(0.5f, 0.5f));
+            _toolGauge = Add<SegmentedBarGauge>(Rect("ToolGauge", _toolbar, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, h + 36f), new Vector2(240f, 6f)));
+            _toolGauge.Segments = 20;
+            _toolGauge.Gap = 2f;
+            _toolGauge.Fill = HudPalette.EmissiveCyan;
+            _containerLine = Label("Container", _toolbar, 16, HudPalette.OffWhite, TextAnchor.MiddleCenter);
+            Place(_containerLine.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, h + 76f), new Vector2(700f, 22f), new Vector2(0.5f, 0.5f));
         }
 
-        private static HudIcon IconFor(ToolKind tool) => tool == ToolKind.Magnet ? HudIcon.Magnet : tool == ToolKind.Cutter ? HudIcon.Cutter : HudIcon.Hands;
+        private Text _toolStatus;
+        private SegmentedBarGauge _toolGauge;
+        private Text _containerLine;
+
+        private ToolModule FindModule(ToolKind tool)
+        {
+            foreach (var m in _root.Tools.Modules)
+            {
+                if (m.Kind == tool)
+                {
+                    return m;
+                }
+            }
+
+            return null;
+        }
+
+        private void UpdateToolStatus(GameSession s)
+        {
+            var current = _root.Tools != null ? _root.Tools.Current : null;
+            var winch = _root.Tools != null ? _root.Tools.Module<WinchTool>() : null;
+            string status = current != null && current.Kind != ToolKind.Magnet ? current.HudStatus : null; // the magnet keeps its own centre line
+            if (status == null && winch != null && winch.IsHooked && current != winch)
+            {
+                status = winch.HudStatus; // towing while another tool is in hand
+            }
+
+            _toolStatus.enabled = !string.IsNullOrEmpty(status);
+            _toolStatus.text = status ?? string.Empty;
+            float gauge = current != null ? current.HudGauge : -1f;
+            if (gauge < 0f && winch != null && winch.IsHooked)
+            {
+                gauge = winch.HudGauge;
+            }
+
+            _toolGauge.gameObject.SetActive(gauge >= 0f);
+            if (gauge >= 0f)
+            {
+                _toolGauge.Value = gauge;
+                _toolGauge.Fill = gauge > 0.85f && current is WinchTool ? HudPalette.SafetyOrange : HudPalette.EmissiveCyan;
+            }
+
+            // the container line only while it is in use (on the cable or close by)
+            var c = s.Container;
+            bool show = c != null && c.Place == ContainerPlace.InSpace && _root.Industry != null && _root.Industry.Container != null
+                        && (c.Feeding || (winch != null && winch.IsTowingContainer)
+                            || (_root.Player != null && Vector3.Distance(_root.Player.transform.position, _root.Industry.Container.transform.position) < 25f));
+            _containerLine.enabled = show;
+            if (show)
+            {
+                _containerLine.text = UiText.ContainerHud(c.Hold.UsedUnits, c.Hold.CapacityUnits, c.Feeding);
+                _containerLine.color = c.Hold.IsFull ? HudPalette.SafetyOrange : HudPalette.OffWhite;
+            }
+        }
+
+        private static HudIcon IconFor(ToolKind tool)
+        {
+            switch (tool)
+            {
+                case ToolKind.Magnet: return HudIcon.Magnet;
+                case ToolKind.Cutter: return HudIcon.Cutter;
+                case ToolKind.Winch: return HudIcon.Winch;
+                case ToolKind.GravityCollector: return HudIcon.Gravity;
+                case ToolKind.CaptureNet: return HudIcon.Net;
+                case ToolKind.Shredder: return HudIcon.Shredder;
+                default: return HudIcon.Hands;
+            }
+        }
 
         private void BuildCentre()
         {
@@ -412,6 +496,7 @@ namespace SpaceCleaner.Gameplay
             if (tools)
             {
                 UpdateTools(s, dt, anim);
+                UpdateToolStatus(s);
             }
 
             UpdateCentre(s, dt, anim, tools);
@@ -612,8 +697,21 @@ namespace SpaceCleaner.Gameplay
             for (int i = 0; i < _slots.Count; i++)
             {
                 var v = _slots[i];
-                bool owned = s.OwnsTool(v.Tool);
-                bool selected = s.SelectedTool == v.Tool;
+                v.Tool = s.HotbarTool(i + 1);
+                bool empty = i > 0 && v.Tool == ToolKind.Hands;
+                v.Root.gameObject.SetActive(i < s.HotbarSize);
+                v.Icon.Icon = IconFor(v.Tool);
+                v.Icon.enabled = !empty;
+                bool owned = !empty && s.OwnsTool(v.Tool);
+                bool selected = !empty && s.SelectedTool == v.Tool;
+                var module = !empty && _root.Tools != null ? FindModule(v.Tool) : null;
+                float cd = module != null ? module.CooldownLeft : 0f;
+                float total = module != null ? Mathf.Max(0.01f, s.ToolCooldown(v.Tool)) : 1f;
+                v.Cooldown.gameObject.SetActive(cd > 0.01f);
+                if (cd > 0.01f)
+                {
+                    v.Cooldown.Value = 1f - Mathf.Clamp01(cd / total);
+                }
                 v.Selected = anim ? Mathf.MoveTowards(v.Selected, selected ? 1f : 0f, dt * 6f) : (selected ? 1f : 0f);
                 var neutral = owned ? HudPalette.Neutral : HudPalette.WithAlpha(HudPalette.OffWhite, 0.22f);
                 v.Frame.Tone = Color.Lerp(neutral, HudPalette.SafetyOrange, v.Selected);
@@ -624,7 +722,12 @@ namespace SpaceCleaner.Gameplay
                 v.Lock.Tone = HudPalette.WithAlpha(HudPalette.OffWhite, 0.55f);
                 v.Key.text = (i + 1).ToString();
                 v.Key.color = selected ? HudPalette.SafetyOrange : HudPalette.Neutral;
-                v.Name.text = UiText.ToolName(v.Tool);
+                v.Name.text = empty ? string.Empty : UiText.ToolName(v.Tool);
+                if (empty)
+                {
+                    v.Frame.Tone = HudPalette.WithAlpha(HudPalette.OffWhite, 0.15f);
+                    v.Lock.enabled = false;
+                }
                 v.Name.color = selected ? HudPalette.OffWhite : owned ? HudPalette.Neutral : HudPalette.WithAlpha(HudPalette.OffWhite, 0.3f);
             }
         }

@@ -244,6 +244,31 @@ namespace SpaceCleaner.Core
             UpgradeEffectKind.CutterTier,
         };
 
+        /// <summary>M13: the new hand tools, shown in the "Инструменты" tab after the magnet and the cutter.</summary>
+        public static readonly UpgradeEffectKind[] EquipmentToolShopBranches =
+        {
+            UpgradeEffectKind.WinchTier,
+            UpgradeEffectKind.GravityTier,
+            UpgradeEffectKind.NetTier,
+            UpgradeEffectKind.ShredderTier,
+        };
+
+        /// <summary>M13 shop tab "Логистика": container and compactor.</summary>
+        public static readonly UpgradeEffectKind[] LogisticsShopBranches =
+        {
+            UpgradeEffectKind.ContainerTier,
+            UpgradeEffectKind.CompactorTier,
+        };
+
+        /// <summary>M13 shop tab "Индустрия": beacons, recycling station, salvage vessel.</summary>
+        public static readonly UpgradeEffectKind[] IndustryShopBranches =
+        {
+            UpgradeEffectKind.BeaconCount,
+            UpgradeEffectKind.BeaconTier,
+            UpgradeEffectKind.StationTier,
+            UpgradeEffectKind.VesselTier,
+        };
+
         /// <summary>Shop tab "Защита" (M6): protection branches in display order.</summary>
         public static readonly UpgradeEffectKind[] ProtectionShopBranches =
         {
@@ -257,6 +282,13 @@ namespace SpaceCleaner.Core
         {
             UpgradeEffectKind.DroneCount,
             UpgradeEffectKind.DroneTier,
+        };
+
+        /// <summary>M13: specialised drones, shown in the "Дроны" tab after the collectors.</summary>
+        public static readonly UpgradeEffectKind[] SpecialDroneShopBranches =
+        {
+            UpgradeEffectKind.HaulerDroneCount,
+            UpgradeEffectKind.DismantlerDroneCount,
         };
 
         /// <summary>Shop tab "Scanner and lab" (M12).</summary>

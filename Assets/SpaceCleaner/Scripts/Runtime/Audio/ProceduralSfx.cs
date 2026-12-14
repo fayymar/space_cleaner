@@ -53,13 +53,44 @@ namespace SpaceCleaner.Gameplay
 
         /// <summary>M12: a research is complete (bright three-note chime).</summary>
         ResearchDone = 20,
+
+        /// <summary>M13: the harpoon launches (pneumatic thump + cable whip).</summary>
+        WinchFire = 21,
+
+        /// <summary>M13: the harpoon bites (metal clank).</summary>
+        WinchAttach = 22,
+
+        /// <summary>M13: the cable is released or snaps (spring twang).</summary>
+        WinchDetach = 23,
+
+        /// <summary>M13: the capture net launches (soft double pop).</summary>
+        NetFire = 24,
+
+        /// <summary>M13: the net closes on its catch (rustling zip).</summary>
+        NetCatch = 25,
+
+        /// <summary>M13: a fragment is shredded and pressed (crunch + press thud).</summary>
+        ShredDone = 26,
+
+        /// <summary>M13: a beacon / equipment is deployed or picked up (servo + magnetic hum swell).</summary>
+        Deploy = 27,
     }
 
     /// <summary>Sounds that play while a tool is working.</summary>
     public enum SfxLoop
     {
+        None = -1,
         Cutter = 0,
         Magnet = 1,
+
+        /// <summary>M13: winch drum reeling in (geared motor whine).</summary>
+        WinchReel = 2,
+
+        /// <summary>M13: gravity field (deep pulsing hum with a rising shimmer).</summary>
+        Gravity = 3,
+
+        /// <summary>M13: shredder rollers grinding.</summary>
+        Shredder = 4,
     }
 
     /// <summary>
@@ -113,6 +144,11 @@ namespace SpaceCleaner.Gameplay
         /// <summary>Starts or stops a looping tool sound. Cheap to call every frame.</summary>
         public void SetLoop(SfxLoop loop, bool playing)
         {
+            if (loop == SfxLoop.None)
+            {
+                return;
+            }
+
             EnsureClips();
             if (_loops == null)
             {
@@ -121,7 +157,7 @@ namespace SpaceCleaner.Gameplay
                     return;
                 }
 
-                _loops = new AudioSource[2];
+                _loops = new AudioSource[_loopClips.Length];
                 for (int i = 0; i < _loops.Length; i++)
                 {
                     var src = gameObject.AddComponent<AudioSource>();
@@ -129,11 +165,9 @@ namespace SpaceCleaner.Gameplay
                     src.loop = true;
                     src.spatialBlend = 0f;
                     src.volume = volume * 0.5f * _scale;
+                    src.clip = _loopClips[i];
                     _loops[i] = src;
                 }
-
-                _loops[(int)SfxLoop.Cutter].clip = _loopClips[(int)SfxLoop.Cutter];
-                _loops[(int)SfxLoop.Magnet].clip = _loopClips[(int)SfxLoop.Magnet];
             }
 
             var source = _loops[(int)loop];
@@ -147,7 +181,7 @@ namespace SpaceCleaner.Gameplay
             }
         }
 
-        public bool IsLoopPlaying(SfxLoop loop) => _loops != null && _loops[(int)loop].isPlaying;
+        public bool IsLoopPlaying(SfxLoop loop) => loop != SfxLoop.None && _loops != null && _loops[(int)loop].isPlaying;
 
         private void Awake()
         {
@@ -203,10 +237,28 @@ namespace SpaceCleaner.Gameplay
             _clips[(int)SfxKind.ResearchDone] = Make("sfx_research_done", 1.1f, t =>
                 (Tone(t, 523f) * 0.25f + Tone(t, 659f) * 0.25f * Mathf.Clamp01((t - 0.12f) * 30f) + Tone(t, 988f) * 0.22f * Mathf.Clamp01((t - 0.26f) * 30f)) * Env(t, 1.1f, 0.01f));
 
+            // M13: equipment. Mechanical, never weapon-like: pneumatic thumps, clanks, motor whines, rustles.
+            _clips[(int)SfxKind.WinchFire] = Make("sfx_winch_fire", 0.45f, t =>
+                (Noise(t) * 0.5f * Env(t, 0.08f, 0.001f) + Tone(t, Mathf.Lerp(160f, 70f, t / 0.12f)) * 0.5f * Env(t, 0.14f, 0.002f)
+                 + Tone(t, Mathf.Lerp(1800f, 600f, t / 0.45f)) * 0.06f * Env(t, 0.45f, 0.01f)));
+            _clips[(int)SfxKind.WinchAttach] = Make("sfx_winch_attach", 0.3f, t => (Tone(t, 1240f) * 0.2f + Tone(t, 1860f) * 0.12f + Noise(t) * 0.25f) * Env(t, 0.3f, 0.001f));
+            _clips[(int)SfxKind.WinchDetach] = Make("sfx_winch_detach", 0.5f, t => (Tone(t, Mathf.Lerp(420f, 180f, t / 0.5f)) * 0.35f * (0.6f + 0.4f * Tone(t, 23f)) + Noise(t) * 0.08f) * Env(t, 0.5f, 0.002f));
+            _clips[(int)SfxKind.NetFire] = Make("sfx_net_fire", 0.4f, t =>
+                (Noise(t) * 0.4f * Env(t, 0.06f, 0.001f) + Noise(t) * 0.3f * Env(Mathf.Max(0f, t - 0.09f), 0.06f, 0.001f) * (t > 0.09f ? 1f : 0f)
+                 + Tone(t, 95f) * 0.3f * Env(t, 0.2f, 0.003f)));
+            _clips[(int)SfxKind.NetCatch] = Make("sfx_net_catch", 0.5f, t => Noise(t) * 0.35f * (0.5f + 0.5f * Tone(t, 31f)) * Env(t, 0.5f, 0.02f));
+            _clips[(int)SfxKind.ShredDone] = Make("sfx_shred_done", 0.6f, t =>
+                (Noise(t) * 0.5f * Env(t, 0.3f, 0.003f) + Tone(t, Mathf.Lerp(80f, 45f, t / 0.6f)) * 0.55f * Env(Mathf.Max(0f, t - 0.25f), 0.35f, 0.005f) * (t > 0.25f ? 1f : 0f)));
+            _clips[(int)SfxKind.Deploy] = Make("sfx_deploy", 0.9f, t =>
+                (Square(t, Mathf.Lerp(110f, 160f, Mathf.Clamp01(t / 0.4f))) * 0.08f + Tone(t, 220f) * 0.25f * Mathf.Clamp01((t - 0.3f) / 0.3f)) * Env(t, 0.9f, 0.02f));
+
             // Loops: whole number of periods so they repeat without clicks.
-            _loopClips = new AudioClip[2];
+            _loopClips = new AudioClip[5];
             _loopClips[(int)SfxLoop.Cutter] = Make("loop_cutter", 0.5f, t => (Noise(t) * 0.35f + Square(t, 220f) * 0.12f) * (0.8f + 0.2f * Tone(t, 16f)));
             _loopClips[(int)SfxLoop.Magnet] = Make("loop_magnet", 0.5f, t => (Tone(t, 110f) * 0.4f + Tone(t, 220f) * 0.15f) * (0.75f + 0.25f * Tone(t, 4f)));
+            _loopClips[(int)SfxLoop.WinchReel] = Make("loop_winch_reel", 0.5f, t => (Square(t, 180f) * 0.08f + Tone(t, 360f) * 0.18f + Noise(t) * 0.05f) * (0.8f + 0.2f * Tone(t, 12f)));
+            _loopClips[(int)SfxLoop.Gravity] = Make("loop_gravity", 1f, t => (Tone(t, 55f) * 0.45f + Tone(t, 110f) * 0.2f + Tone(t, 880f) * 0.04f * Tone(t, 3f)) * (0.7f + 0.3f * Tone(t, 2f)));
+            _loopClips[(int)SfxLoop.Shredder] = Make("loop_shredder", 0.5f, t => (Noise(t) * 0.4f * (0.6f + 0.4f * Square(t, 18f)) + Square(t, 70f) * 0.1f) * 0.8f);
         }
 
         /// <summary>M11: the generated clips (about 2 MB) are freed with the component (every PlayMode test made new ones).</summary>

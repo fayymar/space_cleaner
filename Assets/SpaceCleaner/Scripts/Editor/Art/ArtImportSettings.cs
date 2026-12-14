@@ -102,11 +102,20 @@ namespace SpaceCleaner.EditorTools.Art
             // hero emission maps are small soft masks, 1K is plenty.
             ps.maxTextureSize = file.StartsWith("SC_Sky") ? 8192 : hero && file.EndsWith("_Emission") ? 1024 : 4096;
             // single-channel masks → BC4; the night-lights map has no alpha and soft content → BC1 (half of BC7)
-            ps.format = (hero && file.EndsWith("_Occlusion")) || file == "SC_Earth_Clouds" ? TextureImporterFormat.BC4
+            var pcFormat = (hero && file.EndsWith("_Occlusion")) || file == "SC_Earth_Clouds" ? TextureImporterFormat.BC4
                 : file == "SC_Earth_Night" ? TextureImporterFormat.DXT1 : TextureImporterFormat.Automatic;
+            ps.format = TextureImporterFormat.Automatic; // M13: explicit formats are not valid on the default platform (import error)
             ps.textureCompression = TextureImporterCompression.CompressedHQ; // BC7 / BC5 on PC
             ps.crunchedCompression = false;
             t.SetPlatformTextureSettings(ps);
+
+            // the PC build gets the explicit formats as a Standalone override
+            var pc = t.GetPlatformTextureSettings("Standalone");
+            pc.overridden = pcFormat != TextureImporterFormat.Automatic;
+            pc.maxTextureSize = ps.maxTextureSize;
+            pc.format = pcFormat;
+            pc.textureCompression = ps.textureCompression;
+            t.SetPlatformTextureSettings(pc);
         }
     }
 }

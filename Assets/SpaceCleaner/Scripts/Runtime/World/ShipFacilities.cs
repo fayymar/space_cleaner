@@ -34,6 +34,40 @@ namespace SpaceCleaner.Gameplay
         public LabTerminal Terminal { get; private set; }
         public LabHolograms LabHolo { get; private set; }
 
+        /// <summary>M13: equipment and automation terminal on the hall's left wall, facing the walkway.</summary>
+        public EquipmentTerminal Equipment { get; private set; }
+
+        public static readonly Vector3 EquipmentTerminalLocal = new Vector3(-7.35f, 0f, 4.2f);
+
+        private void BuildEquipmentTerminal(ArtLibrary art)
+        {
+            var go = new GameObject("EquipmentTerminal");
+            go.transform.SetParent(transform, false);
+            go.transform.localPosition = EquipmentTerminalLocal;
+            go.transform.localRotation = Quaternion.Euler(0f, -90f, 0f); // screen towards +X (the walkway)
+            var mesh = art != null ? art.MeshFor("ship:terminal", 1) : null;
+            if (mesh != null)
+            {
+                // ship:terminal is authored in hall coordinates (at the shop): re-centre it on its own footprint
+                var model = new GameObject("Model");
+                model.transform.SetParent(go.transform, false);
+                var c = mesh.bounds.center;
+                model.transform.localPosition = new Vector3(-c.x, 0f, -c.z);
+                model.AddComponent<MeshFilter>().sharedMesh = mesh;
+                model.AddComponent<MeshRenderer>().sharedMaterials = art.MaterialsFor(mesh);
+            }
+            else
+            {
+                Fallback(go.transform, "Body", new Vector3(0f, 1.1f, 0f), new Vector3(2.0f, 2.2f, 0.5f), new Color(0.2f, 0.22f, 0.26f));
+            }
+
+            var col = go.AddComponent<BoxCollider>();
+            col.isTrigger = true;
+            col.center = new Vector3(0f, 1.15f, -0.25f);
+            col.size = new Vector3(2.2f, 2.3f, 0.9f);
+            Equipment = go.AddComponent<EquipmentTerminal>();
+        }
+
         public static ShipFacilities Install(GameRoot root, MotherShip ship)
         {
             if (ship == null)
@@ -117,6 +151,8 @@ namespace SpaceCleaner.Gameplay
                 Fallback(lab.transform, "TerminalBody", TerminalCentre, TerminalSize, new Color(0.2f, 0.22f, 0.26f));
                 Fallback(lab.transform, "Bench", new Vector3(7.3f, 0.47f, 14.075f), new Vector3(0.6f, 0.94f, 2.25f), new Color(0.86f, 0.85f, 0.82f));
             }
+
+            BuildEquipmentTerminal(art);
 
             var term = new GameObject("ResearchTerminal");
             term.transform.SetParent(lab.transform, false);

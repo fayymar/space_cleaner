@@ -49,6 +49,12 @@ namespace SpaceCleaner.Gameplay
 
         /// <summary>1–5 when a tool key was pressed this frame, otherwise 0.</summary>
         public int ToolSlotPressed;
+
+        /// <summary>M13: mouse wheel this frame: +1 next tool, -1 previous tool, 0 none.</summary>
+        public int ToolScroll;
+
+        /// <summary>M13: B pressed this frame: deploy a magnetic beacon.</summary>
+        public bool DeployPressed;
     }
 
     /// <summary>Anything that can produce player input: the Input System reader or a test script.</summary>
@@ -99,6 +105,13 @@ namespace SpaceCleaner.Gameplay
             {
                 f.ToolSlotPressed = _oneShot.ToolSlotPressed;
             }
+
+            if (_oneShot.ToolScroll != 0)
+            {
+                f.ToolScroll = _oneShot.ToolScroll;
+            }
+
+            f.DeployPressed |= _oneShot.DeployPressed;
 
             _oneShot = default;
             if (!_gameplayEnabled)

@@ -210,6 +210,28 @@ namespace SpaceCleaner.Core
                 return;
             }
 
+            // the magnet and the cutter keep their historic keys 2 and 3 when those slots are free
+            int preferred = PreferredSlot(tool);
+            if (preferred >= 0 && preferred < _loadout.Length && _loadout[preferred] == ToolKind.Hands)
+            {
+                _loadout[preferred] = tool;
+                return;
+            }
+
+            for (int i = 0; i < _loadout.Length; i++)
+            {
+                if (_loadout[i] == ToolKind.Hands && PreferredSlotIsReserved(i))
+                {
+                    continue; // keep key 2 / 3 free for the magnet / cutter not bought yet
+                }
+
+                if (_loadout[i] == ToolKind.Hands)
+                {
+                    _loadout[i] = tool;
+                    return;
+                }
+            }
+
             for (int i = 0; i < _loadout.Length; i++)
             {
                 if (_loadout[i] == ToolKind.Hands)
@@ -218,6 +240,18 @@ namespace SpaceCleaner.Core
                     return;
                 }
             }
+        }
+
+        /// <summary>Historic key of a tool (slot index): magnet → key 2, cutter → key 3; -1 = none.</summary>
+        public static int PreferredSlot(ToolKind tool) => tool == ToolKind.Magnet ? 0 : tool == ToolKind.Cutter ? 1 : -1;
+
+        /// <summary>The tool whose historic key a slot is (key 2 = magnet, key 3 = cutter), or the hands.</summary>
+        public static ToolKind DefaultToolOfSlot(int slot) => slot == 0 ? ToolKind.Magnet : slot == 1 ? ToolKind.Cutter : ToolKind.Hands;
+
+        private bool PreferredSlotIsReserved(int slot)
+        {
+            var t = DefaultToolOfSlot(slot);
+            return t != ToolKind.Hands && !OwnsTool(t);
         }
 
         /// <summary>Restores a saved loadout; unknown or unowned tools leave the slot empty.</summary>
@@ -261,6 +295,55 @@ namespace SpaceCleaner.Core
             foreach (var k in _loadout)
             {
                 list.Add(ToolIds.Of(k));
+            }
+
+            return list;
+        }
+
+        /// <summary>
+        /// Strategic table hint (M13.11): three tools that suit a sector, from what it holds. Large wrecks → the cutter
+        /// (and the shredder for their parts); heavy junk → the winch; dense chunks → the gravity collector and the net;
+        /// the magnet always fits. Purely advice: any loadout can fly anywhere and come back.
+        /// </summary>
+        public List<ToolKind> RecommendedTools(int sector)
+        {
+            var scores = new Dictionary<ToolKind, int> { [ToolKind.Magnet] = 2 };
+            void Add(ToolKind k, int v) => scores[k] = (scores.TryGetValue(k, out int x) ? x : 0) + v;
+            var (first, count) = GetSectorWrecks(sector);
+            if (count > 0)
+            {
+                Add(ToolKind.Cutter, 4);
+                Add(ToolKind.Shredder, 2);
+            }
+
+            var layout = GetSectorLayout(sector);
+            int perChunk = layout != null ? layout.PiecesPerChunk : 0;
+            if (sector == 0 || perChunk >= 15)
+            {
+                Add(ToolKind.GravityCollector, 3);
+                Add(ToolKind.CaptureNet, 2);
+            }
+
+            bool heavy = false;
+            if (layout != null)
+            {
+                foreach (long u in layout.SlotUnits)
+                {
+                    heavy |= u / Math.Max(1, layout.Definition.UnitMultiplier) >= Equip.Winch.MinTargetUnits;
+                }
+            }
+
+            if (heavy)
+            {
+                Add(ToolKind.Winch, 3);
+                Add(ToolKind.CaptureNet, 1);
+            }
+
+            var list = new List<ToolKind>(scores.Keys);
+            list.Sort((a, b) => scores[b] != scores[a] ? scores[b].CompareTo(scores[a]) : ((int)a).CompareTo((int)b));
+            if (list.Count > 3)
+            {
+                list.RemoveRange(3, list.Count - 3);
             }
 
             return list;
@@ -588,6 +671,11 @@ namespace SpaceCleaner.Core
             if (lu < Equip.Winch.MinTargetUnits)
             {
                 return EquipmentOutcome.TooSmall;
+            }
+
+            if (IsReservedByOther(id, ReservationOwner.Player))
+            {
+                return EquipmentOutcome.Busy; // a drone, a beacon or the vessel is already taking it
             }
 
             return lu > WinchMaxMassUnits ? EquipmentOutcome.TooHeavy : EquipmentOutcome.Ok;
