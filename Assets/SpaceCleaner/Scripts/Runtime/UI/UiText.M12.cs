@@ -106,8 +106,6 @@ namespace SpaceCleaner.Gameplay
         public static string AutopilotTitle => T("АВТОПИЛОТ КАПСУЛЫ", "CAPSULE AUTOPILOT");
         public static string AutopilotRuleSector => T("Из сектора капсула летит только к кораблю-базе.", "From a sector the capsule flies only back to the mother ship.");
         public static string AutopilotRuleShip => T("С корабля — только в сектор, назначенный на стратегическом столе.", "From the ship: only to the sector chosen on the strategic table.");
-        public static string AutopilotTarget => T("Пункт назначения", "Destination");
-
         public static string FlightRefused(FlightCheck check)
         {
             switch (check)
@@ -132,7 +130,8 @@ namespace SpaceCleaner.Gameplay
         public static string TreeStorage => T("Склад компонентов", "Component storage");
         public static string TreeEffect => T("Эффект", "Effect");
         public static string TreeNeeds => T("Нужно для исследования", "Required for research");
-        public static string TreeRequires => T("Требуется", "Requires");
+        public static string TreeRequires => T("Предыдущие технологии", "Prerequisites");
+        public static string TreeNoPrerequisites => T("не нужны", "none");
         public static string TreeResearchTime => T("Время исследования", "Research time");
         public static string TreeEquipment => T("Оборудование", "Equipment");
         public static string TreeNoResearch => T("не требуется", "not needed");
@@ -207,13 +206,6 @@ namespace SpaceCleaner.Gameplay
             ? "Research complete: " + name + (equipment ? ". The equipment is on sale in the lab and the shop." : ".")
             : "Исследование завершено: " + name + (equipment ? ". Оборудование можно купить в лаборатории и магазине." : ".");
 
-        public static string HudResearch(int running, double nearestLeft) => running == 0
-            ? string.Empty
-            : En
-                ? "Lab: " + running.ToString(C) + (running == 1 ? " project, done in " : " projects, next done in ") + Duration(nearestLeft)
-                : "Лаборатория: " + running.ToString(C) + Plural(running, " исследование, ", " исследования, ", " исследований, ")
-                  + (running == 1 ? "готово через " : "ближайшее через ") + Duration(nearestLeft);
-
         /// <summary>What a technology gives, from its upgrade (same wording as the shop).</summary>
         public static string TechEffect(TechDefinition t, GameBalance balance)
         {
@@ -256,10 +248,9 @@ namespace SpaceCleaner.Gameplay
 
         // ---------------------------------------------------------------- components
 
-        public static string ShopTabScanner => T("Сканер и лаб.", "Scanner & lab");
+        public static string ShopTabScanner => T("Наука", "Science");
         public static string ShopResearchNeeded(string tech) => En ? "research “" + tech + "” in the lab first" : "нужно исследование «" + tech + "» в лаборатории";
 
-        public static string ComponentsHeader => T("КОМПОНЕНТЫ", "COMPONENTS");
         public static string ContainerTitle => T("Технический контейнер", "Technical container");
         public static string ContainerPrompt => T("[E] Открыть контейнер", "[E] Open the container");
         public static string ContainerClosedSector => T("Сектор закрыт", "The sector is closed");
@@ -324,15 +315,11 @@ namespace SpaceCleaner.Gameplay
         public static string MarkerNeedsDismantle(string wreck) => T("Требуется демонтаж: ", "Needs dismantling: ") + wreck;
         public static string MarkerContainer => T("Контейнер — открыть [E]", "Container: open [E]");
         public static string MarkerBlackBox => T("Чёрный ящик", "Black box");
-        public static string MarkerUnknownSignal => T("Неизвестный сигнал", "Unknown signal");
         public static string MarkerHazardStream => T("Опасность: поток обломков", "Hazard: debris stream");
-        public static string MarkerHazardRadiation => T("Опасность: радиация", "Hazard: radiation");
         public static string MarkerTracked => T("отслеживается", "tracked");
         public static string TrackStarted(string what) => T("Отслеживается: ", "Tracking: ") + what;
         public static string TrackCleared => T("Отслеживание снято", "Tracking off");
         public static string TrackNeedsMkVI => T("Отслеживание доступно со сканера Mk VI", "Tracking needs the Mk VI scanner");
-
-        public static string FlashlightState(bool on) => on ? T("Фонарь включён", "Flashlight on") : T("Фонарь выключен", "Flashlight off");
 
         // ---------------------------------------------------------------- settings and hints
 

@@ -856,12 +856,31 @@ namespace SpaceCleaner.Gameplay
             }
 
             int signals = scanner != null ? scanner.ValuableCount : 0;
-            _wristLine1.text = UiText.WristScanner(tier);
-            _wristLine2.text = l2;
-            _wristLine3.text = UiText.WristSignals(signals);
+            SetWristLine(_wristLine1, UiText.WristScanner(tier), 42);
+            SetWristLine(_wristLine2, l2, 40);
+            SetWristLine(_wristLine3, UiText.WristSignals(signals), 34);
             _wristBar.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(bar), 1f);
             WristText = _wristLine1.text + " | " + l2 + " | " + _wristLine3.text;
         }
+
+        /// <summary>One line on the tiny screen: a long word («ПЕРЕЗАРЯДКА 12 С») shrinks to the screen width instead of running off it.</summary>
+        private static void SetWristLine(Text t, string text, int maxSize)
+        {
+            if (t.text == text)
+            {
+                return;
+            }
+
+            t.text = text;
+            t.fontSize = maxSize;
+            float width = t.preferredWidth;
+            if (width > WristLineWidth)
+            {
+                t.fontSize = Mathf.Max(20, Mathf.FloorToInt(maxSize * WristLineWidth / width));
+            }
+        }
+
+        private const float WristLineWidth = 320f;
 
         private static float Smooth(float x)
         {

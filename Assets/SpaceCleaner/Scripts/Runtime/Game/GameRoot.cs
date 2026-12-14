@@ -1863,7 +1863,7 @@ namespace SpaceCleaner.Gameplay
             var type = Session.GetWreckType(result.WreckId);
             if (result.WreckDestroyed)
             {
-                PostMessage(UiText.WreckDismantled(type != null ? type.DisplayName : "?"), true, 5f);
+                PostMessage(UiText.WreckDismantled(type != null ? type.DisplayName : UiText.WreckGeneric), true, 5f);
                 Play(SfxKind.WreckBreak);
             }
             else

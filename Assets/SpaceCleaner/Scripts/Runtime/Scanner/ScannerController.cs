@@ -448,7 +448,7 @@ namespace SpaceCleaner.Gameplay
             if (src.Kind == ComponentSourceKind.Wreck)
             {
                 var type = s.GetWreckType(src.WreckId);
-                return UiText.MarkerNeedsDismantle(type != null ? type.DisplayName : "?");
+                return UiText.MarkerNeedsDismantle(type != null ? type.DisplayName : UiText.WreckGeneric);
             }
 
             return UiText.MarkerContainer;

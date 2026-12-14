@@ -462,7 +462,7 @@ namespace SpaceCleaner.Gameplay
             foreach (string id in s.Upgrades.Owned)
             {
                 var def = s.Balance.FindUpgrade(id);
-                GUILayout.Label("✓ " + (def != null ? def.DisplayName : id), _label);
+                GUILayout.Label("✓ " + (def != null ? def.DisplayName : UiText.UnknownEntry), _label);
             }
 
             var next = s.NextAvailableUpgrade();

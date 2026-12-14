@@ -29,7 +29,7 @@ namespace SpaceCleaner.Tests.Core
         public void TheAudit_SeesThousandsOfStrings_InBothLanguages()
         {
             var entries = LocalizationAudit.Collect();
-            Assert.That(entries.Count, Is.GreaterThan(800));
+            Assert.That(entries.Count, Is.GreaterThan(700)); // ~800 per language after unused strings were removed
             Assert.That(entries.Count(e => e.Ru != null && e.En != null), Is.EqualTo(entries.Count), "every key exists in both languages");
         }
 
@@ -85,6 +85,40 @@ namespace SpaceCleaner.Tests.Core
             Assert.That(shownAt, Is.EqualTo(30f));
             q.Tick(31f);
             Assert.That(q.Visible.Count, Is.EqualTo(1), "still up: its time counts from when it appeared");
+        }
+
+        [Test]
+        public void RussianNameFixes_ApplyOnScreen_AndLeaveTheConfigDataAlone()
+        {
+            var b = SpaceCleaner.Core.GameBalance.CreatePrototypeDefaults();
+            var original = LocalizedNames.Capture(b);
+            Assert.That(original["tech.t_cargo_5"], Is.EqualTo("Грузовой отсек «Баржа»"), "the data keeps its saved name");
+
+            LocalizedNames.Apply(b, original, GameLanguage.Russian);
+            var shown = LocalizedNames.Capture(b);
+            Assert.That(shown["tech.t_cargo_5"], Is.EqualTo("Трюм «Баржа»"));
+            Assert.That(shown["upgrade.capacity_5"], Is.EqualTo("Трюм «Баржа»"));
+            Assert.That(shown["techdesc.t_lamp_1"], Is.EqualTo("Дальнобойный фонарь на шлеме."));
+
+            LocalizedNames.Apply(b, original, GameLanguage.English);
+            Assert.That(LocalizedNames.Capture(b)["tech.t_cargo_5"], Is.EqualTo("Hold “Barge”"));
+        }
+
+        [Test]
+        public void MagnetStatus_NamesWhatItPulls_WithTheRightRussianForm()
+        {
+            var keep = GameSettings.Language;
+            try
+            {
+                GameSettings.Language = GameLanguage.Russian;
+                Assert.That(UiText.MagnetStatus(1), Is.EqualTo("Магнит: тянет 1 обломок"));
+                Assert.That(UiText.MagnetStatus(3), Is.EqualTo("Магнит: тянет 3 обломка"));
+                Assert.That(UiText.MagnetStatus(12), Is.EqualTo("Магнит: тянет 12 обломков"));
+            }
+            finally
+            {
+                GameSettings.Language = keep;
+            }
         }
 
         [Test]

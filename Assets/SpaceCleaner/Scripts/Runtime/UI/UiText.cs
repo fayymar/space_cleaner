@@ -55,7 +55,6 @@ namespace SpaceCleaner.Gameplay
         public static string SettingsMouse => T("Чувствительность мыши", "Mouse sensitivity");
         public static string SettingsInvertY => T("Инвертировать мышь по вертикали", "Invert mouse Y");
         public static string SettingsFov => T("Угол обзора", "Field of view");
-        public static string SettingsFullscreen => T("Полный экран", "Fullscreen");
         public static string SettingsGraphics => T("Качество графики", "Graphics quality");
 
         public static string GraphicsName(GraphicsQuality q)
@@ -170,6 +169,9 @@ namespace SpaceCleaner.Gameplay
         public static string AimSectorClosed => T("Сектор ещё закрыт", "This sector is still closed");
         public static string WreckGeneric => T("Крупный обломок", "Large wreck");
 
+        /// <summary>Shown instead of an internal id when a save mentions something the current config no longer has.</summary>
+        public static string UnknownEntry => T("(нет в текущей версии)", "(not in this version)");
+
         // ---------------------------------------------------------------- A12: helmet HUD
 
         public static string HudCargo => T("ГРУЗ", "CARGO");
@@ -186,8 +188,6 @@ namespace SpaceCleaner.Gameplay
         public static string HudJetpackLoad(double speedFactor) => T("Ранец  −", "Jetpack  −") + Pct(((int)System.Math.Round((1.0 - speedFactor) * 100.0)).ToString(C));
         public static string HudCargoValue(long used, long capacity) => Number(used) + " / " + Number(capacity);
         public static string HudFuelValue(long fuel, long target) => Number(fuel) + " / " + Number(target);
-        public static string HudLocked => T("ЗАКРЫТО", "LOCKED");
-        public static string HudNoSector => T("Открытый космос", "Open space");
         public static string HudJournal(int unread, bool pending) => pending ? T("J — ждёт ответа", "J — answer needed") : T("J — новых: ", "J — new: ") + unread.ToString(C);
 
         /// <summary>
@@ -256,8 +256,6 @@ namespace SpaceCleaner.Gameplay
             return b >= 2 && b <= 4 ? few : many;
         }
 
-        public static string NotifyFuel(long fuel) => T("Получено топливо  +", "Fuel received  +") + Number(fuel);
-        public static string NotifyRecycled(int pieces) => T("Мусор сожжён: ", "Debris burned: ") + pieces.ToString(C) + T(" шт.", " pcs");
 
         // ---------------------------------------------------------------- A12: capsule side hatch
 
@@ -351,7 +349,10 @@ namespace SpaceCleaner.Gameplay
         public static string WreckDismantled(string wreckName) => T("Обломок разобран полностью: ", "Wreck fully dismantled: ") + wreckName;
         public static string CutProgress(double fraction, double secondsLeft)
             => T("Резка ", "Cutting ") + Pct(((int)(fraction * 100)).ToString(C)) + "   " + T("ещё ", "") + secondsLeft.ToString("0.0", C) + T(" с", " s left");
-        public static string MagnetStatus(int pulled) => pulled > 0 ? T("Магнит: тянет ", "Magnet: pulling ") + pulled.ToString(C) : T("Магнит: нет мусора в конусе", "Magnet: no debris in the cone");
+        public static string MagnetStatus(int pulled) => pulled > 0
+            ? (En ? "Magnet: pulling " + pulled.ToString(C) + (pulled == 1 ? " piece" : " pieces")
+                  : "Магнит: тянет " + pulled.ToString(C) + " " + Plural(pulled, "обломок", "обломка", "обломков"))
+            : T("Магнит: нет мусора в конусе", "Magnet: no debris in the cone");
         public static string Wrecks(int dismantled, int total) => T("Крупные обломки  ", "Large wrecks  ") + dismantled.ToString(C) + " / " + total.ToString(C) + T(" разобрано", " dismantled");
 
         /// <summary>M9: the prompt shows the weight, so ×10 / ×100 pieces of far sectors are noticeable.</summary>
@@ -374,9 +375,6 @@ namespace SpaceCleaner.Gameplay
                 : zoneLabel == "Капсула" || zoneLabel == "Capsule" ? CapsuleZoneLabel : zoneLabel;
             return label + T(": кислород пополняется", ": oxygen refills");
         }
-
-        public static string LocationName(CapsuleLocation location)
-            => location == CapsuleLocation.MotherShip ? T("корабль", "ship") : T("сектор", "sector");
 
         public static string ShipName => T("Корабль-база", "Mother ship");
 
@@ -407,12 +405,9 @@ namespace SpaceCleaner.Gameplay
 
         // ---- M4: sectors and the flight map
 
-        public static string NavigationTitle => T("Карта полётов", "Flight map");
         public static string NavigationClose => T("Закрыть (Esc)", "Close (Esc)");
         public static string NavigationHere => T("Капсула здесь", "Capsule is here");
         public static string NavigationShipNote => T("магазин, кислород", "shop, oxygen");
-        public static string OpenSpace => T("Открытый космос", "Open space");
-
         public static string SectorProgressReset => T("Сектор изменён в конфигурации игры: его очистка начата заново (остальной прогресс сохранён).",
             "A sector was changed in the game config: its cleanup starts over (the rest of your progress is kept).");
 

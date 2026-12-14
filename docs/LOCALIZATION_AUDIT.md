@@ -1,5 +1,5 @@
 # Localization audit
 
-Strings checked: 836 keys × 2 languages = 1672. Issues: 0.
+Strings checked: 800 keys × 2 languages = 1600. Issues: 0.
 
 

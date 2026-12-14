@@ -382,7 +382,7 @@ namespace SpaceCleaner.Gameplay
             foreach (var j in s.ActiveResearch)
             {
                 var t = s.Research.FindTech(j.TechId);
-                sb.Append("   ·   ").Append(t != null ? t.DisplayName : j.TechId).Append(" — ").Append(UiText.TreeRunning(j.Remaining));
+                sb.Append("   ·   ").Append(t != null ? t.DisplayName : UiText.UnknownEntry).Append(" — ").Append(UiText.TreeRunning(j.Remaining));
             }
 
             _slots.text = sb.ToString();
@@ -517,7 +517,7 @@ namespace SpaceCleaner.Gameplay
                 var def = s.Research.FindComponent(need.ComponentId);
                 long have = s.GetComponentCount(need.ComponentId);
                 row.icon.texture = UiKit.ComponentIcon(need.ComponentId);
-                row.text.text = (def != null ? def.DisplayName : need.ComponentId) + "    " + UiText.TreeHave(have, need.Count);
+                row.text.text = (def != null ? def.DisplayName : UiText.UnknownEntry) + "    " + UiText.TreeHave(have, need.Count);
                 row.text.color = have >= need.Count ? HudPalette.OffWhite : HudPalette.HazardYellow;
             }
 
@@ -542,7 +542,7 @@ namespace SpaceCleaner.Gameplay
                 reqs.Append(ok ? "✓ " : "✗ ").Append(r.DisplayName);
             }
 
-            _dRequires.text = UiText.TreeRequires + ": " + (reqs.Length > 0 ? reqs.ToString() : UiText.TreeNothing);
+            _dRequires.text = UiText.TreeRequires + ": " + (reqs.Length > 0 ? reqs.ToString() : UiText.TreeNoPrerequisites);
             var upgrade = s.Balance.FindUpgrade(t.UpgradeId);
             _dEquip.text = upgrade != null ? UiText.TreeEquipment + ": " + upgrade.DisplayName + " — " + UiText.Number(upgrade.CostCredits) + (UiText.En ? " cr" : " кр.") : string.Empty;
 
