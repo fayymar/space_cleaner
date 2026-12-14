@@ -327,11 +327,12 @@ namespace SpaceCleaner.Gameplay
             _notes = Rect("Notifications", _safe, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -150f), Vector2.zero);
             _notes.pivot = new Vector2(0.5f, 1f);
             _scaled.Add(_notes);
-            for (int i = 0; i < 8; i++)
+            for (int i = 0; i < MaxNoteLines; i++)
             {
-                var t = Label("Line" + i, _notes, 19, HudPalette.OffWhite, TextAnchor.MiddleCenter);
-                Place(t.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -i * 28f), new Vector2(1100f, 26f), new Vector2(0.5f, 1f));
-                t.horizontalOverflow = HorizontalWrapMode.Wrap;
+                var t = Label("Line" + i, _notes, 20, HudPalette.OffWhite, TextAnchor.UpperCenter);
+                Place(t.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -i * 30f), new Vector2(920f, 26f), new Vector2(0.5f, 1f));
+                t.horizontalOverflow = HorizontalWrapMode.Wrap; // long radio lines wrap inside 920 px instead of running off
+                t.lineSpacing = 1.05f;
                 _noteLines.Add(t);
             }
         }
@@ -722,53 +723,87 @@ namespace SpaceCleaner.Gameplay
         }
 
         private readonly List<(string text, Color color)> _lines = new List<(string, Color)>();
-        public const int MaxNoteLines = 5;
+        public const int MaxNoteLines = NotificationQueue.MaxVisible + 1; // two messages + one hint
+
+        /// <summary>Lines on screen in the last frame (tests: never more than two messages plus one hint).</summary>
+        public IReadOnlyList<string> NoteLinesShown => _shownLines;
+        private readonly List<string> _shownLines = new List<string>();
 
         private void UpdateNotifications(GameSession s)
         {
             _lines.Clear();
-            // 1. game messages (story radio, rewards, warnings) — always shown, important ones in amber
-            // at most the 3 newest messages (older ones stay in the journal / were already seen), 5 lines in total
-            var msgs = _root.Messages;
-            for (int i = Mathf.Max(0, msgs.Count - 3); i < msgs.Count; i++)
+            float now = Time.unscaledTime;
+            // 1. game messages (story radio, rewards, warnings): the queue shows at most two, important ones in amber
+            var notes = _root.Notifications;
+            notes.Tick(now);
+            foreach (var n in notes.Visible)
             {
-                float left = msgs[i].ExpiresAt - Time.unscaledTime;
-                float a = Mathf.Clamp01(left / 0.6f);
-                _lines.Add((msgs[i].Text, HudPalette.WithAlpha(msgs[i].Important ? HudPalette.WarmAmber : HudPalette.OffWhite, a)));
+                float a = NotificationQueue.Alpha(n, now);
+                _lines.Add((NotificationQueue.Display(n), HudPalette.WithAlpha(n.Important ? HudPalette.WarmAmber : HudPalette.OffWhite, a)));
             }
 
-            // 2. magnet feedback while it works
+            // 2. one hint line under the messages: magnet feedback > tutorial step > the newest context hint
+            string hint = null;
+            Color hintColor = HudPalette.EmissiveCyan;
             var tools = _root.Tools;
             if (tools != null && tools.IsMagnetActive && !_root.IsTraveling)
             {
-                _lines.Add((UiText.MagnetStatus(tools.PulledCount), HudPalette.WithAlpha(HudPalette.EmissiveCyan, 0.9f)));
+                hint = UiText.MagnetStatus(tools.PulledCount);
+                hintColor = HudPalette.WithAlpha(HudPalette.EmissiveCyan, 0.9f);
             }
-
-            // 3. tutorial and context hints (settings can switch them off; warnings above stay)
-            if (GameSettings.HudHints)
+            else if (GameSettings.HudHints)
             {
+                UpdateHintTracker(s);
                 var step = _tutorial.Current;
                 if (step != TutorialStep.Done)
                 {
-                    _lines.Add((UiText.TutorialLine(step), HudPalette.EmissiveCyan));
+                    hint = UiText.TutorialLine(step);
                 }
-
-                UpdateHintTracker(s);
-                foreach (var kind in _hintTracker.Visible())
+                else
                 {
-                    _lines.Add((UiText.ContextHint(kind), HudPalette.WithAlpha(HudPalette.Neutral, _hintTracker.Alpha(kind) * 0.95f)));
+                    HintKind? newest = null;
+                    foreach (var kind in _hintTracker.Visible())
+                    {
+                        if (kind != HintKind.Menu || newest == null)
+                        {
+                            newest = kind; // the situation hint wins over the general "Esc — menu" one
+                        }
+                    }
+
+                    if (newest.HasValue)
+                    {
+                        hint = UiText.ContextHint(newest.Value);
+                        hintColor = HudPalette.WithAlpha(HudPalette.Neutral, _hintTracker.Alpha(newest.Value) * 0.95f);
+                    }
                 }
             }
 
+            if (!string.IsNullOrEmpty(hint))
+            {
+                _lines.Add((hint, hintColor));
+            }
+
+            // stack the lines by their real (wrapped) height: long radio messages take two lines, nothing overlaps
+            _shownLines.Clear();
+            float y = 0f;
             for (int i = 0; i < _noteLines.Count; i++)
             {
                 bool on = i < _lines.Count && i < MaxNoteLines;
-                _noteLines[i].enabled = on;
-                if (on)
+                var t = _noteLines[i];
+                t.enabled = on;
+                if (!on)
                 {
-                    _noteLines[i].text = _lines[i].text;
-                    _noteLines[i].color = _lines[i].color;
+                    continue;
                 }
+
+                t.text = _lines[i].text;
+                t.color = _lines[i].color;
+                float h = Mathf.Max(26f, t.preferredHeight);
+                var r = t.rectTransform;
+                r.sizeDelta = new Vector2(r.sizeDelta.x, h);
+                r.anchoredPosition = new Vector2(0f, -y);
+                y += h + 4f;
+                _shownLines.Add(t.text);
             }
         }
 
@@ -913,6 +948,10 @@ namespace SpaceCleaner.Gameplay
             t.raycastTarget = false;
             t.supportRichText = false;
             // soft dark halo instead of a panel: readable over the bright Earth, invisible over space
+            // plus a thin, faint outline: the labels stay readable over the bright cabin walls and the Sun
+            var outline = r.gameObject.AddComponent<Outline>();
+            outline.effectColor = new Color(0f, 0.02f, 0.05f, 0.45f);
+            outline.effectDistance = new Vector2(1f, -1f);
             var sh = r.gameObject.AddComponent<Shadow>();
             sh.effectColor = new Color(0f, 0.02f, 0.05f, 0.75f);
             sh.effectDistance = new Vector2(1.5f, -1.5f);

@@ -156,16 +156,18 @@ namespace SpaceCleaner.Tests.EditMode
         {
             GameSettings.UseInMemoryDefaults(true);
             GameSettings.Language = GameLanguage.English;
-            Assert.That(UiText.PercentAdaptive(0), Is.EqualTo("0 %"));
-            Assert.That(UiText.PercentAdaptive(0.24), Is.EqualTo("24 %"));
-            Assert.That(UiText.PercentAdaptive(0.024), Is.EqualTo("2.4 %"));
-            Assert.That(UiText.PercentAdaptive(0.0024), Is.EqualTo("0.24 %"));
-            Assert.That(UiText.PercentAdaptive(0.000032), Is.EqualTo("0.0032 %"));
-            Assert.That(UiText.PercentAdaptive(1e-9), Does.Not.StartWith("0 %"));
-            Assert.That(UiText.PercentAdaptive(0.99996), Is.EqualTo("99.9 %"), "not finished yet");
-            Assert.That(UiText.PercentAdaptive(1.0), Is.EqualTo("100 %"));
+            // Typography: English has no space before "%", Russian has one ("2.4%" / "2,4 %").
+            Assert.That(UiText.PercentAdaptive(0), Is.EqualTo("0%"));
+            Assert.That(UiText.PercentAdaptive(0.24), Is.EqualTo("24%"));
+            Assert.That(UiText.PercentAdaptive(0.024), Is.EqualTo("2.4%"));
+            Assert.That(UiText.PercentAdaptive(0.0024), Is.EqualTo("0.24%"));
+            Assert.That(UiText.PercentAdaptive(0.000032), Is.EqualTo("0.0032%"));
+            Assert.That(UiText.PercentAdaptive(1e-9), Does.Not.StartWith("0%"));
+            Assert.That(UiText.PercentAdaptive(0.99996), Is.EqualTo("99.9%"), "not finished yet");
+            Assert.That(UiText.PercentAdaptive(1.0), Is.EqualTo("100%"));
             GameSettings.Language = GameLanguage.Russian;
             Assert.That(UiText.PercentAdaptive(0.000032), Is.EqualTo("0,0032 %"));
+            Assert.That(UiText.PercentAdaptive(0), Is.EqualTo("0 %"));
         }
 
         [Test]

@@ -19,6 +19,7 @@
     <Compile Remove="../../../Assets/SpaceCleaner/Tests/EditMode/Core/A11ArtTests.cs" />
     <Compile Remove="../../../Assets/SpaceCleaner/Tests/EditMode/Core/A12Tests.cs" />
     <Compile Remove="../../../Assets/SpaceCleaner/Tests/EditMode/Core/M12UnityTests.cs" />
+    <Compile Remove="../../../Assets/SpaceCleaner/Tests/EditMode/Core/UiTextAuditTests.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Core/SpaceCleaner.Core.csproj" />

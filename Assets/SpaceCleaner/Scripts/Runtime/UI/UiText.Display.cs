@@ -69,7 +69,7 @@ namespace SpaceCleaner.Gameplay
             if (!vsync)
             {
                 return cap > 0
-                    ? T("Не больше " + cap.ToString(C) + " кадров в секунду.", "At most " + cap.ToString(C) + " frames per second.")
+                    ? T("Не больше " + cap.ToString(C) + Plural(cap, " кадра", " кадров", " кадров") + " в секунду.", "At most " + cap.ToString(C) + " frames per second.")
                     : T("Без ограничения: столько кадров, сколько успевает видеокарта.", "Unlimited: as many frames as the graphics card can draw.");
             }
 
@@ -107,7 +107,7 @@ namespace SpaceCleaner.Gameplay
 
         public static string DisplayFellBack(DisplayChoice asked, DisplayChoice actual) =>
             T("Система не включила режим «" + DisplayChoiceText(asked) + "» — сохранён тот, что на экране: " + DisplayChoiceText(actual) + ".",
-              "The system did not switch to \"" + DisplayChoiceText(asked) + "\" — kept what is on screen: " + DisplayChoiceText(actual) + ".");
+              "The system did not switch to “" + DisplayChoiceText(asked) + "” — kept what is on screen: " + DisplayChoiceText(actual) + ".");
 
         public static string DisplayReverted => T("Прежние настройки экрана восстановлены.", "Previous display settings restored.");
         public static string DisplayKept => T("Настройки экрана сохранены.", "Display settings saved.");

@@ -97,10 +97,10 @@ namespace SpaceCleaner.Gameplay
             UiKit.Fill(all, new Color(0.01f, 0.02f, 0.035f, 0.9f), raycast: true);
             all = UiKit.Band(all); // ≤ 21:9 in the middle of 32:9 screens; the backdrop stays full-screen
 
-            UiKit.Icon(all, "TitleIcon", HudIcon.Research, new Vector2(0f, 1f), new Vector2(46f, -42f), 26f, HudPalette.EmissiveCyan);
-            _title = UiKit.Label(all, "Title", 30, HudPalette.OffWhite, TextAnchor.MiddleLeft, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(70f, -42f), new Vector2(600f, 40f), bold: true);
+            UiKit.Icon(all, "TitleIcon", HudIcon.Research, new Vector2(0f, 1f), new Vector2(46f, -46f), 26f, HudPalette.EmissiveCyan);
+            _title = UiKit.Label(all, "Title", 30, HudPalette.OffWhite, TextAnchor.MiddleLeft, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(70f, -26f), new Vector2(600f, 40f), bold: true); // title box −26…−66: clear of the status line
             _credits = UiKit.Label(all, "Credits", 22, HudPalette.HazardYellow, TextAnchor.MiddleRight, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-46f, -36f), new Vector2(500f, 32f), bold: true);
-            _slots = UiKit.Label(all, "Slots", 17, HudPalette.EmissiveCyan, TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(46f, -72f), new Vector2(880f, 52f), wrap: true);
+            _slots = UiKit.Label(all, "Slots", 17, HudPalette.EmissiveCyan, TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(46f, -76f), new Vector2(860f, 56f), wrap: true);
 
             // component storage strip (top right, under the credits), its label to the left of the icons
             var storage = UiKit.At("Storage", all, new Vector2(1f, 1f), new Vector2(-46f, -66f), new Vector2(9 * 86f, 46f));

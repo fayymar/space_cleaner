@@ -37,14 +37,15 @@ namespace SpaceCleaner.Gameplay
         public static string TableTitle => T("Стратегический стол", "Strategic table");
         public static string TablePrompt => T("[E] Открыть карту и выбрать сектор", "[E] Open the map and choose a sector");
         public static string MapTitle => T("СТРАТЕГИЧЕСКАЯ КАРТА ОРБИТЫ", "ORBITAL STRATEGIC MAP");
-        public static string MapHint => T("ЛКМ — выбрать сектор   перетаскивание — вращение   колесо — масштаб   Esc — закрыть",
-            "LMB select a sector   drag rotate   wheel zoom   Esc close");
+        public static string MapHint => T("ЛКМ — выбрать сектор   Перетаскивание — вращение   Колесо — масштаб   Esc — закрыть",
+            "LMB — select a sector   Drag — rotate   Wheel — zoom   Esc — close");
         public static string MapEarth => T("Земля", "Earth");
         public static string MapShip => T("Корабль-база", "Mother ship");
         public static string MapCleaned => T("Очищено", "Cleaned");
         public static string MapDebrisLeft => T("Осталось мусора", "Debris left");
         public static string MapWrecks => T("Крупные обломки", "Large wrecks");
-        public static string MapWrecksValue(int left, int total) => left.ToString(C) + T(" из ", " of ") + total.ToString(C) + T(" не разобраны", " intact");
+        public static string MapWrecksValue(int left, int total) => left.ToString(C) + T(" из ", " of ") + total.ToString(C)
+            + (En ? " intact" : Plural(left, " не разобран", " не разобраны", " не разобраны"));
         public static string MapHazard => T("Опасность", "Hazard");
         public static string MapAccess => T("Доступ", "Access");
         public static string MapOpen => T("открыт", "open");
@@ -123,24 +124,24 @@ namespace SpaceCleaner.Gameplay
         // ---------------------------------------------------------------- lab and technologies
 
         public static string LabTitle => T("Исследовательский терминал", "Research terminal");
-        public static string LabPrompt => T("[E] Исследования и технологии", "[E] Research and technologies");
+        public static string LabPrompt => T("[E] Открыть дерево технологий", "[E] Open the technology tree");
         public static string TreeTitle => T("ТЕХНОЛОГИИ", "TECHNOLOGIES");
-        public static string TreeHint => T("колесо — масштаб   перетаскивание — перемещение   ЛКМ — выбрать узел   Esc — закрыть",
-            "wheel zoom   drag pan   LMB select a node   Esc close");
+        public static string TreeHint => T("Колесо — масштаб   Перетаскивание — перемещение   ЛКМ — выбрать технологию   Esc — закрыть",
+            "Wheel — zoom   Drag — pan   LMB — select a technology   Esc — close");
         public static string TreeSlots(int busy, int total) => T("Слоты лаборатории: ", "Lab slots: ") + busy.ToString(C) + " / " + total.ToString(C);
         public static string TreeStorage => T("Склад компонентов", "Component storage");
         public static string TreeEffect => T("Эффект", "Effect");
-        public static string TreeNeeds => T("Нужно для исследования", "Research needs");
-        public static string TreeRequires => T("Сначала", "Requires");
+        public static string TreeNeeds => T("Нужно для исследования", "Required for research");
+        public static string TreeRequires => T("Требуется", "Requires");
         public static string TreeResearchTime => T("Время исследования", "Research time");
         public static string TreeEquipment => T("Оборудование", "Equipment");
-        public static string TreeNoResearch => T("без исследования", "no research");
+        public static string TreeNoResearch => T("не требуется", "not needed");
         public static string TreeSlotsBusy => T("Все слоты лаборатории заняты", "All lab slots are busy");
         public static string TreeResearch => T("Исследовать", "Research");
         public static string TreeBuy(long cost) => T("Купить за ", "Buy for ") + Number(cost) + T(" кр.", " cr");
         public static string TreeClose => T("Закрыть (Esc)", "Close (Esc)");
         public static string TreeHave(long have, int need) => Number(have) + " / " + need.ToString(C);
-        public static string TreeRunning(double left) => T("идёт: осталось ", "running: ") + Duration(left) + T("", " left");
+        public static string TreeRunning(double left) => T("идёт, осталось ", "in progress, ") + Duration(left) + T("", " left");
         public static string TreeNothing => T("Нет", "None");
 
         public static string BranchName(TechBranch b)
@@ -208,7 +209,10 @@ namespace SpaceCleaner.Gameplay
 
         public static string HudResearch(int running, double nearestLeft) => running == 0
             ? string.Empty
-            : T("Лаборатория: ", "Lab: ") + running.ToString(C) + T(" иссл., ближайшее через ", running == 1 ? " research, done in " : " researches, next in ") + Duration(nearestLeft);
+            : En
+                ? "Lab: " + running.ToString(C) + (running == 1 ? " project, done in " : " projects, next done in ") + Duration(nearestLeft)
+                : "Лаборатория: " + running.ToString(C) + Plural(running, " исследование, ", " исследования, ", " исследований, ")
+                  + (running == 1 ? "готово через " : "ближайшее через ") + Duration(nearestLeft);
 
         /// <summary>What a technology gives, from its upgrade (same wording as the shop).</summary>
         public static string TechEffect(TechDefinition t, GameBalance balance)
@@ -305,8 +309,11 @@ namespace SpaceCleaner.Gameplay
 
         public static string ScanResult(int valuable, float radius, int hazards)
         {
+            string n = valuable.ToString(C);
             string head = valuable > 0
-                ? T("Скан: обнаружено ценных сигналов — ", "Scan: valuable signals found: ") + valuable.ToString(C)
+                ? (En
+                    ? "Scan: " + n + (valuable == 1 ? " valuable signal found" : " valuable signals found")
+                    : "Скан: " + Plural(valuable, "найден " + n + " ценный сигнал", "найдено " + n + " ценных сигнала", "найдено " + n + " ценных сигналов"))
                 : T("Скан: в радиусе ", "Scan: no valuable signals within ") + Metres(radius) + T(" ценных сигналов нет", "");
             return hazards > 0 ? head + T("   ⚠ опасность рядом", "   ⚠ hazard nearby") : head;
         }
@@ -330,14 +337,14 @@ namespace SpaceCleaner.Gameplay
         // ---------------------------------------------------------------- settings and hints
 
         public static string SettingsScanner => T("Сканер", "Scanner");
-        public static string SettingsLongPress => T("Удержание F для фонаря", "Hold F for the flashlight");
+        public static string SettingsLongPress => T("Время удержания F для фонаря", "F hold time for the flashlight");
         public static string SettingsScanFx => T("Яркость эффекта сканирования", "Scan effect intensity");
         public static string SettingsScanVolume => T("Громкость сканера", "Scanner volume");
-        public static string SettingsScanDebris => T("Маркеры обычного мусора и обломков при скане", "Outline ordinary debris and wrecks on a scan");
+        public static string SettingsScanDebris => T("Отмечать обычный мусор и обломки при сканировании", "Mark ordinary debris and wrecks when scanning");
         public static string SettingsReducedFlashes => T("Уменьшенные вспышки (чувствительность к вспышкам)", "Reduced flashes (flash sensitivity)");
         public static string SettingsValueSeconds(float s) => s.ToString("0.00", C) + T(" с", " s");
 
-        public static string HintScanner => T("F — импульс сканера (удерживать — фонарь)", "F: scanner pulse (hold: flashlight)");
-        public static string HintShipHub => T("Стратегический стол — выбор сектора · лаборатория — исследования", "Strategic table: choose a sector · lab: research");
+        public static string HintScanner => T("F — импульс сканера (удерживать — фонарь)", "F — scanner pulse (hold — flashlight)");
+        public static string HintShipHub => T("Стратегический стол — выбор сектора · Лаборатория — исследования", "Strategic table — choose a sector · Lab — research");
     }
 }

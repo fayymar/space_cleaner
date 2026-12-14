@@ -30,6 +30,8 @@ namespace SpaceCleaner.Gameplay
         private GUIStyle _buttonWrap;
         private GUIStyle _labelBold;
         private GUIStyle _labelCenterSmall;
+        private GUIStyle _labelSmallShop;
+        private GUIStyle _labelBigOneLine;
         private float _fps;
         private int _shopTab;
         private string _journalSelected;
@@ -489,7 +491,7 @@ namespace SpaceCleaner.Gameplay
             GUI.DrawTexture(new Rect(0, 0, width, RefHeight), _white);
             GUI.color = Color.white;
 
-            var rect = new Rect(width * 0.5f - 480, 200, 960, 640);
+            var rect = new Rect(width * 0.5f - 480, 150, 960, 760); // room for the "not enough credits" lines under each offer
             GUI.Box(rect, GUIContent.none, _box);
             GUILayout.BeginArea(new Rect(rect.x + 30, rect.y + 20, rect.width - 60, rect.height - 40));
             GUILayout.BeginHorizontal();
@@ -539,7 +541,8 @@ namespace SpaceCleaner.Gameplay
                 var offer = s.GetShopOffer(branch);
                 GUILayout.BeginVertical(_box);
                 GUILayout.BeginHorizontal();
-                GUILayout.Label(UiText.BranchName(branch) + "   " + UiText.ShopLevel(offer.OwnedLevels, offer.TotalLevels), _labelBig);
+                _labelBigOneLine ??= new GUIStyle(_labelBig) { wordWrap = false, clipping = TextClipping.Overflow };
+                GUILayout.Label(UiText.BranchName(branch) + "   " + UiText.ShopLevel(offer.OwnedLevels, offer.TotalLevels), _labelBigOneLine); // one line at any resolution
                 GUILayout.FlexibleSpace();
                 string now = toolsTab ? UiText.ToolTierEffect(branch, CurrentTier(s, branch), s.Balance) : UiText.BranchEffect(branch, CurrentValue(s, branch));
                 GUILayout.Label(UiText.ShopNow(now), _label, GUILayout.Width(380));
@@ -556,16 +559,20 @@ namespace SpaceCleaner.Gameplay
                     double value = branch == UpgradeEffectKind.JetpackSpeedPercent ? next.EffectValue / 100.0 : next.EffectValue;
                     string effect = toolsTab ? UiText.ToolTierEffect(branch, (int)next.EffectValue, s.Balance) : UiText.BranchEffect(branch, value);
                     string line = next.DisplayName + " → " + effect;
-                    if (offer.ResearchNeeded != null)
+                    string reason = offer.ResearchNeeded != null ? UiText.ShopResearchNeeded(offer.ResearchNeeded.DisplayName)
+                        : !offer.Affordable ? UiText.ShopNotEnough : null;
+
+                    // the reason goes on its own line under the offer: it never runs under the Buy button
+                    GUILayout.BeginVertical(GUILayout.MaxWidth(700));
+                    GUILayout.Label(line, _label, GUILayout.MaxWidth(700));
+                    if (reason != null)
                     {
-                        line += "  (" + UiText.ShopResearchNeeded(offer.ResearchNeeded.DisplayName) + ")";
-                    }
-                    else if (!offer.Affordable)
-                    {
-                        line += "  (" + UiText.ShopNotEnough + ")";
+                        GUI.color = UiTheme.Orange;
+                        GUILayout.Label(reason, _labelSmallShop, GUILayout.MaxWidth(700));
+                        GUI.color = Color.white;
                     }
 
-                    GUILayout.Label(line, _label);
+                    GUILayout.EndVertical();
                     GUILayout.FlexibleSpace();
                     GUI.enabled = offer.Available && offer.Affordable;
                     if (GUILayout.Button(UiText.ShopBuy(next.CostCredits), _button, GUILayout.Width(280), GUILayout.Height(48)))
@@ -693,7 +700,9 @@ namespace SpaceCleaner.Gameplay
                     bool unread = !s.Story.Read.Contains(m.Id);
                     bool waiting = m.HasChoice && !s.Story.Choices.ContainsKey(m.Id);
                     GUI.color = waiting ? new Color(1f, 0.8f, 0.3f) : unread ? Color.white : new Color(0.7f, 0.7f, 0.7f);
-                    if (GUILayout.Toggle(_journalSelected == m.Id, UiText.JournalEntry(m, unread || waiting), _button, GUILayout.Height(44)))
+                    _journalEntry ??= new GUIStyle(_button) { fontSize = 19, alignment = TextAnchor.MiddleLeft, clipping = TextClipping.Clip, padding = new RectOffset(14, 10, 4, 4) };
+                    string entry = Ellipsize(UiText.JournalEntry(m, unread || waiting), _journalEntry, 380f); // full title on the right
+                    if (GUILayout.Toggle(_journalSelected == m.Id, entry, _journalEntry, GUILayout.Height(44)))
                     {
                         if (_journalSelected != m.Id)
                         {
@@ -1155,7 +1164,7 @@ namespace SpaceCleaner.Gameplay
             GUI.enabled = true;
             GUILayout.EndArea();
             GUI.color = new Color(1f, 1f, 1f, 0.5f);
-            GUI.Label(new Rect(20, RefHeight - 44, width - 40, 34), UiText.Title + "   v" + Application.version, _label);
+            GUI.Label(new Rect(20, RefHeight - 44, width - 40, 34), UiText.Title + " · v" + Application.version, _label);
             GUI.color = Color.white;
         }
 
@@ -1914,11 +1923,44 @@ namespace SpaceCleaner.Gameplay
 
         private void Shadowed(Rect r, string text, GUIStyle style)
         {
+            // a thin dark outline plus a soft drop shadow: readable over bright cabin walls and the lit Earth
             var c = GUI.color;
-            GUI.color = new Color(0f, 0f, 0f, 0.8f * c.a);
+            GUI.color = new Color(0f, 0.01f, 0.03f, 0.55f * c.a);
+            GUI.Label(new Rect(r.x - 1, r.y, r.width, r.height), text, style);
+            GUI.Label(new Rect(r.x + 1, r.y, r.width, r.height), text, style);
+            GUI.Label(new Rect(r.x, r.y - 1, r.width, r.height), text, style);
+            GUI.Label(new Rect(r.x, r.y + 1, r.width, r.height), text, style);
+            GUI.color = new Color(0f, 0f, 0f, 0.7f * c.a);
             GUI.Label(new Rect(r.x + 2, r.y + 2, r.width, r.height), text, style);
             GUI.color = c;
             GUI.Label(r, text, style);
+        }
+
+        private GUIStyle _journalEntry;
+
+        /// <summary>Shortens a one-line label with «…» so it fits <paramref name="maxWidth"/> instead of being cut mid-word.</summary>
+        public static string Ellipsize(string text, GUIStyle style, float maxWidth)
+        {
+            if (string.IsNullOrEmpty(text) || style.CalcSize(new GUIContent(text)).x <= maxWidth)
+            {
+                return text;
+            }
+
+            int lo = 0, hi = text.Length;
+            while (lo < hi)
+            {
+                int mid = (lo + hi + 1) / 2;
+                if (style.CalcSize(new GUIContent(text.Substring(0, mid).TrimEnd() + "…")).x <= maxWidth)
+                {
+                    lo = mid;
+                }
+                else
+                {
+                    hi = mid - 1;
+                }
+            }
+
+            return text.Substring(0, lo).TrimEnd() + "…";
         }
 
         private static bool Blink() => Mathf.Repeat(Time.unscaledTime, 0.6f) < 0.3f;
@@ -1950,6 +1992,7 @@ namespace SpaceCleaner.Gameplay
             _dialogBody.alignment = TextAnchor.UpperLeft;
             _buttonWrap = new GUIStyle(_button) { wordWrap = true };
             _labelBold = UiTheme.Label(GUI.skin.label, 22, bold: true);
+            _labelSmallShop = UiTheme.Label(GUI.skin.label, 18);
             _labelCenterSmall = UiTheme.Label(GUI.skin.label, 18);
             _labelCenterSmall.alignment = TextAnchor.MiddleCenter;
             UiTheme.ThemeSkin(GUI.skin);

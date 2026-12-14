@@ -167,7 +167,15 @@ namespace SpaceCleaner.Gameplay
 
         public string SavePath => _store?.MainPath;
 
-        public IReadOnlyList<Message> Messages => _messages;
+        /// <summary>All current notifications, on screen and waiting (tests and the title screen read them).</summary>
+        public IReadOnlyList<Message> Messages
+        {
+            get
+            {
+                RebuildMessages();
+                return _messages;
+            }
+        }
 
         public readonly struct Message
         {
@@ -727,7 +735,7 @@ namespace SpaceCleaner.Gameplay
             }
 
             // M11: the warnings of the previous run do not belong to the new game.
-            _messages.Clear();
+            _notes.Clear();
             _lockedMessageTimer = 0f;
             _radiationAlarmTimer = 0f;
             StartSession(GameSession.CreateNew(_balance), null);
@@ -752,21 +760,25 @@ namespace SpaceCleaner.Gameplay
         /// Messages posted while the title screen hid the game (load warnings) start counting again when it closes,
         /// so they are seen in the game too.
         /// </summary>
-        private void RestartMessageTimers(float seconds = 6f)
-        {
-            for (int i = 0; i < _messages.Count; i++)
-            {
-                var m = _messages[i];
-                _messages[i] = new Message(m.Text, Mathf.Max(m.ExpiresAt, Time.unscaledTime + seconds), m.Important);
-            }
-        }
+        private void RestartMessageTimers(float seconds = 6f) => _notes.RestartShown(Time.unscaledTime);
 
-        public void PostMessage(string text, bool important, float seconds = 4f)
+        /// <summary>
+        /// Posts a centre-screen notification. It goes through the queue: at most two on screen, important ones first,
+        /// repeats merged («×2»), the time counts from when it is shown and grows with the length of the text.
+        /// </summary>
+        public void PostMessage(string text, bool important, float seconds = 4f, bool critical = false) => _notes.Post(text, important, seconds, Time.unscaledTime, critical);
+
+        private readonly NotificationQueue _notes = new NotificationQueue();
+
+        /// <summary>The notification queue (the HUD shows <see cref="NotificationQueue.Visible"/>).</summary>
+        public NotificationQueue Notifications => _notes;
+
+        private void RebuildMessages()
         {
-            _messages.Add(new Message(text, Time.unscaledTime + seconds, important));
-            if (_messages.Count > 5)
+            _messages.Clear();
+            foreach (var n in _notes.All)
             {
-                _messages.RemoveAt(0);
+                _messages.Add(new Message(n.Text, n.Shown ? n.EndsAt : float.MaxValue, n.Important));
             }
         }
 
@@ -974,7 +986,7 @@ namespace SpaceCleaner.Gameplay
         {
             if (!TitleOpen)
             {
-                _messages.RemoveAll(m => m.ExpiresAt < Time.unscaledTime); // the title screen keeps load warnings up
+                _notes.Tick(Time.unscaledTime); // the title screen keeps load warnings up (nothing is shown or expires there)
             }
 
             if (Session == null || input == null)
@@ -1317,7 +1329,7 @@ namespace SpaceCleaner.Gameplay
             }
 
             RespawnPlayer();
-            PostMessage(Session.LastDeathCause == DeathCause.Radiation ? UiText.RespawnedRadiation : UiText.Respawned, true, 7f);
+            PostMessage(Session.LastDeathCause == DeathCause.Radiation ? UiText.RespawnedRadiation : UiText.Respawned, true, 7f, critical: true);
             Play(SfxKind.Death);
             SaveNow();
         }
@@ -1696,6 +1708,22 @@ namespace SpaceCleaner.Gameplay
             ApplyTimeScale();
             UpdateInputMode();
             return true;
+        }
+
+        /// <summary>QA capture only: shows an ending screen as it is (nothing is recorded or saved).</summary>
+        public void DebugShowEnding(StoryEnding ending)
+        {
+            ShownEnding = ending;
+            ApplyTimeScale();
+            UpdateInputMode();
+        }
+
+        /// <summary>QA capture only: hides an ending shown by <see cref="DebugShowEnding"/> without recording it.</summary>
+        public void DebugHideEnding()
+        {
+            ShownEnding = null;
+            ApplyTimeScale();
+            UpdateInputMode();
         }
 
         /// <summary>Closes the ending screen and lets the player keep cleaning (the ending was recorded when shown).</summary>

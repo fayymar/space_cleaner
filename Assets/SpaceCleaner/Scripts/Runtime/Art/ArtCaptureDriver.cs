@@ -82,6 +82,14 @@ namespace SpaceCleaner.Gameplay
                 yield break;
             }
 
+            if (Arg("-sc-scenario") == "audit")
+            {
+                yield return AuditScreens(root, tag);
+                Debug.Log("[ArtCapture] done: " + _dir);
+                Application.Quit(0);
+                yield break;
+            }
+
             if (Arg("-sc-scenario") == "hands")
             {
                 yield return Hands(root, tag);
@@ -542,6 +550,117 @@ namespace SpaceCleaner.Gameplay
             yield return Shot("m12_18_scan_belt_wave_" + tag);
             yield return new WaitForSeconds(3.2f);
             yield return Shot("m12_19_scan_belt_markers_" + tag);
+        }
+
+        // ------------------------------------------------------------------ UI / typography audit: the screens other scenarios miss
+
+        /// <summary>
+        /// Tutorial line, the notification queue (several messages at once, a repeat, a warning), the journal with radio
+        /// messages, the capsule console prompt in a sector and at the ship (with and without a destination), recycling,
+        /// an achievement, death, and every ending screen.
+        /// </summary>
+        private IEnumerator AuditScreens(GameRoot root, string tag)
+        {
+            if (root.TitleOpen)
+            {
+                root.CloseTitle();
+            }
+
+            _input = new ScriptedInputSource();
+            root.Input.SetSource(_input);
+            var s = root.Session;
+            yield return Frames(60);
+            yield return Shot("audit_01_tutorial_" + tag);
+
+            // several notifications at once: the queue shows two, the warning first, the repeat merged
+            string upgrade = s.Balance.Upgrades.Count > 0 ? s.Balance.Upgrades[0].DisplayName : "?";
+            root.PostMessage(UiText.Purchased(upgrade), false);
+            root.PostMessage(UiText.Purchased(upgrade), false);
+            root.PostMessage(UiText.InventoryFull, true);
+            root.PostMessage(UiText.AchievementUnlocked(s.GetSectorName(0)), false);
+            yield return Frames(20);
+            yield return Shot("audit_02_notifications_" + tag);
+
+            // the capsule console prompt in a sector
+            var console = FindFirstObjectByType<PilotConsole>();
+            if (console != null)
+            {
+                Vector3 eye = root.SpawnPoint.position + Vector3.up * PlayerController.EyeOffset;
+                LookFrom(root, eye, console.transform.position);
+                yield return Frames(30);
+                yield return Shot("audit_03_console_prompt_sector_" + tag);
+            }
+
+            // recycling: a few pieces in the hold, burned in the capsule
+            for (int id = 0; id < 6 && id < s.Ledger.Count; id++)
+            {
+                s.TryCollect(id);
+            }
+
+            s.RecycleCarried();
+            yield return Frames(20);
+            yield return Shot("audit_04_recycle_" + tag);
+
+            // the journal with radio messages delivered
+            if (root.Story != null)
+            {
+                int n = 0;
+                foreach (var m in root.Story.Database.Messages)
+                {
+                    if (n++ >= 6)
+                    {
+                        break;
+                    }
+
+                    if (!s.Story.Delivered.Contains(m.Id))
+                    {
+                        s.Story.Delivered.Add(m.Id);
+                    }
+                }
+
+                root.Story.Rebuild();
+                root.SetJournalOpen(true);
+                yield return Frames(20);
+                yield return Shot("audit_05_journal_" + tag);
+                root.SetJournalOpen(false);
+
+                // every ending screen
+                int e = 0;
+                foreach (var ending in root.Story.Database.Endings)
+                {
+                    root.DebugShowEnding(ending);
+                    yield return Frames(15);
+                    yield return Shot("audit_06_ending_" + e++ + "_" + tag);
+                    root.DebugHideEnding();
+                }
+            }
+
+            // at the ship: the console prompt without and with a destination
+            root.Player.Teleport(root.SpawnPoint.position, root.Capsule.transform.eulerAngles.y, 0f);
+            root.StartAutopilotTo(GameRoot.ShipDestination);
+            yield return WaitTravel(root);
+            if (console != null)
+            {
+                Vector3 eye = root.SpawnPoint.position + Vector3.up * PlayerController.EyeOffset;
+                LookFrom(root, eye, console.transform.position);
+                yield return Frames(30);
+                yield return Shot("audit_07_console_prompt_ship_" + tag);
+                root.DebugUnlockAllSectors();
+                root.SetDestination(1);
+                yield return Frames(30);
+                yield return Shot("audit_08_console_prompt_destination_" + tag);
+            }
+
+            // death: out of oxygen in open space
+            root.Player.Teleport(root.SpawnPoint.position, root.Capsule.transform.eulerAngles.y, 0f);
+            root.StartAutopilotTo(1); // the destination chosen above
+            yield return WaitTravel(root);
+            Vector3 cap = root.Capsule.transform.position;
+            LookFrom(root, cap + new Vector3(3f, 5f, 30f), PrototypeWorldBuilder.EarthPosition);
+            yield return Frames(20);
+            s.Oxygen.SetCurrent(0.3);
+            yield return new WaitForSeconds(1.5f);
+            yield return Shot("audit_09_death_" + tag);
         }
 
         // ------------------------------------------------------------------ dual hands + lock magnet acceptance shots

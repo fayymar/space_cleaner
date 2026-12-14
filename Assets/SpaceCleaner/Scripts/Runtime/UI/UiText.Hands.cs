@@ -16,7 +16,7 @@ namespace SpaceCleaner.Gameplay
             }
         }
 
-        public static string SettingsHandMotionHint => T("Покачивание, инерция в полёте и отставание рук при повороте. Захваты, инструменты и сканер работают всегда.",
+        public static string SettingsHandMotionHint => T("Покачивание, инерция в полёте и отставание рук при повороте. Захваты, инструменты и сканер анимируются всегда.",
             "Sway, flight inertia and lag on turns. Grabs, tools and the wrist scanner always animate.");
 
         // wrist computer (left glove): short lines for a 34 × 22 mm screen
