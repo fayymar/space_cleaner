@@ -156,9 +156,80 @@ namespace SpaceCleaner.Gameplay
                         _byRole[f.Role] = f;
                     }
                 }
+
+                MergeDebrisVariants();
             }
 
             return _byRole.TryGetValue(role, out var family) ? family : null;
+        }
+
+        private static string[] _debrisTypeIds;
+
+        /// <summary>
+        /// M14: the debris type ids of the running config, in index order. The visual families of the M14 Asset Factory
+        /// ("debrisv:&lt;typeId&gt;:&lt;Family&gt;": fuel-tank shards, bent panels, cable bundles…) are added to the variants of
+        /// "debris:&lt;index&gt;", so every piece of a type picks one of all its looks by its id (deterministic).
+        /// </summary>
+        public static void RegisterDebrisTypes(IReadOnlyList<string> typeIds)
+        {
+            var ids = new string[typeIds?.Count ?? 0];
+            for (int i = 0; i < ids.Length; i++)
+            {
+                ids[i] = typeIds[i];
+            }
+
+            bool same = _debrisTypeIds != null && _debrisTypeIds.Length == ids.Length;
+            for (int i = 0; same && i < ids.Length; i++)
+            {
+                same = _debrisTypeIds[i] == ids[i];
+            }
+
+            if (!same)
+            {
+                _debrisTypeIds = ids;
+                if (_active != null)
+                {
+                    _active.InvalidateCache();
+                }
+            }
+        }
+
+        private void MergeDebrisVariants()
+        {
+            if (_debrisTypeIds == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < _debrisTypeIds.Length; i++)
+            {
+                string prefix = "debrisv:" + _debrisTypeIds[i] + ":";
+                var extra = new List<Variant>();
+                foreach (var f in Families)
+                {
+                    if (f?.Role != null && f.Variants != null && f.Role.StartsWith(prefix, StringComparison.Ordinal))
+                    {
+                        extra.AddRange(f.Variants);
+                    }
+                }
+
+                if (extra.Count == 0)
+                {
+                    continue;
+                }
+
+                string role = DebrisRole(i);
+                var merged = new Family { Name = "merged_" + role, Role = role };
+                var all = new List<Variant>();
+                if (_byRole.TryGetValue(role, out var basic))
+                {
+                    all.AddRange(basic.Variants);
+                }
+
+                all.AddRange(extra);
+                merged.Variants = all.ToArray();
+                _byRole[role] = merged;
+            }
         }
 
         public void InvalidateCache()

@@ -59,6 +59,12 @@ namespace SpaceCleaner.Core
 
             r.Add("drones=" + string.Join(";", HaulerSector >= 0 ? SectorKey(HaulerSector) : "-", HaulersFullestFirst ? "1" : "0",
                 DismantlerSector >= 0 ? SectorKey(DismantlerSector) : "-", EncodeIds(hauled)));
+
+            // M15 experiment: the endgame aggregates (only in a world with the experimental sector)
+            if (Endgame != null)
+            {
+                r.Add("endgame=" + Endgame.Serialize());
+            }
         }
 
         /// <summary>Restores the equipment after the ledger, upgrades and research. Returns an error only for a malformed record.</summary>
@@ -84,6 +90,10 @@ namespace SpaceCleaner.Core
 
             try
             {
+                if (Endgame != null && records.TryGetValue("endgame", out var eg) && !Endgame.TryRestore(eg))
+                {
+                    _restoreNotes.Add("The endgame aggregates did not match this world; they start fresh.");
+                }
 
                 if (Container != null && records.TryGetValue("container", out var c))
                 {
@@ -491,14 +501,15 @@ namespace SpaceCleaner.Core
 
                 int sector = SectorFromKey(group.Substring(0, at));
                 ulong fp = ulong.Parse(group.Substring(at + 1, colon - at - 1), Inv);
-                if (sector < 0 || (sector > 0 && _layouts[sector].Fingerprint() != fp))
+                bool legacy = sector > 0 && _layouts[sector].Fingerprint() != fp;
+                if (sector < 0 || (legacy && !_legacyMaps.ContainsKey(sector)))
                 {
                     _restoreNotes.Add("Stored pieces of a changed sector were dropped from their store (they float free again).");
                     continue;
                 }
 
                 int first = sector == 0 ? 0 : _layouts[sector].FirstId;
-                int count = sector == 0 ? _landingIdCount : _layouts[sector].IdCount;
+                int count = sector == 0 ? _landingIdCount : legacy ? int.MaxValue : _layouts[sector].IdCount;
                 var ranges = new List<IdRange>();
                 foreach (string token in group.Substring(colon + 1).Split(','))
                 {
@@ -516,6 +527,17 @@ namespace SpaceCleaner.Core
                 if (!IdRangeCodec.TryDecode(ranges, count, out var local))
                 {
                     throw new FormatException("bad id ranges");
+                }
+
+                // M14.1: ids written for the even grid of a now clustered sector go through the shared id table
+                if (legacy)
+                {
+                    if (!TryMapLegacyGroup(sector, fp, local, result))
+                    {
+                        _restoreNotes.Add("Stored pieces of a changed sector were dropped from their store (they float free again).");
+                    }
+
+                    continue;
                 }
 
                 foreach (int l in local)

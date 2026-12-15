@@ -142,7 +142,8 @@ namespace SpaceCleaner.Tests.Core
         {
             // The belt opens only when the graveyard is fully clean, which needs the cargo module for its engine blocks;
             // make that module cost quantum modules, which only the belt holds: the simulation must find the dead end.
-            var b = GameBalance.CreatePrototypeDefaults();
+            // (Even-grid world of data version 8, where the graveyard needs the cargo module; M14: M14Tests.)
+            var b = BalanceMigration.M8Defaults();
             Assert.That(b.Validate(), Is.Empty);
             b.Sectors[1].UnlockCleanFraction = 1.0;
             Assert.That(b.Validate(), Is.Empty, "Still fine with credits-only cargo research.");

@@ -185,6 +185,366 @@ MonoBehaviour:
       - {fileID: 8310851084276752617, guid: 9e74b6ec932b8c440a0a0a4997f957e3, type: 3}
       - {fileID: -6943382605222398408, guid: 9e74b6ec932b8c440a0a0a4997f957e3, type: 3}
       Hero: {fileID: 0}
+  - Name: Debris_CrewCup
+    Role: debrisv:wire:Debris_CrewCup
+    Variants:
+    - Lods:
+      - {fileID: 7398993575459680224, guid: 104a4e113d1584b4f851364392f23bc2, type: 3}
+      - {fileID: 8185461804023941483, guid: 104a4e113d1584b4f851364392f23bc2, type: 3}
+      - {fileID: -6342231764142380818, guid: 104a4e113d1584b4f851364392f23bc2, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -207687084787643824, guid: 104a4e113d1584b4f851364392f23bc2, type: 3}
+      - {fileID: 5462130169255140849, guid: 104a4e113d1584b4f851364392f23bc2, type: 3}
+      - {fileID: -1148447988692115297, guid: 104a4e113d1584b4f851364392f23bc2, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: 4867634319181314962, guid: 104a4e113d1584b4f851364392f23bc2, type: 3}
+      - {fileID: -4877939345450281299, guid: 104a4e113d1584b4f851364392f23bc2, type: 3}
+      - {fileID: 4334718378311489140, guid: 104a4e113d1584b4f851364392f23bc2, type: 3}
+      Hero: {fileID: 0}
+  - Name: Debris_CrewFabric
+    Role: debrisv:wire:Debris_CrewFabric
+    Variants:
+    - Lods:
+      - {fileID: 5320523409560901403, guid: 0bd5deb422d35f54ab5c9c9437180a02, type: 3}
+      - {fileID: -2040414772826924965, guid: 0bd5deb422d35f54ab5c9c9437180a02, type: 3}
+      - {fileID: -7698690047404118739, guid: 0bd5deb422d35f54ab5c9c9437180a02, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -3558669723451202264, guid: 0bd5deb422d35f54ab5c9c9437180a02, type: 3}
+      - {fileID: -5223410497037403341, guid: 0bd5deb422d35f54ab5c9c9437180a02, type: 3}
+      - {fileID: 5373690841490342204, guid: 0bd5deb422d35f54ab5c9c9437180a02, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -5559829764418558760, guid: 0bd5deb422d35f54ab5c9c9437180a02, type: 3}
+      - {fileID: -3429316934899163757, guid: 0bd5deb422d35f54ab5c9c9437180a02, type: 3}
+      - {fileID: -8816576474204697477, guid: 0bd5deb422d35f54ab5c9c9437180a02, type: 3}
+      Hero: {fileID: 0}
+  - Name: Debris_CrewFoodPack
+    Role: debrisv:wire:Debris_CrewFoodPack
+    Variants:
+    - Lods:
+      - {fileID: -8544290735541632083, guid: 39bb7f72b25966e4bb7fd7948224070d, type: 3}
+      - {fileID: -4667273987149157019, guid: 39bb7f72b25966e4bb7fd7948224070d, type: 3}
+      - {fileID: -1661411865582707902, guid: 39bb7f72b25966e4bb7fd7948224070d, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -3637603290941278689, guid: 39bb7f72b25966e4bb7fd7948224070d, type: 3}
+      - {fileID: 4043878342573523035, guid: 39bb7f72b25966e4bb7fd7948224070d, type: 3}
+      - {fileID: -8397045358185459640, guid: 39bb7f72b25966e4bb7fd7948224070d, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -5612775996537701555, guid: 39bb7f72b25966e4bb7fd7948224070d, type: 3}
+      - {fileID: -1653673800514757353, guid: 39bb7f72b25966e4bb7fd7948224070d, type: 3}
+      - {fileID: 7078595713256841670, guid: 39bb7f72b25966e4bb7fd7948224070d, type: 3}
+      Hero: {fileID: 0}
+  - Name: Debris_CrewGlove
+    Role: debrisv:wire:Debris_CrewGlove
+    Variants:
+    - Lods:
+      - {fileID: 5574694592309009661, guid: b9b4ec1aef044fa448391f807d0fda40, type: 3}
+      - {fileID: -3737371471367633843, guid: b9b4ec1aef044fa448391f807d0fda40, type: 3}
+      - {fileID: -7014765681899466063, guid: b9b4ec1aef044fa448391f807d0fda40, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: 436636895160978975, guid: b9b4ec1aef044fa448391f807d0fda40, type: 3}
+      - {fileID: -8834200589490340532, guid: b9b4ec1aef044fa448391f807d0fda40, type: 3}
+      - {fileID: 3394862986598001398, guid: b9b4ec1aef044fa448391f807d0fda40, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -8226751249540979792, guid: b9b4ec1aef044fa448391f807d0fda40, type: 3}
+      - {fileID: -7887116768914962289, guid: b9b4ec1aef044fa448391f807d0fda40, type: 3}
+      - {fileID: -3172003912377836331, guid: b9b4ec1aef044fa448391f807d0fda40, type: 3}
+      Hero: {fileID: 0}
+  - Name: Debris_CrewNotebook
+    Role: debrisv:wire:Debris_CrewNotebook
+    Variants:
+    - Lods:
+      - {fileID: -7313404334012330191, guid: 51d09196469aab44ab4b001524c747d0, type: 3}
+      - {fileID: 6238783903772542388, guid: 51d09196469aab44ab4b001524c747d0, type: 3}
+      - {fileID: 4023338778753474866, guid: 51d09196469aab44ab4b001524c747d0, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: 5379075382939160354, guid: 51d09196469aab44ab4b001524c747d0, type: 3}
+      - {fileID: -1006333750986595207, guid: 51d09196469aab44ab4b001524c747d0, type: 3}
+      - {fileID: 3002457838677067708, guid: 51d09196469aab44ab4b001524c747d0, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -5940369118247070645, guid: 51d09196469aab44ab4b001524c747d0, type: 3}
+      - {fileID: -162343053695507964, guid: 51d09196469aab44ab4b001524c747d0, type: 3}
+      - {fileID: 8613368073063088276, guid: 51d09196469aab44ab4b001524c747d0, type: 3}
+      Hero: {fileID: 0}
+  - Name: Debris_CrewPersonal
+    Role: debrisv:wire:Debris_CrewPersonal
+    Variants:
+    - Lods:
+      - {fileID: -7665756894913729782, guid: 4e899eb944f3dc84e9ea3a3c1f501c62, type: 3}
+      - {fileID: 6282314557829393535, guid: 4e899eb944f3dc84e9ea3a3c1f501c62, type: 3}
+      - {fileID: 8881069069483834419, guid: 4e899eb944f3dc84e9ea3a3c1f501c62, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -2639409590725390147, guid: 4e899eb944f3dc84e9ea3a3c1f501c62, type: 3}
+      - {fileID: -2340899037633490389, guid: 4e899eb944f3dc84e9ea3a3c1f501c62, type: 3}
+      - {fileID: -3634887743697931745, guid: 4e899eb944f3dc84e9ea3a3c1f501c62, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -1328724791652214255, guid: 4e899eb944f3dc84e9ea3a3c1f501c62, type: 3}
+      - {fileID: -8606419459501686280, guid: 4e899eb944f3dc84e9ea3a3c1f501c62, type: 3}
+      - {fileID: -8802408789585915783, guid: 4e899eb944f3dc84e9ea3a3c1f501c62, type: 3}
+      Hero: {fileID: 0}
+  - Name: Debris_CrewScrewdriver
+    Role: debrisv:bolt:Debris_CrewScrewdriver
+    Variants:
+    - Lods:
+      - {fileID: -9199380156612013614, guid: d0c354eaf4a572d42b086c8b02e32384, type: 3}
+      - {fileID: -9174527144540216266, guid: d0c354eaf4a572d42b086c8b02e32384, type: 3}
+      - {fileID: -4911016747699252431, guid: d0c354eaf4a572d42b086c8b02e32384, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -3077197745444866680, guid: d0c354eaf4a572d42b086c8b02e32384, type: 3}
+      - {fileID: -3180470157735603348, guid: d0c354eaf4a572d42b086c8b02e32384, type: 3}
+      - {fileID: 104164415351758552, guid: d0c354eaf4a572d42b086c8b02e32384, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: 495642522137315161, guid: d0c354eaf4a572d42b086c8b02e32384, type: 3}
+      - {fileID: -5694357410803012548, guid: d0c354eaf4a572d42b086c8b02e32384, type: 3}
+      - {fileID: -3993251668755450060, guid: d0c354eaf4a572d42b086c8b02e32384, type: 3}
+      Hero: {fileID: 0}
+  - Name: Debris_CrewSqueezeTube
+    Role: debrisv:wire:Debris_CrewSqueezeTube
+    Variants:
+    - Lods:
+      - {fileID: 5316443080334797566, guid: 7437a9b950818f74885665e33047e879, type: 3}
+      - {fileID: -2261505357834432864, guid: 7437a9b950818f74885665e33047e879, type: 3}
+      - {fileID: -3373693677811341821, guid: 7437a9b950818f74885665e33047e879, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: 2310479626562407244, guid: 7437a9b950818f74885665e33047e879, type: 3}
+      - {fileID: -5662603578633579980, guid: 7437a9b950818f74885665e33047e879, type: 3}
+      - {fileID: 5570880904045909363, guid: 7437a9b950818f74885665e33047e879, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: 6001490893933836471, guid: 7437a9b950818f74885665e33047e879, type: 3}
+      - {fileID: 3682245445068218532, guid: 7437a9b950818f74885665e33047e879, type: 3}
+      - {fileID: 7873170122067900164, guid: 7437a9b950818f74885665e33047e879, type: 3}
+      Hero: {fileID: 0}
+  - Name: Debris_CrewStorageBox
+    Role: debrisv:tank:Debris_CrewStorageBox
+    Variants:
+    - Lods:
+      - {fileID: -6876350518726934990, guid: 4ebfeed9f00210e479367ba4e0c7e09f, type: 3}
+      - {fileID: -8454230591902770215, guid: 4ebfeed9f00210e479367ba4e0c7e09f, type: 3}
+      - {fileID: -9194683543105863333, guid: 4ebfeed9f00210e479367ba4e0c7e09f, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: 3125924243893407356, guid: 4ebfeed9f00210e479367ba4e0c7e09f, type: 3}
+      - {fileID: 6909940444566655832, guid: 4ebfeed9f00210e479367ba4e0c7e09f, type: 3}
+      - {fileID: 5255057647943253815, guid: 4ebfeed9f00210e479367ba4e0c7e09f, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -4656173615758258103, guid: 4ebfeed9f00210e479367ba4e0c7e09f, type: 3}
+      - {fileID: -9193494927227444262, guid: 4ebfeed9f00210e479367ba4e0c7e09f, type: 3}
+      - {fileID: 309821776354547231, guid: 4ebfeed9f00210e479367ba4e0c7e09f, type: 3}
+      Hero: {fileID: 0}
+  - Name: Debris_CrewWrench
+    Role: debrisv:bolt:Debris_CrewWrench
+    Variants:
+    - Lods:
+      - {fileID: 8195859063187856629, guid: ab3fb9fcf4810c5449fa3f4c9fb3f9e0, type: 3}
+      - {fileID: 8754057416675041200, guid: ab3fb9fcf4810c5449fa3f4c9fb3f9e0, type: 3}
+      - {fileID: 2852010318171773359, guid: ab3fb9fcf4810c5449fa3f4c9fb3f9e0, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -6194913940161952307, guid: ab3fb9fcf4810c5449fa3f4c9fb3f9e0, type: 3}
+      - {fileID: 1501462944322239584, guid: ab3fb9fcf4810c5449fa3f4c9fb3f9e0, type: 3}
+      - {fileID: -7271719012234298153, guid: ab3fb9fcf4810c5449fa3f4c9fb3f9e0, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -1988891509071608078, guid: ab3fb9fcf4810c5449fa3f4c9fb3f9e0, type: 3}
+      - {fileID: 3560249515034410532, guid: ab3fb9fcf4810c5449fa3f4c9fb3f9e0, type: 3}
+      - {fileID: -7192736469541788137, guid: ab3fb9fcf4810c5449fa3f4c9fb3f9e0, type: 3}
+      Hero: {fileID: 0}
+  - Name: Debris_ElecBattery
+    Role: debrisv:board:Debris_ElecBattery
+    Variants:
+    - Lods:
+      - {fileID: 2105655488962332077, guid: 1fde5c27bbe7d7d4dbe4a513c12b6d70, type: 3}
+      - {fileID: -8373831032953753058, guid: 1fde5c27bbe7d7d4dbe4a513c12b6d70, type: 3}
+      - {fileID: 847622821003277401, guid: 1fde5c27bbe7d7d4dbe4a513c12b6d70, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: 3347425332641747668, guid: 1fde5c27bbe7d7d4dbe4a513c12b6d70, type: 3}
+      - {fileID: 3439792454773458809, guid: 1fde5c27bbe7d7d4dbe4a513c12b6d70, type: 3}
+      - {fileID: -7417938060537138637, guid: 1fde5c27bbe7d7d4dbe4a513c12b6d70, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -5715045425623618459, guid: 1fde5c27bbe7d7d4dbe4a513c12b6d70, type: 3}
+      - {fileID: -724457146289663457, guid: 1fde5c27bbe7d7d4dbe4a513c12b6d70, type: 3}
+      - {fileID: 3502037851901162369, guid: 1fde5c27bbe7d7d4dbe4a513c12b6d70, type: 3}
+      Hero: {fileID: 0}
+  - Name: Debris_ElecChip
+    Role: debrisv:board:Debris_ElecChip
+    Variants:
+    - Lods:
+      - {fileID: 7427933275388536930, guid: 7a5e87ebeecc9c8429f08186df90fa93, type: 3}
+      - {fileID: 3073958561657385668, guid: 7a5e87ebeecc9c8429f08186df90fa93, type: 3}
+      - {fileID: 961940199791274255, guid: 7a5e87ebeecc9c8429f08186df90fa93, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -7644812530470148437, guid: 7a5e87ebeecc9c8429f08186df90fa93, type: 3}
+      - {fileID: 4066453466755161585, guid: 7a5e87ebeecc9c8429f08186df90fa93, type: 3}
+      - {fileID: -7363311555823510845, guid: 7a5e87ebeecc9c8429f08186df90fa93, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -6195838317201044950, guid: 7a5e87ebeecc9c8429f08186df90fa93, type: 3}
+      - {fileID: -5641160389043820968, guid: 7a5e87ebeecc9c8429f08186df90fa93, type: 3}
+      - {fileID: -8966338443645445521, guid: 7a5e87ebeecc9c8429f08186df90fa93, type: 3}
+      Hero: {fileID: 0}
+  - Name: Debris_ElecConnector
+    Role: debrisv:board:Debris_ElecConnector
+    Variants:
+    - Lods:
+      - {fileID: 8246722927261203404, guid: 3e9723a5c2173504da7239185f8d08cc, type: 3}
+      - {fileID: -1731659198954604527, guid: 3e9723a5c2173504da7239185f8d08cc, type: 3}
+      - {fileID: 5914561831080916163, guid: 3e9723a5c2173504da7239185f8d08cc, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: 6477152985544302411, guid: 3e9723a5c2173504da7239185f8d08cc, type: 3}
+      - {fileID: -342536061061919550, guid: 3e9723a5c2173504da7239185f8d08cc, type: 3}
+      - {fileID: -7501153284219411824, guid: 3e9723a5c2173504da7239185f8d08cc, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -3743854821933466663, guid: 3e9723a5c2173504da7239185f8d08cc, type: 3}
+      - {fileID: 2433751619323551539, guid: 3e9723a5c2173504da7239185f8d08cc, type: 3}
+      - {fileID: 6628787139484740259, guid: 3e9723a5c2173504da7239185f8d08cc, type: 3}
+      Hero: {fileID: 0}
+  - Name: Debris_ElecDataDrive
+    Role: debrisv:board:Debris_ElecDataDrive
+    Variants:
+    - Lods:
+      - {fileID: -6930354401745643059, guid: 004ba3f8c1f040a44bd9201c5c0467b3, type: 3}
+      - {fileID: -3308170869315492847, guid: 004ba3f8c1f040a44bd9201c5c0467b3, type: 3}
+      - {fileID: -8360487325626384380, guid: 004ba3f8c1f040a44bd9201c5c0467b3, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -1556072019956797209, guid: 004ba3f8c1f040a44bd9201c5c0467b3, type: 3}
+      - {fileID: 5400340213016336913, guid: 004ba3f8c1f040a44bd9201c5c0467b3, type: 3}
+      - {fileID: 818580791152557880, guid: 004ba3f8c1f040a44bd9201c5c0467b3, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -5194146862243572520, guid: 004ba3f8c1f040a44bd9201c5c0467b3, type: 3}
+      - {fileID: -3304677536530967398, guid: 004ba3f8c1f040a44bd9201c5c0467b3, type: 3}
+      - {fileID: 1072850432808368799, guid: 004ba3f8c1f040a44bd9201c5c0467b3, type: 3}
+      Hero: {fileID: 0}
+  - Name: Debris_ElecFuse
+    Role: debrisv:board:Debris_ElecFuse
+    Variants:
+    - Lods:
+      - {fileID: -2758640907175229921, guid: 27cebe02d57ea8749a423fb8dc313425, type: 3}
+      - {fileID: -1549810514952233058, guid: 27cebe02d57ea8749a423fb8dc313425, type: 3}
+      - {fileID: 4702931512046667871, guid: 27cebe02d57ea8749a423fb8dc313425, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -520230308320224717, guid: 27cebe02d57ea8749a423fb8dc313425, type: 3}
+      - {fileID: -5642306185001223468, guid: 27cebe02d57ea8749a423fb8dc313425, type: 3}
+      - {fileID: 8965625605127122224, guid: 27cebe02d57ea8749a423fb8dc313425, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -5559832102103259621, guid: 27cebe02d57ea8749a423fb8dc313425, type: 3}
+      - {fileID: 4938283415199486593, guid: 27cebe02d57ea8749a423fb8dc313425, type: 3}
+      - {fileID: -705515087020549257, guid: 27cebe02d57ea8749a423fb8dc313425, type: 3}
+      Hero: {fileID: 0}
+  - Name: Debris_ElecModule
+    Role: debrisv:board:Debris_ElecModule
+    Variants:
+    - Lods:
+      - {fileID: 5593169019201405087, guid: f56386c7388e8844a8d98d574afdf973, type: 3}
+      - {fileID: 8103809670370758760, guid: f56386c7388e8844a8d98d574afdf973, type: 3}
+      - {fileID: 3336170416500510303, guid: f56386c7388e8844a8d98d574afdf973, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: 4891520497665469188, guid: f56386c7388e8844a8d98d574afdf973, type: 3}
+      - {fileID: -191107044698130514, guid: f56386c7388e8844a8d98d574afdf973, type: 3}
+      - {fileID: -3440599990117112324, guid: f56386c7388e8844a8d98d574afdf973, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: 3742300386061812474, guid: f56386c7388e8844a8d98d574afdf973, type: 3}
+      - {fileID: 2950847817934106356, guid: f56386c7388e8844a8d98d574afdf973, type: 3}
+      - {fileID: 2271126043891958588, guid: f56386c7388e8844a8d98d574afdf973, type: 3}
+      Hero: {fileID: 0}
+  - Name: Debris_ElecPcbDark
+    Role: debrisv:board:Debris_ElecPcbDark
+    Variants:
+    - Lods:
+      - {fileID: -3938088598094026217, guid: 0e96961dcf448c143be2a3e472e05438, type: 3}
+      - {fileID: -8438403911815158470, guid: 0e96961dcf448c143be2a3e472e05438, type: 3}
+      - {fileID: 8302986067693388541, guid: 0e96961dcf448c143be2a3e472e05438, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -4462889703134365479, guid: 0e96961dcf448c143be2a3e472e05438, type: 3}
+      - {fileID: -670616383351119561, guid: 0e96961dcf448c143be2a3e472e05438, type: 3}
+      - {fileID: 3372688120547964808, guid: 0e96961dcf448c143be2a3e472e05438, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -1427223292626099298, guid: 0e96961dcf448c143be2a3e472e05438, type: 3}
+      - {fileID: -966725654546754182, guid: 0e96961dcf448c143be2a3e472e05438, type: 3}
+      - {fileID: -6276528970765639632, guid: 0e96961dcf448c143be2a3e472e05438, type: 3}
+      Hero: {fileID: 0}
+  - Name: Debris_ElecPcbGreen
+    Role: debrisv:board:Debris_ElecPcbGreen
+    Variants:
+    - Lods:
+      - {fileID: 4083514952357687668, guid: 6d08e4829bf604a44aa09ac1c96dacbc, type: 3}
+      - {fileID: 8226860378785607197, guid: 6d08e4829bf604a44aa09ac1c96dacbc, type: 3}
+      - {fileID: -7349651984380945303, guid: 6d08e4829bf604a44aa09ac1c96dacbc, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -285213655718165218, guid: 6d08e4829bf604a44aa09ac1c96dacbc, type: 3}
+      - {fileID: 7273956495411242226, guid: 6d08e4829bf604a44aa09ac1c96dacbc, type: 3}
+      - {fileID: 7406278544832239005, guid: 6d08e4829bf604a44aa09ac1c96dacbc, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -3424286384601105440, guid: 6d08e4829bf604a44aa09ac1c96dacbc, type: 3}
+      - {fileID: -7333789917930739232, guid: 6d08e4829bf604a44aa09ac1c96dacbc, type: 3}
+      - {fileID: 2122085786758234256, guid: 6d08e4829bf604a44aa09ac1c96dacbc, type: 3}
+      Hero: {fileID: 0}
+  - Name: Debris_ElecPowerSupply
+    Role: debrisv:board:Debris_ElecPowerSupply
+    Variants:
+    - Lods:
+      - {fileID: 3075026901970756334, guid: 1054c29ac34da7c498d444caea0918df, type: 3}
+      - {fileID: -9016174966289533291, guid: 1054c29ac34da7c498d444caea0918df, type: 3}
+      - {fileID: -4123292761618660475, guid: 1054c29ac34da7c498d444caea0918df, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -2189818506470482048, guid: 1054c29ac34da7c498d444caea0918df, type: 3}
+      - {fileID: 4825001228611813923, guid: 1054c29ac34da7c498d444caea0918df, type: 3}
+      - {fileID: 7380573368851896583, guid: 1054c29ac34da7c498d444caea0918df, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -1716611979277264913, guid: 1054c29ac34da7c498d444caea0918df, type: 3}
+      - {fileID: -1749630043301465906, guid: 1054c29ac34da7c498d444caea0918df, type: 3}
+      - {fileID: 1907696316199630504, guid: 1054c29ac34da7c498d444caea0918df, type: 3}
+      Hero: {fileID: 0}
+  - Name: Debris_ElecScreen
+    Role: debrisv:board:Debris_ElecScreen
+    Variants:
+    - Lods:
+      - {fileID: 5324664325794517854, guid: c2eb5aa4f87e2f744a94c83ac2a8fe34, type: 3}
+      - {fileID: -1233152608541820479, guid: c2eb5aa4f87e2f744a94c83ac2a8fe34, type: 3}
+      - {fileID: -8104368411461249853, guid: c2eb5aa4f87e2f744a94c83ac2a8fe34, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: 7456986526768384107, guid: c2eb5aa4f87e2f744a94c83ac2a8fe34, type: 3}
+      - {fileID: 3004860376478427909, guid: c2eb5aa4f87e2f744a94c83ac2a8fe34, type: 3}
+      - {fileID: 8714448515009568913, guid: c2eb5aa4f87e2f744a94c83ac2a8fe34, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -6474638634325562294, guid: c2eb5aa4f87e2f744a94c83ac2a8fe34, type: 3}
+      - {fileID: -276295764667676627, guid: c2eb5aa4f87e2f744a94c83ac2a8fe34, type: 3}
+      - {fileID: -404794315104739414, guid: c2eb5aa4f87e2f744a94c83ac2a8fe34, type: 3}
+      Hero: {fileID: 0}
   - Name: Debris_EngineBlock
     Role: debris:7
     Variants:
@@ -202,6 +562,309 @@ MonoBehaviour:
       - {fileID: -6367148646195319464, guid: fb04497fd9e1dfd4b972a12586f6f7a1, type: 3}
       - {fileID: 7268872282818501852, guid: fb04497fd9e1dfd4b972a12586f6f7a1, type: 3}
       - {fileID: -3924377766424139655, guid: fb04497fd9e1dfd4b972a12586f6f7a1, type: 3}
+      Hero: {fileID: 0}
+  - Name: Debris_FastenerBracket
+    Role: debrisv:bolt:Debris_FastenerBracket
+    Variants:
+    - Lods:
+      - {fileID: 1943856971947377898, guid: 16ab243c4fa7b254293032472daf4a77, type: 3}
+      - {fileID: 5155527779526968628, guid: 16ab243c4fa7b254293032472daf4a77, type: 3}
+      - {fileID: 6050185964155325556, guid: 16ab243c4fa7b254293032472daf4a77, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -7488255354873007034, guid: 16ab243c4fa7b254293032472daf4a77, type: 3}
+      - {fileID: -7236768281086578086, guid: 16ab243c4fa7b254293032472daf4a77, type: 3}
+      - {fileID: -2928771650544998916, guid: 16ab243c4fa7b254293032472daf4a77, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -4436715098185035819, guid: 16ab243c4fa7b254293032472daf4a77, type: 3}
+      - {fileID: -5470030496873341100, guid: 16ab243c4fa7b254293032472daf4a77, type: 3}
+      - {fileID: 5347731865808736323, guid: 16ab243c4fa7b254293032472daf4a77, type: 3}
+      Hero: {fileID: 0}
+  - Name: Debris_FastenerClamp
+    Role: debrisv:bolt:Debris_FastenerClamp
+    Variants:
+    - Lods:
+      - {fileID: -385398773938725285, guid: 633caab0f8808f64ca74ffbf90cabadb, type: 3}
+      - {fileID: 4565713558526759017, guid: 633caab0f8808f64ca74ffbf90cabadb, type: 3}
+      - {fileID: 1291880324272573926, guid: 633caab0f8808f64ca74ffbf90cabadb, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: 1799774947129424016, guid: 633caab0f8808f64ca74ffbf90cabadb, type: 3}
+      - {fileID: -1846819368413925103, guid: 633caab0f8808f64ca74ffbf90cabadb, type: 3}
+      - {fileID: -2420568109711224915, guid: 633caab0f8808f64ca74ffbf90cabadb, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -9070241813689493083, guid: 633caab0f8808f64ca74ffbf90cabadb, type: 3}
+      - {fileID: 714877858826816799, guid: 633caab0f8808f64ca74ffbf90cabadb, type: 3}
+      - {fileID: -4322468621704792879, guid: 633caab0f8808f64ca74ffbf90cabadb, type: 3}
+      Hero: {fileID: 0}
+  - Name: Debris_FastenerHexBolt
+    Role: debrisv:bolt:Debris_FastenerHexBolt
+    Variants:
+    - Lods:
+      - {fileID: -8401420240139869015, guid: 5ed0fb1259699fd4d9b2ad3cbe3f50e4, type: 3}
+      - {fileID: -8216205313446963102, guid: 5ed0fb1259699fd4d9b2ad3cbe3f50e4, type: 3}
+      - {fileID: -8791784395793364568, guid: 5ed0fb1259699fd4d9b2ad3cbe3f50e4, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -4100916951826412565, guid: 5ed0fb1259699fd4d9b2ad3cbe3f50e4, type: 3}
+      - {fileID: -1290417334210821697, guid: 5ed0fb1259699fd4d9b2ad3cbe3f50e4, type: 3}
+      - {fileID: -2761333474112594762, guid: 5ed0fb1259699fd4d9b2ad3cbe3f50e4, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -1913649166042414634, guid: 5ed0fb1259699fd4d9b2ad3cbe3f50e4, type: 3}
+      - {fileID: -3968136563897357594, guid: 5ed0fb1259699fd4d9b2ad3cbe3f50e4, type: 3}
+      - {fileID: -1492934917630045275, guid: 5ed0fb1259699fd4d9b2ad3cbe3f50e4, type: 3}
+      Hero: {fileID: 0}
+  - Name: Debris_FastenerNut
+    Role: debrisv:bolt:Debris_FastenerNut
+    Variants:
+    - Lods:
+      - {fileID: 2574455254312304499, guid: 4e0df7be64d70c344a938ca3447280cd, type: 3}
+      - {fileID: 6194540387280597414, guid: 4e0df7be64d70c344a938ca3447280cd, type: 3}
+      - {fileID: 1488327352443660644, guid: 4e0df7be64d70c344a938ca3447280cd, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -5896393867361638144, guid: 4e0df7be64d70c344a938ca3447280cd, type: 3}
+      - {fileID: 5225745643361899556, guid: 4e0df7be64d70c344a938ca3447280cd, type: 3}
+      - {fileID: -2860181146116468943, guid: 4e0df7be64d70c344a938ca3447280cd, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: 4827667643546562221, guid: 4e0df7be64d70c344a938ca3447280cd, type: 3}
+      - {fileID: 2808631766012712604, guid: 4e0df7be64d70c344a938ca3447280cd, type: 3}
+      - {fileID: -3281148191927868597, guid: 4e0df7be64d70c344a938ca3447280cd, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: 4724373882189550940, guid: 4e0df7be64d70c344a938ca3447280cd, type: 3}
+      - {fileID: 6432110317067706431, guid: 4e0df7be64d70c344a938ca3447280cd, type: 3}
+      - {fileID: -6004762411700131280, guid: 4e0df7be64d70c344a938ca3447280cd, type: 3}
+      Hero: {fileID: 0}
+  - Name: Debris_FastenerRivet
+    Role: debrisv:bolt:Debris_FastenerRivet
+    Variants:
+    - Lods:
+      - {fileID: -3569019001637593352, guid: 681a118f515f29b4bb00861ed06faf21, type: 3}
+      - {fileID: 2570721869889494710, guid: 681a118f515f29b4bb00861ed06faf21, type: 3}
+      - {fileID: -8994646430270319409, guid: 681a118f515f29b4bb00861ed06faf21, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: 2157217441348682783, guid: 681a118f515f29b4bb00861ed06faf21, type: 3}
+      - {fileID: 4747534733400790501, guid: 681a118f515f29b4bb00861ed06faf21, type: 3}
+      - {fileID: -381406103477861452, guid: 681a118f515f29b4bb00861ed06faf21, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -5838199827643466384, guid: 681a118f515f29b4bb00861ed06faf21, type: 3}
+      - {fileID: -2688767488588723179, guid: 681a118f515f29b4bb00861ed06faf21, type: 3}
+      - {fileID: -3250620366150426211, guid: 681a118f515f29b4bb00861ed06faf21, type: 3}
+      Hero: {fileID: 0}
+  - Name: Debris_FastenerScrew
+    Role: debrisv:bolt:Debris_FastenerScrew
+    Variants:
+    - Lods:
+      - {fileID: 2836955871789441548, guid: 97779bf2637f10e43be91323a8a8d76d, type: 3}
+      - {fileID: 8008757293059045396, guid: 97779bf2637f10e43be91323a8a8d76d, type: 3}
+      - {fileID: -8655835960831381122, guid: 97779bf2637f10e43be91323a8a8d76d, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -6124217440497375132, guid: 97779bf2637f10e43be91323a8a8d76d, type: 3}
+      - {fileID: -377042869033915722, guid: 97779bf2637f10e43be91323a8a8d76d, type: 3}
+      - {fileID: -337032882877528854, guid: 97779bf2637f10e43be91323a8a8d76d, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -9005683288487438432, guid: 97779bf2637f10e43be91323a8a8d76d, type: 3}
+      - {fileID: 9080551156692178998, guid: 97779bf2637f10e43be91323a8a8d76d, type: 3}
+      - {fileID: 5133137283052158919, guid: 97779bf2637f10e43be91323a8a8d76d, type: 3}
+      Hero: {fileID: 0}
+  - Name: Debris_FastenerSpring
+    Role: debrisv:bolt:Debris_FastenerSpring
+    Variants:
+    - Lods:
+      - {fileID: -810616758865198389, guid: 36323ed28e65c5841a0e7f2e7dc09ccc, type: 3}
+      - {fileID: -7037579358390820374, guid: 36323ed28e65c5841a0e7f2e7dc09ccc, type: 3}
+      - {fileID: 3168098787566381742, guid: 36323ed28e65c5841a0e7f2e7dc09ccc, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: 2838022010131889038, guid: 36323ed28e65c5841a0e7f2e7dc09ccc, type: 3}
+      - {fileID: 6404812767456481118, guid: 36323ed28e65c5841a0e7f2e7dc09ccc, type: 3}
+      - {fileID: -7131911489657520088, guid: 36323ed28e65c5841a0e7f2e7dc09ccc, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -645239331919804689, guid: 36323ed28e65c5841a0e7f2e7dc09ccc, type: 3}
+      - {fileID: 2918416360601396542, guid: 36323ed28e65c5841a0e7f2e7dc09ccc, type: 3}
+      - {fileID: -3793534626099497825, guid: 36323ed28e65c5841a0e7f2e7dc09ccc, type: 3}
+      Hero: {fileID: 0}
+  - Name: Debris_FastenerWasher
+    Role: debrisv:bolt:Debris_FastenerWasher
+    Variants:
+    - Lods:
+      - {fileID: 5093348523424858147, guid: 9231ecf95ff19a947a06b8aadbb384c8, type: 3}
+      - {fileID: 8054742899446123789, guid: 9231ecf95ff19a947a06b8aadbb384c8, type: 3}
+      - {fileID: -3048590263544234105, guid: 9231ecf95ff19a947a06b8aadbb384c8, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: 4554007796161365596, guid: 9231ecf95ff19a947a06b8aadbb384c8, type: 3}
+      - {fileID: -5817354013726552045, guid: 9231ecf95ff19a947a06b8aadbb384c8, type: 3}
+      - {fileID: 7847202484210380863, guid: 9231ecf95ff19a947a06b8aadbb384c8, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: 180651292488333997, guid: 9231ecf95ff19a947a06b8aadbb384c8, type: 3}
+      - {fileID: 1781166558615128286, guid: 9231ecf95ff19a947a06b8aadbb384c8, type: 3}
+      - {fileID: -9201692428717608567, guid: 9231ecf95ff19a947a06b8aadbb384c8, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -294842782679571972, guid: 9231ecf95ff19a947a06b8aadbb384c8, type: 3}
+      - {fileID: 3536651695165782178, guid: 9231ecf95ff19a947a06b8aadbb384c8, type: 3}
+      - {fileID: -661066570909606782, guid: 9231ecf95ff19a947a06b8aadbb384c8, type: 3}
+      Hero: {fileID: 0}
+  - Name: Debris_HullBurnedSkin
+    Role: debrisv:panel:Debris_HullBurnedSkin
+    Variants:
+    - Lods:
+      - {fileID: -4984956787363018192, guid: 642524ae09505e648983694fa10fc7a2, type: 3}
+      - {fileID: 6095350630532393147, guid: 642524ae09505e648983694fa10fc7a2, type: 3}
+      - {fileID: -2717933040447833893, guid: 642524ae09505e648983694fa10fc7a2, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: 2467289017403726883, guid: 642524ae09505e648983694fa10fc7a2, type: 3}
+      - {fileID: -7568049876119010667, guid: 642524ae09505e648983694fa10fc7a2, type: 3}
+      - {fileID: 7168406828000339605, guid: 642524ae09505e648983694fa10fc7a2, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -7120859437528583773, guid: 642524ae09505e648983694fa10fc7a2, type: 3}
+      - {fileID: 6294861907228708490, guid: 642524ae09505e648983694fa10fc7a2, type: 3}
+      - {fileID: 91069029002519645, guid: 642524ae09505e648983694fa10fc7a2, type: 3}
+      Hero: {fileID: 0}
+  - Name: Debris_HullComposite
+    Role: debrisv:panel:Debris_HullComposite
+    Variants:
+    - Lods:
+      - {fileID: 1889461665314195022, guid: 181073ee112a4b045bd83bcbcc00d76c, type: 3}
+      - {fileID: 67179315758926274, guid: 181073ee112a4b045bd83bcbcc00d76c, type: 3}
+      - {fileID: -831450279637580106, guid: 181073ee112a4b045bd83bcbcc00d76c, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -1081401840137592044, guid: 181073ee112a4b045bd83bcbcc00d76c, type: 3}
+      - {fileID: 1832688253803882052, guid: 181073ee112a4b045bd83bcbcc00d76c, type: 3}
+      - {fileID: -5488620909920959204, guid: 181073ee112a4b045bd83bcbcc00d76c, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -5834565406506740390, guid: 181073ee112a4b045bd83bcbcc00d76c, type: 3}
+      - {fileID: 1104504860553274245, guid: 181073ee112a4b045bd83bcbcc00d76c, type: 3}
+      - {fileID: -5153915255412828283, guid: 181073ee112a4b045bd83bcbcc00d76c, type: 3}
+      Hero: {fileID: 0}
+  - Name: Debris_HullGlassPane
+    Role: debrisv:panel:Debris_HullGlassPane
+    Variants:
+    - Lods:
+      - {fileID: 7014213545530222957, guid: 06df552c343ff864ca1993fa197af8f8, type: 3}
+      - {fileID: 3669718641471096247, guid: 06df552c343ff864ca1993fa197af8f8, type: 3}
+      - {fileID: -8213856683192783899, guid: 06df552c343ff864ca1993fa197af8f8, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: 7725219290883696821, guid: 06df552c343ff864ca1993fa197af8f8, type: 3}
+      - {fileID: -5437843633370033134, guid: 06df552c343ff864ca1993fa197af8f8, type: 3}
+      - {fileID: -5919896179016666427, guid: 06df552c343ff864ca1993fa197af8f8, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -851629622107211662, guid: 06df552c343ff864ca1993fa197af8f8, type: 3}
+      - {fileID: 4332330781499513804, guid: 06df552c343ff864ca1993fa197af8f8, type: 3}
+      - {fileID: -6017706895954903113, guid: 06df552c343ff864ca1993fa197af8f8, type: 3}
+      Hero: {fileID: 0}
+  - Name: Debris_HullInsulation
+    Role: debrisv:panel:Debris_HullInsulation
+    Variants:
+    - Lods:
+      - {fileID: -1010307832275155422, guid: 3773e96a08d70af46a9def5b95111711, type: 3}
+      - {fileID: -3403010813711736833, guid: 3773e96a08d70af46a9def5b95111711, type: 3}
+      - {fileID: 3962285371887206646, guid: 3773e96a08d70af46a9def5b95111711, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: 3738241776331391668, guid: 3773e96a08d70af46a9def5b95111711, type: 3}
+      - {fileID: 4115512404465871038, guid: 3773e96a08d70af46a9def5b95111711, type: 3}
+      - {fileID: 2236131311261554291, guid: 3773e96a08d70af46a9def5b95111711, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -2787483085239150277, guid: 3773e96a08d70af46a9def5b95111711, type: 3}
+      - {fileID: 4978856318224702553, guid: 3773e96a08d70af46a9def5b95111711, type: 3}
+      - {fileID: -4168719749432539527, guid: 3773e96a08d70af46a9def5b95111711, type: 3}
+      Hero: {fileID: 0}
+  - Name: Debris_HullIsogrid
+    Role: debrisv:panel:Debris_HullIsogrid
+    Variants:
+    - Lods:
+      - {fileID: 1507495533622217501, guid: 50790f3933830db4cba5df14219ea67f, type: 3}
+      - {fileID: 5753381329828996937, guid: 50790f3933830db4cba5df14219ea67f, type: 3}
+      - {fileID: -8928425823432901287, guid: 50790f3933830db4cba5df14219ea67f, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -8231785918474427246, guid: 50790f3933830db4cba5df14219ea67f, type: 3}
+      - {fileID: 8814907304074802584, guid: 50790f3933830db4cba5df14219ea67f, type: 3}
+      - {fileID: -2148137622151069517, guid: 50790f3933830db4cba5df14219ea67f, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: 4129403647914175381, guid: 50790f3933830db4cba5df14219ea67f, type: 3}
+      - {fileID: 8817842868020802960, guid: 50790f3933830db4cba5df14219ea67f, type: 3}
+      - {fileID: 11240503011548313, guid: 50790f3933830db4cba5df14219ea67f, type: 3}
+      Hero: {fileID: 0}
+  - Name: Debris_HullMliFoil
+    Role: debrisv:panel:Debris_HullMliFoil
+    Variants:
+    - Lods:
+      - {fileID: 5069205634874305366, guid: 34d8d23fa3585bf459e7638eeae57fdc, type: 3}
+      - {fileID: -1121796836812453746, guid: 34d8d23fa3585bf459e7638eeae57fdc, type: 3}
+      - {fileID: -6800359689841796230, guid: 34d8d23fa3585bf459e7638eeae57fdc, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -5711743940732725179, guid: 34d8d23fa3585bf459e7638eeae57fdc, type: 3}
+      - {fileID: -4823871209828186801, guid: 34d8d23fa3585bf459e7638eeae57fdc, type: 3}
+      - {fileID: 7383679753464503008, guid: 34d8d23fa3585bf459e7638eeae57fdc, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -4616997260866794687, guid: 34d8d23fa3585bf459e7638eeae57fdc, type: 3}
+      - {fileID: 5408795954038311419, guid: 34d8d23fa3585bf459e7638eeae57fdc, type: 3}
+      - {fileID: -2628376450004072181, guid: 34d8d23fa3585bf459e7638eeae57fdc, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: 3531611260803658063, guid: 34d8d23fa3585bf459e7638eeae57fdc, type: 3}
+      - {fileID: 2427469753587629742, guid: 34d8d23fa3585bf459e7638eeae57fdc, type: 3}
+      - {fileID: -3156824504100091204, guid: 34d8d23fa3585bf459e7638eeae57fdc, type: 3}
+      Hero: {fileID: 0}
+  - Name: Debris_HullPlateOrange
+    Role: debrisv:panel:Debris_HullPlateOrange
+    Variants:
+    - Lods:
+      - {fileID: -6973517149002677040, guid: d4d3b6da7f869c842ae89cd85515d260, type: 3}
+      - {fileID: 2590718829302757546, guid: d4d3b6da7f869c842ae89cd85515d260, type: 3}
+      - {fileID: -2803134080424346457, guid: d4d3b6da7f869c842ae89cd85515d260, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: 7314201554846602078, guid: d4d3b6da7f869c842ae89cd85515d260, type: 3}
+      - {fileID: -3055063809653229004, guid: d4d3b6da7f869c842ae89cd85515d260, type: 3}
+      - {fileID: 2095905308530442382, guid: d4d3b6da7f869c842ae89cd85515d260, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -716804261608885596, guid: d4d3b6da7f869c842ae89cd85515d260, type: 3}
+      - {fileID: 4984123034647725376, guid: d4d3b6da7f869c842ae89cd85515d260, type: 3}
+      - {fileID: -5272734887320746713, guid: d4d3b6da7f869c842ae89cd85515d260, type: 3}
+      Hero: {fileID: 0}
+  - Name: Debris_HullPlateWhite
+    Role: debrisv:panel:Debris_HullPlateWhite
+    Variants:
+    - Lods:
+      - {fileID: 6415427379969127645, guid: cd506cceb9bfbd045b3f43a7cd2bfb52, type: 3}
+      - {fileID: -8815186403171147660, guid: cd506cceb9bfbd045b3f43a7cd2bfb52, type: 3}
+      - {fileID: 7999295996724757626, guid: cd506cceb9bfbd045b3f43a7cd2bfb52, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -7834969097504136617, guid: cd506cceb9bfbd045b3f43a7cd2bfb52, type: 3}
+      - {fileID: 5223172598513441919, guid: cd506cceb9bfbd045b3f43a7cd2bfb52, type: 3}
+      - {fileID: 4784817462962081767, guid: cd506cceb9bfbd045b3f43a7cd2bfb52, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -3224007962598866864, guid: cd506cceb9bfbd045b3f43a7cd2bfb52, type: 3}
+      - {fileID: -7162910317873980594, guid: cd506cceb9bfbd045b3f43a7cd2bfb52, type: 3}
+      - {fileID: -5078285791131823877, guid: cd506cceb9bfbd045b3f43a7cd2bfb52, type: 3}
       Hero: {fileID: 0}
   - Name: Debris_HullSection
     Role: debris:6
@@ -225,6 +888,366 @@ MonoBehaviour:
       - {fileID: 5883265625293929532, guid: 7722e93942ff3574a81761edc9ca544b, type: 3}
       - {fileID: -3047995470504269743, guid: 7722e93942ff3574a81761edc9ca544b, type: 3}
       - {fileID: -273045070866306624, guid: 7722e93942ff3574a81761edc9ca544b, type: 3}
+      Hero: {fileID: 0}
+  - Name: Debris_HullSolarCell
+    Role: debrisv:panel:Debris_HullSolarCell
+    Variants:
+    - Lods:
+      - {fileID: 4862860660717280738, guid: 89d2c262cdc09f2428c24418e8eb14dd, type: 3}
+      - {fileID: 2975674600406764609, guid: 89d2c262cdc09f2428c24418e8eb14dd, type: 3}
+      - {fileID: -8057800184733513727, guid: 89d2c262cdc09f2428c24418e8eb14dd, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: 2048062246961961126, guid: 89d2c262cdc09f2428c24418e8eb14dd, type: 3}
+      - {fileID: -1961099485998618025, guid: 89d2c262cdc09f2428c24418e8eb14dd, type: 3}
+      - {fileID: 8307586834630184728, guid: 89d2c262cdc09f2428c24418e8eb14dd, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -8787400759209105385, guid: 89d2c262cdc09f2428c24418e8eb14dd, type: 3}
+      - {fileID: 2039449888807079853, guid: 89d2c262cdc09f2428c24418e8eb14dd, type: 3}
+      - {fileID: 4224808720928307068, guid: 89d2c262cdc09f2428c24418e8eb14dd, type: 3}
+      Hero: {fileID: 0}
+  - Name: Debris_HwAntennaDish
+    Role: debrisv:tank:Debris_HwAntennaDish
+    Variants:
+    - Lods:
+      - {fileID: -8173875238370465905, guid: eafcbdea384625a4f9c317f760be61d8, type: 3}
+      - {fileID: 4506500461655272728, guid: eafcbdea384625a4f9c317f760be61d8, type: 3}
+      - {fileID: -447355241464110582, guid: eafcbdea384625a4f9c317f760be61d8, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: 2976006779752331494, guid: eafcbdea384625a4f9c317f760be61d8, type: 3}
+      - {fileID: -89800787918221793, guid: eafcbdea384625a4f9c317f760be61d8, type: 3}
+      - {fileID: -2338566777975442810, guid: eafcbdea384625a4f9c317f760be61d8, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: 4925644422398366261, guid: eafcbdea384625a4f9c317f760be61d8, type: 3}
+      - {fileID: 1993727730857199236, guid: eafcbdea384625a4f9c317f760be61d8, type: 3}
+      - {fileID: -5562139043657724920, guid: eafcbdea384625a4f9c317f760be61d8, type: 3}
+      Hero: {fileID: 0}
+  - Name: Debris_HwCameraTube
+    Role: debrisv:tank:Debris_HwCameraTube
+    Variants:
+    - Lods:
+      - {fileID: 3335806547963989956, guid: c2f239f30c68eee419e61c9311935c01, type: 3}
+      - {fileID: 1009265426932239053, guid: c2f239f30c68eee419e61c9311935c01, type: 3}
+      - {fileID: -2800933083158366979, guid: c2f239f30c68eee419e61c9311935c01, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -4306843401968658866, guid: c2f239f30c68eee419e61c9311935c01, type: 3}
+      - {fileID: 1175393672415075163, guid: c2f239f30c68eee419e61c9311935c01, type: 3}
+      - {fileID: -3361190318369983555, guid: c2f239f30c68eee419e61c9311935c01, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -3345733525431980466, guid: c2f239f30c68eee419e61c9311935c01, type: 3}
+      - {fileID: 224927995693256809, guid: c2f239f30c68eee419e61c9311935c01, type: 3}
+      - {fileID: -9032564785529314095, guid: c2f239f30c68eee419e61c9311935c01, type: 3}
+      Hero: {fileID: 0}
+  - Name: Debris_HwFilter
+    Role: debrisv:tank:Debris_HwFilter
+    Variants:
+    - Lods:
+      - {fileID: -2171004293812161489, guid: 99a67559011f7f541b74f16146b406ff, type: 3}
+      - {fileID: -1480766457840602528, guid: 99a67559011f7f541b74f16146b406ff, type: 3}
+      - {fileID: -7514849848556607463, guid: 99a67559011f7f541b74f16146b406ff, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: 1859578911244210920, guid: 99a67559011f7f541b74f16146b406ff, type: 3}
+      - {fileID: 2687131622083930924, guid: 99a67559011f7f541b74f16146b406ff, type: 3}
+      - {fileID: 9105246067401297640, guid: 99a67559011f7f541b74f16146b406ff, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: 4181514119996901456, guid: 99a67559011f7f541b74f16146b406ff, type: 3}
+      - {fileID: 6479693601593459923, guid: 99a67559011f7f541b74f16146b406ff, type: 3}
+      - {fileID: 6898914908819656814, guid: 99a67559011f7f541b74f16146b406ff, type: 3}
+      Hero: {fileID: 0}
+  - Name: Debris_HwGyroHousing
+    Role: debrisv:tank:Debris_HwGyroHousing
+    Variants:
+    - Lods:
+      - {fileID: -3410042494229645164, guid: 8d02f5e5e5b8937489d75ce2153b7fdd, type: 3}
+      - {fileID: 4845865108933215554, guid: 8d02f5e5e5b8937489d75ce2153b7fdd, type: 3}
+      - {fileID: 493594864062625745, guid: 8d02f5e5e5b8937489d75ce2153b7fdd, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -1082158022112707630, guid: 8d02f5e5e5b8937489d75ce2153b7fdd, type: 3}
+      - {fileID: 8508686655852258965, guid: 8d02f5e5e5b8937489d75ce2153b7fdd, type: 3}
+      - {fileID: 7295926919652670040, guid: 8d02f5e5e5b8937489d75ce2153b7fdd, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: 8168547078182555388, guid: 8d02f5e5e5b8937489d75ce2153b7fdd, type: 3}
+      - {fileID: -8385638566265529139, guid: 8d02f5e5e5b8937489d75ce2153b7fdd, type: 3}
+      - {fileID: -1811251393225223847, guid: 8d02f5e5e5b8937489d75ce2153b7fdd, type: 3}
+      Hero: {fileID: 0}
+  - Name: Debris_HwNozzle
+    Role: debrisv:tank:Debris_HwNozzle
+    Variants:
+    - Lods:
+      - {fileID: 1113887765280187763, guid: 27263bbc7dc7a4444afee565a378b05d, type: 3}
+      - {fileID: -656402124165559130, guid: 27263bbc7dc7a4444afee565a378b05d, type: 3}
+      - {fileID: 7428300741394742200, guid: 27263bbc7dc7a4444afee565a378b05d, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: 5613924097093788621, guid: 27263bbc7dc7a4444afee565a378b05d, type: 3}
+      - {fileID: 7126055263795908859, guid: 27263bbc7dc7a4444afee565a378b05d, type: 3}
+      - {fileID: -4946415511529014471, guid: 27263bbc7dc7a4444afee565a378b05d, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: 1242795260530219989, guid: 27263bbc7dc7a4444afee565a378b05d, type: 3}
+      - {fileID: -4337579911602377647, guid: 27263bbc7dc7a4444afee565a378b05d, type: 3}
+      - {fileID: -4661660269366527667, guid: 27263bbc7dc7a4444afee565a378b05d, type: 3}
+      Hero: {fileID: 0}
+  - Name: Debris_HwOxygenBottle
+    Role: debrisv:tank:Debris_HwOxygenBottle
+    Variants:
+    - Lods:
+      - {fileID: 7528930015345668453, guid: 9e47d066b2549c2499b58a633d9b1235, type: 3}
+      - {fileID: 4081896643159341744, guid: 9e47d066b2549c2499b58a633d9b1235, type: 3}
+      - {fileID: -1650576893406595066, guid: 9e47d066b2549c2499b58a633d9b1235, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: 2585888884270215975, guid: 9e47d066b2549c2499b58a633d9b1235, type: 3}
+      - {fileID: 4243002604755129234, guid: 9e47d066b2549c2499b58a633d9b1235, type: 3}
+      - {fileID: 472510213085227866, guid: 9e47d066b2549c2499b58a633d9b1235, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -4200702984379145293, guid: 9e47d066b2549c2499b58a633d9b1235, type: 3}
+      - {fileID: 1752572107313454157, guid: 9e47d066b2549c2499b58a633d9b1235, type: 3}
+      - {fileID: -4785252711605482056, guid: 9e47d066b2549c2499b58a633d9b1235, type: 3}
+      Hero: {fileID: 0}
+  - Name: Debris_HwPropTank
+    Role: debrisv:tank:Debris_HwPropTank
+    Variants:
+    - Lods:
+      - {fileID: 6916537462681075962, guid: 936db22caf89466489fc7ae251292474, type: 3}
+      - {fileID: -128222450934390656, guid: 936db22caf89466489fc7ae251292474, type: 3}
+      - {fileID: 8980065554582965319, guid: 936db22caf89466489fc7ae251292474, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -7074305388340230285, guid: 936db22caf89466489fc7ae251292474, type: 3}
+      - {fileID: -6423627761394024789, guid: 936db22caf89466489fc7ae251292474, type: 3}
+      - {fileID: -5418867696445581083, guid: 936db22caf89466489fc7ae251292474, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: 334093154164133589, guid: 936db22caf89466489fc7ae251292474, type: 3}
+      - {fileID: -7880118075593559412, guid: 936db22caf89466489fc7ae251292474, type: 3}
+      - {fileID: 7842016238154411407, guid: 936db22caf89466489fc7ae251292474, type: 3}
+      Hero: {fileID: 0}
+  - Name: Debris_HwReactionWheel
+    Role: debrisv:tank:Debris_HwReactionWheel
+    Variants:
+    - Lods:
+      - {fileID: 6507072562260832076, guid: 923d7ee40125c4b4491b7ab7d6469321, type: 3}
+      - {fileID: -2575938774571560884, guid: 923d7ee40125c4b4491b7ab7d6469321, type: 3}
+      - {fileID: 7852419163912404911, guid: 923d7ee40125c4b4491b7ab7d6469321, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: 6056468500659876610, guid: 923d7ee40125c4b4491b7ab7d6469321, type: 3}
+      - {fileID: 5029059823412559197, guid: 923d7ee40125c4b4491b7ab7d6469321, type: 3}
+      - {fileID: -1800359161669733131, guid: 923d7ee40125c4b4491b7ab7d6469321, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: 2376059105909117920, guid: 923d7ee40125c4b4491b7ab7d6469321, type: 3}
+      - {fileID: 7877979534158384074, guid: 923d7ee40125c4b4491b7ab7d6469321, type: 3}
+      - {fileID: -3976691386942446565, guid: 923d7ee40125c4b4491b7ab7d6469321, type: 3}
+      Hero: {fileID: 0}
+  - Name: Debris_HwSensorHead
+    Role: debrisv:tank:Debris_HwSensorHead
+    Variants:
+    - Lods:
+      - {fileID: 3771701254237173116, guid: aecf98a890216594597dc8817b3e2cd7, type: 3}
+      - {fileID: -2737653685848214551, guid: aecf98a890216594597dc8817b3e2cd7, type: 3}
+      - {fileID: -3080984406080547683, guid: aecf98a890216594597dc8817b3e2cd7, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: 7804139342501591458, guid: aecf98a890216594597dc8817b3e2cd7, type: 3}
+      - {fileID: 5556630447115050963, guid: aecf98a890216594597dc8817b3e2cd7, type: 3}
+      - {fileID: 6106835456469849485, guid: aecf98a890216594597dc8817b3e2cd7, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -2116964756010750232, guid: aecf98a890216594597dc8817b3e2cd7, type: 3}
+      - {fileID: -6247935868536511916, guid: aecf98a890216594597dc8817b3e2cd7, type: 3}
+      - {fileID: -720608160785123172, guid: aecf98a890216594597dc8817b3e2cd7, type: 3}
+      Hero: {fileID: 0}
+  - Name: Debris_MechActuator
+    Role: debrisv:wire:Debris_MechActuator
+    Variants:
+    - Lods:
+      - {fileID: 5270886061749357591, guid: d501ae4f62c0c5e4db20b2a66614bd09, type: 3}
+      - {fileID: -160819917437760775, guid: d501ae4f62c0c5e4db20b2a66614bd09, type: 3}
+      - {fileID: -4382446370927684113, guid: d501ae4f62c0c5e4db20b2a66614bd09, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: 978105434246304473, guid: d501ae4f62c0c5e4db20b2a66614bd09, type: 3}
+      - {fileID: -8107207920725009308, guid: d501ae4f62c0c5e4db20b2a66614bd09, type: 3}
+      - {fileID: -1093771929353485793, guid: d501ae4f62c0c5e4db20b2a66614bd09, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: 5080813689920164889, guid: d501ae4f62c0c5e4db20b2a66614bd09, type: 3}
+      - {fileID: -4928223201095914118, guid: d501ae4f62c0c5e4db20b2a66614bd09, type: 3}
+      - {fileID: -6861528601637068521, guid: d501ae4f62c0c5e4db20b2a66614bd09, type: 3}
+      Hero: {fileID: 0}
+  - Name: Debris_MechBearing
+    Role: debrisv:bolt:Debris_MechBearing
+    Variants:
+    - Lods:
+      - {fileID: 6553947534120912704, guid: cca369e2a53271949ba00864bbcf581c, type: 3}
+      - {fileID: -4869385233889790059, guid: cca369e2a53271949ba00864bbcf581c, type: 3}
+      - {fileID: 5134322824341692940, guid: cca369e2a53271949ba00864bbcf581c, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -4648225018454576271, guid: cca369e2a53271949ba00864bbcf581c, type: 3}
+      - {fileID: 8108081973066540960, guid: cca369e2a53271949ba00864bbcf581c, type: 3}
+      - {fileID: 8252117052384560165, guid: cca369e2a53271949ba00864bbcf581c, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: 9071998415682825679, guid: cca369e2a53271949ba00864bbcf581c, type: 3}
+      - {fileID: 240470611195743430, guid: cca369e2a53271949ba00864bbcf581c, type: 3}
+      - {fileID: -7386095606976756259, guid: cca369e2a53271949ba00864bbcf581c, type: 3}
+      Hero: {fileID: 0}
+  - Name: Debris_MechCoupling
+    Role: debrisv:bolt:Debris_MechCoupling
+    Variants:
+    - Lods:
+      - {fileID: 5333771163734094996, guid: 526ad3959daae014187b5dbaa751bb5e, type: 3}
+      - {fileID: 7366543195935425797, guid: 526ad3959daae014187b5dbaa751bb5e, type: 3}
+      - {fileID: 5978594571215409703, guid: 526ad3959daae014187b5dbaa751bb5e, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -7398514657741114722, guid: 526ad3959daae014187b5dbaa751bb5e, type: 3}
+      - {fileID: 4647717515483395918, guid: 526ad3959daae014187b5dbaa751bb5e, type: 3}
+      - {fileID: -2995926008838178423, guid: 526ad3959daae014187b5dbaa751bb5e, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: 8192068631881301152, guid: 526ad3959daae014187b5dbaa751bb5e, type: 3}
+      - {fileID: -1301377353495280347, guid: 526ad3959daae014187b5dbaa751bb5e, type: 3}
+      - {fileID: -3538129268117826453, guid: 526ad3959daae014187b5dbaa751bb5e, type: 3}
+      Hero: {fileID: 0}
+  - Name: Debris_MechFlange
+    Role: debrisv:bolt:Debris_MechFlange
+    Variants:
+    - Lods:
+      - {fileID: 319014126597968748, guid: 94b3ea6675dff684fa45d6ecce9f641c, type: 3}
+      - {fileID: 7070347876248258895, guid: 94b3ea6675dff684fa45d6ecce9f641c, type: 3}
+      - {fileID: 7843925098207169520, guid: 94b3ea6675dff684fa45d6ecce9f641c, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: 2695948571896699276, guid: 94b3ea6675dff684fa45d6ecce9f641c, type: 3}
+      - {fileID: -5829181111822263061, guid: 94b3ea6675dff684fa45d6ecce9f641c, type: 3}
+      - {fileID: 7183535115703391361, guid: 94b3ea6675dff684fa45d6ecce9f641c, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: 8117056133491664849, guid: 94b3ea6675dff684fa45d6ecce9f641c, type: 3}
+      - {fileID: 790946652351355863, guid: 94b3ea6675dff684fa45d6ecce9f641c, type: 3}
+      - {fileID: 3434156595357692315, guid: 94b3ea6675dff684fa45d6ecce9f641c, type: 3}
+      Hero: {fileID: 0}
+  - Name: Debris_MechGear
+    Role: debrisv:bolt:Debris_MechGear
+    Variants:
+    - Lods:
+      - {fileID: -8788214025633046914, guid: 92957d62cb2f44c40ae5ebfec5a196fe, type: 3}
+      - {fileID: -7253468601065606462, guid: 92957d62cb2f44c40ae5ebfec5a196fe, type: 3}
+      - {fileID: -5836715083560156451, guid: 92957d62cb2f44c40ae5ebfec5a196fe, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: 4768123490991107843, guid: 92957d62cb2f44c40ae5ebfec5a196fe, type: 3}
+      - {fileID: -3662887254753993272, guid: 92957d62cb2f44c40ae5ebfec5a196fe, type: 3}
+      - {fileID: -4857471010984195497, guid: 92957d62cb2f44c40ae5ebfec5a196fe, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -3957812179267435671, guid: 92957d62cb2f44c40ae5ebfec5a196fe, type: 3}
+      - {fileID: 4723962443885229093, guid: 92957d62cb2f44c40ae5ebfec5a196fe, type: 3}
+      - {fileID: -2558021625753931518, guid: 92957d62cb2f44c40ae5ebfec5a196fe, type: 3}
+      Hero: {fileID: 0}
+  - Name: Debris_MechHose
+    Role: debrisv:wire:Debris_MechHose
+    Variants:
+    - Lods:
+      - {fileID: 6002026235436548661, guid: a019701bdc093b741ae433135aeb648c, type: 3}
+      - {fileID: -188090222246822606, guid: a019701bdc093b741ae433135aeb648c, type: 3}
+      - {fileID: 6650308520128523941, guid: a019701bdc093b741ae433135aeb648c, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -814782555315270923, guid: a019701bdc093b741ae433135aeb648c, type: 3}
+      - {fileID: 4840932248205124873, guid: a019701bdc093b741ae433135aeb648c, type: 3}
+      - {fileID: 4780921627167029233, guid: a019701bdc093b741ae433135aeb648c, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -566502576941965648, guid: a019701bdc093b741ae433135aeb648c, type: 3}
+      - {fileID: 2658544691709064206, guid: a019701bdc093b741ae433135aeb648c, type: 3}
+      - {fileID: 7601263031415619698, guid: a019701bdc093b741ae433135aeb648c, type: 3}
+      Hero: {fileID: 0}
+  - Name: Debris_MechLinkage
+    Role: debrisv:bolt:Debris_MechLinkage
+    Variants:
+    - Lods:
+      - {fileID: 877239430015929630, guid: 2d09499c083632942b769ac741dcd68d, type: 3}
+      - {fileID: -5993254889336485210, guid: 2d09499c083632942b769ac741dcd68d, type: 3}
+      - {fileID: -2653977302197717778, guid: 2d09499c083632942b769ac741dcd68d, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: 5725204670628314651, guid: 2d09499c083632942b769ac741dcd68d, type: 3}
+      - {fileID: 4687855659525957837, guid: 2d09499c083632942b769ac741dcd68d, type: 3}
+      - {fileID: 5899261928787294148, guid: 2d09499c083632942b769ac741dcd68d, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: 6865723064983173918, guid: 2d09499c083632942b769ac741dcd68d, type: 3}
+      - {fileID: -3552680594328894146, guid: 2d09499c083632942b769ac741dcd68d, type: 3}
+      - {fileID: -6826713512981827817, guid: 2d09499c083632942b769ac741dcd68d, type: 3}
+      Hero: {fileID: 0}
+  - Name: Debris_MechPipe
+    Role: debrisv:wire:Debris_MechPipe
+    Variants:
+    - Lods:
+      - {fileID: -6960560134131803057, guid: 12706dbb1adb56747b1085d6064b8556, type: 3}
+      - {fileID: -1603085796806039653, guid: 12706dbb1adb56747b1085d6064b8556, type: 3}
+      - {fileID: 6537603261345095194, guid: 12706dbb1adb56747b1085d6064b8556, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: 8730566396973392723, guid: 12706dbb1adb56747b1085d6064b8556, type: 3}
+      - {fileID: -1044664613052230117, guid: 12706dbb1adb56747b1085d6064b8556, type: 3}
+      - {fileID: -7904920004577376423, guid: 12706dbb1adb56747b1085d6064b8556, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: 2452663781999796111, guid: 12706dbb1adb56747b1085d6064b8556, type: 3}
+      - {fileID: -3640527078574074090, guid: 12706dbb1adb56747b1085d6064b8556, type: 3}
+      - {fileID: -4691454805766247043, guid: 12706dbb1adb56747b1085d6064b8556, type: 3}
+      Hero: {fileID: 0}
+  - Name: Debris_MechPiston
+    Role: debrisv:wire:Debris_MechPiston
+    Variants:
+    - Lods:
+      - {fileID: 4800835682102019123, guid: 5f36b476f9261624c81e4253041dc487, type: 3}
+      - {fileID: -5922087581838094918, guid: 5f36b476f9261624c81e4253041dc487, type: 3}
+      - {fileID: 6612664764523115245, guid: 5f36b476f9261624c81e4253041dc487, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -7956663979438831644, guid: 5f36b476f9261624c81e4253041dc487, type: 3}
+      - {fileID: -8674327966762461412, guid: 5f36b476f9261624c81e4253041dc487, type: 3}
+      - {fileID: 944614556458315104, guid: 5f36b476f9261624c81e4253041dc487, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -2708021941099600646, guid: 5f36b476f9261624c81e4253041dc487, type: 3}
+      - {fileID: -6836014544353184476, guid: 5f36b476f9261624c81e4253041dc487, type: 3}
+      - {fileID: -7964326924464846684, guid: 5f36b476f9261624c81e4253041dc487, type: 3}
+      Hero: {fileID: 0}
+  - Name: Debris_MechValve
+    Role: debrisv:bolt:Debris_MechValve
+    Variants:
+    - Lods:
+      - {fileID: -5635110415488264967, guid: 0490217e84f6a5c4f8691f5fc74855aa, type: 3}
+      - {fileID: -3003017268133665920, guid: 0490217e84f6a5c4f8691f5fc74855aa, type: 3}
+      - {fileID: -7951182566537230912, guid: 0490217e84f6a5c4f8691f5fc74855aa, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -2099124438968871410, guid: 0490217e84f6a5c4f8691f5fc74855aa, type: 3}
+      - {fileID: 4346369992256549380, guid: 0490217e84f6a5c4f8691f5fc74855aa, type: 3}
+      - {fileID: 6676610417888135614, guid: 0490217e84f6a5c4f8691f5fc74855aa, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -3906077396889902644, guid: 0490217e84f6a5c4f8691f5fc74855aa, type: 3}
+      - {fileID: -3680364017331655002, guid: 0490217e84f6a5c4f8691f5fc74855aa, type: 3}
+      - {fileID: 4672463459396770660, guid: 0490217e84f6a5c4f8691f5fc74855aa, type: 3}
       Hero: {fileID: 0}
   - Name: Debris_Panel
     Role: debris:3

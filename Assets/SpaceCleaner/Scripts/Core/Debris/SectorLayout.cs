@@ -13,7 +13,7 @@ namespace SpaceCleaner.Core
     /// Small piece <c>slot</c> of chunk <c>c</c> has local id <c>c × PiecesPerChunk + slot</c>; the wreck
     /// parts follow the small debris.
     /// </summary>
-    public sealed class SectorLayout
+    public sealed partial class SectorLayout
     {
         private readonly int[] _cellToChunk; // index into the bounding box of cells, -1 = outside the sector
         private readonly int[] _chunkCells;  // chunk → index into the bounding box
@@ -62,7 +62,7 @@ namespace SpaceCleaner.Core
         public int HalfCellsY { get; }
         public int HalfCellsZ { get; }
 
-        public int ChunkCount => _chunkCells.Length;
+        public int ChunkCount => IsClustered ? _cCenter.Length : _chunkCells.Length;
         public int PiecesPerChunk { get; }
 
         /// <summary>M9: size multiplier of this sector's small debris (<see cref="SectorDefinition.PieceScale"/>, 0 = 1).</summary>
@@ -76,9 +76,10 @@ namespace SpaceCleaner.Core
 
         public IReadOnlyList<DebrisTypeDefinition> Types { get; }
 
-        public long UnitsPerChunk { get; }
+        /// <summary>Units of one chunk (M14 clusters: the average over the sector's chunks).</summary>
+        public long UnitsPerChunk { get; private set; }
         public int SmallCount => ChunkCount * PiecesPerChunk;
-        public long SmallUnits { get; }
+        public long SmallUnits { get; private set; }
 
         public WreckSpawn[] Wrecks { get; private set; }
 
@@ -148,9 +149,56 @@ namespace SpaceCleaner.Core
             }
 
             ulong seed = balance.WorldSeed ^ (StableHash(def.Id) * 0xD6E8FEB86659FD93UL);
+            if (def.Clusters != null && def.Clusters.Enabled)
+            {
+                return BuildClustered(balance, sectorIndex, firstId, firstWreckId, def, seed, slotTypes, slotUnits);
+            }
+
             var layout = new SectorLayout(sectorIndex, def, firstId, seed, slotTypes, slotUnits, balance.DebrisTypes,
                 nx, ny, nz, cellToChunk, chunkCells.ToArray());
             layout.PlaceWrecks(balance, firstWreckId);
+            return layout;
+        }
+
+        /// <summary>The M4 even-grid layout of a sector, whatever its cluster settings (to read saves made before M14).</summary>
+        public static SectorLayout BuildLegacy(GameBalance balance, int sectorIndex, int firstId, int firstWreckId)
+        {
+            var copy = balance.Clone();
+            copy.Sectors[sectorIndex - 1].Clusters = null;
+            return Build(copy, sectorIndex, firstId, firstWreckId);
+        }
+
+        private static SectorLayout BuildClustered(GameBalance balance, int sectorIndex, int firstId, int firstWreckId, SectorDefinition def, ulong seed,
+            int[] slotTypes, long[] slotUnits)
+        {
+            var layout = new SectorLayout(sectorIndex, def, firstId, seed, slotTypes, slotUnits, balance.DebrisTypes, 0, 0, 0, new int[1], new int[0]);
+
+            // the wrecks keep the M4 positions (same random stream): a dry run gives them, the halos sit on them
+            layout.PlaceWrecks(balance, firstWreckId);
+            var positions = new List<Float3>();
+            foreach (var w in layout.Wrecks)
+            {
+                positions.Add(w.Position);
+            }
+
+            layout.BuildClusters(balance, def.Clusters, positions);
+            long small = 0;
+            foreach (var c in layout._clusters)
+            {
+                small = checked(small + c.InitialUnits);
+            }
+
+            layout.SmallUnits = small;
+            layout.UnitsPerChunk = layout.ChunkCount > 0 ? small / layout.ChunkCount : 0;
+            layout.PlaceWrecks(balance, firstWreckId); // now with the real part ids (after the small debris)
+            foreach (var c in layout._clusters)
+            {
+                if (c.WreckId >= 0 && c.WreckId < layout.Wrecks.Length)
+                {
+                    c.WreckId = layout.Wrecks[c.WreckId].Id;
+                }
+            }
+
             return layout;
         }
 
@@ -260,6 +308,11 @@ namespace SpaceCleaner.Core
         /// <summary>Centre of a chunk in world space.</summary>
         public Float3 ChunkCenter(int chunk)
         {
+            if (IsClustered)
+            {
+                return ClusteredChunkCenter(chunk);
+            }
+
             int cell = _chunkCells[chunk];
             int w = 2 * HalfCellsX + 1;
             int d = 2 * HalfCellsZ + 1;
@@ -272,6 +325,11 @@ namespace SpaceCleaner.Core
         /// <summary>Chunk containing a world position, or -1.</summary>
         public int ChunkAt(Float3 world)
         {
+            if (IsClustered)
+            {
+                return ClusteredChunkAt(world);
+            }
+
             Float3 local = world - Center;
             int ix = (int)Math.Floor(local.X / ChunkSize + 0.5f);
             int iy = (int)Math.Floor(local.Y / ChunkSize + 0.5f);
@@ -282,6 +340,12 @@ namespace SpaceCleaner.Core
         /// <summary>Adds every chunk whose cube comes within <paramref name="radius"/> of a world position.</summary>
         public void ChunksWithin(Float3 world, float radius, List<int> result)
         {
+            if (IsClustered)
+            {
+                ClusteredChunksWithin(world, radius, result);
+                return;
+            }
+
             Float3 local = world - Center;
             float reach = radius + ChunkSize * 0.8660254f; // cube half-diagonal
             int x0 = (int)Math.Floor((local.X - reach) / ChunkSize + 0.5f), x1 = (int)Math.Floor((local.X + reach) / ChunkSize + 0.5f);
@@ -316,7 +380,8 @@ namespace SpaceCleaner.Core
         /// <summary>Distance from a world position to the sector ellipsoid's bounding sphere surface (0 inside).</summary>
         public float DistanceToBounds(Float3 world)
         {
-            float d = (world - Center).Magnitude - Math.Max(Definition.RadiusMeters, Definition.HalfHeightMeters) - ChunkSize;
+            float extent = IsClustered ? Math.Max(_extent, Math.Max(Definition.RadiusMeters, Definition.HalfHeightMeters)) : Math.Max(Definition.RadiusMeters, Definition.HalfHeightMeters);
+            float d = (world - Center).Magnitude - extent - MaxChunkEdge;
             return Math.Max(0f, d);
         }
 
@@ -326,6 +391,11 @@ namespace SpaceCleaner.Core
             if (chunk < 0 || chunk >= ChunkCount)
             {
                 throw new ArgumentOutOfRangeException(nameof(chunk));
+            }
+
+            if (IsClustered)
+            {
+                return ClusteredGenerateChunk(chunk);
             }
 
             var result = new DebrisSpawn[PiecesPerChunk];
@@ -376,7 +446,12 @@ namespace SpaceCleaner.Core
         public int TypeIndexOf(int id)
         {
             int local = id - FirstId;
-            return local >= SmallCount ? WreckParts[local - SmallCount].TypeIndex : SlotTypes[local % PiecesPerChunk];
+            if (local >= SmallCount)
+            {
+                return WreckParts[local - SmallCount].TypeIndex;
+            }
+
+            return IsClustered ? ClusteredTypeOfSlot(local / PiecesPerChunk, local % PiecesPerChunk) : SlotTypes[local % PiecesPerChunk];
         }
 
         /// <summary>Units of every id of the sector as a repeating pattern for the ledger: the chunk recipe.</summary>
@@ -384,6 +459,27 @@ namespace SpaceCleaner.Core
 
         /// <summary>Stable fingerprint: changes whenever a save's ids would mean other pieces.</summary>
         public ulong Fingerprint()
+        {
+            // M14.1: cached — the full string of every slot was rebuilt on each call (per stored piece on every save),
+            // which allocated hundreds of KB per call and made autosaves of a late game take 0.2–1.5 s in the player.
+            // The layout is immutable once built; the cache is keyed on the arrays it hashes in case they are replaced.
+            if (_fingerprintValid && ReferenceEquals(_fpWrecks, Wrecks) && ReferenceEquals(_fpClusters, _clusters))
+            {
+                return _fingerprint;
+            }
+
+            _fingerprint = ComputeFingerprint();
+            _fpWrecks = Wrecks;
+            _fpClusters = _clusters;
+            _fingerprintValid = true;
+            return _fingerprint;
+        }
+
+        private ulong _fingerprint;
+        private bool _fingerprintValid;
+        private object _fpWrecks, _fpClusters;
+
+        private ulong ComputeFingerprint()
         {
             var parts = new List<string>
             {
@@ -403,6 +499,11 @@ namespace SpaceCleaner.Core
             foreach (var w in Wrecks)
             {
                 parts.Add(w.TypeIndex + ":" + w.PointCount + ":" + w.Units);
+            }
+
+            if (IsClustered)
+            {
+                parts.Add(ClusterFingerprintPart()); // M14: an even-grid save never matches a clustered layout
             }
 
             return StableHash(string.Join("|", parts));

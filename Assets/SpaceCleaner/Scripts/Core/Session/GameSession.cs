@@ -176,12 +176,20 @@ namespace SpaceCleaner.Core
             // Sectors beyond the landing zone: chunked small debris, then the parts of their wrecks.
             int sectorCount = _balance.Sectors?.Count ?? 0;
             _layouts = new SectorLayout[sectorCount + 1];
+            _clusterSegments = new List<(int cluster, int segment)>[sectorCount + 1];
             int nextId = _landingIdCount;
             for (int k = 1; k <= sectorCount; k++)
             {
                 var sector = SectorLayout.Build(_balance, k, nextId, wrecks.Count);
                 _layouts[k] = sector;
-                segments.Add(new LedgerSegment(k, sector.SmallCount, sector.SmallUnitPattern(), DebrisLocation.World, Math.Max(1, sector.PiecesPerChunk)));
+                _clusterSegments[k] = new List<(int, int)>();
+                foreach (var (count, pattern, cluster) in sector.SmallSegmentsWithClusters())
+                {
+                    // M14: one segment per cluster part (its own recipe); the M4 grid has a single one
+                    _clusterSegments[k].Add((cluster, segments.Count));
+                    segments.Add(new LedgerSegment(k, count, pattern, DebrisLocation.World, Math.Max(1, sector.PiecesPerChunk)));
+                }
+
                 var parts = new long[sector.WreckParts.Length];
                 for (int i = 0; i < parts.Length; i++)
                 {
@@ -197,6 +205,7 @@ namespace SpaceCleaner.Core
             _wrecks = wrecks.ToArray();
             _cutMasks = new int[_wrecks.Length];
             Ledger = new DebrisLedger(segments);
+            CreateEndgameIfPresent(); // M15 experiment (feature flag: only when the balance has the sector)
             Inventory = new Inventory(_balance.InventoryBaseCapacityUnits);
             Oxygen = new OxygenTank(_balance.OxygenCapacitySeconds, _balance.OxygenWarningFraction, _balance.OxygenCriticalFraction);
             Wallet = new Wallet();
@@ -483,8 +492,9 @@ namespace SpaceCleaner.Core
             // Sectors beyond the landing zone, matched by id. A sector whose layout changed in the config
             // starts fresh (its ids would mean other pieces now); the rest of the save is kept.
             var seenSectors = new HashSet<string>();
-            foreach (var entry in save.Sectors ?? new List<SectorSaveData>())
+            foreach (var saved in save.Sectors ?? new List<SectorSaveData>())
             {
+                var entry = saved;
                 if (entry == null || !seenSectors.Add(entry.Id ?? string.Empty))
                 {
                     error = "Save lists a sector twice.";
@@ -501,8 +511,15 @@ namespace SpaceCleaner.Core
                 var layout = session._layouts[k];
                 if (entry.Fingerprint != layout.Fingerprint())
                 {
-                    session._restoreNotes.Add($"Sector '{entry.Id}' was changed in the config; it starts fresh.");
-                    continue;
+                    // M14: an even-grid save of a now clustered sector is carried over (cleaned share and places kept)
+                    var migrated = session.MigrateLegacySector(k, entry);
+                    if (migrated == null)
+                    {
+                        session._restoreNotes.Add($"Sector '{entry.Id}' was changed in the config; it starts fresh.");
+                        continue;
+                    }
+
+                    entry = migrated;
                 }
 
                 var sectorMasks = entry.WreckCutMasks ?? new List<int>();
@@ -638,11 +655,18 @@ namespace SpaceCleaner.Core
 
         public SaveData CreateSaveData(PlayerPose pose, string gameVersion)
         {
+            var sw = System.Diagnostics.Stopwatch.StartNew();
             var data = CreateBaseSaveData(pose, gameVersion);
+            double a = sw.Elapsed.TotalMilliseconds;
             WriteResearch(data);
+            double b = sw.Elapsed.TotalMilliseconds;
             WriteEquipment(data);
+            LastSaveBreakdown = $"base {a:0} ms, research {b - a:0} ms, equipment {sw.Elapsed.TotalMilliseconds - b:0} ms";
             return data;
         }
+
+        /// <summary>M14.1 diagnostics: where the last <see cref="CreateSaveData"/> spent its time.</summary>
+        public string LastSaveBreakdown { get; private set; } = string.Empty;
 
         private SaveData CreateBaseSaveData(PlayerPose pose, string gameVersion)
         {

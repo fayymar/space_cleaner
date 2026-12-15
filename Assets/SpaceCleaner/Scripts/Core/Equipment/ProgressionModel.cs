@@ -15,10 +15,10 @@ namespace SpaceCleaner.Core
         public double HandsPiecesPerMinute = 9;
 
         /// <summary>Multiplier of the piece rate per tool, at its tier 1 (the next tiers add <see cref="TierBonus"/> each).</summary>
-        public double MagnetFactor = 2.4;
-        public double GravityFactor = 4.0;
-        public double NetFactor = 3.0;
-        public double TierBonus = 0.25;
+        public double MagnetFactor = 4.0;
+        public double GravityFactor = 6.0;
+        public double NetFactor = 5.0;
+        public double TierBonus = 0.35;
 
         /// <summary>Share of active time spent on wrecks with the cutter while wrecks remain (they hold 15–20 % of the units).</summary>
         public double WreckTimeShare = 0.25;
@@ -31,6 +31,16 @@ namespace SpaceCleaner.Core
 
         /// <summary>Share of the playtime the player is actually working (menus, story, exploring, idling excluded).</summary>
         public double ActiveShare = 0.8;
+
+        /// <summary>M14: pieces per minute grow in dense clusters (less flying between pieces) compared with an even field.</summary>
+        public double ClusteredRateFactor = 1.8;
+
+        /// <summary>
+        /// M14.1: share of the nominal rate the real equipment chain delivers (1 = the old nominal assumption). Measured by
+        /// EconomyValidationTests: beacon Mk I ≈ 1.0, Mk III ≈ 0.42–0.54 (runs out of pieces in reach), vessel ≈ 0.12–0.16.
+        /// </summary>
+        public double BeaconEfficiency = 1.0;
+        public double VesselEfficiency = 1.0;
     }
 
     /// <summary>One line of the simulated timeline.</summary>
@@ -66,11 +76,46 @@ namespace SpaceCleaner.Core
 
             /// <summary>Cheapest available item first (any order).</summary>
             Cheapest = 2,
+
+            /// <summary>M14.1: logistics first (holds, container, compactor, haulers).</summary>
+            Logistics = 3,
+
+            /// <summary>M14.1: research first (scanner generations, lab slots), then the essentials.</summary>
+            ResearchFirst = 4,
+
+            /// <summary>M14.1: poor choices first (armour, lamp, shields, jetpack before holds and tools).</summary>
+            Suboptimal = 5,
+
+            /// <summary>M14.1: only what the way home needs (holds, magnet, cutter, oxygen); the rest much later.</summary>
+            RushHome = 6,
+
+            /// <summary>M14.1: buys every item in shop order as soon as it is affordable (completionist).</summary>
+            Completionist = 7,
+        }
+
+        /// <summary>One hourly snapshot of a run.</summary>
+        public readonly struct Checkpoint
+        {
+            public readonly double Minutes, Credits, Fuel, Recycled;
+            public readonly int Researched, Bought;
+
+            public Checkpoint(double minutes, double credits, double fuel, double recycled, int researched, int bought)
+            {
+                Minutes = minutes;
+                Credits = credits;
+                Fuel = fuel;
+                Recycled = recycled;
+                Researched = researched;
+                Bought = bought;
+            }
         }
 
         public sealed class Result
         {
             public readonly List<ProgressionEvent> Events = new List<ProgressionEvent>();
+
+            /// <summary>M14.1: credits in hand, fuel, recycled units, research and purchases every hour.</summary>
+            public readonly List<Checkpoint> Hourly = new List<Checkpoint>();
             public double FuelGoalMinutes = double.NaN;
             public double AllBoughtMinutes = double.NaN;
             public double FullCleanMinutes = double.NaN;
@@ -177,7 +222,7 @@ namespace SpaceCleaner.Core
                 for (int k = 0; k < sectors; k++)
                 {
                     double cleaned = 1 - left[k] / Math.Max(1, s.GetSectorTotalUnits(k));
-                    got += arr[k] * Math.Min(1, cleaned * 1.6 * Unlocked(k)); // found a bit ahead of the cleaning (scanner)
+                    got += arr[k] * Math.Min(1, (0.25 + cleaned * 3) * Unlocked(k)); // the scanner finds containers ahead of the cleaning
                 }
 
                 return got - (used.TryGetValue(id, out double u) ? u : 0);
@@ -221,7 +266,8 @@ namespace SpaceCleaner.Core
                 if (mt > 0) best = Math.Max(best, p.MagnetFactor * (1 + p.TierBonus * (mt - 1)));
                 if (gt > 0) best = Math.Max(best, p.GravityFactor * (1 + p.TierBonus * (gt - 1)));
                 if (nt > 0) best = Math.Max(best, p.NetFactor * (1 + p.TierBonus * (nt - 1)));
-                double piecesPerMin = rate * best;
+                var lay = s.GetSectorLayout(sector);
+                double piecesPerMin = rate * best * (lay != null && lay.IsClustered ? p.ClusteredRateFactor : 1.0);
                 double unitsPerMin = piecesPerMin * pieceUnits[sector];
 
                 long hold = b.InventoryBaseCapacityUnits;
@@ -284,6 +330,7 @@ namespace SpaceCleaner.Core
                     double perBeacon = eq.Beacon.UnitsPerSecondByTier[Math.Min(bt, eq.Beacon.UnitsPerSecondByTier.Length) - 1] * s.SectorUnitScale(sector) * 60;
                     // without haulers a beacon stops when full and the player empties it now and then (half the time)
                     double duty = Tier(UpgradeEffectKind.HaulerDroneCount) > 0 ? 1 : 0.5;
+                    duty *= p.BeaconEfficiency;
                     auto += beacons * perBeacon * dt * duty;
                     Add(r, "beacons", beacons * perBeacon * dt * duty);
                 }
@@ -293,6 +340,7 @@ namespace SpaceCleaner.Core
                 {
                     double v = eq.Vessel.UnitsPerSecondByTier[Math.Min(vt, eq.Vessel.UnitsPerSecondByTier.Length) - 1] * s.SectorUnitScale(sector) * 60;
                     double duty = Tier(UpgradeEffectKind.StationTier) > 0 ? 0.9 : 0.4; // without a station it waits for unloading
+                    duty *= p.VesselEfficiency;
                     auto += v * dt * duty;
                     Add(r, "salvage vessel", v * dt * duty);
                 }
@@ -317,6 +365,10 @@ namespace SpaceCleaner.Core
                 recycled += gained;
                 credits += gained * b.CreditsPerUnit + auto * bonus * b.CreditsPerUnit;
                 fuel += gained * b.FuelPerUnit;
+                if (minutes >= (r.Hourly.Count + 1) * 60.0)
+                {
+                    r.Hourly.Add(new Checkpoint(minutes, credits, fuel, recycled, researched.Count, r.Bought));
+                }
                 Add(r, "manual", fromSmall + Math.Min(fromWrecks, manual * wreckShare));
 
                 // the current sector is done: move on (counted in the next step)
@@ -327,44 +379,54 @@ namespace SpaceCleaner.Core
                     r.Events.Add(new ProgressionEvent(minutes, "fuel for the way home collected (main story can end)"));
                 }
 
-                // ---- purchases and research, once per step, by the strategy
+                // ---- research: start every candidate whose components are there, while lab slots are free
+                foreach (var cand in Candidates(b, owned, researched, strategy))
+                {
+                    var tech = b.Research.TechForUpgrade(cand.Id);
+                    if (tech == null || !tech.NeedsResearch || researched.Contains(tech.Id) || researchDone.ContainsKey(tech.Id))
+                    {
+                        continue;
+                    }
+
+                    if (researchDone.Count >= LabSlots(b, owned))
+                    {
+                        break;
+                    }
+
+                    bool haveAll = true;
+                    foreach (var c in tech.Components)
+                    {
+                        haveAll &= ComponentsAvailable(c.ComponentId) >= c.Count;
+                    }
+
+                    if (!haveAll)
+                    {
+                        continue; // not yet: the player keeps cleaning (no forced idle) and researches something else
+                    }
+
+                    foreach (var c in tech.Components)
+                    {
+                        used[c.ComponentId] = (used.TryGetValue(c.ComponentId, out double u) ? u : 0) + c.Count;
+                    }
+
+                    researchDone[tech.Id] = minutes + tech.ResearchSeconds / 60.0;
+                }
+
+                // ---- purchases: the best item that is for sale now; the player saves up for it when it is too expensive
                 for (int buys = 0; buys < 4; buys++)
                 {
-                    var next = Pick(b, s, owned, researched, strategy);
-                    if (next == null)
+                    UpgradeDefinition next = null;
+                    foreach (var cand in Candidates(b, owned, researched, strategy))
                     {
-                        break;
-                    }
-
-                    var tech = b.Research.TechForUpgrade(next.Id);
-                    if (tech != null && tech.NeedsResearch && !researched.Contains(tech.Id))
-                    {
-                        if (researchDone.ContainsKey(tech.Id) || researchDone.Count >= LabSlots(b, owned))
+                        var tech = b.Research.TechForUpgrade(cand.Id);
+                        if (tech == null || !tech.NeedsResearch || researched.Contains(tech.Id))
                         {
+                            next = cand;
                             break;
                         }
-
-                        bool haveAll = true;
-                        foreach (var c in tech.Components)
-                        {
-                            haveAll &= ComponentsAvailable(c.ComponentId) >= c.Count;
-                        }
-
-                        if (!haveAll)
-                        {
-                            break; // waits for components: the player keeps cleaning meanwhile (no forced idle)
-                        }
-
-                        foreach (var c in tech.Components)
-                        {
-                            used[c.ComponentId] = (used.TryGetValue(c.ComponentId, out double u) ? u : 0) + c.Count;
-                        }
-
-                        researchDone[tech.Id] = minutes + tech.ResearchSeconds / 60.0;
-                        break;
                     }
 
-                    if (credits < next.CostCredits)
+                    if (next == null || credits < next.CostCredits)
                     {
                         break;
                     }
@@ -378,7 +440,6 @@ namespace SpaceCleaner.Core
                         r.Events.Add(new ProgressionEvent(minutes, "buys " + next.DisplayName + " (" + next.Id + ")"));
                     }
                 }
-
                 if (!allLogged && owned.Count == b.Upgrades.Count)
                 {
                     allLogged = true;
@@ -438,11 +499,10 @@ namespace SpaceCleaner.Core
                || u.Effect == UpgradeEffectKind.MagnetTier && u.EffectValue == 1 || u.Effect == UpgradeEffectKind.CutterTier && u.EffectValue == 1
                || u.Effect == UpgradeEffectKind.DroneCount && u.EffectValue == 1;
 
-        /// <summary>The next item a strategy goes for: available (prerequisite owned, research done or doable), not owned.</summary>
-        private static UpgradeDefinition Pick(GameBalance b, GameSession s, HashSet<string> owned, HashSet<string> researched, Strategy strategy)
+        /// <summary>Items the strategy wants, best first: prerequisites owned (research may still be needed).</summary>
+        private static List<UpgradeDefinition> Candidates(GameBalance b, HashSet<string> owned, HashSet<string> researched, Strategy strategy)
         {
-            UpgradeDefinition best = null;
-            double bestScore = double.MaxValue;
+            var list = new List<(UpgradeDefinition u, double score)>();
             foreach (var u in b.Upgrades)
             {
                 if (owned.Contains(u.Id) || (!string.IsNullOrEmpty(u.RequiresUpgradeId) && !owned.Contains(u.RequiresUpgradeId)))
@@ -475,6 +535,11 @@ namespace SpaceCleaner.Core
                                   || u.Effect == UpgradeEffectKind.StationTier || u.Effect == UpgradeEffectKind.VesselTier;
                 bool essential = u.Effect == UpgradeEffectKind.InventoryCapacity || u.Effect == UpgradeEffectKind.CutterTier || u.Effect == UpgradeEffectKind.MagnetTier
                                  || u.Effect == UpgradeEffectKind.OxygenCapacity;
+                bool logistics = u.Effect == UpgradeEffectKind.InventoryCapacity || u.Effect == UpgradeEffectKind.ContainerTier
+                                 || u.Effect == UpgradeEffectKind.CompactorTier || u.Effect == UpgradeEffectKind.HaulerDroneCount;
+                bool research = u.Effect == UpgradeEffectKind.ScannerTier || u.Effect == UpgradeEffectKind.LabSlots;
+                bool poor = u.Effect == UpgradeEffectKind.ArmorTier || u.Effect == UpgradeEffectKind.FlashlightTier
+                            || u.Effect == UpgradeEffectKind.RadiationShieldTier || u.Effect == UpgradeEffectKind.JetpackSpeedPercent;
                 double score = u.CostCredits;
                 switch (strategy)
                 {
@@ -484,16 +549,28 @@ namespace SpaceCleaner.Core
                     case Strategy.AutomationFirst:
                         score *= automation ? 0.25 : essential ? 0.6 : 1.5;
                         break;
+                    case Strategy.Logistics:
+                        score *= logistics ? 0.2 : essential ? 0.5 : 1.5;
+                        break;
+                    case Strategy.ResearchFirst:
+                        score *= research ? 0.15 : essential ? 0.6 : 1.4;
+                        break;
+                    case Strategy.Suboptimal:
+                        score *= poor ? 0.1 : essential ? 3.0 : 1.0;
+                        break;
+                    case Strategy.RushHome:
+                        score *= essential ? 0.2 : 20.0;
+                        break;
+                    case Strategy.Completionist:
+                        score = b.Upgrades.IndexOf(u);
+                        break;
                 }
 
-                if (score < bestScore)
-                {
-                    bestScore = score;
-                    best = u;
-                }
+                list.Add((u, score));
             }
 
-            return best;
+            list.Sort((x, y) => x.score.CompareTo(y.score));
+            return list.ConvertAll(x => x.u);
         }
     }
 }

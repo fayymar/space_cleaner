@@ -81,6 +81,44 @@ namespace SpaceCleaner.Core
                 TickHaulers(dt, capsuleParked);
                 TickDismantlers(dt, capsuleParked);
                 TickStation(dt);
+                TickEndgame(dt);
+            }
+        }
+
+        // ================================================================ M15 experiment: the Great Orbital Junkyard
+
+        /// <summary>The endgame aggregates, only in a world built with the experimental sector (feature flag); else null.</summary>
+        public EndgameState Endgame { get; private set; }
+
+        private void CreateEndgameIfPresent()
+        {
+            int k = FindSector(EndgameExperiment.SectorId);
+            if (k > 0)
+            {
+                var def = _layouts[k].Definition;
+                Endgame = new EndgameState(new EndgameSettings(), def.Center, def.RadiusMeters, _balance.WorldSeed);
+            }
+        }
+
+        private void TickEndgame(double dt)
+        {
+            if (Endgame == null || !IsSectorUnlocked(FindSector(EndgameExperiment.SectorId)))
+            {
+                return;
+            }
+
+            if (Endgame.Tick(dt) > 0)
+            {
+                var (credits, fuel) = Endgame.LastPayout;
+                if (credits > 0 && Wallet.CanAdd(ResourceKind.Credits, credits))
+                {
+                    Wallet.TryAdd(ResourceKind.Credits, credits);
+                }
+
+                if (fuel > 0 && Wallet.CanAdd(ResourceKind.Fuel, fuel))
+                {
+                    Wallet.TryAdd(ResourceKind.Fuel, fuel);
+                }
             }
         }
 

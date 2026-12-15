@@ -21,7 +21,18 @@ namespace SpaceCleaner.EditorTools
     {
         public const string DefaultOutput = "Builds/Windows64/SpaceCleaner.exe";
 
-        public static void BuildWindows64()
+        /// <summary>M14.1: the owner's test build (QA panel on F9, its own saves); never the player build.</summary>
+        public const string QaOutput = "Builds/Windows64_QA/SpaceCleaner.exe";
+
+        public static void BuildWindows64() => Build(DefaultOutput, null);
+
+        /// <summary>
+        /// The QA build: same game plus the QA panel (scripting define SC_QA). The player build does not contain the QA
+        /// code at all. Command line: <c>-executeMethod SpaceCleaner.EditorTools.BuildScript.BuildWindows64QA</c>.
+        /// </summary>
+        public static void BuildWindows64QA() => Build(QaOutput, new[] { "SC_QA" });
+
+        private static void Build(string defaultOutput, string[] defines)
         {
             int exitCode = 1;
             try
@@ -30,7 +41,7 @@ namespace SpaceCleaner.EditorTools
                 Debug.Log(genReport.ToString());
 
                 string[] args = Environment.GetCommandLineArgs();
-                string output = ArgValue(args, "-customBuildPath") ?? DefaultOutput;
+                string output = ArgValue(args, "-customBuildPath") ?? defaultOutput;
                 if (!output.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
                 {
                     output = Path.Combine(output, "SpaceCleaner.exe");
@@ -49,6 +60,7 @@ namespace SpaceCleaner.EditorTools
                     target = BuildTarget.StandaloneWindows64,
                     targetGroup = BuildTargetGroup.Standalone,
                     options = args.Contains("-development") ? BuildOptions.Development : BuildOptions.None,
+                    extraScriptingDefines = defines,
                 };
 
                 Debug.Log("[SpaceCleaner] Building Windows x64 to " + output + " with scenes: " + string.Join(", ", scenes));

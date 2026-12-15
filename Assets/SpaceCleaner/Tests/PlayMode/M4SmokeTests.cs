@@ -91,7 +91,9 @@ namespace SpaceCleaner.Tests.PlayMode
             }
 
             long units = s.Ledger.GetUnits(id);
-            Assert.That(units % 10, Is.EqualTo(0), "Rocket graveyard pieces weigh ×10.");
+            long multiplier = layout.Definition.UnitMultiplier;
+            Assert.That(multiplier, Is.GreaterThan(1));
+            Assert.That(units % multiplier, Is.EqualTo(0), "Rocket graveyard pieces weigh ×UnitMultiplier (×10 before M14, ×3 in the dense clusters).");
             Assert.That(Root.TryCollectDebris(id), Is.EqualTo(CollectOutcome.Collected));
             yield return WaitSeconds(Root.Config.CollectFlightSeconds + 0.2f);
             Assert.That(piece.gameObject.activeSelf, Is.False);

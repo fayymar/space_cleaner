@@ -342,7 +342,7 @@ namespace SpaceCleaner.Tests.Core
         {
             // The frozen copy must match what M4 shipped: today's defaults without the M5+ additions.
             var m4 = BalanceMigration.M4Defaults();
-            var now = GameBalance.CreatePrototypeDefaults();
+            var now = BalanceMigration.M8Defaults(); // the last even-grid defaults (M14 retuned the sector multipliers)
             now.Upgrades.RemoveAll(u => u.Effect > UpgradeEffectKind.CutterTier);
             Assert.That(Ids(m4.Upgrades), Is.EqualTo(Ids(now.Upgrades)));
             for (int i = 0; i < m4.Upgrades.Count; i++)

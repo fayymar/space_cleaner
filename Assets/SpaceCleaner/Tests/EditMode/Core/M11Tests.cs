@@ -248,8 +248,8 @@ namespace SpaceCleaner.Tests.Core
         {
             string dump = DefaultsDump.Of(GameBalance.CreatePrototypeDefaults());
             string hash = SaveSerializer.Checksum(dump);
-            Assert.That(BalanceMigration.CurrentVersion, Is.EqualTo(8));
-            Assert.That(hash, Is.EqualTo(DefaultsDump.PinnedV8),
+            Assert.That(BalanceMigration.CurrentVersion, Is.EqualTo(10));
+            Assert.That(hash, Is.EqualTo(DefaultsDump.PinnedV10),
                 "GameBalance.CreatePrototypeDefaults() changed. Raise BalanceMigration.CurrentVersion, freeze the previous defaults "
                 + "for the migration and update this pin. Dump:\n" + dump);
         }
@@ -258,7 +258,7 @@ namespace SpaceCleaner.Tests.Core
         [Test]
         public void M5Defaults_AreTheShippedVersion5Defaults()
         {
-            string dump = DefaultsDump.Of(BalanceMigration.M5Defaults(), "Balance.Research", "Balance.Tools.Lock", "Balance.Equipment");
+            string dump = DefaultsDump.Of(BalanceMigration.M5Defaults(), "Balance.Research", "Balance.Tools.Lock", "Balance.Equipment", DefaultsDump.Clusters0, DefaultsDump.Clusters1, DefaultsDump.NearClusters);
             Assert.That(SaveSerializer.Checksum(dump), Is.EqualTo(DefaultsDump.PinnedV5));
         }
 
@@ -266,15 +266,31 @@ namespace SpaceCleaner.Tests.Core
         [Test]
         public void M7Defaults_AreTheShippedVersion7Defaults()
         {
-            string dump = DefaultsDump.Of(BalanceMigration.M7Defaults(), "Balance.Equipment");
+            string dump = DefaultsDump.Of(BalanceMigration.M7Defaults(), "Balance.Equipment", DefaultsDump.Clusters0, DefaultsDump.Clusters1, DefaultsDump.NearClusters);
             Assert.That(SaveSerializer.Checksum(dump), Is.EqualTo(DefaultsDump.PinnedV7));
+        }
+
+        /// <summary>Data version 10: the frozen version-9 defaults are exactly what 0.2.0 shipped.</summary>
+        [Test]
+        public void M9Defaults_AreTheShippedVersion9Defaults()
+        {
+            string dump = DefaultsDump.Of(BalanceMigration.M9Defaults(), DefaultsDump.NearClusters);
+            Assert.That(SaveSerializer.Checksum(dump), Is.EqualTo(DefaultsDump.PinnedV9));
+        }
+
+        /// <summary>Data version 9: the frozen version-8 defaults (used by the migration) are exactly what version 8 shipped.</summary>
+        [Test]
+        public void M8Defaults_AreTheShippedVersion8Defaults()
+        {
+            string dump = DefaultsDump.Of(BalanceMigration.M8Defaults(), DefaultsDump.Clusters0, DefaultsDump.Clusters1, DefaultsDump.NearClusters);
+            Assert.That(SaveSerializer.Checksum(dump), Is.EqualTo(DefaultsDump.PinnedV8));
         }
 
         /// <summary>Data version 7: the frozen version-6 defaults (used by the migration) are exactly what M12 shipped.</summary>
         [Test]
         public void M6Defaults_AreTheShippedVersion6Defaults()
         {
-            string dump = DefaultsDump.Of(BalanceMigration.M6Defaults(), "Balance.Tools.Lock", "Balance.Equipment");
+            string dump = DefaultsDump.Of(BalanceMigration.M6Defaults(), "Balance.Tools.Lock", "Balance.Equipment", DefaultsDump.Clusters0, DefaultsDump.Clusters1, DefaultsDump.NearClusters);
             Assert.That(SaveSerializer.Checksum(dump), Is.EqualTo(DefaultsDump.PinnedV6));
         }
     }
@@ -292,6 +308,19 @@ namespace SpaceCleaner.Tests.Core
 
         /// <summary>Data version 8: M13 equipment (Equipment block, equipment upgrades, M13 technologies and sources).</summary>
         public const string PinnedV8 = "2d60baba9ef02d3a";
+
+        /// <summary>Data version 9: M14 debris clusters, retuned economy.</summary>
+        public const string PinnedV9 = "d6137ed6e68dee01";
+
+        /// <summary>Data version 10: Field.NearCapsuleClusters.</summary>
+        public const string PinnedV10 = "07f304a58c19397a";
+
+        /// <summary>The M14.1 field (absent before data version 10).</summary>
+        public const string NearClusters = "Balance.Field.NearCapsuleClusters";
+
+        /// <summary>The M14 sector field (absent before data version 9).</summary>
+        public const string Clusters0 = "Balance.Sectors[0].Clusters";
+        public const string Clusters1 = "Balance.Sectors[1].Clusters";
 
         /// <summary>Dump of every field; paths starting with <paramref name="skipPrefix"/> are left out (fields newer than a pin).</summary>
         public static string Of(object o, params string[] skipPrefixes)
