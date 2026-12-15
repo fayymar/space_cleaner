@@ -670,7 +670,7 @@ namespace SpaceCleaner.Tests.Core
             var migrated = BalanceMigration.Migrate(mine, BalanceMigration.CurrentVersion, new List<string>());
             Assert.That(migrated.Sectors[0].DisplayName, Is.EqualTo("Моё кладбище"));
             Assert.That(migrated.Sectors[0].UnlockCleanFraction, Is.EqualTo(0.4));
-            Assert.That(BalanceMigration.CurrentVersion, Is.EqualTo(9)); // data version 9: M14 debris clusters
+            Assert.That(BalanceMigration.CurrentVersion, Is.EqualTo(10)); // data version 10: M14.1 start-zone field
         }
 
         [Test]

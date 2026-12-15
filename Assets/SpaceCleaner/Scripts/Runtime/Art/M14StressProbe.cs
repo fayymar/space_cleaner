@@ -18,7 +18,21 @@ namespace SpaceCleaner.Gameplay
     /// </summary>
     public sealed class M14StressProbe : MonoBehaviour
     {
-        private const float SecondsPerScenario = 6f;
+        private float SecondsPerScenario = 6f;
+
+        private static string Arg(string name)
+        {
+            var args = System.Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length - 1; i++)
+            {
+                if (args[i] == name)
+                {
+                    return args[i + 1];
+                }
+            }
+
+            return null;
+        }
         private string _dir;
         private int _collected;
         private float _maxRebuild;
@@ -70,7 +84,9 @@ namespace SpaceCleaner.Gameplay
         {
             public int Target, Pieces, Active, Far, Outer, Aggregate;
             public Scenario Mode;
-            public float AvgMs, Low1Fps, P99Ms, MaxMs;
+            public float AvgMs, Low1Fps, Low01Fps, P95Ms, P99Ms, MaxMs;
+            public float StreamAvgMs, StreamMaxMs, RebuildAvgMs, RebuildMaxMs;
+            public bool Compass = true;
             public string Cpu, Gpu, DrawCalls, Batches, Tris, Gc, Sys, Gfx, Physics, Note;
         }
 
@@ -146,9 +162,22 @@ namespace SpaceCleaner.Gameplay
             Vector3 otherPos = other != null ? other.Center.ToVector3() + new Vector3(0, 4, -30) : junk + new Vector3(0, 0, 500);
             Vector3 standAt = junk + new Vector3(0, 3, -55);
             var rows = new List<Row>();
-            int[] targets = { 1_000, 5_000, 10_000, 25_000, 50_000, 100_000 };
-            foreach (int target in targets)
+            SecondsPerScenario = float.TryParse(Arg("-sc-stress-seconds"), NumberStyles.Float, CultureInfo.InvariantCulture, out float sec) ? sec : 6f;
+            var targetList = new List<int>();
+            foreach (string part in (Arg("-sc-stress-targets") ?? "1000,5000,10000,25000,50000,100000").Split(','))
             {
+                if (int.TryParse(part, NumberStyles.Integer, CultureInfo.InvariantCulture, out int n))
+                {
+                    targetList.Add(n);
+                }
+            }
+
+            string compassMode = Arg("-sc-stress-compass") ?? "on";
+            var compassRuns = compassMode == "both" ? new[] { true, false } : new[] { compassMode != "off" };
+            foreach (bool compassOn in compassRuns)
+            foreach (int target in targetList)
+            {
+                GameSettings.CompassEnabled = compassOn;
                 // the target is split between real objects (at most the default budget) and the instanced far ring
                 int active = Mathf.Min(presetActive, Mathf.Max(200, target / 4));
                 streamer.SetRadii(70f, 3000f);
@@ -167,7 +196,7 @@ namespace SpaceCleaner.Gameplay
                     _collected = 0;
                     _maxRebuild = 0f;
                     _streamedChunks = 0;
-                    var row = new Row { Target = target, Mode = mode };
+                    var row = new Row { Target = target, Mode = mode, Compass = compassOn };
                     yield return Measure(root, head, player.transform, standAt, junk, otherPos, mode, row);
                     row.Active = streamer.ActivePieceCount;
                     row.Far = streamer.FarInstanceCount;
@@ -176,10 +205,49 @@ namespace SpaceCleaner.Gameplay
                     row.Pieces = row.Active + row.Far + row.Outer;
                     row.Note = (mode == Scenario.ToolsAndDrones ? _toolsNote : string.Empty)
                                + (mode == Scenario.MassCollect || mode == Scenario.ToolsAndDrones ? _collected + " collected; " : string.Empty)
-                               + "rebuild max " + _maxRebuild.ToString("0.0", CultureInfo.InvariantCulture) + " ms; chunks loaded " + _streamedChunks
+                               + "chunks loaded " + _streamedChunks
                                + "; near r " + streamer.EffectiveNearRadius.ToString("0", CultureInfo.InvariantCulture) + " m";
                     rows.Add(row);
                 }
+            }
+
+            // a long late-game session: every piece of automation at work around the player
+            if (float.TryParse(Arg("-sc-stress-late"), NumberStyles.Float, CultureInfo.InvariantCulture, out float late) && late > 0f)
+            {
+                GameSettings.CompassEnabled = true;
+                GameSettings.Graphics = GraphicsQuality.Medium; // re-apply the real High preset budgets (the loop above changed them)
+                yield return null;
+                GameSettings.Graphics = GraphicsQuality.High;
+                foreach (var u in s.Balance.Upgrades)
+                {
+                    BuyChain(s, u);
+                }
+
+                s.TryPlaceStation(dense);
+                s.TryAssignVessel(dense, junk.ToFloat3());
+                s.TryDeployBeacon(dense, (junk + new Vector3(-20f, 0f, 0f)).ToFloat3());
+                s.TryDeployBeacon(dense, (junk + new Vector3(20f, 0f, 0f)).ToFloat3());
+                s.TryAssignHaulers(dense, true);
+                player.transform.position = standAt;
+                streamer.StreamNow();
+                for (int i = 0; i < 300; i++)
+                {
+                    yield return null; // first-use loads (station, vessel and rig models, their shaders) happen here, not in the sample
+                }
+
+                _mainSeconds = SecondsPerScenario;
+                SecondsPerScenario = late;
+                _collected = 0;
+                var row = new Row { Target = 0, Mode = Scenario.ToolsAndDrones, Compass = true };
+                yield return Measure(root, head, player.transform, standAt, junk, otherPos, Scenario.ToolsAndDrones, row);
+                row.Active = streamer.ActivePieceCount;
+                row.Far = streamer.FarInstanceCount;
+                row.Outer = streamer.OuterInstanceCount;
+                row.Aggregate = streamer.AggregateInstanceCount;
+                row.Pieces = row.Active + row.Far + row.Outer;
+                row.Note = "LATE GAME (High preset, " + late.ToString("0", CultureInfo.InvariantCulture) + " s): station " + s.Station.ProcessedUnits
+                           + " u processed, vessel " + s.Vessel.CollectedUnits + " u, beacons " + (s.Beacons.Count > 0 ? s.Beacons[0].GatheredUnits : 0) + " u; " + _toolsNote + _collected + " collected";
+                rows.Add(row);
             }
 
             Write(rows);
@@ -188,6 +256,7 @@ namespace SpaceCleaner.Gameplay
 
         private readonly List<DebrisPiece> _near = new List<DebrisPiece>();
         private string _toolsNote = string.Empty;
+        private float _mainSeconds;
 
         private static void BuyChain(GameSession s, UpgradeDefinition u)
         {
@@ -215,7 +284,9 @@ namespace SpaceCleaner.Gameplay
             using var gfx = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "Gfx Used Memory");
             using var phys = ProfilerRecorder.StartNew(ProfilerCategory.Physics, "Physics.Processing");
             var timings = new FrameTiming[1];
-            double cpu = 0, gpu = 0, physSum = 0;
+            double cpu = 0, gpu = 0, physSum = 0, rebuildSum = 0, streamSum = 0;
+            int rebuildN = 0;
+            float streamMax = 0f;
             int timingN = 0, physN = 0;
             long threadStart = System.GC.GetAllocatedBytesForCurrentThread();
             float t0 = Time.realtimeSinceStartup;
@@ -274,6 +345,14 @@ namespace SpaceCleaner.Gameplay
                 yield return null;
                 frames.Add(Time.unscaledDeltaTime * 1000f);
                 _maxRebuild = Mathf.Max(_maxRebuild, root.Streamer.LastRebuildMs);
+                if (root.Streamer.LastRebuildMs > 0f)
+                {
+                    rebuildSum += root.Streamer.LastRebuildMs;
+                    rebuildN++;
+                }
+
+                streamSum += root.Streamer.LastStreamMs;
+                streamMax = Mathf.Max(streamMax, root.Streamer.LastStreamMs);
                 FrameTimingManager.CaptureFrameTimings();
                 if (FrameTimingManager.GetLatestTimings(1, timings) > 0)
                 {
@@ -305,6 +384,19 @@ namespace SpaceCleaner.Gameplay
 
             row.AvgMs = frames.Count > 0 ? sum / frames.Count : 0f;
             row.P99Ms = frames.Count > 0 ? frames[Mathf.Min(frames.Count - 1, (int)(frames.Count * 0.99f))] : 0f;
+            row.P95Ms = frames.Count > 0 ? frames[Mathf.Min(frames.Count - 1, (int)(frames.Count * 0.95f))] : 0f;
+            int worst01 = Mathf.Max(1, frames.Count / 1000);
+            float worst01Sum = 0f;
+            for (int i = frames.Count - worst01; i < frames.Count; i++)
+            {
+                worst01Sum += frames[i];
+            }
+
+            row.Low01Fps = worst01Sum > 0f ? 1000f / (worst01Sum / worst01) : 0f;
+            row.StreamAvgMs = frames.Count > 0 ? (float)(streamSum / frames.Count) : 0f;
+            row.StreamMaxMs = streamMax;
+            row.RebuildAvgMs = rebuildN > 0 ? (float)(rebuildSum / rebuildN) : 0f;
+            row.RebuildMaxMs = _maxRebuild;
             row.MaxMs = frames.Count > 0 ? frames[frames.Count - 1] : 0f;
             int worst = Mathf.Max(1, frames.Count / 100);
             float worstSum = 0f;
@@ -364,17 +456,21 @@ namespace SpaceCleaner.Gameplay
             sb.AppendLine("# M14 stress " + Screen.width + "x" + Screen.height + " (" + SystemInfo.graphicsDeviceName + ", " + SystemInfo.processorType + ", "
                           + SystemInfo.systemMemorySize + " MB RAM, " + SystemInfo.graphicsMemorySize + " MB VRAM)");
             sb.AppendLine();
-            sb.AppendLine("| Target | Pieces shown (objects / far / outer, aggregates) | Scenario | FPS avg | 1% low FPS | ms p99 | ms max | CPU ms | GPU ms | Draw calls | Batches | Tris | GC/frame | RAM | VRAM (Gfx) | Physics ms | Note |");
-            sb.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
+            sb.AppendLine("Seconds per scenario: " + (_mainSeconds > 0 ? _mainSeconds : SecondsPerScenario).ToString("0", CultureInfo.InvariantCulture) + " (late game: its own row)");
+            sb.AppendLine();
+            sb.AppendLine("| Target | Compass | Pieces shown (objects / far / outer, aggregates) | Scenario | FPS avg | 1% low | 0.1% low | ms p95 | ms p99 | ms max | CPU ms | GPU ms | Stream ms avg / max | Rebuild ms avg / max | Draw calls | Batches | Tris | GC/frame | RAM | VRAM (Gfx) | Physics ms | Note |");
+            sb.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
             foreach (var r in rows)
             {
                 sb.AppendLine(string.Format(CultureInfo.InvariantCulture,
-                    "| {0} | {1} ({2} / {3} / {4}, {5}) | {6} | {7:0} | {8:0} | {9:0.0} | {10:0.0} | {11} | {12} | {13} | {14} | {15} | {16} | {17} | {18} | {19} | {20} |",
-                    r.Target, r.Pieces, r.Active, r.Far, r.Outer, r.Aggregate, r.Mode, r.AvgMs > 0 ? 1000f / r.AvgMs : 0f, r.Low1Fps, r.P99Ms, r.MaxMs,
-                    r.Cpu, r.Gpu, r.DrawCalls, r.Batches, r.Tris, r.Gc, r.Sys, r.Gfx, r.Physics, r.Note));
+                    "| {0} | {1} | {2} ({3} / {4} / {5}, {6}) | {7} | {8:0} | {9:0} | {10:0} | {11:0.0} | {12:0.0} | {13:0.0} | {14} | {15} | {16:0.00} / {17:0.0} | {18:0.0} / {19:0.0} | {20} | {21} | {22} | {23} | {24} | {25} | {26} | {27} |",
+                    r.Target, r.Compass ? "on" : "off", r.Pieces, r.Active, r.Far, r.Outer, r.Aggregate, r.Mode, r.AvgMs > 0 ? 1000f / r.AvgMs : 0f, r.Low1Fps, r.Low01Fps,
+                    r.P95Ms, r.P99Ms, r.MaxMs, r.Cpu, r.Gpu, r.StreamAvgMs, r.StreamMaxMs, r.RebuildAvgMs, r.RebuildMaxMs,
+                    r.DrawCalls, r.Batches, r.Tris, r.Gc, r.Sys, r.Gfx, r.Physics, r.Note));
             }
 
-            File.WriteAllText(Path.Combine(_dir, "stress_" + Screen.width + "x" + Screen.height + ".md"), sb.ToString());
+            string label = Arg("-sc-stress-label");
+            File.WriteAllText(Path.Combine(_dir, "stress_" + (string.IsNullOrEmpty(label) ? string.Empty : label + "_") + Screen.width + "x" + Screen.height + ".md"), sb.ToString());
         }
     }
 }

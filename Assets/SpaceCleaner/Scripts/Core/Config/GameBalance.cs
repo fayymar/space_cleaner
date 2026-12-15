@@ -441,6 +441,12 @@ namespace SpaceCleaner.Core
         /// <summary>Fraction of pieces placed into clusters; the rest are scattered.</summary>
         public double ClusteredFraction = 0.7;
 
+        /// <summary>
+        /// M14.1 (data version 10): how many of the clusters sit right outside the capsule's safe zone (within ~14 m of
+        /// it), so the player can start cleaning right after leaving the capsule. 0 = every cluster anywhere in the field.
+        /// </summary>
+        public int NearCapsuleClusters;
+
         public DebrisFieldSettings Clone() => (DebrisFieldSettings)MemberwiseClone();
     }
 

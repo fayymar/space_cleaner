@@ -98,6 +98,9 @@ namespace SpaceCleaner.Gameplay
         /// <summary>M14: milliseconds of the last ring rebuild (far + outer).</summary>
         public float LastRebuildMs { get; private set; }
 
+        /// <summary>M14.1: milliseconds the interactive tier spent this frame (planning + loading chunks).</summary>
+        public float LastStreamMs { get; private set; }
+
         public int PooledCount => _pool.Count;
         public int MaxActivePieces => maxActivePieces;
 
@@ -117,19 +120,99 @@ namespace SpaceCleaner.Gameplay
 
                 Matrices[Count++] = m;
             }
+
+            /// <summary>M14.1: appends a run of matrices with one block copy (no per-instance call).</summary>
+            public void AddRange(Matrix4x4[] source, int start, int length)
+            {
+                if (Count + length > Matrices.Length)
+                {
+                    int size = Matrices.Length;
+                    while (size < Count + length)
+                    {
+                        size *= 2;
+                    }
+
+                    System.Array.Resize(ref Matrices, size);
+                }
+
+                System.Array.Copy(source, start, Matrices, Count, length);
+                Count += length;
+            }
         }
 
-        /// <summary>M14: what one chunk adds to the instanced rings, kept until the chunk's ledger page changes.</summary>
+        /// <summary>
+        /// M14: what one chunk adds to the instanced rings, kept until the chunk's ledger page changes. M14.1: the matrices
+        /// are grouped by batch into one array (segments), so a ring rebuild appends whole runs with block copies.
+        /// </summary>
         private sealed class ChunkDraw
         {
             public long Stamp;
-            public readonly List<FarBatch> Batches = new List<FarBatch>();
-            public readonly List<Matrix4x4> Matrices = new List<Matrix4x4>();
+            public readonly List<FarBatch> Batches = new List<FarBatch>();   // build-time: batch of each item
+            public readonly List<Matrix4x4> Matrices = new List<Matrix4x4>(); // build-time: matrix of each item
             public readonly List<int> Ids = new List<int>(); // per far piece (not fragments), for the highlight
-            public readonly List<int> ItemOfPiece = new List<int>(); // index of the piece's matrix
+            public readonly List<Vector3> PiecePos = new List<Vector3>();
             public readonly List<float> Radii = new List<float>();
             public int Pieces;
+
+            // packed form used by the rebuild
+            public Matrix4x4[] Packed = new Matrix4x4[0];
+            public readonly List<FarBatch> SegBatch = new List<FarBatch>();
+            public readonly List<int> SegStart = new List<int>();
+            public readonly List<int> SegLength = new List<int>();
+
+            public void Pack()
+            {
+                SegBatch.Clear();
+                SegStart.Clear();
+                SegLength.Clear();
+                if (Packed.Length < Matrices.Count)
+                {
+                    Packed = new Matrix4x4[Matrices.Count];
+                }
+
+                int n = 0;
+                for (int i = 0; i < Batches.Count; i++)
+                {
+                    var b = Batches[i];
+                    if (SegBatch.Contains(b))
+                    {
+                        continue;
+                    }
+
+                    int start = n;
+                    for (int j = i; j < Batches.Count; j++)
+                    {
+                        if (Batches[j] == b)
+                        {
+                            Packed[n++] = Matrices[j];
+                        }
+                    }
+
+                    SegBatch.Add(b);
+                    SegStart.Add(start);
+                    SegLength.Add(n - start);
+                }
+
+                Batches.Clear();
+                Matrices.Clear();
+            }
         }
+
+        /// <summary>M14.1: chunks of the rings, nearest first, cached until the viewer moved (loads only re-filter it).</summary>
+        private struct RingEntry
+        {
+            public int Sector;
+            public int Chunk;
+            public float DistanceSqr;
+        }
+
+        private readonly List<RingEntry> _ring = new List<RingEntry>();
+        private Vector3 _ringBuiltAt = new Vector3(float.MaxValue, 0f, 0f);
+        private int _ringUnlocked = -1;
+        private static readonly IComparer<RingEntry> ByRingDistance = Comparer<RingEntry>.Create((a, b) => a.DistanceSqr.CompareTo(b.DistanceSqr));
+
+        /// <summary>M14.1: milliseconds of chunk loading allowed per frame in the interactive tier (at least one chunk).</summary>
+        public const float LoadBudgetMs = 2f;
 
         private readonly Dictionary<long, ChunkDraw> _farChunks = new Dictionary<long, ChunkDraw>();
         private readonly Dictionary<long, ChunkDraw> _midChunks = new Dictionary<long, ChunkDraw>();
@@ -283,7 +366,13 @@ namespace SpaceCleaner.Gameplay
             if (_streamTimer <= 0f || (viewer.position - _streamedAt).sqrMagnitude > 4f)
             {
                 _streamedAt = viewer.position;
+                var sw = System.Diagnostics.Stopwatch.StartNew();
                 _streamTimer = Stream(chunksPerFrame) ? 0f : 0.1f; // more to load: keep going next frame
+                LastStreamMs = (float)sw.Elapsed.TotalMilliseconds;
+            }
+            else
+            {
+                LastStreamMs = 0f;
             }
 
             SpinPieces(Time.deltaTime);
@@ -398,10 +487,15 @@ namespace SpaceCleaner.Gameplay
                 Unload(key);
             }
 
-            int count = Mathf.Min(budget, _wanted.Count);
-            for (int i = 0; i < count; i++)
+            // M14.1: chunks are made into objects nearest first within a time budget per frame (at least one), not a
+            // fixed count: a dense cell of 20 pieces with fragments costs much more than a sparse one
+            int count = 0;
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            bool unlimited = budget == int.MaxValue;
+            while (count < _wanted.Count && (unlimited || count == 0 || watch.Elapsed.TotalMilliseconds < LoadBudgetMs))
             {
-                Load(SectorOf(_wanted[i]), ChunkOf(_wanted[i]));
+                Load(SectorOf(_wanted[count]), ChunkOf(_wanted[count]));
+                count++;
             }
 
             InteractiveReach = count == _wanted.Count ? reach : 0f;
@@ -628,76 +722,89 @@ namespace SpaceCleaner.Gameplay
             _buildsLeft = ChunkBuildsPerRebuild;
             float detailSqr = FarDetailRadius * FarDetailRadius;
 
-            for (int k = 1; k < _session.SectorCount; k++)
+            // M14.1: the sorted chunk list is rebuilt only after 10 m of travel (or an unlock); loads, unloads and ledger
+            // changes re-use it, so those rebuilds are just block copies of cached chunk contributions
+            int unlocked = _session.UnlockedSectorCount;
+            if ((viewerPos - _ringBuiltAt).sqrMagnitude > 100f || unlocked != _ringUnlocked)
             {
-                if (!_session.IsSectorUnlocked(k))
+                _ringBuiltAt = viewerPos;
+                _ringUnlocked = unlocked;
+                _ring.Clear();
+                for (int k = 1; k < _session.SectorCount; k++)
                 {
-                    continue;
-                }
-
-                var layout = _session.GetSectorLayout(k);
-                if (layout.DistanceToBounds(pos) > outerRadius)
-                {
-                    continue;
-                }
-
-                _tmpChunks.Clear();
-                layout.ChunksWithin(pos, outerRadius, _tmpChunks);
-                _tmpChunks.Sort((a, b) => (layout.ChunkCenter(a) - pos).SqrMagnitude.CompareTo((layout.ChunkCenter(b) - pos).SqrMagnitude));
-                float farSqr = farRadius * farRadius;
-                foreach (int c in _tmpChunks)
-                {
-                    long key = Key(k, c);
-                    if (_loaded.ContainsKey(key))
+                    if (!_session.IsSectorUnlocked(k))
                     {
-                        continue; // real objects there
-                    }
-
-                    float dSqr = (layout.ChunkCenter(c) - pos).SqrMagnitude;
-                    bool far = dSqr <= farSqr && FarInstanceCount < maxFarInstances;
-                    if (!far && OuterInstanceCount >= maxOuterInstances)
-                    {
-                        break; // sorted by distance: everything after is further
-                    }
-
-                    int tier = !far ? 2 : dSqr <= detailSqr ? 0 : 1;
-                    var draw = ChunkFor(k, c, tier);
-                    if (draw == null)
-                    {
-                        _farDirty = true; // build budget spent: this chunk comes in a following frame
                         continue;
                     }
-                    for (int i = 0; i < draw.Matrices.Count; i++)
+
+                    var layout = _session.GetSectorLayout(k);
+                    if (layout.DistanceToBounds(pos) > outerRadius)
                     {
-                        draw.Batches[i].Add(draw.Matrices[i]);
+                        continue;
                     }
 
-                    if (far)
+                    _tmpChunks.Clear();
+                    layout.ChunksWithin(pos, outerRadius, _tmpChunks);
+                    foreach (int c in _tmpChunks)
                     {
-                        FarInstanceCount += draw.Pieces;
-                        if (hlRadius > 0f)
+                        _ring.Add(new RingEntry { Sector = k, Chunk = c, DistanceSqr = (layout.ChunkCenter(c) - pos).SqrMagnitude });
+                    }
+                }
+
+                _ring.Sort(ByRingDistance);
+            }
+
+            float farSqr = farRadius * farRadius;
+            for (int i = 0; i < _ring.Count; i++)
+            {
+                var e = _ring[i];
+                long key = Key(e.Sector, e.Chunk);
+                if (_loaded.ContainsKey(key))
+                {
+                    continue; // real objects there
+                }
+
+                bool far = e.DistanceSqr <= farSqr && FarInstanceCount < maxFarInstances;
+                if (!far && OuterInstanceCount >= maxOuterInstances)
+                {
+                    break; // sorted by distance: everything after is further
+                }
+
+                int tier = !far ? 2 : e.DistanceSqr <= detailSqr ? 0 : 1;
+                var draw = ChunkFor(e.Sector, e.Chunk, tier);
+                if (draw == null)
+                {
+                    _farDirty = true; // build budget spent: this chunk comes in a following frame
+                    continue;
+                }
+
+                for (int sgm = 0; sgm < draw.SegBatch.Count; sgm++)
+                {
+                    draw.SegBatch[sgm].AddRange(draw.Packed, draw.SegStart[sgm], draw.SegLength[sgm]);
+                }
+
+                if (far)
+                {
+                    FarInstanceCount += draw.Pieces;
+                    if (hlRadius > 0f)
+                    {
+                        for (int p = 0; p < draw.Ids.Count; p++)
                         {
-                            for (int i = 0; i < draw.Ids.Count; i++)
+                            // M14: chunks come nearest first; beyond the cap the highlighter would drop them anyway
+                            Vector3 pp = draw.PiecePos[p];
+                            if (_farNearby.Count < MaxFarNearby && (pp - viewerPos).sqrMagnitude <= hlSqr)
                             {
-                                var m = draw.Matrices[draw.ItemOfPiece[i]];
-                                Vector3 p = m.GetColumn(3);
-                                // M14: chunks come nearest first; beyond the cap the highlighter would drop them anyway
-                                if (_farNearby.Count < MaxFarNearby && (p - viewerPos).sqrMagnitude <= hlSqr)
-                                {
-                                    _farNearby.Add(new FarPiece { Id = draw.Ids[i], Position = p, Radius = draw.Radii[i] });
-                                }
+                                _farNearby.Add(new FarPiece { Id = draw.Ids[p], Position = pp, Radius = draw.Radii[p] });
                             }
                         }
                     }
-                    else
-                    {
-                        OuterInstanceCount += draw.Pieces;
-                    }
+                }
+                else
+                {
+                    OuterInstanceCount += draw.Pieces;
                 }
             }
         }
-
-
         /// <summary>Far variants: a spread subset (instanced batches are per mesh, 170+ looks would cost a draw call each).</summary>
         private static int SubsetVariant(int variant, int count, int subset)
             => count <= subset ? variant : (variant % subset) * count / subset;
@@ -726,8 +833,10 @@ namespace SpaceCleaner.Gameplay
             draw.Batches.Clear();
             draw.Matrices.Clear();
             draw.Ids.Clear();
-            draw.ItemOfPiece.Clear();
+            draw.PiecePos.Clear();
             draw.Radii.Clear();
+            draw.Batches.Clear();
+            draw.Matrices.Clear();
             draw.Pieces = 0;
             foreach (var s in Spawns(sector, chunk))
             {
@@ -757,7 +866,7 @@ namespace SpaceCleaner.Gameplay
                 }
 
                 draw.Ids.Add(s.Id);
-                draw.ItemOfPiece.Add(draw.Matrices.Count - 1);
+                draw.PiecePos.Add(s.Position.ToVector3());
                 draw.Radii.Add(DebrisCluster.MeshRadius(batch.Mesh) * s.Scale);
                 if (tier == 0 && ArtLibrary.Active != null && field != null)
                 {
@@ -773,6 +882,7 @@ namespace SpaceCleaner.Gameplay
                 }
             }
 
+            draw.Pack();
             cache[key] = draw;
             return draw;
         }

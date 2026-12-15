@@ -816,7 +816,7 @@ namespace SpaceCleaner.Gameplay
                 config = SpaceCleanerConfig.CreateDefault();
             }
 
-            _balance = ResolveBalance(config);
+            _balance = ApplyBootExperiments(ResolveBalance(config));
             _originalNames = LocalizedNames.Capture(_balance);
             GameSettings.Changed -= ApplySettings;
             GameSettings.Changed += ApplySettings;
@@ -970,6 +970,8 @@ namespace SpaceCleaner.Gameplay
             {
                 streamer.Bind(Session);
             }
+
+            EnsureExperimentViews(); // M15 feature flag: only in a world with the experimental sector
 
             foreach (string note in Session.RestoreNotes)
             {

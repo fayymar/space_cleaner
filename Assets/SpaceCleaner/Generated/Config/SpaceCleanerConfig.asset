@@ -32,6 +32,7 @@ MonoBehaviour:
       ClusterCount: 14
       ClusterRadius: 6
       ClusteredFraction: 0.7
+      NearCapsuleClusters: 0
     DebrisTypes:
     - Id: bolt
       DisplayName: "\u0411\u043E\u043B\u0442"
@@ -2698,4 +2699,4 @@ MonoBehaviour:
   interactAimRadius: 0.3
   collectFlightSeconds: 0.3
   autosaveIntervalSeconds: 60
-  dataVersion: 9
+  dataVersion: 10

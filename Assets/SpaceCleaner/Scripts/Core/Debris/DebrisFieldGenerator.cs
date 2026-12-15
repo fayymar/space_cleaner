@@ -81,9 +81,13 @@ namespace SpaceCleaner.Core
             var itemRng = DeterministicRandom.Derive(seed, 2);
 
             var clusters = new Float3[Math.Max(0, field.ClusterCount)];
+            int near = Math.Max(0, Math.Min(field.NearCapsuleClusters, clusters.Length));
             for (int c = 0; c < clusters.Length; c++)
             {
-                clusters[c] = RandomPointInShell(clusterRng, field.SafeRadius + field.ClusterRadius, field.OuterRadius - field.ClusterRadius * 0.5f, field.VerticalSquash);
+                // M14.1: the first clusters can be pulled right outside the safe zone (0 = the M1 layout, unchanged)
+                float inner = field.SafeRadius + field.ClusterRadius;
+                float outer = c < near ? Math.Min(field.OuterRadius - field.ClusterRadius * 0.5f, inner + 14f) : field.OuterRadius - field.ClusterRadius * 0.5f;
+                clusters[c] = RandomPointInShell(clusterRng, inner, outer, field.VerticalSquash);
             }
 
             var result = new DebrisSpawn[count];

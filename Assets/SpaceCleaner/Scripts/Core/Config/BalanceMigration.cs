@@ -20,8 +20,12 @@ namespace SpaceCleaner.Core
         /// Version 7 = directional lock magnet (Tools.Lock: wide capture cone, magnetic lock, catch-up pull).
         /// Version 8 = M13 equipment (Equipment block, equipment upgrades, M13 technologies and component sources).
         /// Version 9 = M14 debris clusters (Sector.Clusters), denser landing field, retuned economy.
+        /// Version 10 = M14.1 Field.NearCapsuleClusters (0 by default: the start zone itself is unchanged).
         /// </summary>
-        public const int CurrentVersion = 9;
+        public const int CurrentVersion = 10;
+
+        /// <summary>The data-version-9 defaults: today's defaults (version 10 only added a neutral field). Pinned to the v9 hash.</summary>
+        public static GameBalance M9Defaults() => GameBalance.CreatePrototypeDefaults();
 
         /// <summary>The data-version-8 defaults: today's defaults without the M14 density changes. Pinned to the v8 hash.</summary>
         public static GameBalance M8Defaults()
@@ -189,7 +193,7 @@ namespace SpaceCleaner.Core
         /// <summary>The defaults a config of <paramref name="version"/> was created from.</summary>
         public static GameBalance DefaultsOfVersion(int version)
             => version <= 1 ? M1Defaults() : version == 2 ? M2Defaults() : version == 3 ? M3Defaults() : version == 4 ? M4Defaults() : version == 5 ? M5Defaults()
-                : version == 6 ? M6Defaults() : version == 7 ? M7Defaults() : M8Defaults();
+                : version == 6 ? M6Defaults() : version == 7 ? M7Defaults() : version == 8 ? M8Defaults() : M9Defaults();
 
         private static void Chain(GameBalance b, UpgradeEffectKind effect, params (string id, string name, long cost, long value)[] levels)
         {

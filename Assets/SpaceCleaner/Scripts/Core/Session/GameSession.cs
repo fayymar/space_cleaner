@@ -205,6 +205,7 @@ namespace SpaceCleaner.Core
             _wrecks = wrecks.ToArray();
             _cutMasks = new int[_wrecks.Length];
             Ledger = new DebrisLedger(segments);
+            CreateEndgameIfPresent(); // M15 experiment (feature flag: only when the balance has the sector)
             Inventory = new Inventory(_balance.InventoryBaseCapacityUnits);
             Oxygen = new OxygenTank(_balance.OxygenCapacitySeconds, _balance.OxygenWarningFraction, _balance.OxygenCriticalFraction);
             Wallet = new Wallet();

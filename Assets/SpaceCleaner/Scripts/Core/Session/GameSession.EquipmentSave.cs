@@ -59,6 +59,12 @@ namespace SpaceCleaner.Core
 
             r.Add("drones=" + string.Join(";", HaulerSector >= 0 ? SectorKey(HaulerSector) : "-", HaulersFullestFirst ? "1" : "0",
                 DismantlerSector >= 0 ? SectorKey(DismantlerSector) : "-", EncodeIds(hauled)));
+
+            // M15 experiment: the endgame aggregates (only in a world with the experimental sector)
+            if (Endgame != null)
+            {
+                r.Add("endgame=" + Endgame.Serialize());
+            }
         }
 
         /// <summary>Restores the equipment after the ledger, upgrades and research. Returns an error only for a malformed record.</summary>
@@ -84,6 +90,10 @@ namespace SpaceCleaner.Core
 
             try
             {
+                if (Endgame != null && records.TryGetValue("endgame", out var eg) && !Endgame.TryRestore(eg))
+                {
+                    _restoreNotes.Add("The endgame aggregates did not match this world; they start fresh.");
+                }
 
                 if (Container != null && records.TryGetValue("container", out var c))
                 {
