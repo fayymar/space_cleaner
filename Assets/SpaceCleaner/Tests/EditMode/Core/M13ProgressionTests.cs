@@ -47,7 +47,7 @@ namespace SpaceCleaner.Tests.Core
         [TestCase(ProgressionModel.Strategy.Suboptimal)]
         public void CalibratedModel_Report(ProgressionModel.Strategy strategy)
         {
-            var p = new PlayerModelSettings { BeaconEfficiency = 0.5, VesselEfficiency = 0.15 };
+            var p = new PlayerModelSettings { BeaconEfficiency = 0.5, VesselEfficiency = 0.65 }; // M18: vessel hops between clusters (measured 65–76 %, was 12–16 %)
             var r = ProgressionModel.Run(GameBalance.CreatePrototypeDefaults(), strategy, p);
             TestContext.WriteLine($"calibrated {strategy}: fuel goal {r.FuelGoalMinutes:0} min, all bought {r.AllBoughtMinutes:0} min, full clean {r.FullCleanMinutes:0} min, stuck {r.Stuck.Count}");
             foreach (var pair in r.BySource)

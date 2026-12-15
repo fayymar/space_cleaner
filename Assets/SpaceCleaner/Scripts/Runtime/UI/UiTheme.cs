@@ -80,6 +80,10 @@ namespace SpaceCleaner.Gameplay
             ToggleOff = ToggleTex(false);
             ToggleOn = ToggleTex(true);
             ToggleHover = ToggleHoverTex();
+            // M16 PDA hologram: dark translucent glass, cyan edge (reference pack 07_pda_hud)
+            HoloPanel = RoundRect(48, 12, new Color(0.02f, 0.07f, 0.1f, 0.84f), new Color(Cyan.r, Cyan.g, Cyan.b, 0.85f), 1.5f, 0.08f);
+            HoloTab = RoundRect(48, 8, new Color(0.03f, 0.12f, 0.16f, 0.82f), new Color(Cyan.r, Cyan.g, Cyan.b, 0.45f), 1.5f, 0.1f);
+            HoloTabHover = RoundRect(48, 8, new Color(0.05f, 0.2f, 0.25f, 0.9f), Cyan, 2f, 0.12f);
             Gradient = VerticalFade(64);
             IconOxygen = Icon(IconKind.Oxygen);
             IconCargo = Icon(IconKind.Cargo);
@@ -210,6 +214,9 @@ namespace SpaceCleaner.Gameplay
         }
 
         public static Texture2D ToggleHover { get; private set; }
+        public static Texture2D HoloPanel { get; private set; }
+        public static Texture2D HoloTab { get; private set; }
+        public static Texture2D HoloTabHover { get; private set; }
 
         /// <summary>Themes the shared skin parts drawn by GUILayout without explicit styles (sliders, scrollbars).</summary>
         public static void ThemeSkin(GUISkin skin)

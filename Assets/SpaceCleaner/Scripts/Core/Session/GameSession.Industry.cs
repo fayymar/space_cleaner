@@ -796,6 +796,8 @@ namespace SpaceCleaner.Core
             TickGatherer(v.Gatherer, v.Hold, VesselRate, dt, StoreKind.Vessel, ReservationOwner.Vessel, 2.5);
             long gained = Math.Max(0, v.Hold.ContentUnits - before);
             v.CollectedUnits += gained;
+            bool nothingToTake = v.Gatherer.Built && v.Gatherer.Cursor >= v.Gatherer.Targets.Count && v.Gatherer.Drifting.Count == 0;
+            v.IdleSeconds = nothingToTake ? v.IdleSeconds + dt : 0;
             v.RecentRate += (gained / dt - v.RecentRate) * Math.Min(1.0, dt / 5.0);
 
             // industrial dismantling of wrecks in the work area (their parts then become gatherer targets)
@@ -820,14 +822,87 @@ namespace SpaceCleaner.Core
             {
                 v.Status = VesselStatus.HoldFull;
             }
-            else if (v.Gatherer.Exhausted && NearestWreckWithin(v.Sector, v.WorkCenter, Equip.Vessel.WorkRadius, -1) < 0)
+            else if ((v.Gatherer.Exhausted || v.IdleSeconds >= VesselIdleBeforeHop) && NearestWreckWithin(v.Sector, v.WorkCenter, Equip.Vessel.WorkRadius, -1) < 0)
             {
+                // (M18: "nothing free to take for a while" counts too: parts of a wreck whose centre is outside the
+                // area, or pieces held by other owners, used to keep the area "not exhausted" forever)
+                // M18 (economy audit: the vessel gave 12–16 % of its nominal rate because it emptied its 70 m area in
+                // minutes and then idled): it moves on by itself to the nearest cluster of the same sector that still
+                // holds debris. The flight costs real time; the sector and the station stay the same.
+                if (TryRelocateVessel(v))
+                {
+                    return;
+                }
+
                 v.Status = v.Hold.IsEmpty ? VesselStatus.AreaClean : VesselStatus.Unloading;
             }
             else
             {
                 v.Status = VesselStatus.Working;
             }
+        }
+
+        /// <summary>Speed of the vessel's short hop between clusters of one sector, m/s (flight time = distance / speed).</summary>
+        public const double VesselHopSpeed = 25;
+
+        /// <summary>Seconds with nothing free to take before the vessel moves on to the next cluster.</summary>
+        public const double VesselIdleBeforeHop = 20;
+
+        private readonly List<(int chunk, float d2)> _hopCandidates = new List<(int, float)>();
+
+        /// <summary>
+        /// M18: picks the nearest chunk of the vessel's sector (outside its exhausted area) that still holds free debris,
+        /// and sends the vessel there (Transit for distance / <see cref="VesselHopSpeed"/>, at least 5 s). Wrecks still
+        /// standing in reach keep it where it is (it dismantles them first). False = nothing left anywhere in reach of
+        /// the search, the vessel then reports the area clean as before.
+        /// </summary>
+        private bool TryRelocateVessel(VesselState v)
+        {
+            if (v.Sector <= 0 || !IsValidSector(v.Sector))
+            {
+                return false; // the landing zone has no cluster layout; the player places the vessel there by hand
+            }
+
+            var layout = _layouts[v.Sector];
+            _hopCandidates.Clear();
+            float exhausted = Equip.Vessel.WorkRadius * 0.8f;
+            for (int c = 0; c < layout.ChunkCount; c++)
+            {
+                float d2 = (layout.ChunkCenter(c) - v.WorkCenter).SqrMagnitude;
+                if (d2 > exhausted * exhausted)
+                {
+                    _hopCandidates.Add((c, d2));
+                }
+            }
+
+            _hopCandidates.Sort((a, b) => a.d2.CompareTo(b.d2));
+            int checkedChunks = 0;
+            foreach (var (chunk, d2) in _hopCandidates)
+            {
+                if (++checkedChunks > 600)
+                {
+                    break; // bounded work per call; a far-flung last piece is left to the player
+                }
+
+                foreach (var spawn in layout.GenerateChunk(chunk))
+                {
+                    if (Ledger.GetLocation(spawn.Id) == DebrisLocation.World && !IsReservedByOther(spawn.Id, ReservationOwner.Vessel))
+                    {
+                        var target = layout.ChunkCenter(chunk);
+                        DropGatherer(v.Gatherer, ReservationOwner.Vessel);
+                        v.WorkCenter = target;
+                        v.Gatherer.Center = target;
+                        v.Position = target + new Float3(0f, 55f, 0f);
+                        v.Status = VesselStatus.Transit;
+                        v.TransitLeft = Math.Max(5.0, Math.Sqrt(d2) / VesselHopSpeed);
+                        v.Relocations++;
+                        v.IdleSeconds = 0;
+                        return true;
+                    }
+                }
+            }
+
+            return false;
         }
 
         // ================================================================ wrecks for machines

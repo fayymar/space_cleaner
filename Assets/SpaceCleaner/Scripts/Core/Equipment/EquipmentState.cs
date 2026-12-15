@@ -192,6 +192,12 @@ namespace SpaceCleaner.Core
         public double RecentRate;
         public double UnloadBudget;
         public double DismantleProgress;
+
+        /// <summary>M18: times the vessel moved on by itself to the next non-empty cluster of its sector (diagnostics).</summary>
+        public int Relocations;
+
+        /// <summary>M18: seconds in a row with nothing free to take in the work area (moves on after <c>VesselIdleBeforeHop</c>).</summary>
+        public double IdleSeconds;
     }
 
     public struct HaulerState

@@ -35,6 +35,7 @@ namespace SpaceCleaner.Gameplay
         private readonly InputAction _debug;
         private readonly InputAction _journal;
         private readonly InputAction _hideHud;
+        private readonly InputAction _pda;
 
         public InputSystemPlayerInput()
         {
@@ -73,6 +74,7 @@ namespace SpaceCleaner.Gameplay
             _debug = _system.AddAction("Debug", InputActionType.Button, "<Keyboard>/f1");
             _journal = _system.AddAction("Journal", InputActionType.Button, "<Keyboard>/j");
             _hideHud = _system.AddAction("HideHud", InputActionType.Button, "<Keyboard>/f2"); // A12: new key only, existing ones unchanged
+            _pda = _system.AddAction("Pda", InputActionType.Button, "<Keyboard>/q"); // M16: Q was free (F/T/B/E/J/Tab/F1/F2/F9 kept)
 
             _player.Enable();
             _system.Enable();
@@ -89,6 +91,7 @@ namespace SpaceCleaner.Gameplay
                 DebugPressed = _debug.WasPressedThisFrame(),
                 JournalPressed = _journal.WasPressedThisFrame(),
                 HideHudPressed = _hideHud.WasPressedThisFrame(),
+                PdaPressed = _pda.WasPressedThisFrame(),
             };
 
             if (!_player.enabled)

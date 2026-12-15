@@ -126,6 +126,11 @@ namespace SpaceCleaner.Tests.Core
                                   + $"station {s.StationRate:0.#} u/s, processed {processed:0.#} u/s ({processed / nominal:P0} of nominal)");
             Assert.That(s.CheckInvariants(out string p), Is.True, p);
             Assert.That(collected, Is.GreaterThan(0));
+
+            // M18 (master plan §6, hypothesis target): moving on between clusters keeps the vessel near its nominal
+            // rate. Was 12–16 % (it emptied its area and idled); fails on that code.
+            TestContext.WriteLine($"  relocations: {s.Vessel.Relocations}");
+            Assert.That(collected / nominal, Is.GreaterThanOrEqualTo(0.6), "vessel ≥ 60 % of its nominal rate over two hours");
         }
     }
 }

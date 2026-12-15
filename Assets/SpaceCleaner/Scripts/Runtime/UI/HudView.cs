@@ -82,6 +82,8 @@ namespace SpaceCleaner.Gameplay
                 _startTime = Time.unscaledTime; // the controls hint starts counting when the game does
             }
 
+            TickPdaData(); // M16: the catalogue model is refreshed on the real clock, independent of drawing
+
             if (_closePopupRequested || (_dropdown != 0 && (root == null || !root.SettingsOpen || _settingsTab != GraphicsTab)))
             {
                 _closePopupRequested = false;
@@ -180,6 +182,15 @@ namespace SpaceCleaner.Gameplay
             if (root.JournalOpen)
             {
                 DrawJournal(s, width);
+            }
+
+            if (root.PdaOpen)
+            {
+                DrawPda(s, width); // M16
+            }
+            else
+            {
+                _pdaOpenedAt = -1f;
             }
 
             if (root.EndingOpen)

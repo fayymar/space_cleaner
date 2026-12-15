@@ -212,6 +212,7 @@ namespace SpaceCleaner.Gameplay
 
         private void OnTravelStarted(int target)
         {
+            ClosePdaQuietly(); // M16
             var c = Session?.Container;
             if (c == null || capsule == null)
             {

@@ -326,7 +326,8 @@ namespace SpaceCleaner.Gameplay
                 new[] { "F (hold)", "Flashlight on / off" },
                 new[] { "T", "Track the find under the crosshair (Scanner Mk VI)" },
                 new[] { "Tab", "Cargo hold" },
-                new[] { "J", "Journal" },
+                new[] { "Q", "PDA (wrist computer; time runs 5× slower)" },
+                new[] { "J", "Mail (PDA)" },
                 new[] { "F2", "Hide / show the HUD" },
                 new[] { "Esc", "Pause menu" },
             }
@@ -345,7 +346,8 @@ namespace SpaceCleaner.Gameplay
                 new[] { "F (удерживать)", "Фонарь вкл. / выкл." },
                 new[] { "T", "Отслеживать находку под прицелом (сканер Mk VI)" },
                 new[] { "Tab", "Грузовой отсек" },
-                new[] { "J", "Журнал" },
+                new[] { "Q", "КПК (наручный компьютер; время идёт в 5 раз медленнее)" },
+                new[] { "J", "Почта (КПК)" },
                 new[] { "F2", "Скрыть / показать интерфейс" },
                 new[] { "Esc", "Меню паузы" },
             };
