@@ -479,6 +479,7 @@ namespace SpaceCleaner.Gameplay
         Target,
         ChevronUp,
         ChevronDown,
+        Chip,
     }
 
     /// <summary>A12: crisp line icons (unit box −1..1, drawn with the HUD stroke and glow). Extensible: add a shape.</summary>
@@ -640,11 +641,12 @@ namespace SpaceCleaner.Gameplay
                 Arc(0.75f, 0f, 0.18f, 0f, 360f, 8),
             },
 
-            // M14.1: capsule pod (dome, body, side hatch)
+            // M14.1 (owner's mock-up): capsule = rounded body with a top handle and a hatch slit
             [HudIcon.Capsule] = new[]
             {
-                Arc(0f, 0.1f, 0.6f, 0f, 180f, 10), P(-0.6f, 0.1f, -0.7f, -0.75f, 0.7f, -0.75f, 0.6f, 0.1f),
-                P(-0.22f, -0.15f, 0.22f, -0.15f, 0.22f, -0.55f, -0.22f, -0.55f, -0.22f, -0.15f),
+                P(-0.5f, 0.55f, 0.5f, 0.55f, 0.7f, 0.35f, 0.7f, -0.75f, 0.5f, -0.95f, -0.5f, -0.95f, -0.7f, -0.75f, -0.7f, 0.35f, -0.5f, 0.55f),
+                P(-0.3f, 0.55f, -0.3f, 0.95f, 0.3f, 0.95f, 0.3f, 0.55f),
+                P(-0.3f, -0.2f, 0.3f, -0.2f),
             },
 
             // M14.1: mother ship seen from above (long hull, side modules)
@@ -654,10 +656,19 @@ namespace SpaceCleaner.Gameplay
                 P(-0.3f, 0.05f, -0.85f, -0.3f, -0.85f, -0.6f, -0.3f, -0.45f), P(0.3f, 0.05f, 0.85f, -0.3f, 0.85f, -0.6f, 0.3f, -0.45f),
             },
 
-            // M14.1: debris cluster (three clumps of different size)
+            // M14.1 (owner's mock-up): debris cluster = diamond with a bar
             [HudIcon.Cluster] = new[]
             {
-                Arc(-0.38f, -0.25f, 0.38f, 0f, 360f, 10), Arc(0.4f, -0.3f, 0.28f, 0f, 360f, 8), Arc(0.05f, 0.42f, 0.32f, 0f, 360f, 8),
+                P(0f, 0.95f, 0.95f, 0f, 0f, -0.95f, -0.95f, 0f, 0f, 0.95f),
+                P(-0.38f, 0f, 0.38f, 0f),
+            },
+
+            // M14.1 (owner's mock-up): research component on the compass = chip with pins and a chevron above
+            [HudIcon.Chip] = new[]
+            {
+                P(-0.5f, -0.6f, 0.5f, -0.6f, 0.5f, 0.3f, -0.5f, 0.3f, -0.5f, -0.6f),
+                P(-0.8f, 0.05f, -0.5f, 0.05f), P(0.5f, 0.05f, 0.8f, 0.05f), P(-0.8f, -0.35f, -0.5f, -0.35f), P(0.5f, -0.35f, 0.8f, -0.35f),
+                P(-0.4f, 0.65f, 0f, 0.98f, 0.4f, 0.65f),
             },
 
             // M14.1: wreck (broken girder: L-beam with a gap and a torn end)

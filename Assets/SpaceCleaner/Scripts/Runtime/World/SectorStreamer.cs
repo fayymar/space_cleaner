@@ -98,6 +98,12 @@ namespace SpaceCleaner.Gameplay
         /// <summary>M14: milliseconds of the last ring rebuild (far + outer).</summary>
         public float LastRebuildMs { get; private set; }
 
+        /// <summary>M14.1 (measured): at most this many pieces of the far ring get LOD1 and the A11 fragments (nearest first).</summary>
+        public const int MaxDetailPieces = 4000;
+
+        /// <summary>M14.1 diagnostics: chunks per ring tier in the last rebuild (0 = detail, 1 = far, 2 = outer).</summary>
+        public readonly int[] TierChunks = new int[3];
+
         /// <summary>M14.1: milliseconds the interactive tier spent this frame (planning + loading chunks).</summary>
         public float LastStreamMs { get; private set; }
 
@@ -721,6 +727,8 @@ namespace SpaceCleaner.Gameplay
 
             _buildsLeft = ChunkBuildsPerRebuild;
             float detailSqr = FarDetailRadius * FarDetailRadius;
+            TierChunks[0] = TierChunks[1] = TierChunks[2] = 0;
+            int detailPieces = 0;
 
             // M14.1: the sorted chunk list is rebuilt only after 10 m of travel (or an unlock); loads, unloads and ledger
             // changes re-use it, so those rebuilds are just block copies of cached chunk contributions
@@ -770,7 +778,10 @@ namespace SpaceCleaner.Gameplay
                     break; // sorted by distance: everything after is further
                 }
 
-                int tier = !far ? 2 : e.DistanceSqr <= detailSqr ? 0 : 1;
+                // the detail tier (LOD1 + fragments) is a budget of the nearest pieces, not a radius: in a dense junkyard
+                // the 110 m ball alone holds ~20 000 pieces, which would cost ~40 M triangles
+                int tier = !far ? 2 : e.DistanceSqr <= detailSqr && detailPieces < MaxDetailPieces ? 0 : 1;
+                TierChunks[tier]++;
                 var draw = ChunkFor(e.Sector, e.Chunk, tier);
                 if (draw == null)
                 {
@@ -781,6 +792,11 @@ namespace SpaceCleaner.Gameplay
                 for (int sgm = 0; sgm < draw.SegBatch.Count; sgm++)
                 {
                     draw.SegBatch[sgm].AddRange(draw.Packed, draw.SegStart[sgm], draw.SegLength[sgm]);
+                }
+
+                if (tier == 0)
+                {
+                    detailPieces += draw.Pieces;
                 }
 
                 if (far)

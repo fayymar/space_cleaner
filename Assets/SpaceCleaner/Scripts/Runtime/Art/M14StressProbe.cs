@@ -205,7 +205,7 @@ namespace SpaceCleaner.Gameplay
                     row.Pieces = row.Active + row.Far + row.Outer;
                     row.Note = (mode == Scenario.ToolsAndDrones ? _toolsNote : string.Empty)
                                + (mode == Scenario.MassCollect || mode == Scenario.ToolsAndDrones ? _collected + " collected; " : string.Empty)
-                               + "chunks loaded " + _streamedChunks
+                               + "tiers " + streamer.TierChunks[0] + "/" + streamer.TierChunks[1] + "/" + streamer.TierChunks[2] + "; chunks loaded " + _streamedChunks
                                + "; near r " + streamer.EffectiveNearRadius.ToString("0", CultureInfo.InvariantCulture) + " m";
                     rows.Add(row);
                 }

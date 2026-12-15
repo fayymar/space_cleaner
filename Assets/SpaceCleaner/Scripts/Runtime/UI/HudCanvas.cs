@@ -174,12 +174,13 @@ namespace SpaceCleaner.Gameplay
         {
             // M14.1 approved layout: oxygen bottom left — label, seconds, horizontal segmented bar
             var g = Group("Oxygen", new Vector2(0f, 0f), new Vector2(48f, 36f));
-            _o2Icon = Icon("Icon", g, HudIcon.LifeSupport, new Vector2(0f, 0f), new Vector2(10f, 44f), 18f);
-            _o2Icon.Tone = HudPalette.EmissiveCyan;
-            _o2Label = Label("Label", g, 16, HudPalette.OffWhite, TextAnchor.MiddleLeft, bold: true);
-            Place(_o2Label.rectTransform, new Vector2(0f, 0f), new Vector2(28f, 44f), new Vector2(180f, 22f), new Vector2(0f, 0.5f));
-            _o2Text = Label("O2Value", g, 24, HudPalette.OffWhite, TextAnchor.MiddleRight, bold: true);
-            Place(_o2Text.rectTransform, new Vector2(0f, 0f), new Vector2(328f, 44f), new Vector2(200f, 30f), new Vector2(1f, 0.5f));
+            // owner's mock-up: a large cyan "O₂" on the left, the seconds on the right, the segmented bar under them
+            _o2Icon = Icon("Icon", g, HudIcon.LifeSupport, new Vector2(0f, 0f), new Vector2(-400f, 44f), 1f);
+            _o2Icon.enabled = false;
+            _o2Label = Label("Label", g, 28, HudPalette.EmissiveCyan, TextAnchor.MiddleLeft, bold: true);
+            Place(_o2Label.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 48f), new Vector2(180f, 34f), new Vector2(0f, 0.5f));
+            _o2Text = Label("O2Value", g, 26, HudPalette.OffWhite, TextAnchor.MiddleRight);
+            Place(_o2Text.rectTransform, new Vector2(0f, 0f), new Vector2(328f, 48f), new Vector2(200f, 32f), new Vector2(1f, 0.5f));
             var barRt = Rect("O2Bar", g, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 14f), new Vector2(328f, 12f));
             barRt.pivot = new Vector2(0f, 0.5f);
             _o2Bar = Add<SegmentedBarGauge>(barRt);
@@ -224,19 +225,23 @@ namespace SpaceCleaner.Gameplay
         private void BuildFuel()
         {
             var g = Group("Fuel", new Vector2(1f, 0.5f), new Vector2(-58f, 10f));
-            _fuelIcon = Icon("Icon", g, HudIcon.Fuel, new Vector2(1f, 0.5f), new Vector2(-8f, 198f), 18f);
-            _fuelLabel = Label("Label", g, 15, HudPalette.OffWhite, TextAnchor.MiddleRight, bold: true);
-            Place(_fuelLabel.rectTransform, new Vector2(1f, 0.5f), new Vector2(-26f, 198f), new Vector2(300f, 22f), new Vector2(1f, 0.5f));
-            // M14.1: compact — a shorter gauge on the right edge, current / needed under it
-            var gaugeRt = Rect("Gauge", g, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-2f, 70f), new Vector2(12f, 220f));
+            _fuelIcon = Icon("Icon", g, HudIcon.Fuel, new Vector2(1f, 0.5f), new Vector2(-400f, 14f), 1f);
+            _fuelIcon.enabled = false;
+            _fuelLabel = Label("Label", g, 17, HudPalette.OffWhite, TextAnchor.MiddleRight, bold: true);
+            Place(_fuelLabel.rectTransform, new Vector2(1f, 0.5f), new Vector2(0f, 14f), new Vector2(300f, 22f), new Vector2(1f, 0.5f));
+            // owner's mock-up: label, the current amount large, "/ needed" small, a short horizontal bar
+            var gaugeRt = Rect("Gauge", g, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0f, -78f), new Vector2(190f, 8f));
             gaugeRt.pivot = new Vector2(1f, 0.5f);
             _fuelGauge = Add<SegmentedBarGauge>(gaugeRt);
-            _fuelGauge.Segments = 14;
+            _fuelGauge.Vertical = false;
+            _fuelGauge.Segments = 12;
+            _fuelGauge.Gap = 3f;
+            _fuelGauge.Brackets = false;
             _fuelGauge.Fill = HudPalette.EmissiveCyan;
-            _fuelValue = Label("Value", g, 20, HudPalette.OffWhite, TextAnchor.MiddleRight, bold: true);
-            Place(_fuelValue.rectTransform, new Vector2(1f, 0.5f), new Vector2(0f, -60f), new Vector2(420f, 26f), new Vector2(1f, 0.5f));
-            _fuelNote = Label("Note", g, 15, HudPalette.EmissiveCyan, TextAnchor.MiddleRight);
-            Place(_fuelNote.rectTransform, new Vector2(1f, 0.5f), new Vector2(0f, -84f), new Vector2(420f, 20f), new Vector2(1f, 0.5f));
+            _fuelValue = Label("Value", g, 26, HudPalette.OffWhite, TextAnchor.MiddleRight);
+            Place(_fuelValue.rectTransform, new Vector2(1f, 0.5f), new Vector2(0f, -18f), new Vector2(420f, 32f), new Vector2(1f, 0.5f));
+            _fuelNote = Label("Note", g, 17, HudPalette.Neutral, TextAnchor.MiddleRight);
+            Place(_fuelNote.rectTransform, new Vector2(1f, 0.5f), new Vector2(0f, -50f), new Vector2(420f, 22f), new Vector2(1f, 0.5f));
         }
 
         private void BuildProgress()
@@ -553,7 +558,7 @@ namespace SpaceCleaner.Gameplay
             var status = s.Oxygen.Status;
             _o2Shown = Approach(_o2Shown, (float)s.Oxygen.Fraction, dt, anim, 5f);
             _o2Bar.Value = _o2Shown;
-            _o2Label.text = UiText.HudOxygen;
+            _o2Label.text = "O₂";
             bool outside = !_root.PlayerInOxygenZone;
             Color tone;
             float pulse = 0f;
@@ -574,8 +579,8 @@ namespace SpaceCleaner.Gameplay
 
             _o2Bar.Fill = tone;
             _o2Bar.Pulse = pulse;
-            _o2Icon.Tone = tone;
-            _o2Text.text = UiText.HudOxygenSeconds(s.Oxygen.Current);
+            _o2Label.color = tone;
+            _o2Text.text = UiText.HudSeconds(s.Oxygen.Current);
             _o2Text.color = status == OxygenStatus.Normal ? HudPalette.OffWhite : tone;
 
             string warning = null;
@@ -625,13 +630,12 @@ namespace SpaceCleaner.Gameplay
             _fuelShown = Approach(_fuelShown, f, dt, anim, 4f);
             _fuelGauge.Value = _fuelShown;
             _fuelLabel.text = UiText.HudFuel;
-            _fuelValue.text = UiText.HudFuelValue(fuel, target);
+            // mock-up: "145 000" large, "/ 550 000" small under it (or the ready note)
+            _fuelValue.text = fuel.ToString("N0", System.Globalization.CultureInfo.InvariantCulture).Replace(',', ' ');
             bool ready = target > 0 && fuel >= target;
-            _fuelNote.enabled = ready;
-            if (ready)
-            {
-                _fuelNote.text = UiText.HudFuelReady;
-            }
+            _fuelNote.enabled = true;
+            _fuelNote.text = ready ? UiText.HudFuelReady : "/ " + target.ToString("N0", System.Globalization.CultureInfo.InvariantCulture).Replace(',', ' ');
+            _fuelNote.color = ready ? HudPalette.EmissiveCyan : HudPalette.Neutral;
         }
 
         private void UpdateProgress(GameSession s, float dt, bool anim)

@@ -15,14 +15,13 @@ namespace SpaceCleaner.Gameplay
     /// </summary>
     public sealed class OrbitalCompass : MonoBehaviour
     {
-        /// <summary>The owner's reference shows the whole circle (W … N … E … S … W): ±180° around the heading.</summary>
-        public const float HalfSpan = 180f;
+        /// <summary>Owner's reference (SVG mock-up): ±60° around the heading, the ends fade out.</summary>
+        public const float HalfSpan = 60f;
         private const int Pool = 16;
-        private const int TickLabels = 13;
-        private const int Letters = 9;
-        private const float PanelH = 96f, TabH = 22f;
+        private const int TickLabels = 6;
 
-        private static readonly string[] Cardinal = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" };
+        /// <summary>Scale of the reference mock-up (720 px wide) to the 1920 px HUD.</summary>
+        private const float K = 2.4f;
 
         private sealed class MarkerView
         {
@@ -41,11 +40,9 @@ namespace SpaceCleaner.Gameplay
         private GameRoot _root;
         private RectTransform _strip;
         private CompassStripGraphic _scale;
-        private CompassFrameGraphic _frame;
         private CanvasGroup _group;
         private Text _heading;
         private readonly List<Text> _tickLabels = new List<Text>();
-        private readonly List<Text> _letters = new List<Text>();
         private readonly List<MarkerView> _views = new List<MarkerView>();
         private readonly List<NavTarget> _targets = new List<NavTarget>();
         private readonly List<CompassPlacement> _placed = new List<CompassPlacement>();
@@ -60,55 +57,47 @@ namespace SpaceCleaner.Gameplay
 
         public float Heading { get; private set; }
 
+        // reference geometry (SVG units relative to the plate top, scaled by K)
+        private static float Y(float svgY) => -(svgY - 4f) * K;
+
+        private static readonly Color LabelTone = new Color(0.843f, 0.906f, 0.933f, 1f); // #d7e7ee
+
         public void Build(GameRoot root, RectTransform safe, List<RectTransform> scaled)
         {
             _root = root;
-            // panel (frame + tab + heading box) on top; the marker band hangs below it
-            _strip = UiKit.At("OrbitalCompass", safe, new Vector2(0.5f, 1f), new Vector2(0f, -14f), new Vector2(_width, TabH + PanelH + 60f), new Vector2(0.5f, 1f));
+            _strip = UiKit.At("OrbitalCompass", safe, new Vector2(0.5f, 1f), new Vector2(0f, -14f), new Vector2(_width, (94f - 4f) * K), new Vector2(0.5f, 1f));
             scaled.Add(_strip);
             _group = _strip.gameObject.AddComponent<CanvasGroup>();
             _group.interactable = false;
             _group.blocksRaycasts = false;
 
-            var frameRt = UiKit.Rect("Frame", _strip, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 0f), new Vector2(0f, TabH + PanelH + 22f), new Vector2(0.5f, 1f));
-            _frame = frameRt.gameObject.AddComponent<CompassFrameGraphic>();
-            _frame.TabHeight = TabH;
-            _frame.PanelHeight = PanelH;
-            var title = UiKit.Label(_strip, "Title", 12, HudPalette.OffWhite, TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -TabH * 0.5f - 1f), new Vector2(260f, 16f), bold: true);
-            title.text = "S P A C E   C L E A N E R";
-            title.color = HudPalette.WithAlpha(HudPalette.OffWhite, 0.8f);
-
-            // letters above the ticks, degrees below (reference layout)
-            for (int i = 0; i < Letters; i++)
-            {
-                var l = UiKit.Label(_strip, "Dir" + i, 22, HudPalette.EmissiveCyan, TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -TabH - 22f), new Vector2(60f, 26f), bold: true);
-                _letters.Add(l);
-            }
-
-            var scaleRt = UiKit.Rect("Scale", _strip, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -TabH - 38f), new Vector2(-70f, 26f), new Vector2(0.5f, 1f));
+            var scaleRt = UiKit.Rect("Scale", _strip, new Vector2(0f, 1f), new Vector2(1f, 1f), Vector2.zero, new Vector2(0f, (77f - 4f) * K), new Vector2(0.5f, 1f));
             _scale = scaleRt.gameObject.AddComponent<CompassStripGraphic>();
             _scale.HalfSpan = HalfSpan;
+            _scale.Unit = K;
 
             for (int i = 0; i < TickLabels; i++)
             {
-                var t = UiKit.Label(_strip, "Deg" + i, 13, HudPalette.OffWhite, TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -TabH - 72f), new Vector2(60f, 16f));
+                var t = UiKit.Label(_strip, "Deg" + i, 21, LabelTone, TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, Y(22f)), new Vector2(80f, 24f));
                 _tickLabels.Add(t);
             }
 
-            _heading = UiKit.Label(_strip, "Heading", 22, HudPalette.OffWhite, TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -TabH - PanelH - 6f), new Vector2(120f, 26f), bold: true);
+            // heading: orange readout above the orange pointer (reference: "035°" over a small down triangle)
+            _heading = UiKit.Label(_strip, "Heading", 19, HudPalette.SafetyOrange, TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, Y(6f)), new Vector2(110f, 22f), bold: true);
             AddShadow(_heading);
 
             for (int i = 0; i < Pool; i++)
             {
-                var r = UiKit.At("Marker" + i, _strip, new Vector2(0.5f, 1f), new Vector2(0f, MarkerY), new Vector2(22f, 22f), new Vector2(0.5f, 0.5f));
+                var r = UiKit.At("Marker" + i, _strip, new Vector2(0.5f, 1f), new Vector2(0f, MarkerY), new Vector2(24f, 24f), new Vector2(0.5f, 0.5f));
                 var v = new MarkerView { Root = r };
-                v.Icon = UiKit.Icon(r, "Icon", HudIcon.Cluster, new Vector2(0.5f, 0.5f), Vector2.zero, 18f, HudPalette.SafetyOrange);
-                v.Vertical = UiKit.Icon(r, "Vertical", HudIcon.ChevronUp, new Vector2(0.5f, 0.5f), new Vector2(0f, 15f), 9f, HudPalette.OffWhite);
+                v.Icon = UiKit.Icon(r, "Icon", HudIcon.Cluster, new Vector2(0.5f, 0.5f), Vector2.zero, 22f, HudPalette.SafetyOrange);
+                v.Icon.Stroke = 2f;
+                v.Vertical = UiKit.Icon(r, "Vertical", HudIcon.ChevronUp, new Vector2(0.5f, 0.5f), new Vector2(17f, 9f), 9f, HudPalette.OffWhite);
                 v.Vertical.Stroke = 2f;
-                v.Edge = UiKit.Icon(r, "Edge", HudIcon.Arrow, new Vector2(0.5f, 0.5f), new Vector2(0f, 0f), 12f, HudPalette.OffWhite);
-                v.Label = UiKit.Label(r, "Label", 14, HudPalette.OffWhite, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -33f), new Vector2(220f, 18f), bold: true);
-                v.Sub = UiKit.Label(r, "Sub", 13, HudPalette.Neutral, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -19f), new Vector2(160f, 16f));
-                v.Merged = UiKit.Label(r, "Merged", 12, HudPalette.Neutral, TextAnchor.MiddleLeft, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(26f, 2f), new Vector2(40f, 14f));
+                v.Edge = UiKit.Icon(r, "Edge", HudIcon.Arrow, new Vector2(0.5f, 0.5f), Vector2.zero, 12f, HudPalette.OffWhite);
+                v.Sub = UiKit.Label(r, "Sub", 18, HudPalette.OffWhite, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -16f * K * 0.95f), new Vector2(160f, 22f));
+                v.Label = UiKit.Label(r, "Label", 16, HudPalette.OffWhite, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -16f * K * 0.95f - 20f), new Vector2(220f, 20f), bold: true);
+                v.Merged = UiKit.Label(r, "Merged", 14, HudPalette.Neutral, TextAnchor.MiddleLeft, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(28f, 2f), new Vector2(40f, 16f));
                 AddShadow(v.Label);
                 AddShadow(v.Sub);
                 r.gameObject.SetActive(false);
@@ -116,8 +105,8 @@ namespace SpaceCleaner.Gameplay
             }
         }
 
-        /// <summary>Marker band: just under the panel, left and right of the heading box.</summary>
-        private const float MarkerY = -TabH - PanelH - 34f;
+        /// <summary>Marker band: right under the baseline (reference y 49).</summary>
+        private static readonly float MarkerY = Y(49f);
         private static void AddShadow(Text t)
         {
             var sh = t.gameObject.AddComponent<Shadow>();
@@ -141,12 +130,11 @@ namespace SpaceCleaner.Gameplay
             }
 
             // 50–60 % of the HUD band; the band itself is clamped to 21:9 on ultrawide screens
-            float w = Mathf.Clamp(safeWidth * 0.5f, 640f, 1100f); // leaves the corner blocks free at 16:9
+            float w = Mathf.Clamp(safeWidth * 0.5f, 640f, 1000f); // reference: 60 % of the mock-up; the corners stay free at 16:9
             if (!Mathf.Approximately(w, _width))
             {
                 _width = w;
                 _strip.sizeDelta = new Vector2(w, _strip.sizeDelta.y);
-                _frame.SetVerticesDirty();
             }
 
             _strip.localScale = Vector3.one * GameSettings.HudScale * GameSettings.CompassScale;
@@ -176,13 +164,14 @@ namespace SpaceCleaner.Gameplay
             UpdateMarkers(dt, anim);
         }
 
-        private float ScaleHalfWidth => (_width - 70f) * 0.5f;
+        private float ScaleHalfWidth => _width * 0.5f;
+
+        /// <summary>Reference fade at the ends: full up to ~48°, gone at 61°.</summary>
+        public static float EdgeFade(float rel) => Mathf.Clamp01((61f - Mathf.Abs(rel)) / 12.5f);
 
         private void UpdateTickLabels()
         {
             float hw = ScaleHalfWidth;
-
-            // degrees every 30° under the ticks, the full circle from one end to the other (both ends shown)
             int used = 0;
             float first = Mathf.Ceil((Heading - HalfSpan) / 30f) * 30f;
             for (float a = first; a <= Heading + HalfSpan + 0.01f && used < _tickLabels.Count; a += 30f)
@@ -190,36 +179,14 @@ namespace SpaceCleaner.Gameplay
                 float rel = a - Heading;
                 var t = _tickLabels[used++];
                 t.enabled = true;
-                t.rectTransform.anchoredPosition = new Vector2(rel / HalfSpan * hw, -TabH - 72f);
-                t.text = CompassMath.HeadingText(a);
-                t.color = HudPalette.WithAlpha(HudPalette.OffWhite, 0.55f + 0.35f * (1f - Mathf.Abs(rel) / HalfSpan));
+                t.rectTransform.anchoredPosition = new Vector2(rel / HalfSpan * hw, Y(22f));
+                t.text = CompassMath.HeadingText(a).TrimEnd('°');
+                t.color = HudPalette.WithAlpha(LabelTone, EdgeFade(rel));
             }
 
             for (int i = used; i < _tickLabels.Count; i++)
             {
                 _tickLabels[i].enabled = false;
-            }
-
-            // N NE E SE S SW W NW above the ticks: the sector's axes (N = sector +Z), main ones larger
-            used = 0;
-            first = Mathf.Ceil((Heading - HalfSpan) / 45f) * 45f;
-            for (float a = first; a <= Heading + HalfSpan + 0.01f && used < _letters.Count; a += 45f)
-            {
-                float rel = a - Heading;
-                int idx = Mathf.RoundToInt(CompassMath.Wrap360(a) / 45f) % 8;
-                bool main = idx % 2 == 0;
-                var l = _letters[used++];
-                l.enabled = true;
-                l.text = Cardinal[idx];
-                l.fontSize = main ? 24 : 16;
-                l.rectTransform.anchoredPosition = new Vector2(rel / HalfSpan * hw, -TabH - 22f);
-                bool centre = Mathf.Abs(rel) < 6f;
-                l.color = centre ? HudPalette.OffWhite : HudPalette.WithAlpha(main ? HudPalette.EmissiveCyan : HudPalette.OffWhite, 0.85f);
-            }
-
-            for (int i = used; i < _letters.Count; i++)
-            {
-                _letters[i].enabled = false;
             }
         }
         private void UpdateMarkers(float dt, bool anim)
@@ -295,14 +262,14 @@ namespace SpaceCleaner.Gameplay
             }
 
             v.Key = p.Target.Key;
-            float x = p.X * ScaleHalfWidth;
+            float x = p.X * (ScaleHalfWidth - 16f);
             v.Root.anchoredPosition = new Vector2(x, MarkerY);
             v.Icon.Icon = IconOf(p.Target.Kind);
             Color tone = ToneOf(p.Target.Kind);
             bool urgent = p.Target.Urgent;
             float pulse = urgent && anim ? 0.55f + 0.45f * Mathf.Sin(Time.unscaledTime * Mathf.PI * 3.2f) : 1f;
             v.Icon.Tone = urgent ? HudPalette.WithAlpha(HudPalette.WarningRed, pulse) : tone;
-            float size = p.Target.Kind == NavTargetKind.Capsule ? (urgent ? 28f : 22f) : p.Priority >= 70 ? 19f : 16f;
+            float size = p.Target.Kind == NavTargetKind.Capsule ? (urgent ? 28f : 22f) : p.Priority >= 70 ? 21f : 19f;
             v.Icon.rectTransform.sizeDelta = new Vector2(size, size);
 
             bool above = p.Elevation > CompassMath.VerticalThreshold, below = p.Elevation < -CompassMath.VerticalThreshold;
@@ -310,7 +277,7 @@ namespace SpaceCleaner.Gameplay
             if (above || below)
             {
                 v.Vertical.Icon = above ? HudIcon.ChevronUp : HudIcon.ChevronDown;
-                v.Vertical.rectTransform.anchoredPosition = new Vector2(0f, above ? 15f : -15f);
+                v.Vertical.rectTransform.anchoredPosition = new Vector2(17f, above ? 8f : -8f);
                 v.Vertical.Tone = tone;
             }
 
@@ -322,12 +289,13 @@ namespace SpaceCleaner.Gameplay
                 v.Edge.Tone = tone;
             }
 
-            string label = p.ShowLabel ? p.Target.Label : null;
-            Set(v.Label, ref v.LastLabel, label);
-            v.Label.color = urgent ? HudPalette.WarningRed : HudPalette.OffWhite;
+            // reference: icon + distance in the icon's colour; a name only for the selected target / an urgent capsule
             bool centred = Mathf.Abs(p.X) < 0.07f;
+            string label = p.ShowLabel && (p.Target.Kind == NavTargetKind.Selected || urgent || centred) ? p.Target.Label : null;
+            Set(v.Label, ref v.LastLabel, label);
+            v.Label.color = urgent ? HudPalette.WarningRed : tone;
             string sub = null;
-            if (GameSettings.CompassDistances && (p.Priority >= 45 || centred))
+            if (GameSettings.CompassDistances)
             {
                 sub = UiText.NavigationDistance(p.Distance);
                 if (p.Target.Kind == NavTargetKind.Cluster && p.Target.Remaining >= 0f && centred)
@@ -337,10 +305,11 @@ namespace SpaceCleaner.Gameplay
             }
 
             Set(v.Sub, ref v.LastSub, sub);
-            v.Label.rectTransform.anchoredPosition = new Vector2(0f, sub != null ? -33f : -19f);
+            v.Sub.color = urgent ? HudPalette.WarningRed : tone;
+            v.Label.rectTransform.anchoredPosition = new Vector2(0f, sub != null ? -16f * K * 0.95f - 20f : -16f * K * 0.95f);
             Set(v.Merged, ref v.LastMerged, p.Merged > 0 ? "+" + p.Merged : null);
             v.Alpha = anim ? Mathf.MoveTowards(v.Alpha, 1f, dt * 5f) : 1f;
-            SetAlpha(v, v.Alpha);
+            SetAlpha(v, v.Alpha * (p.Pinned ? 1f : Mathf.Max(0.35f, EdgeFade(p.X * HalfSpan))));
         }
 
         private static void Set(Text t, ref string last, string value)
@@ -375,7 +344,7 @@ namespace SpaceCleaner.Gameplay
                 case NavTargetKind.MotherShip: return HudIcon.MotherShip;
                 case NavTargetKind.Cluster: return HudIcon.Cluster;
                 case NavTargetKind.Wreck: return HudIcon.Wreck;
-                case NavTargetKind.Component: return HudIcon.Components;
+                case NavTargetKind.Component: return HudIcon.Chip;
                 case NavTargetKind.Experimental: return HudIcon.Diamond;
                 case NavTargetKind.Selected: return HudIcon.Target;
                 case NavTargetKind.Beacon: return HudIcon.Beacon;
@@ -416,141 +385,68 @@ namespace SpaceCleaner.Gameplay
     }
 
     /// <summary>
-    /// The scale (owner's reference): a fine dotted line, a long tick every 30°, a mid tick every 10°, a dot every 2.5°,
-    /// and the centre bracket "( | )" marking where the player looks.
+    /// The compass of the owner's SVG mock-up: a faint dark plate, a cyan baseline fading at both ends, a tick every 5°
+    /// (taller every 15°, tallest every 30° with the degree label above), the ends fading out, and the orange heading
+    /// pointer at the top centre. Geometry in mock-up units × <see cref="Unit"/>.
     /// </summary>
     public sealed class CompassStripGraphic : HudGraphic
     {
         private float _heading;
 
-        public float HalfSpan { get; set; } = 180f;
+        public float HalfSpan { get; set; } = 60f;
+
+        /// <summary>Pixels per mock-up unit.</summary>
+        public float Unit { get; set; } = 2.4f;
 
         public float Heading { get => _heading; set => SetDirty(ref _heading, Mathf.Round(value * 4f) / 4f); }
 
+        private static readonly Color Plate = new Color(0.02f, 0.047f, 0.082f, 0.65f);   // #050c15 @ .65
+        private static readonly Color Major = new Color(0.8f, 0.89f, 0.93f, 1f);         // #cce3ed
+        private static readonly Color Minor = new Color(0.384f, 0.49f, 0.565f, 1f);      // #627d90
+
         protected override void OnPopulateMesh(VertexHelper vh)
         {
             vh.Clear();
             var r = GetPixelAdjustedRect();
-            float cx = r.center.x, w = r.width * 0.5f, mid = r.center.y;
-            var tick = HudPalette.OffWhite;
-            Line(vh, new Vector2(cx - w, mid), new Vector2(cx + w, mid), 1f, Tint(HudPalette.WithAlpha(tick, 0.35f)));
+            float u = Unit, cx = r.center.x, w = r.width * 0.5f, top = r.yMax;
+            float Y(float svgY) => top - (svgY - 4f) * u;
 
-            float first = Mathf.Ceil((_heading - HalfSpan) / 2.5f) * 2.5f;
-            for (float a = first; a <= _heading + HalfSpan + 0.01f; a += 2.5f)
+            // plate (rounded by a small chamfer), from y 12 to 77 of the mock-up
+            float pt = Y(12f), pb = Y(77f), ch = 5f * u * 0.6f;
+            var plate = Tint(Plate);
+            SolidQuad(vh, new Vector2(cx - w + ch, pb), new Vector2(cx - w, pb + ch), new Vector2(cx + w, pb + ch), new Vector2(cx + w - ch, pb), plate);
+            SolidQuad(vh, new Vector2(cx - w, pb + ch), new Vector2(cx - w, pt - ch), new Vector2(cx + w, pt - ch), new Vector2(cx + w, pb + ch), plate);
+            SolidQuad(vh, new Vector2(cx - w, pt - ch), new Vector2(cx - w + ch, pt), new Vector2(cx + w - ch, pt), new Vector2(cx + w, pt - ch), plate);
+
+            // baseline: cyan, transparent at the ends, 0.65 between 20 % and 80 %
+            float by = Y(40f);
+            int seg = 20;
+            for (int i = 0; i < seg; i++)
+            {
+                float a0 = (float)i / seg, a1 = (float)(i + 1) / seg, m = (a0 + a1) * 0.5f;
+                float alpha = m < 0.2f ? m / 0.2f * 0.65f : m > 0.8f ? (1f - m) / 0.2f * 0.65f : 0.65f;
+                Line(vh, new Vector2(cx - w + a0 * 2f * w, by), new Vector2(cx - w + a1 * 2f * w, by), 1f * u * 0.9f, Tint(HudPalette.WithAlpha(HudPalette.EmissiveCyan, alpha)));
+            }
+
+            // ticks every 5°: 3 units, 7 every 15°, 10 every 30° (drawn upwards), faded towards the ends
+            float first = Mathf.Ceil((_heading - HalfSpan) / 5f) * 5f;
+            for (float a = first; a <= _heading + HalfSpan + 0.01f; a += 5f)
             {
                 float rel = a - _heading;
                 float x = cx + rel / HalfSpan * w;
-                float deg = CompassMath.Wrap360(a);
-                bool major = Mathf.Abs(Mathf.Repeat(deg + 0.5f, 30f) - 0.5f) < 0.6f;
-                bool minor = !major && Mathf.Abs(Mathf.Repeat(deg + 0.5f, 10f) - 0.5f) < 0.6f;
-                float fade = 0.45f + 0.55f * (1f - Mathf.Abs(rel) / HalfSpan);
-                if (major)
-                {
-                    Line(vh, new Vector2(x, mid - 10f), new Vector2(x, mid + 10f), 2f, Tint(HudPalette.WithAlpha(tick, 0.9f * fade)));
-                }
-                else if (minor)
-                {
-                    Line(vh, new Vector2(x, mid - 5f), new Vector2(x, mid + 5f), 1.4f, Tint(HudPalette.WithAlpha(tick, 0.7f * fade)));
-                }
-                else
-                {
-                    Line(vh, new Vector2(x, mid - 1.6f), new Vector2(x, mid + 1.6f), 1.4f, Tint(HudPalette.WithAlpha(tick, 0.55f * fade)));
-                }
+                int deg = Mathf.RoundToInt(CompassMath.Wrap360(a)) % 360;
+                bool major = deg % 30 == 0, mid = !major && deg % 15 == 0;
+                float len = (major ? 10f : mid ? 7f : 3f) * u;
+                var c = HudPalette.WithAlpha(major ? Major : Minor, OrbitalCompass.EdgeFade(rel));
+                Line(vh, new Vector2(x, by), new Vector2(x, by + len), 0.8f * u, Tint(c));
             }
 
-            // centre: bright bar inside "( )" brackets
-            var cyan = HudPalette.EmissiveCyan;
-            GlowLine(vh, new Vector2(cx, mid - 13f), new Vector2(cx, mid + 13f), 3f, cyan);
-            Line(vh, new Vector2(cx, mid - 13f), new Vector2(cx, mid + 13f), 3f, Tint(HudPalette.OffWhite));
-            Bracket(vh, cx - 22f, mid, -1f, cyan);
-            Bracket(vh, cx + 22f, mid, 1f, cyan);
-        }
-
-        private void Bracket(VertexHelper vh, float x, float y, float side, Color c)
-        {
-            var col = Tint(c);
-            Line(vh, new Vector2(x - side * 6f, y + 16f), new Vector2(x, y + 10f), 2f, col);
-            Line(vh, new Vector2(x, y + 10f), new Vector2(x, y - 10f), 2f, col);
-            Line(vh, new Vector2(x, y - 10f), new Vector2(x - side * 6f, y - 16f), 2f, col);
-        }
-    }
-
-    /// <summary>
-    /// The compass panel of the owner's reference: a translucent chamfered plate with a raised title tab, glowing ends,
-    /// a small hexagonal heading box hanging under the centre with a pointer, and a few accent dashes. Kept translucent
-    /// (fill ≈ 0.3) so the space behind stays visible.
-    /// </summary>
-    public sealed class CompassFrameGraphic : HudGraphic
-    {
-        public float TabHeight { get; set; } = 22f;
-        public float PanelHeight { get; set; } = 84f;
-
-        protected override void OnPopulateMesh(VertexHelper vh)
-        {
-            vh.Clear();
-            var r = GetPixelAdjustedRect();
-            float cx = r.center.x, w = r.width * 0.5f, top = r.yMax;
-            float pTop = top - TabHeight, pBot = pTop - PanelHeight;
-            const float ch = 16f;
-            var line = HudPalette.EmissiveCyan;
-            var fill = Tint(new Color(0.02f, 0.16f, 0.2f, 0.32f));
-
-            // panel fill (two quads keep the chamfers)
-            SolidQuad(vh, new Vector2(cx - w + ch, pBot), new Vector2(cx - w, pBot + ch), new Vector2(cx + w, pBot + ch), new Vector2(cx + w - ch, pBot), fill);
-            SolidQuad(vh, new Vector2(cx - w, pBot + ch), new Vector2(cx - w, pTop - ch), new Vector2(cx + w, pTop - ch), new Vector2(cx + w, pBot + ch), fill);
-            SolidQuad(vh, new Vector2(cx - w, pTop - ch), new Vector2(cx - w + ch, pTop), new Vector2(cx + w - ch, pTop), new Vector2(cx + w, pTop - ch), fill);
-
-            // outline with the raised title tab in the middle of the top edge
-            float tabW = Mathf.Min(170f, w * 0.32f);
-            var pts = new[]
-            {
-                new Vector2(cx - w + ch, pBot), new Vector2(cx - w, pBot + ch), new Vector2(cx - w, pTop - ch), new Vector2(cx - w + ch, pTop),
-                new Vector2(cx - tabW - 22f, pTop), new Vector2(cx - tabW, top), new Vector2(cx + tabW, top), new Vector2(cx + tabW + 22f, pTop),
-                new Vector2(cx + w - ch, pTop), new Vector2(cx + w, pTop - ch), new Vector2(cx + w, pBot + ch), new Vector2(cx + w - ch, pBot),
-            };
-            SolidQuad(vh, new Vector2(cx - tabW - 22f, pTop), new Vector2(cx - tabW, top), new Vector2(cx + tabW, top), new Vector2(cx + tabW + 22f, pTop), fill);
-            for (int i = 0; i < pts.Length; i++)
-            {
-                var a = pts[i];
-                var b = pts[(i + 1) % pts.Length];
-                GlowLine(vh, a, b, 1.6f, HudPalette.WithAlpha(line, 0.5f));
-                Line(vh, a, b, 1.6f, Tint(HudPalette.WithAlpha(line, 0.85f)));
-            }
-
-            // glowing ends
-            GlowLine(vh, new Vector2(cx - w + 3f, pBot + ch + 6f), new Vector2(cx - w + 3f, pTop - ch - 6f), 3f, line);
-            GlowLine(vh, new Vector2(cx + w - 3f, pBot + ch + 6f), new Vector2(cx + w - 3f, pTop - ch - 6f), 3f, line);
-
-            // heading box hanging under the centre (hexagon) with its pointer
-            float hb = 58f, hh = 15f, hy = pBot - 6f;
-            var hex = new[]
-            {
-                new Vector2(cx - hb, hy), new Vector2(cx - hb + 12f, hy + hh), new Vector2(cx + hb - 12f, hy + hh), new Vector2(cx + hb, hy),
-                new Vector2(cx + hb - 12f, hy - hh), new Vector2(cx - hb + 12f, hy - hh),
-            };
-            var boxFill = Tint(new Color(0.02f, 0.16f, 0.2f, 0.55f));
-            SolidQuad(vh, hex[0], hex[1], hex[2], hex[3], boxFill);
-            SolidQuad(vh, hex[0], hex[3], hex[4], hex[5], boxFill);
-            for (int i = 0; i < hex.Length; i++)
-            {
-                Line(vh, hex[i], hex[(i + 1) % hex.Length], 1.6f, Tint(line));
-            }
-
-            SolidQuad(vh, new Vector2(cx - 6f, hy + hh + 1f), new Vector2(cx, hy + hh + 8f), new Vector2(cx, hy + hh + 8f), new Vector2(cx + 6f, hy + hh + 1f), Tint(line));
-
-            // accent dashes either side of the heading box and of the tab
-            var dash = Tint(HudPalette.WithAlpha(line, 0.8f));
-            for (int s = -1; s <= 1; s += 2)
-            {
-                float x0 = cx + s * (hb + 30f);
-                Line(vh, new Vector2(x0, hy), new Vector2(x0 + s * 70f, hy), 3f, dash);
-                Line(vh, new Vector2(x0 + s * 82f, hy), new Vector2(x0 + s * 130f, hy), 3f, dash);
-                for (int k = 0; k < 3; k++)
-                {
-                    float tx = cx + s * (tabW + 40f + k * 9f);
-                    Line(vh, new Vector2(tx, pTop + 4f), new Vector2(tx + 5f, pTop + 10f), 2.2f, dash);
-                }
-            }
+            // heading pointer: orange triangle pointing down at the centre (mock-up 356..364, 17..23)
+            var orange = Tint(HudPalette.SafetyOrange);
+            var p0 = new Vector2(cx - 4f * u, Y(17f));
+            var p1 = new Vector2(cx + 4f * u, Y(17f));
+            var p2 = new Vector2(cx, Y(23f));
+            SolidQuad(vh, p0, p1, p2, p2, orange);
         }
     }
 }
