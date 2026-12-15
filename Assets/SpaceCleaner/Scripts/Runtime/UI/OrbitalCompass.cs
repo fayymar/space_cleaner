@@ -189,6 +189,10 @@ namespace SpaceCleaner.Gameplay
                 _tickLabels[i].enabled = false;
             }
         }
+        private readonly List<int> _order = new List<int>();
+        private readonly List<Vector2> _subX = new List<Vector2>();
+        private System.Comparison<int> _byPriority;
+
         private void UpdateMarkers(float dt, bool anim)
         {
             // keep each target's widget (stable key) so it fades instead of popping
@@ -199,9 +203,19 @@ namespace SpaceCleaner.Gameplay
 
             VisibleMarkers = 0;
             var used = new bool[_views.Count];
+            // M14.1: the most important targets claim their distance text first; a lower one next to it shows the icon only
+            _order.Clear();
             for (int i = 0; i < _placed.Count; i++)
             {
-                var p = _placed[i];
+                _order.Add(i);
+            }
+
+            _byPriority ??= (a, b) => _placed[b].Priority.CompareTo(_placed[a].Priority);
+            _order.Sort(_byPriority);
+            _subX.Clear();
+            for (int oi = 0; oi < _order.Count; oi++)
+            {
+                var p = _placed[_order[oi]];
                 int slot = -1;
                 for (int j = 0; j < _views.Count; j++)
                 {
@@ -301,6 +315,21 @@ namespace SpaceCleaner.Gameplay
                 if (p.Target.Kind == NavTargetKind.Cluster && p.Target.Remaining >= 0f && centred)
                 {
                     sub += " · " + UiText.CompassCleared(1f - p.Target.Remaining);
+                }
+
+                float half = centred ? 95f : 38f;
+                foreach (var o in _subX)
+                {
+                    if (Mathf.Abs(o.x - x) < o.y + half + 6f)
+                    {
+                        sub = null;
+                        break;
+                    }
+                }
+
+                if (sub != null)
+                {
+                    _subX.Add(new Vector2(x, half));
                 }
             }
 

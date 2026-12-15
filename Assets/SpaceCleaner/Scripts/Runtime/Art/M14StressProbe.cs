@@ -344,6 +344,10 @@ namespace SpaceCleaner.Gameplay
 
                 yield return null;
                 frames.Add(Time.unscaledDeltaTime * 1000f);
+                if (Time.unscaledDeltaTime > 0.25f)
+                {
+                    Debug.Log($"[Stress] hitch {Time.unscaledDeltaTime * 1000f:0} ms at frame {frames.Count}, last save {root.LastSaveMs:0} ms, t {Time.realtimeSinceStartup:0.0}, gc0 {System.GC.CollectionCount(0)}, heap {System.GC.GetTotalMemory(false) / 1048576} MB, mono {UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong() / 1048576} MB, o2 {root.Session.Oxygen.Current:0.0}, traveling {root.IsTraveling}");
+                }
                 _maxRebuild = Mathf.Max(_maxRebuild, root.Streamer.LastRebuildMs);
                 if (root.Streamer.LastRebuildMs > 0f)
                 {

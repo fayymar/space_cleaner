@@ -655,11 +655,18 @@ namespace SpaceCleaner.Core
 
         public SaveData CreateSaveData(PlayerPose pose, string gameVersion)
         {
+            var sw = System.Diagnostics.Stopwatch.StartNew();
             var data = CreateBaseSaveData(pose, gameVersion);
+            double a = sw.Elapsed.TotalMilliseconds;
             WriteResearch(data);
+            double b = sw.Elapsed.TotalMilliseconds;
             WriteEquipment(data);
+            LastSaveBreakdown = $"base {a:0} ms, research {b - a:0} ms, equipment {sw.Elapsed.TotalMilliseconds - b:0} ms";
             return data;
         }
+
+        /// <summary>M14.1 diagnostics: where the last <see cref="CreateSaveData"/> spent its time.</summary>
+        public string LastSaveBreakdown { get; private set; } = string.Empty;
 
         private SaveData CreateBaseSaveData(PlayerPose pose, string gameVersion)
         {

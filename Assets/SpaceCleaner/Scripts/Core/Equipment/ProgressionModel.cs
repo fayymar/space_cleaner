@@ -34,6 +34,13 @@ namespace SpaceCleaner.Core
 
         /// <summary>M14: pieces per minute grow in dense clusters (less flying between pieces) compared with an even field.</summary>
         public double ClusteredRateFactor = 1.8;
+
+        /// <summary>
+        /// M14.1: share of the nominal rate the real equipment chain delivers (1 = the old nominal assumption). Measured by
+        /// EconomyValidationTests: beacon Mk I ≈ 1.0, Mk III ≈ 0.42–0.54 (runs out of pieces in reach), vessel ≈ 0.12–0.16.
+        /// </summary>
+        public double BeaconEfficiency = 1.0;
+        public double VesselEfficiency = 1.0;
     }
 
     /// <summary>One line of the simulated timeline.</summary>
@@ -69,11 +76,46 @@ namespace SpaceCleaner.Core
 
             /// <summary>Cheapest available item first (any order).</summary>
             Cheapest = 2,
+
+            /// <summary>M14.1: logistics first (holds, container, compactor, haulers).</summary>
+            Logistics = 3,
+
+            /// <summary>M14.1: research first (scanner generations, lab slots), then the essentials.</summary>
+            ResearchFirst = 4,
+
+            /// <summary>M14.1: poor choices first (armour, lamp, shields, jetpack before holds and tools).</summary>
+            Suboptimal = 5,
+
+            /// <summary>M14.1: only what the way home needs (holds, magnet, cutter, oxygen); the rest much later.</summary>
+            RushHome = 6,
+
+            /// <summary>M14.1: buys every item in shop order as soon as it is affordable (completionist).</summary>
+            Completionist = 7,
+        }
+
+        /// <summary>One hourly snapshot of a run.</summary>
+        public readonly struct Checkpoint
+        {
+            public readonly double Minutes, Credits, Fuel, Recycled;
+            public readonly int Researched, Bought;
+
+            public Checkpoint(double minutes, double credits, double fuel, double recycled, int researched, int bought)
+            {
+                Minutes = minutes;
+                Credits = credits;
+                Fuel = fuel;
+                Recycled = recycled;
+                Researched = researched;
+                Bought = bought;
+            }
         }
 
         public sealed class Result
         {
             public readonly List<ProgressionEvent> Events = new List<ProgressionEvent>();
+
+            /// <summary>M14.1: credits in hand, fuel, recycled units, research and purchases every hour.</summary>
+            public readonly List<Checkpoint> Hourly = new List<Checkpoint>();
             public double FuelGoalMinutes = double.NaN;
             public double AllBoughtMinutes = double.NaN;
             public double FullCleanMinutes = double.NaN;
@@ -288,6 +330,7 @@ namespace SpaceCleaner.Core
                     double perBeacon = eq.Beacon.UnitsPerSecondByTier[Math.Min(bt, eq.Beacon.UnitsPerSecondByTier.Length) - 1] * s.SectorUnitScale(sector) * 60;
                     // without haulers a beacon stops when full and the player empties it now and then (half the time)
                     double duty = Tier(UpgradeEffectKind.HaulerDroneCount) > 0 ? 1 : 0.5;
+                    duty *= p.BeaconEfficiency;
                     auto += beacons * perBeacon * dt * duty;
                     Add(r, "beacons", beacons * perBeacon * dt * duty);
                 }
@@ -297,6 +340,7 @@ namespace SpaceCleaner.Core
                 {
                     double v = eq.Vessel.UnitsPerSecondByTier[Math.Min(vt, eq.Vessel.UnitsPerSecondByTier.Length) - 1] * s.SectorUnitScale(sector) * 60;
                     double duty = Tier(UpgradeEffectKind.StationTier) > 0 ? 0.9 : 0.4; // without a station it waits for unloading
+                    duty *= p.VesselEfficiency;
                     auto += v * dt * duty;
                     Add(r, "salvage vessel", v * dt * duty);
                 }
@@ -321,6 +365,10 @@ namespace SpaceCleaner.Core
                 recycled += gained;
                 credits += gained * b.CreditsPerUnit + auto * bonus * b.CreditsPerUnit;
                 fuel += gained * b.FuelPerUnit;
+                if (minutes >= (r.Hourly.Count + 1) * 60.0)
+                {
+                    r.Hourly.Add(new Checkpoint(minutes, credits, fuel, recycled, researched.Count, r.Bought));
+                }
                 Add(r, "manual", fromSmall + Math.Min(fromWrecks, manual * wreckShare));
 
                 // the current sector is done: move on (counted in the next step)
@@ -487,6 +535,11 @@ namespace SpaceCleaner.Core
                                   || u.Effect == UpgradeEffectKind.StationTier || u.Effect == UpgradeEffectKind.VesselTier;
                 bool essential = u.Effect == UpgradeEffectKind.InventoryCapacity || u.Effect == UpgradeEffectKind.CutterTier || u.Effect == UpgradeEffectKind.MagnetTier
                                  || u.Effect == UpgradeEffectKind.OxygenCapacity;
+                bool logistics = u.Effect == UpgradeEffectKind.InventoryCapacity || u.Effect == UpgradeEffectKind.ContainerTier
+                                 || u.Effect == UpgradeEffectKind.CompactorTier || u.Effect == UpgradeEffectKind.HaulerDroneCount;
+                bool research = u.Effect == UpgradeEffectKind.ScannerTier || u.Effect == UpgradeEffectKind.LabSlots;
+                bool poor = u.Effect == UpgradeEffectKind.ArmorTier || u.Effect == UpgradeEffectKind.FlashlightTier
+                            || u.Effect == UpgradeEffectKind.RadiationShieldTier || u.Effect == UpgradeEffectKind.JetpackSpeedPercent;
                 double score = u.CostCredits;
                 switch (strategy)
                 {
@@ -495,6 +548,21 @@ namespace SpaceCleaner.Core
                         break;
                     case Strategy.AutomationFirst:
                         score *= automation ? 0.25 : essential ? 0.6 : 1.5;
+                        break;
+                    case Strategy.Logistics:
+                        score *= logistics ? 0.2 : essential ? 0.5 : 1.5;
+                        break;
+                    case Strategy.ResearchFirst:
+                        score *= research ? 0.15 : essential ? 0.6 : 1.4;
+                        break;
+                    case Strategy.Suboptimal:
+                        score *= poor ? 0.1 : essential ? 3.0 : 1.0;
+                        break;
+                    case Strategy.RushHome:
+                        score *= essential ? 0.2 : 20.0;
+                        break;
+                    case Strategy.Completionist:
+                        score = b.Upgrades.IndexOf(u);
                         break;
                 }
 

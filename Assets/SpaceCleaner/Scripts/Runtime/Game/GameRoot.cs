@@ -647,6 +647,9 @@ namespace SpaceCleaner.Gameplay
         }
 
         /// <summary>Writes the save file now. Returns false (and shows a message) on failure.</summary>
+        /// <summary>M14.1: duration of the last save (snapshot + write), for the stress probe.</summary>
+        public double LastSaveMs { get; private set; }
+
         public bool SaveNow(bool announce = false)
         {
             if (Session == null || _store == null || player == null || _saveWritesBlocked)
@@ -662,7 +665,17 @@ namespace SpaceCleaner.Gameplay
 
             try
             {
-                _store.Save(Session.CreateSaveData(PoseForSave(), Application.version));
+                var sw = System.Diagnostics.Stopwatch.StartNew();
+                int gc0 = System.GC.CollectionCount(0), gc2 = System.GC.CollectionCount(System.GC.MaxGeneration);
+                var data = Session.CreateSaveData(PoseForSave(), Application.version);
+                long built = sw.ElapsedMilliseconds;
+                _store.Save(data);
+                LastSaveMs = sw.Elapsed.TotalMilliseconds;
+                if (LastSaveMs > 50)
+                {
+                    Debug.Log($"[SpaceCleaner] Save took {LastSaveMs:0} ms (build {built} ms: {Session.LastSaveBreakdown}; write {LastSaveMs - built:0} ms; GC during build: {System.GC.CollectionCount(0) - gc0} young / {System.GC.CollectionCount(System.GC.MaxGeneration) - gc2} full)");
+                }
+
                 _autosaveTimer = 0f;
                 if (announce)
                 {

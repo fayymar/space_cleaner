@@ -460,6 +460,27 @@ namespace SpaceCleaner.Core
         /// <summary>Stable fingerprint: changes whenever a save's ids would mean other pieces.</summary>
         public ulong Fingerprint()
         {
+            // M14.1: cached — the full string of every slot was rebuilt on each call (per stored piece on every save),
+            // which allocated hundreds of KB per call and made autosaves of a late game take 0.2–1.5 s in the player.
+            // The layout is immutable once built; the cache is keyed on the arrays it hashes in case they are replaced.
+            if (_fingerprintValid && ReferenceEquals(_fpWrecks, Wrecks) && ReferenceEquals(_fpClusters, _clusters))
+            {
+                return _fingerprint;
+            }
+
+            _fingerprint = ComputeFingerprint();
+            _fpWrecks = Wrecks;
+            _fpClusters = _clusters;
+            _fingerprintValid = true;
+            return _fingerprint;
+        }
+
+        private ulong _fingerprint;
+        private bool _fingerprintValid;
+        private object _fpWrecks, _fpClusters;
+
+        private ulong ComputeFingerprint()
+        {
             var parts = new List<string>
             {
                 _seed.ToString(System.Globalization.CultureInfo.InvariantCulture),
