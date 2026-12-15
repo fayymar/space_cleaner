@@ -166,6 +166,56 @@ namespace SpaceCleaner.Gameplay
             set => SetFloat("highlight_range", ClampOr(value, MinHighlightRange, MaxHighlightRange, DefaultHighlightRange));
         }
 
+        // ---------------------------------------------------------------- M14.1: Orbital Compass
+
+        public const float MinCompassRange = 100f;
+        public const float MaxCompassRange = 2000f;
+        public const float DefaultCompassRange = 600f;
+
+        public static bool CompassEnabled
+        {
+            get => GetInt("compass_on", 1) != 0;
+            set => SetInt("compass_on", value ? 1 : 0);
+        }
+
+        /// <summary>Size of the compass on top of the HUD scale (0.75–1.3).</summary>
+        public static float CompassScale
+        {
+            get => ClampOr(GetFloat("compass_scale", 1f), MinHudScale, MaxHudScale, 1f);
+            set => SetFloat("compass_scale", ClampOr(value, MinHudScale, MaxHudScale, 1f));
+        }
+
+        public static float CompassOpacity
+        {
+            get => ClampOr(GetFloat("compass_opacity", 1f), MinHudOpacity, 1f, 1f);
+            set => SetFloat("compass_opacity", ClampOr(value, MinHudOpacity, 1f, 1f));
+        }
+
+        /// <summary>Metres within which ordinary markers are shown (the capsule, the ship and the selected target always are).</summary>
+        public static float CompassRange
+        {
+            get => ClampOr(GetFloat("compass_range", DefaultCompassRange), MinCompassRange, MaxCompassRange, DefaultCompassRange);
+            set => SetFloat("compass_range", ClampOr(value, MinCompassRange, MaxCompassRange, DefaultCompassRange));
+        }
+
+        public static bool CompassClusters
+        {
+            get => GetInt("compass_clusters", 1) != 0;
+            set => SetInt("compass_clusters", value ? 1 : 0);
+        }
+
+        public static bool CompassEquipment
+        {
+            get => GetInt("compass_equipment", 1) != 0;
+            set => SetInt("compass_equipment", value ? 1 : 0);
+        }
+
+        public static bool CompassDistances
+        {
+            get => GetInt("compass_distances", 1) != 0;
+            set => SetInt("compass_distances", value ? 1 : 0);
+        }
+
         // ---------------------------------------------------------------- M12: scanner and the F key
 
         public const float MinLongPress = 0.25f;

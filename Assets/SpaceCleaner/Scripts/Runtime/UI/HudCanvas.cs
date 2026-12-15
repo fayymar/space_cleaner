@@ -38,9 +38,14 @@ namespace SpaceCleaner.Gameplay
         private readonly List<HudGraphic> _graphics = new List<HudGraphic>();
         private readonly List<RectTransform> _scaled = new List<RectTransform>();
 
-        // oxygen
-        private SegmentedArcGauge _o2Arc;
-        private Text _o2Text, _o2Warning;
+        // oxygen (M14.1: horizontal bar, bottom left)
+        private SegmentedBarGauge _o2Bar;
+        private Text _o2Label, _o2Text, _o2Warning;
+        private VectorIcon _o2Icon;
+        private OrbitalCompass _compass;
+
+        /// <summary>M14.1: the horizontal navigation compass at the top centre.</summary>
+        public OrbitalCompass Compass => _compass;
         private float _o2Shown = 1f;
         // cargo / fuel
         private SegmentedBarGauge _cargoGauge, _fuelGauge;
@@ -150,6 +155,8 @@ namespace SpaceCleaner.Gameplay
             BuildTools();
             BuildCentre();
             BuildNotifications();
+            _compass = gameObject.AddComponent<OrbitalCompass>();
+            _compass.Build(root, _safe, _scaled);
             _scannerHud = gameObject.AddComponent<ScannerHud>();
             _scannerHud.Build(root, _safe, all, _scaled);
             ApplySettings(true);
@@ -165,60 +172,71 @@ namespace SpaceCleaner.Gameplay
 
         private void BuildOxygen()
         {
-            var g = Group("Oxygen", new Vector2(0.5f, 1f), new Vector2(0f, -30f));
-            var arcRt = Rect("O2Arc", g, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -88f), new Vector2(10f, 10f));
-            arcRt.pivot = new Vector2(0.5f, 0.5f);
-            _o2Arc = Add<SegmentedArcGauge>(arcRt);
-            _o2Arc.Radius = 330f;
-            _o2Arc.SpanDegrees = 54f;
-            _o2Arc.Segments = 30;
-            _o2Arc.Thickness = 11f;
-            _o2Text = Label("O2Value", g, 26, HudPalette.OffWhite, TextAnchor.MiddleCenter, bold: true);
-            Place(_o2Text.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -118f), new Vector2(360f, 34f));
-            // critical warnings live in their own group: readable even with a transparent HUD or hints switched off
-            var crit = Rect("Critical", g, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), Vector2.zero, Vector2.zero);
+            // M14.1 approved layout: oxygen bottom left — label, seconds, horizontal segmented bar
+            var g = Group("Oxygen", new Vector2(0f, 0f), new Vector2(48f, 36f));
+            _o2Icon = Icon("Icon", g, HudIcon.LifeSupport, new Vector2(0f, 0f), new Vector2(10f, 44f), 18f);
+            _o2Icon.Tone = HudPalette.EmissiveCyan;
+            _o2Label = Label("Label", g, 16, HudPalette.OffWhite, TextAnchor.MiddleLeft, bold: true);
+            Place(_o2Label.rectTransform, new Vector2(0f, 0f), new Vector2(28f, 44f), new Vector2(180f, 22f), new Vector2(0f, 0.5f));
+            _o2Text = Label("O2Value", g, 24, HudPalette.OffWhite, TextAnchor.MiddleRight, bold: true);
+            Place(_o2Text.rectTransform, new Vector2(0f, 0f), new Vector2(328f, 44f), new Vector2(200f, 30f), new Vector2(1f, 0.5f));
+            var barRt = Rect("O2Bar", g, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 14f), new Vector2(328f, 12f));
+            barRt.pivot = new Vector2(0f, 0.5f);
+            _o2Bar = Add<SegmentedBarGauge>(barRt);
+            _o2Bar.Vertical = false;
+            _o2Bar.Segments = 24;
+            _o2Bar.Gap = 3f;
+            _o2Bar.Fill = HudPalette.EmissiveCyan;
+
+            // critical warnings live in their own group under the compass: readable with a transparent HUD or hints off
+            var crit = Rect("Critical", _safe, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -196f), Vector2.zero);
+            _scaled.Add(crit);
             _criticalGroup = crit.gameObject.AddComponent<CanvasGroup>();
             _criticalGroup.ignoreParentGroups = true;
             _criticalGroup.interactable = false;
             _criticalGroup.blocksRaycasts = false;
-            _o2Warning = Label("O2Warning", crit, 20, HudPalette.WarningRed, TextAnchor.MiddleCenter, bold: true);
-            Place(_o2Warning.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -150f), new Vector2(700f, 28f));
+            _o2Warning = Label("O2Warning", crit, 22, HudPalette.WarningRed, TextAnchor.MiddleCenter, bold: true);
+            Place(_o2Warning.rectTransform, new Vector2(0.5f, 1f), Vector2.zero, new Vector2(760f, 30f));
         }
 
         private void BuildCargo()
         {
-            var g = Group("Cargo", new Vector2(0f, 0.5f), new Vector2(58f, 10f));
-            _cargoIcon = Icon("Icon", g, HudIcon.Cargo, new Vector2(0f, 0.5f), new Vector2(0f, 196f), 20f);
-            _cargoLabel = Label("Label", g, 17, HudPalette.OffWhite, TextAnchor.MiddleLeft, bold: true);
-            Place(_cargoLabel.rectTransform, new Vector2(0f, 0.5f), new Vector2(28f, 196f), new Vector2(300f, 24f), new Vector2(0f, 0.5f));
-            var gaugeRt = Rect("Gauge", g, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(2f, 0f), new Vector2(16f, 340f));
-            gaugeRt.pivot = new Vector2(0f, 0.5f);
+            // M14.1 approved layout: cargo bottom right — label, used / capacity, horizontal segmented bar; notes above
+            var g = Group("Cargo", new Vector2(1f, 0f), new Vector2(-48f, 36f));
+            _cargoIcon = Icon("Icon", g, HudIcon.Cargo, new Vector2(1f, 0f), new Vector2(-318f, 44f), 18f);
+            _cargoLabel = Label("Label", g, 16, HudPalette.OffWhite, TextAnchor.MiddleLeft, bold: true);
+            Place(_cargoLabel.rectTransform, new Vector2(1f, 0f), new Vector2(-300f, 44f), new Vector2(160f, 22f), new Vector2(0f, 0.5f));
+            _cargoValue = Label("Value", g, 24, HudPalette.OffWhite, TextAnchor.MiddleRight, bold: true);
+            Place(_cargoValue.rectTransform, new Vector2(1f, 0f), new Vector2(0f, 44f), new Vector2(240f, 30f), new Vector2(1f, 0.5f));
+            var gaugeRt = Rect("Gauge", g, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(0f, 14f), new Vector2(328f, 12f));
+            gaugeRt.pivot = new Vector2(1f, 0.5f);
             _cargoGauge = Add<SegmentedBarGauge>(gaugeRt);
-            _cargoGauge.Segments = 20;
+            _cargoGauge.Vertical = false;
+            _cargoGauge.Segments = 24;
+            _cargoGauge.Gap = 3f;
             _cargoGauge.Fill = HudPalette.SafetyOrange;
-            _cargoValue = Label("Value", g, 30, HudPalette.OffWhite, TextAnchor.MiddleLeft, bold: true);
-            Place(_cargoValue.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, -200f), new Vector2(420f, 36f), new Vector2(0f, 0.5f));
-            _cargoNote = Label("Jetpack", g, 17, HudPalette.Neutral, TextAnchor.MiddleLeft);
-            Place(_cargoNote.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, -230f), new Vector2(420f, 22f), new Vector2(0f, 0.5f));
-            _cargoWarning = Label("Full", g, 18, HudPalette.SafetyOrange, TextAnchor.MiddleLeft, bold: true);
-            Place(_cargoWarning.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, -258f), new Vector2(460f, 24f), new Vector2(0f, 0.5f));
+            _cargoNote = Label("Jetpack", g, 15, HudPalette.Neutral, TextAnchor.MiddleRight);
+            Place(_cargoNote.rectTransform, new Vector2(1f, 0f), new Vector2(0f, 72f), new Vector2(420f, 20f), new Vector2(1f, 0.5f));
+            _cargoWarning = Label("Full", g, 17, HudPalette.SafetyOrange, TextAnchor.MiddleRight, bold: true);
+            Place(_cargoWarning.rectTransform, new Vector2(1f, 0f), new Vector2(0f, 94f), new Vector2(460f, 22f), new Vector2(1f, 0.5f));
         }
 
         private void BuildFuel()
         {
             var g = Group("Fuel", new Vector2(1f, 0.5f), new Vector2(-58f, 10f));
-            _fuelIcon = Icon("Icon", g, HudIcon.Fuel, new Vector2(1f, 0.5f), new Vector2(-10f, 196f), 20f);
-            _fuelLabel = Label("Label", g, 17, HudPalette.OffWhite, TextAnchor.MiddleRight, bold: true);
-            Place(_fuelLabel.rectTransform, new Vector2(1f, 0.5f), new Vector2(-28f, 196f), new Vector2(300f, 24f), new Vector2(1f, 0.5f));
-            var gaugeRt = Rect("Gauge", g, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-2f, 0f), new Vector2(16f, 340f));
+            _fuelIcon = Icon("Icon", g, HudIcon.Fuel, new Vector2(1f, 0.5f), new Vector2(-8f, 198f), 18f);
+            _fuelLabel = Label("Label", g, 15, HudPalette.OffWhite, TextAnchor.MiddleRight, bold: true);
+            Place(_fuelLabel.rectTransform, new Vector2(1f, 0.5f), new Vector2(-26f, 198f), new Vector2(300f, 22f), new Vector2(1f, 0.5f));
+            // M14.1: compact — a shorter gauge on the right edge, current / needed under it
+            var gaugeRt = Rect("Gauge", g, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-2f, 70f), new Vector2(12f, 220f));
             gaugeRt.pivot = new Vector2(1f, 0.5f);
             _fuelGauge = Add<SegmentedBarGauge>(gaugeRt);
-            _fuelGauge.Segments = 20;
+            _fuelGauge.Segments = 14;
             _fuelGauge.Fill = HudPalette.EmissiveCyan;
-            _fuelValue = Label("Value", g, 26, HudPalette.OffWhite, TextAnchor.MiddleRight, bold: true);
-            Place(_fuelValue.rectTransform, new Vector2(1f, 0.5f), new Vector2(0f, -200f), new Vector2(520f, 34f), new Vector2(1f, 0.5f));
-            _fuelNote = Label("Note", g, 17, HudPalette.EmissiveCyan, TextAnchor.MiddleRight);
-            Place(_fuelNote.rectTransform, new Vector2(1f, 0.5f), new Vector2(0f, -230f), new Vector2(520f, 22f), new Vector2(1f, 0.5f));
+            _fuelValue = Label("Value", g, 20, HudPalette.OffWhite, TextAnchor.MiddleRight, bold: true);
+            Place(_fuelValue.rectTransform, new Vector2(1f, 0.5f), new Vector2(0f, -60f), new Vector2(420f, 26f), new Vector2(1f, 0.5f));
+            _fuelNote = Label("Note", g, 15, HudPalette.EmissiveCyan, TextAnchor.MiddleRight);
+            Place(_fuelNote.rectTransform, new Vector2(1f, 0.5f), new Vector2(0f, -84f), new Vector2(420f, 20f), new Vector2(1f, 0.5f));
         }
 
         private void BuildProgress()
@@ -522,6 +540,7 @@ namespace SpaceCleaner.Gameplay
 
             UpdateCentre(s, dt, anim, tools);
             UpdateNotifications(s);
+            _compass.Tick(_safe.rect.width, dt, anim);
         }
 
         private static float Approach(float shown, float target, float dt, bool anim, float speed = 6f)
@@ -533,7 +552,8 @@ namespace SpaceCleaner.Gameplay
         {
             var status = s.Oxygen.Status;
             _o2Shown = Approach(_o2Shown, (float)s.Oxygen.Fraction, dt, anim, 5f);
-            _o2Arc.Value = _o2Shown;
+            _o2Bar.Value = _o2Shown;
+            _o2Label.text = UiText.HudOxygen;
             bool outside = !_root.PlayerInOxygenZone;
             Color tone;
             float pulse = 0f;
@@ -552,8 +572,9 @@ namespace SpaceCleaner.Gameplay
                     break;
             }
 
-            _o2Arc.Fill = tone;
-            _o2Arc.Pulse = pulse;
+            _o2Bar.Fill = tone;
+            _o2Bar.Pulse = pulse;
+            _o2Icon.Tone = tone;
             _o2Text.text = UiText.HudOxygenSeconds(s.Oxygen.Current);
             _o2Text.color = status == OxygenStatus.Normal ? HudPalette.OffWhite : tone;
 

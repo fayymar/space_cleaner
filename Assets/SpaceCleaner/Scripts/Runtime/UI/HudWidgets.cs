@@ -468,6 +468,17 @@ namespace SpaceCleaner.Gameplay
         Shredder,
         Container,
         Beacon,
+
+        // M14.1 Orbital Compass markers (shape carries the meaning; colour only helps)
+        Capsule,
+        MotherShip,
+        Cluster,
+        Wreck,
+        Station,
+        Vessel,
+        Target,
+        ChevronUp,
+        ChevronDown,
     }
 
     /// <summary>A12: crisp line icons (unit box −1..1, drawn with the HUD stroke and glow). Extensible: add a shape.</summary>
@@ -628,6 +639,57 @@ namespace SpaceCleaner.Gameplay
                 P(-0.45f, -0.5f, -0.45f, 0.5f), P(0.15f, -0.5f, 0.15f, 0.5f),
                 Arc(0.75f, 0f, 0.18f, 0f, 360f, 8),
             },
+
+            // M14.1: capsule pod (dome, body, side hatch)
+            [HudIcon.Capsule] = new[]
+            {
+                Arc(0f, 0.1f, 0.6f, 0f, 180f, 10), P(-0.6f, 0.1f, -0.7f, -0.75f, 0.7f, -0.75f, 0.6f, 0.1f),
+                P(-0.22f, -0.15f, 0.22f, -0.15f, 0.22f, -0.55f, -0.22f, -0.55f, -0.22f, -0.15f),
+            },
+
+            // M14.1: mother ship seen from above (long hull, side modules)
+            [HudIcon.MotherShip] = new[]
+            {
+                P(0f, 0.95f, 0.3f, 0.45f, 0.3f, -0.85f, -0.3f, -0.85f, -0.3f, 0.45f, 0f, 0.95f),
+                P(-0.3f, 0.05f, -0.85f, -0.3f, -0.85f, -0.6f, -0.3f, -0.45f), P(0.3f, 0.05f, 0.85f, -0.3f, 0.85f, -0.6f, 0.3f, -0.45f),
+            },
+
+            // M14.1: debris cluster (three clumps of different size)
+            [HudIcon.Cluster] = new[]
+            {
+                Arc(-0.38f, -0.25f, 0.38f, 0f, 360f, 10), Arc(0.4f, -0.3f, 0.28f, 0f, 360f, 8), Arc(0.05f, 0.42f, 0.32f, 0f, 360f, 8),
+            },
+
+            // M14.1: wreck (broken girder: L-beam with a gap and a torn end)
+            [HudIcon.Wreck] = new[]
+            {
+                P(-0.85f, 0.55f, -0.85f, -0.75f, -0.05f, -0.75f), P(0.2f, -0.75f, 0.85f, -0.75f, 0.6f, -0.45f, 0.8f, -0.2f),
+                P(-0.85f, -0.05f, -0.35f, -0.75f), P(-0.85f, 0.55f, -0.5f, 0.85f),
+            },
+
+            // M14.1: recycling station (ring with two spokes and a core)
+            [HudIcon.Station] = new[]
+            {
+                Arc(0f, 0f, 0.85f, 0f, 360f, 20), Arc(0f, 0f, 0.22f, 0f, 360f, 10),
+                P(-0.85f, 0f, -0.22f, 0f), P(0.22f, 0f, 0.85f, 0f),
+            },
+
+            // M14.1: salvage vessel (wide intake mouth in front of a hull)
+            [HudIcon.Vessel] = new[]
+            {
+                P(-0.85f, 0.85f, -0.4f, 0.3f, -0.4f, -0.85f, 0.4f, -0.85f, 0.4f, 0.3f, 0.85f, 0.85f),
+                P(-0.4f, 0.3f, 0.4f, 0.3f),
+            },
+
+            // M14.1: selected target (four corner brackets)
+            [HudIcon.Target] = new[]
+            {
+                P(-0.9f, 0.45f, -0.9f, 0.9f, -0.45f, 0.9f), P(0.45f, 0.9f, 0.9f, 0.9f, 0.9f, 0.45f),
+                P(0.9f, -0.45f, 0.9f, -0.9f, 0.45f, -0.9f), P(-0.45f, -0.9f, -0.9f, -0.9f, -0.9f, -0.45f),
+            },
+
+            [HudIcon.ChevronUp] = new[] { P(-0.7f, -0.3f, 0f, 0.45f, 0.7f, -0.3f) },
+            [HudIcon.ChevronDown] = new[] { P(-0.7f, 0.3f, 0f, -0.45f, 0.7f, 0.3f) },
 
             // M13: mast with coil rings and three legs
             [HudIcon.Beacon] = new[]

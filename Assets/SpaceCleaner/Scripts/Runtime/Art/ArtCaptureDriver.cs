@@ -98,6 +98,14 @@ namespace SpaceCleaner.Gameplay
                 yield break;
             }
 
+            if (Arg("-sc-scenario") == "compass")
+            {
+                yield return CompassShots(root, tag);
+                Debug.Log("[ArtCapture] done: " + _dir);
+                Application.Quit(0);
+                yield break;
+            }
+
             if (Arg("-sc-scenario") == "m14")
             {
                 yield return M14(root, tag);

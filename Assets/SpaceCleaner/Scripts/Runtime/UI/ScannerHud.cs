@@ -56,20 +56,20 @@ namespace SpaceCleaner.Gameplay
         public void Build(GameRoot root, RectTransform safe, RectTransform full, List<RectTransform> scaled)
         {
             _root = root;
-            // indicator (bottom left, inside the safe band, scales with the HUD)
-            _indicator = UiKit.At("Scanner", safe, new Vector2(0f, 0f), new Vector2(48f, 40f), new Vector2(360f, 78f), new Vector2(0f, 0f));
+            // M14.1 HUD layout: a compact indicator right next to the oxygen bar (bottom left), never over other elements
+            _indicator = UiKit.At("Scanner", safe, new Vector2(0f, 0f), new Vector2(392f, 34f), new Vector2(232f, 58f), new Vector2(0f, 0f));
             scaled.Add(_indicator);
-            _frame = UiKit.Frame(_indicator, HudPalette.WithAlpha(HudPalette.EmissiveCyan, 0.5f), 0.32f, 8f, 1.3f);
-            var cap = UiKit.At("Key", _indicator, new Vector2(0f, 0.5f), new Vector2(12f, 8f), new Vector2(30f, 26f), new Vector2(0f, 0.5f));
+            _frame = UiKit.Frame(_indicator, HudPalette.WithAlpha(HudPalette.EmissiveCyan, 0.45f), 0.22f, 7f, 1.2f);
+            var cap = UiKit.At("Key", _indicator, new Vector2(0f, 0.5f), new Vector2(10f, 0f), new Vector2(28f, 26f), new Vector2(0f, 0.5f));
             UiKit.Frame(cap, HudPalette.WithAlpha(HudPalette.OffWhite, 0.8f), 0.45f, 4f, 1.2f);
             _key = UiKit.Label(cap, "K", 15, HudPalette.OffWhite, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, bold: true);
             _key.text = "F";
-            _icon = UiKit.Icon(_indicator, "Icon", HudIcon.Scanner, new Vector2(0f, 0.5f), new Vector2(64f, 8f), 24f, HudPalette.EmissiveCyan);
-            _name = UiKit.Label(_indicator, "Name", 16, HudPalette.OffWhite, TextAnchor.MiddleLeft, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(86f, -12f), new Vector2(260f, 22f), bold: true);
+            _icon = UiKit.Icon(_indicator, "Icon", HudIcon.Scanner, new Vector2(0f, 0.5f), new Vector2(56f, 0f), 20f, HudPalette.EmissiveCyan);
+            _name = UiKit.Label(_indicator, "Name", 14, HudPalette.OffWhite, TextAnchor.MiddleLeft, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(74f, -6f), new Vector2(156f, 18f), bold: true);
             _name.rectTransform.pivot = new Vector2(0f, 1f);
-            _state = UiKit.Label(_indicator, "State", 15, HudPalette.EmissiveCyan, TextAnchor.MiddleLeft, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(86f, -36f), new Vector2(260f, 20f));
+            _state = UiKit.Label(_indicator, "State", 13, HudPalette.EmissiveCyan, TextAnchor.MiddleLeft, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(74f, -24f), new Vector2(156f, 18f));
             _state.rectTransform.pivot = new Vector2(0f, 1f);
-            var barRt = UiKit.At("Bar", _indicator, new Vector2(0f, 0f), new Vector2(86f, 10f), new Vector2(258f, 5f), new Vector2(0f, 0f));
+            var barRt = UiKit.At("Bar", _indicator, new Vector2(0f, 0f), new Vector2(74f, 8f), new Vector2(148f, 4f), new Vector2(0f, 0f));
             _bar = barRt.gameObject.AddComponent<SegmentedBarGauge>();
             _bar.Vertical = false;
             _bar.Segments = 12;

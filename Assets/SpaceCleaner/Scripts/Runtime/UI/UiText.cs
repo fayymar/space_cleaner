@@ -186,6 +186,7 @@ namespace SpaceCleaner.Gameplay
 
         public static string HudCargo => T("ГРУЗ", "CARGO");
         public static string HudFuel => T("ТОПЛИВО", "FUEL");
+        public static string HudOxygen => T("КИСЛОРОД", "OXYGEN");
         public static string HudSectorProgress => T("ПРОГРЕСС ОЧИСТКИ СЕКТОРА", "SECTOR CLEANUP");
         public static string HudOrbitProgress(double fraction) => T("Вся орбита  ", "Whole orbit  ") + PercentAdaptive(fraction);
         public static string HudCredits => T("КРЕДИТЫ", "CREDITS");

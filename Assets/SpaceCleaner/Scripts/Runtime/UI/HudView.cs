@@ -1399,6 +1399,20 @@ namespace SpaceCleaner.Gameplay
             GameSettings.DebrisHighlightRange = Mathf.Round(SliderRow(UiText.SettingsHighlightRange, GameSettings.DebrisHighlightRange,
                 GameSettings.MinHighlightRange, GameSettings.MaxHighlightRange, UiText.SettingsValueMetres(GameSettings.DebrisHighlightRange)) / 5f) * 5f;
             GUI.enabled = true;
+
+            // M14.1 Orbital Compass (critical warnings stay on even with every marker type off)
+            GUILayout.Space(14);
+            GUILayout.Label(UiText.SettingsCompassTitle, _label, GUILayout.Height(30));
+            GameSettings.CompassEnabled = GUILayout.Toggle(GameSettings.CompassEnabled, "  " + UiText.SettingsCompass, _toggle, GUILayout.Height(40));
+            GUI.enabled = GameSettings.CompassEnabled;
+            GameSettings.CompassScale = SliderRow(UiText.SettingsCompassScale, GameSettings.CompassScale, GameSettings.MinHudScale, GameSettings.MaxHudScale, UiText.SettingsValuePercent(GameSettings.CompassScale));
+            GameSettings.CompassOpacity = SliderRow(UiText.SettingsCompassOpacity, GameSettings.CompassOpacity, GameSettings.MinHudOpacity, 1f, UiText.SettingsValuePercent(GameSettings.CompassOpacity));
+            GameSettings.CompassRange = Mathf.Round(SliderRow(UiText.SettingsCompassRange, GameSettings.CompassRange, GameSettings.MinCompassRange, GameSettings.MaxCompassRange,
+                UiText.SettingsValueMetres(GameSettings.CompassRange)) / 50f) * 50f;
+            GameSettings.CompassClusters = GUILayout.Toggle(GameSettings.CompassClusters, "  " + UiText.SettingsCompassClusters, _toggle, GUILayout.Height(40));
+            GameSettings.CompassEquipment = GUILayout.Toggle(GameSettings.CompassEquipment, "  " + UiText.SettingsCompassEquipment, _toggle, GUILayout.Height(40));
+            GameSettings.CompassDistances = GUILayout.Toggle(GameSettings.CompassDistances, "  " + UiText.SettingsCompassDistances, _toggle, GUILayout.Height(40));
+            GUI.enabled = true;
         }
 
         /// <summary>M12: scanner and F-key settings (stored in PlayerPrefs, applied live).</summary>
