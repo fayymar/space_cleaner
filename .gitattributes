@@ -1,0 +1,2 @@
+# Frozen save fixtures carry a checksum over their exact bytes: never convert line endings.
+Assets/SpaceCleaner/Tests/EditMode/Fixtures/*.txt -text
