@@ -202,6 +202,15 @@ namespace SpaceCleaner.Gameplay
         public static string HudFuelValue(long fuel, long target) => Number(fuel) + " / " + Number(target);
         public static string HudJournal(int unread, bool pending) => pending ? T("J — ждёт ответа", "J — answer needed") : T("J — новых: ", "J — new: ") + unread.ToString(C);
 
+        /// <summary>M15.1 persistent mail indicator (top left): "New messages: 2 · [J]" (no emoji: the UI font has none).</summary>
+        public static string HudMailBadge(int unread, bool pending) => pending
+            ? T("Письмо ждёт ответа · [J]", "A message awaits your answer · [J]")
+            : (En ? "New messages: " : "Новых писем: ") + unread.ToString(C) + " · [J]";
+
+        /// <summary>M15.1 persistent shop indicator: how many upgrades could be bought now (only at the ship).</summary>
+        public static string HudShopBadge(int count, bool atShip) => (En ? "Upgrades available: " : "Доступно улучшений: ") + count.ToString(C)
+            + (atShip ? T(" · магазин", " · shop") : T(" · в магазине корабля", " · at the ship's shop"));
+
         /// <summary>
         /// A12: percentages that never show a stuck "0 %" once something was cleaned: whole numbers from 10 %,
         /// one decimal from 1 %, two from 0.1 %, then two significant digits (e.g. 0.0032 %).

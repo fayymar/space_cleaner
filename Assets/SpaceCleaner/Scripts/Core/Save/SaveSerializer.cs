@@ -68,6 +68,7 @@ namespace SpaceCleaner.Core
             Line(sb, "research.sources", data.SourcesFingerprint.ToString(Inv) + ";" + JoinRanges(data.SourcesTaken));
             Line(sb, "scanner", data.ScannerCooldown.ToString("R", Inv) + ";" + data.ScannerTracked.ToString(Inv));
             Line(sb, "loadout", string.Join(",", data.Loadout ?? new List<string>()));
+            Line(sb, "pda.favorites", JoinIds(data.PdaFavorites)); // M16, additive: older builds ignore the key
             foreach (string record in data.EquipmentRecords ?? new List<string>())
             {
                 if (!string.IsNullOrEmpty(record) && record.IndexOf('\n') < 0 && record.IndexOf('\r') < 0 && record.IndexOf('=') > 0)
@@ -207,6 +208,7 @@ namespace SpaceCleaner.Core
                 d.StoryChoices = StoryIds(values, "story.choices");
                 d.StorySecrets = StoryIds(values, "story.secrets");
                 d.StoryEndings = StoryIds(values, "story.endings");
+                d.PdaFavorites = StoryIds(values, "pda.favorites"); // M16; missing = none
 
                 // M12 (schema 6). Missing keys = a save from before M12 (migrated by the session).
                 if (values.TryGetValue("destination", out var destination))

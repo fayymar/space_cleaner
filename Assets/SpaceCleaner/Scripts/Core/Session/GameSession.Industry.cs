@@ -155,6 +155,7 @@ namespace SpaceCleaner.Core
         private void BuildTargets(AreaGatherer g)
         {
             g.Targets.Clear();
+            g.AttachedParts.Clear();
             g.Cursor = 0;
             g.Built = true;
             g.Exhausted = false;
@@ -274,7 +275,29 @@ namespace SpaceCleaner.Core
                 }
             }
 
+            // M15.1 (independent review): a wreck part still attached at the head of the list used to pin the cursor, so
+            // a beacon next to an uncut wreck stopped looking past its 256-entry window for good. Such parts now leave
+            // the list and come back (at the end) once cut off; while any is still attached the gatherer is not done.
             bool anyAttached = false;
+            for (int a = g.AttachedParts.Count - 1; a >= 0; a--)
+            {
+                int part = g.AttachedParts[a];
+                var partLoc = Ledger.GetLocation(part);
+                if (partLoc == DebrisLocation.Attached)
+                {
+                    anyAttached = true;
+                }
+                else
+                {
+                    g.AttachedParts.RemoveAt(a);
+                    if (partLoc != DebrisLocation.Recycled)
+                    {
+                        var spawn = GetSpawn(part);
+                        g.Targets.Add((part, (spawn.Position - g.Center).SqrMagnitude, spawn.Position));
+                    }
+                }
+            }
+
             int scanned = 0;
             for (int i = g.Cursor; i < g.Targets.Count && scanned < 256; i++, scanned++)
             {
@@ -283,6 +306,12 @@ namespace SpaceCleaner.Core
                 if (loc == DebrisLocation.Attached)
                 {
                     anyAttached = true;
+                    if (i == g.Cursor)
+                    {
+                        g.Cursor++;
+                        g.AttachedParts.Add(id);
+                    }
+
                     continue;
                 }
 

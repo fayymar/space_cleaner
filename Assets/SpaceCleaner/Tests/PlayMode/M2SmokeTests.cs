@@ -65,8 +65,9 @@ namespace SpaceCleaner.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator PilotConsole_E_OpensTheFlightMap_WhichStartsTheAutopilot()
+        public IEnumerator PilotConsole_E_LaunchesStraightToTheNamedDestination_WithoutAMenu()
         {
+            // M15.1 (owner): no departure menu. The prompt names the destination, E launches, no modal opens.
             yield return BuildWorld(autopilotSeconds: ShortFlight);
             var console = Object.FindAnyObjectByType<PilotConsole>();
             PlaceAndLookAt(Root.SpawnPoint.position, console.transform.position);
@@ -78,12 +79,24 @@ namespace SpaceCleaner.Tests.PlayMode
             Press(new PlayerInputFrame { InteractPressed = true });
             yield return null;
             yield return null;
-            Assert.That(Root.NavigationOpen, Is.True, "E on the console opens the flight map (M4).");
-            Assert.That(Root.IsTraveling, Is.False);
-            Assert.That(Root.StartAutopilotTo(GameRoot.ShipDestination), Is.True);
-            Assert.That(Root.NavigationOpen, Is.False, "Choosing a destination closes the map.");
-            Assert.That(Root.IsTraveling, Is.True);
-            Assert.That(Root.TravelDestination, Is.EqualTo(CapsuleLocation.MotherShip));
+            Assert.That(Root.NavigationOpen, Is.False, "E does not open a menu any more.");
+            Assert.That(Root.IsTraveling, Is.True, "E launched the autopilot.");
+            Assert.That(Root.TravelDestination, Is.EqualTo(CapsuleLocation.MotherShip), "The destination named in the prompt.");
+        }
+
+        [UnityTest]
+        public IEnumerator PilotConsole_AtTheShipWithoutAChosenSector_RefusesAndStays()
+        {
+            // M15.1: the direct launch keeps the flight rules: from the ship only to the sector chosen on the table.
+            yield return BuildWorld(autopilotSeconds: ShortFlight);
+            yield return FlyTo(CapsuleLocation.MotherShip);
+            Root.Session.ClearDestination();
+            var console = Object.FindAnyObjectByType<PilotConsole>();
+            console.Interact(Root);
+            yield return null;
+            Assert.That(Root.IsTraveling, Is.False, "No destination: no flight.");
+            Assert.That(Root.NavigationOpen, Is.False, "And no menu either.");
+            Assert.That(Root.Session.CapsuleLocation, Is.EqualTo(CapsuleLocation.MotherShip));
         }
 
         [UnityTest]

@@ -117,6 +117,9 @@ namespace SpaceCleaner.Core
         /// <summary>M14.1: pieces skipped because they were away for a while (in a hold, a net, reserved): looked at again later.</summary>
         internal readonly List<int> Retry = new List<int>();
 
+        /// <summary>M15.1: wreck parts still attached when the cursor reached them; they rejoin the list once cut off.</summary>
+        internal readonly List<int> AttachedParts = new List<int>();
+
         public IReadOnlyList<DriftingPiece> InFlight => Drifting;
 
         /// <summary>True once every piece in reach was taken (or the area holds nothing).</summary>
@@ -127,6 +130,7 @@ namespace SpaceCleaner.Core
             Built = false;
             Exhausted = false;
             Retry.Clear();
+            AttachedParts.Clear();
         }
     }
 

@@ -75,6 +75,9 @@ namespace SpaceCleaner.Core
         public List<string> StorySecrets = new List<string>();
         public List<string> StoryEndings = new List<string>();
 
+        /// <summary>M16: upgrade ids the player marked as favourites (tracked) in the PDA catalogue.</summary>
+        public List<string> PdaFavorites = new List<string>();
+
         // M12 (schema 6).
 
         /// <summary>A sector was chosen on the strategic table (false = none chosen).</summary>

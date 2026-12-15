@@ -71,9 +71,15 @@ namespace SpaceCleaner.Gameplay
         // centre
         private CrosshairGraphic _crosshair;
         private RectTransform _promptRow;
-        private Text _promptTitle, _promptKey, _promptAction, _promptReason;
+        private Text _promptTitle, _promptDetail, _promptKey, _promptAction, _promptReason;
         private FrameGraphic _keyCap;
-        private FrameGraphic _promptBack;
+
+        /// <summary>M15.1: the prompt has no shared frame; only the key cap is boxed. Tests read the layout.</summary>
+        public Text PromptTitle => _promptTitle;
+        public Text PromptDetail => _promptDetail;
+        public Text PromptAction => _promptAction;
+        public Text PromptReason => _promptReason;
+        public RectTransform PromptRow => _promptRow;
         private float _aimBlend;
         // notifications
         private RectTransform _notes;
@@ -422,48 +428,87 @@ namespace SpaceCleaner.Gameplay
         {
             var c = Rect("Centre", _safe, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
             _scaled.Add(c);
-            // translucent backing only under the prompt (readability over bright hulls and solar panels)
-            var back = Rect("PromptBack", c, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
-            back.pivot = new Vector2(0.5f, 1f);
-            _promptBack = Add<FrameGraphic>(back);
-            _promptBack.FillAlpha = 0.55f;
-            _promptBack.Chamfer = 8f;
-            _promptBack.Tone = HudPalette.WithAlpha(HudPalette.OffWhite, 0.12f);
-            _promptBack.GlowWidth = 0f;
+            // M15.1: no shared frame behind the prompt (owner feedback). Readability over bright hulls comes from
+            // the labels' outline + shadow; only the key cap keeps a small box.
             var ch = Rect("Crosshair", c, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(10f, 10f));
             _crosshair = Add<CrosshairGraphic>(ch);
             _crosshair.GlowWidth = 4f;
-            _promptTitle = Label("Title", c, 20, HudPalette.OffWhite, TextAnchor.MiddleCenter, bold: true);
-            Place(_promptTitle.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, -56f), new Vector2(900f, 28f));
-            _promptRow = Rect("Action", c, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -88f), new Vector2(10f, 30f));
-            var capRt = Rect("KeyCap", _promptRow, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(34f, 28f));
+            _promptTitle = Label("Title", c, PromptTitleSize, HudPalette.OffWhite, TextAnchor.MiddleCenter, bold: true);
+            Place(_promptTitle.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, -46f), new Vector2(900f, 24f));
+            _promptDetail = Label("Detail", c, PromptSmallSize, PromptMuted, TextAnchor.MiddleCenter);
+            Place(_promptDetail.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, -68f), new Vector2(900f, 20f));
+            _promptRow = Rect("Action", c, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -94f), new Vector2(10f, 24f));
+            var capRt = Rect("KeyCap", _promptRow, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(24f, 22f));
             capRt.pivot = new Vector2(0f, 0.5f);
             _keyCap = Add<FrameGraphic>(capRt);
-            _keyCap.Chamfer = 4f;
-            _keyCap.FillAlpha = 0.45f;
-            _keyCap.GlowWidth = 4f;
-            _promptKey = Label("Key", capRt, 16, HudPalette.OffWhite, TextAnchor.MiddleCenter, bold: true);
+            _keyCap.Chamfer = 3f;
+            _keyCap.FillAlpha = 0.5f;
+            _keyCap.GlowWidth = 2f;
+            _promptKey = Label("Key", capRt, 14, HudPalette.OffWhite, TextAnchor.MiddleCenter, bold: true);
             Stretch(_promptKey.rectTransform);
-            _promptAction = Label("Text", _promptRow, 19, HudPalette.OffWhite, TextAnchor.MiddleLeft);
-            Place(_promptAction.rectTransform, new Vector2(0f, 0.5f), Vector2.zero, new Vector2(700f, 28f), new Vector2(0f, 0.5f));
-            _promptReason = Label("Reason", c, 18, HudPalette.SafetyOrange, TextAnchor.MiddleCenter);
-            Place(_promptReason.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, -88f), new Vector2(900f, 26f));
+            _promptAction = Label("Text", _promptRow, PromptActionSize, HudPalette.EmissiveCyan, TextAnchor.MiddleLeft);
+            Place(_promptAction.rectTransform, new Vector2(0f, 0.5f), Vector2.zero, new Vector2(700f, 24f), new Vector2(0f, 0.5f));
+            _promptReason = Label("Reason", c, PromptSmallSize, PromptMuted, TextAnchor.MiddleCenter);
+            Place(_promptReason.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, -94f), new Vector2(900f, 22f));
         }
 
+        /// <summary>M15.1 prompt typography (smaller than the A12 20/19/18 px).</summary>
+        public const int PromptTitleSize = 17, PromptActionSize = 16, PromptSmallSize = 15;
+        public static Color PromptMuted => HudPalette.WithAlpha(HudPalette.OffWhite, 0.72f);
+
+        /// <summary>
+        /// M15.1 notification layout (master plan): ordinary messages top right under the sector block (at most two,
+        /// queued and merged by <see cref="NotificationQueue"/>); critical ones (death, oxygen, radiation) in the centre
+        /// under the compass, next to the O₂ warning; the hint / tutorial line low in the centre like a subtitle.
+        /// Persistent indicators (unread mail, purchasable upgrades) sit under the credits, top left.
+        /// </summary>
         private void BuildNotifications()
         {
-            _notes = Rect("Notifications", _safe, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -150f), Vector2.zero);
-            _notes.pivot = new Vector2(0.5f, 1f);
+            _notes = Rect("Notifications", _safe, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-48f, -150f), Vector2.zero);
+            _notes.pivot = new Vector2(1f, 1f);
             _scaled.Add(_notes);
-            for (int i = 0; i < MaxNoteLines; i++)
+            for (int i = 0; i < NotificationQueue.MaxVisible; i++)
             {
-                var t = Label("Line" + i, _notes, 20, HudPalette.OffWhite, TextAnchor.UpperCenter);
-                Place(t.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -i * 30f), new Vector2(920f, 26f), new Vector2(0.5f, 1f));
-                t.horizontalOverflow = HorizontalWrapMode.Wrap; // long radio lines wrap inside 920 px instead of running off
+                var t = Label("Line" + i, _notes, 18, HudPalette.OffWhite, TextAnchor.UpperRight);
+                Place(t.rectTransform, new Vector2(1f, 1f), new Vector2(0f, -i * 30f), new Vector2(NoteWidth, 24f), new Vector2(1f, 1f));
+                t.horizontalOverflow = HorizontalWrapMode.Wrap; // long radio lines wrap inside the column
                 t.lineSpacing = 1.05f;
                 _noteLines.Add(t);
             }
+
+            // critical lane: under the O₂ warning in the critical group (visible with hints off / a transparent HUD)
+            var crit = (RectTransform)_o2Warning.transform.parent;
+            _criticalNote = Label("CriticalNote", crit, 21, HudPalette.WarningRed, TextAnchor.UpperCenter, bold: true);
+            Place(_criticalNote.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -34f), new Vector2(900f, 28f), new Vector2(0.5f, 1f));
+            _criticalNote.horizontalOverflow = HorizontalWrapMode.Wrap;
+
+            // subtitle lane: the hint / tutorial line, low in the centre above the tool slots
+            var sub = Rect("Subtitle", _safe, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 190f), Vector2.zero);
+            _scaled.Add(sub);
+            _hintLine = Label("Hint", sub, 18, HudPalette.EmissiveCyan, TextAnchor.LowerCenter);
+            Place(_hintLine.rectTransform, new Vector2(0.5f, 0f), Vector2.zero, new Vector2(900f, 26f), new Vector2(0.5f, 0f));
+            _hintLine.horizontalOverflow = HorizontalWrapMode.Wrap;
+
+            // persistent indicators under the credits / components (top left)
+            var economy = (RectTransform)_creditsValue.transform.parent;
+            _mailBadge = Label("MailBadge", economy, 17, HudPalette.WarmAmber, TextAnchor.MiddleLeft, bold: true);
+            Place(_mailBadge.rectTransform, new Vector2(0f, 1f), new Vector2(0f, -100f), new Vector2(420f, 22f), new Vector2(0f, 1f));
+            _shopBadge = Label("ShopBadge", economy, 16, HudPalette.EmissiveCyan, TextAnchor.MiddleLeft);
+            Place(_shopBadge.rectTransform, new Vector2(0f, 1f), new Vector2(0f, -124f), new Vector2(420f, 22f), new Vector2(0f, 1f));
         }
+
+        public const float NoteWidth = 520f;
+        private Text _criticalNote, _hintLine, _mailBadge, _shopBadge;
+        private int _statusUsed;
+        private float _badgeTimer;
+        private int _purchasable;
+
+        /// <summary>M15.1 tests: the indicator and lane labels.</summary>
+        public Text MailBadge => _mailBadge;
+        public Text ShopBadge => _shopBadge;
+        public Text CriticalNote => _criticalNote;
+        public Text HintLine => _hintLine;
+        public RectTransform NotesColumn => _notes;
 
         // ------------------------------------------------------------------ settings
 
@@ -674,12 +719,8 @@ namespace SpaceCleaner.Gameplay
                 SetStatus(line++, UiText.StormStatus(storm), storm.Phase == StormPhase.Active ? HudPalette.WarningRed : storm.Phase == StormPhase.Warning ? HudPalette.HazardYellow : HudPalette.OffWhite);
             }
 
-            var story = _root.Story;
-            if (story != null && s.Story.Delivered.Count > 0 && (story.UnreadCount > 0 || story.PendingChoice != null))
-            {
-                SetStatus(line++, UiText.HudJournal(story.UnreadCount, story.PendingChoice != null), HudPalette.WarmAmber);
-            }
-
+            // M15.1: unread mail moved to a persistent badge under the credits (UpdateBadges)
+            _statusUsed = line;
             for (; line < _statusLines.Count; line++)
             {
                 _statusLines[line].enabled = false;
@@ -804,8 +845,28 @@ namespace SpaceCleaner.Gameplay
             bool magnet = toolsVisible && tools != null && tools.IsMagnetActive;
             _crosshair.Ring = magnet ? 0.35f + 0.65f * Pulse(anim, 1.5f) : 0f;
 
+            // M15.1 lines under the crosshair, top to bottom, no frame: title (white / gold valuable / red hazard),
+            // detail (muted, smaller), key cap + action (cyan), reason (muted) or cut progress (orange).
+            float y = -46f;
             _promptTitle.enabled = aim && !string.IsNullOrEmpty(info.Title);
             _promptTitle.text = info.Title ?? string.Empty;
+            _promptTitle.color = info.Tone == AimTone.Valuable ? HudPalette.HazardYellow
+                : info.Tone == AimTone.Hazard ? HudPalette.WarningRed : HudPalette.OffWhite;
+            if (_promptTitle.enabled)
+            {
+                _promptTitle.rectTransform.anchoredPosition = new Vector2(0f, y);
+                y -= 22f;
+            }
+
+            _promptDetail.enabled = aim && !string.IsNullOrEmpty(info.Detail);
+            _promptDetail.text = info.Detail ?? string.Empty;
+            if (_promptDetail.enabled)
+            {
+                _promptDetail.rectTransform.anchoredPosition = new Vector2(0f, y);
+                y -= 22f;
+            }
+
+            y -= 4f;
             bool action = aim && info.State == AimState.Available && !string.IsNullOrEmpty(info.Action);
             _promptRow.gameObject.SetActive(action);
             if (action)
@@ -814,15 +875,15 @@ namespace SpaceCleaner.Gameplay
                 _keyCap.gameObject.SetActive(hasKey);
                 _promptKey.text = info.Key ?? string.Empty;
                 _promptAction.text = info.Action;
-                float capW = hasKey ? Mathf.Max(30f, _promptKey.preferredWidth + 16f) : 0f;
-                ((RectTransform)_keyCap.transform).sizeDelta = new Vector2(capW, 28f);
-                _keyCap.Tone = HudPalette.WithAlpha(HudPalette.OffWhite, 0.8f);
+                float capW = hasKey ? Mathf.Max(22f, _promptKey.preferredWidth + 12f) : 0f;
+                ((RectTransform)_keyCap.transform).sizeDelta = new Vector2(capW, 22f);
+                _keyCap.Tone = HudPalette.WithAlpha(HudPalette.OffWhite, 0.85f);
                 float textW = Mathf.Min(700f, _promptAction.preferredWidth);
-                float gap = hasKey ? 10f : 0f;
-                float total = capW + gap + textW;
-                _promptRow.sizeDelta = new Vector2(total, 30f);
+                float gap = hasKey ? 8f : 0f;
+                _promptRow.sizeDelta = new Vector2(capW + gap + textW, 24f);
                 _promptAction.rectTransform.anchoredPosition = new Vector2(capW + gap, 0f);
-                _promptRow.anchoredPosition = new Vector2(0f, _promptTitle.enabled ? -88f : -60f);
+                _promptRow.anchoredPosition = new Vector2(0f, y);
+                y -= 26f;
             }
 
             string reason = aim && info.State != AimState.Available ? info.Reason : null;
@@ -833,42 +894,13 @@ namespace SpaceCleaner.Gameplay
             }
             else
             {
-                _promptReason.color = info.State == AimState.Info ? HudPalette.EmissiveCyan : info.State == AimState.Blocked ? HudPalette.SafetyOrange : HudPalette.OffWhite;
+                // unavailable / explanation: muted; a hazard target is the only red line
+                _promptReason.color = info.Tone == AimTone.Hazard ? HudPalette.WarningRed : PromptMuted;
             }
 
             _promptReason.enabled = !string.IsNullOrEmpty(reason);
             _promptReason.text = reason ?? string.Empty;
-            float reasonY = action ? -118f : _promptTitle.enabled ? -86f : -60f;
-            _promptReason.rectTransform.anchoredPosition = new Vector2(0f, reasonY);
-
-            // backing sized to the visible lines
-            float w = 0f, bottom = -40f;
-            if (_promptTitle.enabled)
-            {
-                w = Mathf.Max(w, _promptTitle.preferredWidth);
-                bottom = -70f;
-            }
-
-            if (action)
-            {
-                w = Mathf.Max(w, _promptRow.sizeDelta.x);
-                bottom = _promptRow.anchoredPosition.y - 16f;
-            }
-
-            if (_promptReason.enabled)
-            {
-                w = Mathf.Max(w, Mathf.Min(900f, _promptReason.preferredWidth));
-                bottom = reasonY - 15f;
-            }
-
-            bool backOn = w > 0f;
-            _promptBack.enabled = backOn;
-            if (backOn)
-            {
-                var br = (RectTransform)_promptBack.transform;
-                br.anchoredPosition = new Vector2(0f, -38f);
-                br.sizeDelta = new Vector2(w + 44f, -38f - bottom);
-            }
+            _promptReason.rectTransform.anchoredPosition = new Vector2(0f, y);
         }
 
         private readonly List<(string text, Color color)> _lines = new List<(string, Color)>();
@@ -881,15 +913,59 @@ namespace SpaceCleaner.Gameplay
         private void UpdateNotifications(GameSession s)
         {
             _lines.Clear();
+            _shownLines.Clear();
             float now = Time.unscaledTime;
-            // 1. game messages (story radio, rewards, warnings): the queue shows at most two, important ones in amber
+            // 1. game messages: the queue shows at most two. Critical ones (death, oxygen, radiation) take the centre
+            // lane under the compass; the others stack in the top-right column, important ones in amber.
             var notes = _root.Notifications;
             notes.Tick(now);
+            string critical = null;
+            float criticalAlpha = 0f;
             foreach (var n in notes.Visible)
             {
                 float a = NotificationQueue.Alpha(n, now);
+                if (n.Critical && critical == null)
+                {
+                    critical = NotificationQueue.Display(n);
+                    criticalAlpha = a;
+                    continue;
+                }
+
                 _lines.Add((NotificationQueue.Display(n), HudPalette.WithAlpha(n.Important ? HudPalette.WarmAmber : HudPalette.OffWhite, a)));
             }
+
+            _criticalNote.enabled = critical != null;
+            if (critical != null)
+            {
+                _criticalNote.text = critical;
+                _criticalNote.color = HudPalette.WithAlpha(HudPalette.WarningRed, criticalAlpha);
+                _shownLines.Add(critical);
+            }
+
+            // the column starts under the sector block's status lines (their count changes with hazards, drones…)
+            _notes.anchoredPosition = new Vector2(-48f, -(38f + 108f + _statusUsed * 24f + 10f) * GameSettings.HudScale);
+            int column = 0;
+            float y = 0f;
+            for (; column < _lines.Count && column < _noteLines.Count; column++)
+            {
+                var t = _noteLines[column];
+                t.enabled = true;
+                t.text = _lines[column].text;
+                t.color = _lines[column].color;
+                float h = Mathf.Max(24f, t.preferredHeight);
+                var r = t.rectTransform;
+                r.sizeDelta = new Vector2(NoteWidth, h);
+                r.anchoredPosition = new Vector2(0f, -y);
+                y += h + 6f;
+                _shownLines.Add(t.text);
+            }
+
+            for (; column < _noteLines.Count; column++)
+            {
+                _noteLines[column].enabled = false;
+            }
+
+            UpdateBadges(s);
 
             // 2. one hint line under the messages: magnet feedback > tutorial step > the newest context hint
             string hint = null;
@@ -927,33 +1003,48 @@ namespace SpaceCleaner.Gameplay
                 }
             }
 
-            if (!string.IsNullOrEmpty(hint))
+            _hintLine.enabled = !string.IsNullOrEmpty(hint);
+            if (_hintLine.enabled)
             {
-                _lines.Add((hint, hintColor));
+                _hintLine.text = hint;
+                _hintLine.color = hintColor;
+                _shownLines.Add(hint);
+            }
+        }
+
+        /// <summary>
+        /// M15.1 persistent indicators: unread mail / an answer waiting (J opens the journal) and how many shop upgrades
+        /// could be bought now (bought only at the ship). The purchase count is refreshed 4× a second, not per frame.
+        /// </summary>
+        private void UpdateBadges(GameSession s)
+        {
+            var story = _root.Story;
+            bool mail = story != null && s.Story.Delivered.Count > 0 && (story.UnreadCount > 0 || story.PendingChoice != null);
+            _mailBadge.enabled = mail;
+            if (mail)
+            {
+                _mailBadge.text = UiText.HudMailBadge(story.UnreadCount, story.PendingChoice != null);
+                float pulse = GameSettings.HudAnimations && !GameSettings.ReducedFlashes ? 0.75f + 0.25f * Pulse(true, 0.8f) : 1f;
+                _mailBadge.color = HudPalette.WithAlpha(HudPalette.WarmAmber, pulse);
             }
 
-            // stack the lines by their real (wrapped) height: long radio messages take two lines, nothing overlaps
-            _shownLines.Clear();
-            float y = 0f;
-            for (int i = 0; i < _noteLines.Count; i++)
+            _badgeTimer -= Time.unscaledDeltaTime;
+            if (_badgeTimer <= 0f)
             {
-                bool on = i < _lines.Count && i < MaxNoteLines;
-                var t = _noteLines[i];
-                t.enabled = on;
-                if (!on)
-                {
-                    continue;
-                }
-
-                t.text = _lines[i].text;
-                t.color = _lines[i].color;
-                float h = Mathf.Max(26f, t.preferredHeight);
-                var r = t.rectTransform;
-                r.sizeDelta = new Vector2(r.sizeDelta.x, h);
-                r.anchoredPosition = new Vector2(0f, -y);
-                y += h + 4f;
-                _shownLines.Add(t.text);
+                _badgeTimer = 0.25f;
+                _purchasable = s.CountPurchasableUpgrades();
             }
+
+            _shopBadge.enabled = _purchasable > 0;
+            if (_purchasable > 0)
+            {
+                _shopBadge.text = UiText.HudShopBadge(_purchasable, _root.CapsulePlace == GameRoot.ShipDestination);
+            }
+
+            // the badges sit under the components row when it is shown
+            float top = _componentsRow.gameObject.activeSelf ? -100f : -72f;
+            _mailBadge.rectTransform.anchoredPosition = new Vector2(0f, top);
+            _shopBadge.rectTransform.anchoredPosition = new Vector2(0f, mail ? top - 24f : top);
         }
 
         private void UpdateHintTracker(GameSession s)
