@@ -84,6 +84,34 @@ namespace SpaceCleaner.Core
             }
         }
 
+        /// <summary>
+        /// M14.1: a processing budget grows by rate × time up to two seconds of work, but never below the piece waiting
+        /// at the head of the queue, so any piece is processed in finite time (units / rate) however heavy it is.
+        /// Equipment with no rate (not bought) still never works.
+        /// </summary>
+        internal static double Accrue(double budget, double rate, double dt, double waitingUnits)
+        {
+            if (!(rate > 0) || !(dt > 0))
+            {
+                return Math.Max(0, budget);
+            }
+
+            double cap = Math.Max(Math.Max(rate * 2, 1), waitingUnits);
+            return Math.Min(budget + rate * dt, cap);
+        }
+
+        /// <summary>M14.1: pieces came back into the world (death, a net let go, a hauler dropped its cargo): every list of targets is rebuilt.</summary>
+        private void PiecesReturnedToWorld()
+        {
+            InvalidateDroneTargets();
+            foreach (var b in _beacons)
+            {
+                b.Gatherer.Invalidate();
+            }
+
+            Vessel?.Gatherer.Invalidate();
+        }
+
         // ================================================================ gatherers (beacon, vessel)
 
         private void BuildTargets(AreaGatherer g)
@@ -180,11 +208,32 @@ namespace SpaceCleaner.Core
                 BuildTargets(g);
             }
 
-            g.Budget = Math.Min(g.Budget + unitsPerSecond * dt, Math.Max(unitsPerSecond * 2, 1));
+            g.Budget = Accrue(g.Budget, unitsPerSecond, dt, g.Need);
             long pending = 0;
             foreach (var d in g.Drifting)
             {
                 pending += Ledger.GetUnits(d.Id);
+            }
+
+            // M14.1: pieces that were away (in a hold, a net, a hauler; or reserved by another owner) are looked at again
+            // once the list ahead is used up; only a recycled piece is gone for good
+            if (g.Cursor >= g.Targets.Count && g.Retry.Count > 0)
+            {
+                for (int r = g.Retry.Count - 1; r >= 0; r--)
+                {
+                    var loc = Ledger.GetLocation(g.Retry[r]);
+                    if (loc == DebrisLocation.Recycled)
+                    {
+                        g.Retry.RemoveAt(r);
+                    }
+                    else if (loc == DebrisLocation.World && !IsReservedByOther(g.Retry[r], owner))
+                    {
+                        int id = g.Retry[r];
+                        g.Retry.RemoveAt(r);
+                        var spawn = GetSpawn(id);
+                        g.Targets.Add((id, (spawn.Position - g.Center).SqrMagnitude, spawn.Position));
+                    }
+                }
             }
 
             bool anyAttached = false;
@@ -201,9 +250,13 @@ namespace SpaceCleaner.Core
 
                 if (loc != DebrisLocation.World || IsReservedByOther(id, owner))
                 {
-                    if (i == g.Cursor && loc != DebrisLocation.World)
+                    if (i == g.Cursor)
                     {
-                        g.Cursor++; // gone for good (collected, burned): never look at it again
+                        g.Cursor++;
+                        if (loc != DebrisLocation.Recycled && !g.Retry.Contains(id))
+                        {
+                            g.Retry.Add(id); // away for a while, not gone: look again later
+                        }
                     }
 
                     continue;
@@ -217,6 +270,7 @@ namespace SpaceCleaner.Core
 
                 if (g.Budget < units)
                 {
+                    g.Need = units; // the budget may now grow to this piece (it never blocks the gatherer for good)
                     return;
                 }
 
@@ -225,6 +279,7 @@ namespace SpaceCleaner.Core
                     continue;
                 }
 
+                g.Need = 0;
                 g.Budget -= units;
                 pending += units;
                 g.Drifting.Add(new DriftingPiece { Id = id, From = pos, Duration = Math.Max(0.05, driftSeconds) });
@@ -234,7 +289,7 @@ namespace SpaceCleaner.Core
                 }
             }
 
-            g.Exhausted = g.Cursor >= g.Targets.Count && g.Drifting.Count == 0 && !anyAttached;
+            g.Exhausted = g.Cursor >= g.Targets.Count && g.Drifting.Count == 0 && !anyAttached && g.Retry.Count == 0;
         }
 
         private void DropGatherer(AreaGatherer g, ReservationOwner owner)
@@ -494,7 +549,8 @@ namespace SpaceCleaner.Core
             }
 
             double rate = StationRate;
-            Station.ProcessBudget = Math.Min(Station.ProcessBudget + rate * dt, Math.Max(rate * 2, 1));
+            double head = Station.Buffer.IsEmpty ? 0 : Station.Buffer.UnitsOf(Station.Buffer.Items[0]);
+            Station.ProcessBudget = Accrue(Station.ProcessBudget, rate, dt, head);
             long units = 0, credits = 0, fuel = 0;
             while (!Station.Buffer.IsEmpty)
             {
@@ -653,7 +709,7 @@ namespace SpaceCleaner.Core
             if (Station != null && Station.Placed && Station.Sector == v.Sector && !v.Hold.IsEmpty)
             {
                 double unloadRate = Equip.Vessel.UnloadUnitsPerSecond * SectorUnitScale(v.Sector);
-                v.UnloadBudget = Math.Min(v.UnloadBudget + unloadRate * dt, unloadRate * 2 + 1);
+                v.UnloadBudget = Accrue(v.UnloadBudget, unloadRate, dt, v.Hold.UnitsOf(v.Hold.Items[0]));
                 while (!v.Hold.IsEmpty)
                 {
                     int id = v.Hold.Items[0];
@@ -1158,6 +1214,8 @@ namespace SpaceCleaner.Core
                 h.CargoUnits = 0;
                 h.Phase = HaulerPhase.Idle;
             }
+
+            PiecesReturnedToWorld();
         }
 
         // ================================================================ dismantler drones

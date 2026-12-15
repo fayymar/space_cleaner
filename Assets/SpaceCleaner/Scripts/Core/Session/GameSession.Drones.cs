@@ -131,6 +131,9 @@ namespace SpaceCleaner.Core
         private readonly List<DroneTarget> _droneTargets = new List<DroneTarget>();
         private readonly List<int> _droneChunks = new List<int>();
         private int _droneCursor;
+
+        /// <summary>M14.1: pieces skipped because another owner held them (or they were away): tried again when the list runs out.</summary>
+        private readonly List<DroneTarget> _droneRetry = new List<DroneTarget>();
         private int _droneTargetsSector = -1;
         private bool _droneTargetsValid;
 
@@ -421,9 +424,34 @@ namespace SpaceCleaner.Core
             while (_droneCursor < _droneTargets.Count)
             {
                 target = _droneTargets[_droneCursor++];
-                if (Ledger.GetLocation(target.Id) == DebrisLocation.World && TryReserve(target.Id, ReservationOwner.Drone))
+                var loc = Ledger.GetLocation(target.Id);
+                if (loc == DebrisLocation.World && TryReserve(target.Id, ReservationOwner.Drone))
                 {
                     return true; // M13: reserved, so no other drone, beacon or the player's magnet goes for it
+                }
+
+                if (loc != DebrisLocation.Recycled)
+                {
+                    _droneRetry.Add(target); // M14.1: held by someone else or away for a while; not gone
+                }
+            }
+
+            // the list is used up: the skipped pieces that are free again come next (nearest first)
+            for (int r = 0; r < _droneRetry.Count; r++)
+            {
+                var t = _droneRetry[r];
+                var loc = Ledger.GetLocation(t.Id);
+                if (loc == DebrisLocation.Recycled)
+                {
+                    _droneRetry.RemoveAt(r--);
+                    continue;
+                }
+
+                if (loc == DebrisLocation.World && TryReserve(t.Id, ReservationOwner.Drone))
+                {
+                    _droneRetry.RemoveAt(r);
+                    target = t;
+                    return true;
                 }
             }
 
@@ -443,6 +471,7 @@ namespace SpaceCleaner.Core
             }
 
             _droneTargets.Clear();
+            _droneRetry.Clear();
             _droneCursor = 0;
             _droneTargetsSector = CapsuleSector;
             _droneTargetsValid = true;

@@ -1318,7 +1318,7 @@ namespace SpaceCleaner.Core
             Oxygen.FillToMax();
             RadiationDose = 0;
             Deaths++;
-            InvalidateDroneTargets();
+            PiecesReturnedToWorld(); // M14.1: drones, beacons and the vessel see the returned pieces again
             UpdateOxygenStatus();
             PlayerDied?.Invoke(returned);
             return returned;

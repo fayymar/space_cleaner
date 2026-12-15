@@ -111,6 +111,12 @@ namespace SpaceCleaner.Core
         /// <summary>Units the gatherer may still take this step (rate × time, capped so it never piles up).</summary>
         public double Budget;
 
+        /// <summary>M14.1: units of the piece the gatherer waits for; the budget may grow up to it (no piece is ever too heavy).</summary>
+        internal double Need;
+
+        /// <summary>M14.1: pieces skipped because they were away for a while (in a hold, a net, reserved): looked at again later.</summary>
+        internal readonly List<int> Retry = new List<int>();
+
         public IReadOnlyList<DriftingPiece> InFlight => Drifting;
 
         /// <summary>True once every piece in reach was taken (or the area holds nothing).</summary>
@@ -120,6 +126,7 @@ namespace SpaceCleaner.Core
         {
             Built = false;
             Exhausted = false;
+            Retry.Clear();
         }
     }
 

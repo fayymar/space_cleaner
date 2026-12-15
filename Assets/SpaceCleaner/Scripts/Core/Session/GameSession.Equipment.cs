@@ -30,6 +30,7 @@ namespace SpaceCleaner.Core
         private readonly HashSet<int> _captured = new HashSet<int>();
         private readonly Dictionary<int, double> _shredProgress = new Dictionary<int, double>();
         private double _compactBudget;
+        private double _compactNeed;
 
         /// <summary>The equipment block of the balance (an older config without one gets the defaults; owning still needs the upgrades).</summary>
         public EquipmentSettings Equip => _balance.Equipment != null && !_balance.Equipment.IsEmpty ? _balance.Equipment : FallbackEquipment;
@@ -433,6 +434,7 @@ namespace SpaceCleaner.Core
             }
 
             Ledger.TryMove(id, DebrisLocation.Captured, DebrisLocation.World);
+            PiecesReturnedToWorld();
             InvalidateDroneTargets();
             return true;
         }
@@ -783,7 +785,7 @@ namespace SpaceCleaner.Core
             }
 
             double rate = TierValue(Equip.Compactor.UnitsPerSecondByTier, CompactorTier);
-            _compactBudget = Math.Min(_compactBudget + rate * dt, rate * 2 + 1);
+            _compactBudget = Accrue(_compactBudget, rate, dt, _compactNeed);
             float ratio = CompactorRatio;
             foreach (int id in Inventory.Items)
             {
@@ -795,8 +797,11 @@ namespace SpaceCleaner.Core
                 long cost = LandingUnitsOf(id);
                 if (_compactBudget < cost)
                 {
+                    _compactNeed = cost; // M14.1: the budget grows to the piece, a heavy part never blocks the press
                     break;
                 }
+
+                _compactNeed = 0;
 
                 long units = Inventory.UnitsOf(id);
                 long target = Math.Max(1, (long)Math.Ceiling(units / Math.Max(1.0, ratio)));
