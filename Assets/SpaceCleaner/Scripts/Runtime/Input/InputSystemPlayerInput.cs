@@ -29,6 +29,8 @@ namespace SpaceCleaner.Gameplay
         private readonly InputAction _track;
         private readonly InputAction _inventory;
         private readonly InputAction[] _tools = new InputAction[5];
+        private readonly InputAction _scroll;
+        private readonly InputAction _deploy;
         private readonly InputAction _pause;
         private readonly InputAction _debug;
         private readonly InputAction _journal;
@@ -62,6 +64,9 @@ namespace SpaceCleaner.Gameplay
             {
                 _tools[i] = _player.AddAction("Tool" + (i + 1), InputActionType.Button, "<Keyboard>/" + (i + 1));
             }
+
+            _scroll = _player.AddAction("ToolScroll", InputActionType.Value, "<Mouse>/scroll/y", expectedControlLayout: "Axis"); // M13
+            _deploy = _player.AddAction("Deploy", InputActionType.Button, "<Keyboard>/b"); // M13: new key only, existing ones unchanged
 
             _system = new InputActionMap(SystemMapName);
             _pause = _system.AddAction("Pause", InputActionType.Button, "<Keyboard>/escape");
@@ -112,6 +117,9 @@ namespace SpaceCleaner.Gameplay
                 }
             }
 
+            float wheel = _scroll.ReadValue<float>();
+            f.ToolScroll = wheel > 0.01f ? -1 : wheel < -0.01f ? 1 : 0; // wheel down = next tool
+            f.DeployPressed = _deploy.WasPressedThisFrame();
             return f;
         }
 

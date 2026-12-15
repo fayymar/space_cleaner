@@ -18,13 +18,22 @@ namespace SpaceCleaner.Core
         /// Version 5 = M5–M9 (drones, hazards and protection, story, balance pass).
         /// Version 6 = M12 (technology tree, research components, scanner generations, lab slots).
         /// Version 7 = directional lock magnet (Tools.Lock: wide capture cone, magnetic lock, catch-up pull).
+        /// Version 8 = M13 equipment (Equipment block, equipment upgrades, M13 technologies and component sources).
         /// </summary>
-        public const int CurrentVersion = 7;
+        public const int CurrentVersion = 8;
+
+        /// <summary>The data-version-7 defaults: today's defaults without the M13 equipment. Pinned to the v7 hash.</summary>
+        public static GameBalance M7Defaults()
+        {
+            var b = GameBalance.CreatePrototypeDefaults();
+            EquipmentDefaults.Strip(b);
+            return b;
+        }
 
         /// <summary>The M12 defaults (data version 6): today's defaults without the lock magnet block. Pinned to the v6 hash.</summary>
         public static GameBalance M6Defaults()
         {
-            var b = GameBalance.CreatePrototypeDefaults();
+            var b = M7Defaults();
             b.Tools.Lock = null;
             return b;
         }
@@ -35,7 +44,7 @@ namespace SpaceCleaner.Core
         /// </summary>
         public static GameBalance M5Defaults()
         {
-            var b = GameBalance.CreatePrototypeDefaults();
+            var b = M7Defaults();
             b.Upgrades.RemoveAll(u => u.Effect == UpgradeEffectKind.ScannerTier || u.Effect == UpgradeEffectKind.LabSlots);
             b.Research = new ResearchSettings();
             b.Tools.Lock = null; // data version 7
@@ -170,7 +179,8 @@ namespace SpaceCleaner.Core
 
         /// <summary>The defaults a config of <paramref name="version"/> was created from.</summary>
         public static GameBalance DefaultsOfVersion(int version)
-            => version <= 1 ? M1Defaults() : version == 2 ? M2Defaults() : version == 3 ? M3Defaults() : version == 4 ? M4Defaults() : version == 5 ? M5Defaults() : M6Defaults();
+            => version <= 1 ? M1Defaults() : version == 2 ? M2Defaults() : version == 3 ? M3Defaults() : version == 4 ? M4Defaults() : version == 5 ? M5Defaults()
+                : version == 6 ? M6Defaults() : M7Defaults();
 
         private static void Chain(GameBalance b, UpgradeEffectKind effect, params (string id, string name, long cost, long value)[] levels)
         {
@@ -294,6 +304,42 @@ namespace SpaceCleaner.Core
             else if (result.Research.Scanner == null || result.Research.Scanner.Generations == 0)
             {
                 result.Research.Scanner = current.Research.Scanner.Clone();
+            }
+
+            // M13 (data version 8): the equipment block, plus the M13 technologies and component sources when the designer
+            // kept the tree (matched by id; designer techs stay). New sources are appended only to an unchanged source list,
+            // so the indices of found containers in saves stay valid.
+            if (result.Equipment == null || result.Equipment.IsEmpty)
+            {
+                result.Equipment = current.Equipment.Clone();
+                notes.Add("Equipment: the M13 hand tools and industrial equipment were added.");
+            }
+            else if (oldDefaults.Equipment != null && !oldDefaults.Equipment.IsEmpty)
+            {
+                MergeFields(result.Equipment, oldDefaults.Equipment, current.Equipment, "Equipment", notes);
+            }
+
+            if (fromVersion < 8 && result.Research != null && !result.Research.IsEmpty && current.Research != null)
+            {
+                foreach (var t in current.Research.Techs)
+                {
+                    if (result.Research.FindTech(t.Id) == null && t.Id.StartsWith("t_m13_", StringComparison.Ordinal))
+                    {
+                        result.Research.Techs.Add(t.Clone());
+                    }
+                }
+
+                int oldCount = oldDefaults.Research?.Sources?.Count ?? -1;
+                if (result.Research.Sources != null && result.Research.Sources.Count == oldCount
+                    && current.Research.Sources.Count == oldCount + EquipmentDefaults.SourceRuleCount)
+                {
+                    for (int i = oldCount; i < current.Research.Sources.Count; i++)
+                    {
+                        result.Research.Sources.Add(current.Research.Sources[i].Clone());
+                    }
+                }
+
+                notes.Add("Research: the M13 equipment technologies were added.");
             }
 
             if (fromVersion < 3)

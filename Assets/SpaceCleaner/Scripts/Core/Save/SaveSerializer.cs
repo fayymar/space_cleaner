@@ -18,6 +18,7 @@ namespace SpaceCleaner.Core
     {
         public const string Header = "SPACE_CLEANER_SAVE";
         private const string SectorPrefix = "sector.";
+        private const string EquipmentPrefix = "eq.";
         private const string ChecksumKey = "checksum";
 
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
@@ -66,6 +67,14 @@ namespace SpaceCleaner.Core
             Line(sb, "research.active", JoinPairs(data.ResearchActive));
             Line(sb, "research.sources", data.SourcesFingerprint.ToString(Inv) + ";" + JoinRanges(data.SourcesTaken));
             Line(sb, "scanner", data.ScannerCooldown.ToString("R", Inv) + ";" + data.ScannerTracked.ToString(Inv));
+            Line(sb, "loadout", string.Join(",", data.Loadout ?? new List<string>()));
+            foreach (string record in data.EquipmentRecords ?? new List<string>())
+            {
+                if (!string.IsNullOrEmpty(record) && record.IndexOf('\n') < 0 && record.IndexOf('\r') < 0 && record.IndexOf('=') > 0)
+                {
+                    sb.Append(EquipmentPrefix).Append(record).Append('\n');
+                }
+            }
             foreach (var sector in data.Sectors ?? new List<SectorSaveData>())
             {
                 if (sector == null || !IsSafeId(sector.Id))
@@ -241,6 +250,32 @@ namespace SpaceCleaner.Core
                     d.ScannerCooldown = double.Parse(sp[0], NumberStyles.Float, Inv);
                     d.ScannerTracked = int.Parse(sp[1], NumberStyles.Integer, Inv);
                 }
+
+                // M13 (schema 7). Missing = a save from before M13.
+                if (values.TryGetValue("loadout", out var loadout))
+                {
+                    d.Loadout = SplitStrings(loadout);
+                    foreach (string id in d.Loadout)
+                    {
+                        if (!IsSafeId(id))
+                        {
+                            error = "Save has an invalid loadout.";
+                            return false;
+                        }
+                    }
+                }
+
+                var equipment = new List<string>();
+                foreach (var pair in values)
+                {
+                    if (pair.Key.StartsWith(EquipmentPrefix, StringComparison.Ordinal))
+                    {
+                        equipment.Add(pair.Key.Substring(EquipmentPrefix.Length) + "=" + pair.Value);
+                    }
+                }
+
+                equipment.Sort(string.CompareOrdinal);
+                d.EquipmentRecords = equipment;
 
                 foreach (var pair in values)
                 {

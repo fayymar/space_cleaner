@@ -232,7 +232,28 @@ namespace SpaceCleaner.Gameplay
             }
 
             _jumpQueued = false;
-            Body.linearVelocity = velocity.ToVector3();
+            Vector3 v = velocity.ToVector3();
+            if (_nudge.sqrMagnitude > 0f && Mode == PlayerMoveMode.Flying)
+            {
+                v += Vector3.ClampMagnitude(_nudge, 2f); // M13: winch cable reaction, capped per physics step
+            }
+
+            _nudge = Vector3.zero;
+            Body.linearVelocity = v;
+        }
+
+        private Vector3 _nudge;
+
+        /// <summary>
+        /// M13: a small velocity change from outside (the winch cable's reaction). Accumulated over the frame and applied on
+        /// the next physics step, capped; ignored while walking or seated. The jetpack stays in control.
+        /// </summary>
+        public void Nudge(Vector3 deltaVelocity)
+        {
+            if (_seat == null && float.IsFinite(deltaVelocity.x) && float.IsFinite(deltaVelocity.y) && float.IsFinite(deltaVelocity.z))
+            {
+                _nudge += deltaVelocity;
+            }
         }
 
         private FlightSettings ScaledFlight()

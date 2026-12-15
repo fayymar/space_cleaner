@@ -65,6 +65,26 @@ namespace SpaceCleaner.Core
 
         /// <summary>M12: number of research slots of the lab (the value is the total).</summary>
         LabSlots = 11,
+
+        // M13 (data version 8): equipment. The value is the tier (or the count) of the equipment, see EquipmentSettings.
+        WinchTier = 12,
+        GravityTier = 13,
+        NetTier = 14,
+        ShredderTier = 15,
+        ContainerTier = 16,
+        CompactorTier = 17,
+
+        /// <summary>Number of magnetic beacons that may be deployed at the same time.</summary>
+        BeaconCount = 18,
+        BeaconTier = 19,
+
+        /// <summary>Number of transport (hauler) drones.</summary>
+        HaulerDroneCount = 20,
+
+        /// <summary>Number of dismantler drones.</summary>
+        DismantlerDroneCount = 21,
+        StationTier = 22,
+        VesselTier = 23,
     }
 
     /// <summary>
@@ -483,6 +503,12 @@ namespace SpaceCleaner.Core
         public ResearchSettings Research = new ResearchSettings();
 
         /// <summary>
+        /// M13 (data version 8): hand tools (winch, gravity collector, capture net, shredder) and industrial equipment
+        /// (container, compactor, beacons, drone roles, recycling station, salvage vessel). Null in older configs.
+        /// </summary>
+        public EquipmentSettings Equipment = new EquipmentSettings();
+
+        /// <summary>
         /// Prototype defaults from docs/BALANCE.md (M3): bigger debris is worth more units; the shop
         /// on the mother ship sells three suit branches and two tools (magnet, cutter) of three levels
         /// each; ten large wrecks lie at the edge of the field and are cut apart into big parts.
@@ -605,6 +631,9 @@ namespace SpaceCleaner.Core
             // M12: scanner generations and lab slots, then the technology tree over all upgrades.
             ResearchDefaults.AddUpgrades(b);
             b.Research = ResearchDefaults.Create();
+
+            // M13: equipment, its upgrades, technologies and component sources (data version 8).
+            EquipmentDefaults.Apply(b);
             return b;
         }
 
@@ -661,6 +690,7 @@ namespace SpaceCleaner.Core
             }
 
             copy.Research = Research?.Clone();
+            copy.Equipment = Equipment?.Clone();
             copy.Tools = Tools?.Clone();
             copy.Drones = Drones?.Clone();
             copy.Protection = Protection?.Clone();
@@ -962,6 +992,7 @@ namespace SpaceCleaner.Core
             ValidateDrones(errors);
             ValidateHazards(errors);
             ResearchValidation.Validate(this, errors);
+            EquipmentValidation.Validate(this, errors);
             ProgressionCheck.ValidateSectors(this, errors);
 
             // M4: with sectors, the dead-end check is a simulation of the whole progression

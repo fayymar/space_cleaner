@@ -339,6 +339,213 @@ MonoBehaviour:
       Effect: 11
       EffectValue: 3
       RequiresUpgradeId: lab_slot_2
+    - Id: winch_1
+      DisplayName: "\u0413\u0430\u0440\u043F\u0443\u043D \u0441 \u043B\u0435\u0431\u0451\u0434\u043A\u043E\u0439"
+      CostCredits: 300
+      Effect: 12
+      EffectValue: 1
+      RequiresUpgradeId: 
+    - Id: winch_2
+      DisplayName: "\u041B\u0435\u0431\u0451\u0434\u043A\u0430 Mk II"
+      CostCredits: 1500
+      Effect: 12
+      EffectValue: 2
+      RequiresUpgradeId: winch_1
+    - Id: winch_3
+      DisplayName: "\u041B\u0435\u0431\u0451\u0434\u043A\u0430 \xAB\u041A\u0430\u0448\u0430\u043B\u043E\u0442\xBB"
+      CostCredits: 4000
+      Effect: 12
+      EffectValue: 3
+      RequiresUpgradeId: winch_2
+    - Id: container_1
+      DisplayName: "\u0411\u0443\u043A\u0441\u0438\u0440\u0443\u0435\u043C\u044B\u0439
+        \u043A\u043E\u043D\u0442\u0435\u0439\u043D\u0435\u0440"
+      CostCredits: 400
+      Effect: 16
+      EffectValue: 1
+      RequiresUpgradeId: winch_1
+    - Id: container_2
+      DisplayName: "\u041A\u043E\u043D\u0442\u0435\u0439\u043D\u0435\u0440 Mk II"
+      CostCredits: 1800
+      Effect: 16
+      EffectValue: 2
+      RequiresUpgradeId: container_1
+    - Id: container_3
+      DisplayName: "\u041A\u043E\u043D\u0442\u0435\u0439\u043D\u0435\u0440 \xAB\u0422\u044F\u0433\u0430\u0447\xBB"
+      CostCredits: 6000
+      Effect: 16
+      EffectValue: 3
+      RequiresUpgradeId: container_2
+    - Id: gravity_1
+      DisplayName: "\u0413\u0440\u0430\u0432\u0438\u0442\u0430\u0446\u0438\u043E\u043D\u043D\u044B\u0439
+        \u0441\u0431\u043E\u0440\u0449\u0438\u043A"
+      CostCredits: 1200
+      Effect: 13
+      EffectValue: 1
+      RequiresUpgradeId: magnet_1
+    - Id: gravity_2
+      DisplayName: "\u0421\u0431\u043E\u0440\u0449\u0438\u043A Mk II"
+      CostCredits: 3500
+      Effect: 13
+      EffectValue: 2
+      RequiresUpgradeId: gravity_1
+    - Id: gravity_3
+      DisplayName: "\u0421\u0431\u043E\u0440\u0449\u0438\u043A \xAB\u0412\u043E\u0440\u043E\u043D\u043A\u0430\xBB"
+      CostCredits: 8000
+      Effect: 13
+      EffectValue: 3
+      RequiresUpgradeId: gravity_2
+    - Id: net_1
+      DisplayName: "\u0417\u0430\u0445\u0432\u0430\u0442\u043D\u0430\u044F \u0441\u0435\u0442\u044C"
+      CostCredits: 1000
+      Effect: 14
+      EffectValue: 1
+      RequiresUpgradeId: winch_1
+    - Id: net_2
+      DisplayName: "\u0421\u0435\u0442\u044C Mk II"
+      CostCredits: 3000
+      Effect: 14
+      EffectValue: 2
+      RequiresUpgradeId: net_1
+    - Id: net_3
+      DisplayName: "\u0421\u0435\u0442\u044C \xAB\u041D\u0435\u0432\u043E\u0434\xBB"
+      CostCredits: 7000
+      Effect: 14
+      EffectValue: 3
+      RequiresUpgradeId: net_2
+    - Id: compactor_1
+      DisplayName: "\u041A\u043E\u043C\u043F\u0440\u0435\u0441\u0441\u043E\u0440
+        \u0433\u0440\u0443\u0437\u0430"
+      CostCredits: 800
+      Effect: 17
+      EffectValue: 1
+      RequiresUpgradeId: container_1
+    - Id: compactor_2
+      DisplayName: "\u041A\u043E\u043C\u043F\u0440\u0435\u0441\u0441\u043E\u0440
+        Mk II"
+      CostCredits: 2500
+      Effect: 17
+      EffectValue: 2
+      RequiresUpgradeId: compactor_1
+    - Id: compactor_3
+      DisplayName: "\u041F\u0440\u0435\u0441\u0441 \xAB\u041C\u043E\u043D\u043E\u043B\u0438\u0442\xBB"
+      CostCredits: 6000
+      Effect: 17
+      EffectValue: 3
+      RequiresUpgradeId: compactor_2
+    - Id: beacon_1
+      DisplayName: "\u041C\u0430\u0433\u043D\u0438\u0442\u043D\u044B\u0439 \u0431\u0443\u0439"
+      CostCredits: 2000
+      Effect: 18
+      EffectValue: 1
+      RequiresUpgradeId: gravity_1
+    - Id: beacon_2
+      DisplayName: "\u0412\u0442\u043E\u0440\u043E\u0439 \u0431\u0443\u0439"
+      CostCredits: 3500
+      Effect: 18
+      EffectValue: 2
+      RequiresUpgradeId: beacon_1
+    - Id: beacon_3
+      DisplayName: "\u0421\u0435\u0442\u044C \u0431\u0443\u0451\u0432"
+      CostCredits: 7000
+      Effect: 18
+      EffectValue: 4
+      RequiresUpgradeId: beacon_2
+    - Id: beacon_tier_2
+      DisplayName: "\u0411\u0443\u0438 Mk II"
+      CostCredits: 4000
+      Effect: 19
+      EffectValue: 2
+      RequiresUpgradeId: beacon_1
+    - Id: beacon_tier_3
+      DisplayName: "\u0411\u0443\u0438 \xAB\u041C\u0430\u044F\u043A\xBB"
+      CostCredits: 9000
+      Effect: 19
+      EffectValue: 3
+      RequiresUpgradeId: beacon_tier_2
+    - Id: hauler_1
+      DisplayName: "\u0414\u0440\u043E\u043D-\u0442\u0440\u0430\u043D\u0441\u043F\u043E\u0440\u0442\u0438\u0440\u043E\u0432\u0449\u0438\u043A"
+      CostCredits: 3000
+      Effect: 20
+      EffectValue: 1
+      RequiresUpgradeId: drones_1
+    - Id: hauler_2
+      DisplayName: "\u041F\u0430\u0440\u0430 \u0442\u0440\u0430\u043D\u0441\u043F\u043E\u0440\u0442\u0438\u0440\u043E\u0432\u0449\u0438\u043A\u043E\u0432"
+      CostCredits: 7000
+      Effect: 20
+      EffectValue: 2
+      RequiresUpgradeId: hauler_1
+    - Id: hauler_3
+      DisplayName: "\u0417\u0432\u0435\u043D\u043E \u0442\u0440\u0430\u043D\u0441\u043F\u043E\u0440\u0442\u0438\u0440\u043E\u0432\u0449\u0438\u043A\u043E\u0432"
+      CostCredits: 14000
+      Effect: 20
+      EffectValue: 4
+      RequiresUpgradeId: hauler_2
+    - Id: dismantler_1
+      DisplayName: "\u0414\u0440\u043E\u043D-\u0434\u0435\u043C\u043E\u043D\u0442\u0430\u0436\u043D\u0438\u043A"
+      CostCredits: 5000
+      Effect: 21
+      EffectValue: 1
+      RequiresUpgradeId: drones_1
+    - Id: dismantler_2
+      DisplayName: "\u041F\u0430\u0440\u0430 \u0434\u0435\u043C\u043E\u043D\u0442\u0430\u0436\u043D\u0438\u043A\u043E\u0432"
+      CostCredits: 12000
+      Effect: 21
+      EffectValue: 2
+      RequiresUpgradeId: dismantler_1
+    - Id: shredder_1
+      DisplayName: "\u041F\u0440\u043E\u043C\u044B\u0448\u043B\u0435\u043D\u043D\u044B\u0439
+        \u0438\u0437\u043C\u0435\u043B\u044C\u0447\u0438\u0442\u0435\u043B\u044C"
+      CostCredits: 4000
+      Effect: 15
+      EffectValue: 1
+      RequiresUpgradeId: cutter_2
+    - Id: shredder_2
+      DisplayName: "\u0418\u0437\u043C\u0435\u043B\u044C\u0447\u0438\u0442\u0435\u043B\u044C
+        Mk II"
+      CostCredits: 9000
+      Effect: 15
+      EffectValue: 2
+      RequiresUpgradeId: shredder_1
+    - Id: shredder_3
+      DisplayName: "\u0418\u0437\u043C\u0435\u043B\u044C\u0447\u0438\u0442\u0435\u043B\u044C
+        \xAB\u0416\u0435\u0440\u043D\u043E\u0432\xBB"
+      CostCredits: 18000
+      Effect: 15
+      EffectValue: 3
+      RequiresUpgradeId: shredder_2
+    - Id: station_1
+      DisplayName: "\u041F\u0435\u0440\u0435\u0440\u0430\u0431\u0430\u0442\u044B\u0432\u0430\u044E\u0449\u0430\u044F
+        \u0441\u0442\u0430\u043D\u0446\u0438\u044F"
+      CostCredits: 12000
+      Effect: 22
+      EffectValue: 1
+      RequiresUpgradeId: hauler_1
+    - Id: station_2
+      DisplayName: "\u0421\u0442\u0430\u043D\u0446\u0438\u044F Mk II"
+      CostCredits: 20000
+      Effect: 22
+      EffectValue: 2
+      RequiresUpgradeId: station_1
+    - Id: station_3
+      DisplayName: "\u0421\u0442\u0430\u043D\u0446\u0438\u044F \xAB\u0413\u043E\u0440\u043D\u0438\u043B\u043E\xBB"
+      CostCredits: 32000
+      Effect: 22
+      EffectValue: 3
+      RequiresUpgradeId: station_2
+    - Id: vessel_1
+      DisplayName: "\u041A\u043E\u0440\u0430\u0431\u043B\u044C-\u0441\u0431\u043E\u0440\u0449\u0438\u043A"
+      CostCredits: 40000
+      Effect: 23
+      EffectValue: 1
+      RequiresUpgradeId: station_1
+    - Id: vessel_2
+      DisplayName: "\u041A\u043E\u0440\u0430\u0431\u043B\u044C-\u0441\u0431\u043E\u0440\u0449\u0438\u043A
+        \xAB\u0410\u0442\u043B\u0430\u0441\xBB"
+      CostCredits: 60000
+      Effect: 23
+      EffectValue: 2
+      RequiresUpgradeId: vessel_1
     Wrecks:
       Count: 10
       MinDistance: 80
@@ -1256,6 +1463,633 @@ MonoBehaviour:
         ResearchSeconds: 1650
         Column: 5
         Row: 2
+      - Id: t_m13_winch_1
+        DisplayName: "\u0413\u0430\u0440\u043F\u0443\u043D \u0441 \u043B\u0435\u0431\u0451\u0434\u043A\u043E\u0439"
+        Description: "\u0413\u0430\u0440\u043F\u0443\u043D \u043D\u0430 \u0442\u0440\u043E\u0441\u0435:
+          \u043F\u043E\u0434\u0442\u044F\u0433\u0438\u0432\u0430\u0435\u0442, \u0431\u0443\u043A\u0441\u0438\u0440\u0443\u0435\u0442
+          \u0438 \u0443\u0441\u043F\u043E\u043A\u0430\u0438\u0432\u0430\u0435\u0442
+          \u0442\u044F\u0436\u0451\u043B\u044B\u0435 \u043E\u0431\u044A\u0435\u043A\u0442\u044B."
+        Branch: 3
+        Tier: 0
+        Subtree: 
+        UpgradeId: winch_1
+        RequiresTechIds: []
+        Components: []
+        ResearchSeconds: 0
+        Column: 0
+        Row: 2
+      - Id: t_m13_winch_2
+        DisplayName: "\u041B\u0435\u0431\u0451\u0434\u043A\u0430 Mk II"
+        Description: "\u0414\u043B\u0438\u043D\u043D\u0435\u0435 \u0442\u0440\u043E\u0441,
+          \u0441\u0438\u043B\u044C\u043D\u0435\u0435 \u043C\u043E\u0442\u043E\u0440."
+        Branch: 3
+        Tier: 1
+        Subtree: 
+        UpgradeId: winch_2
+        RequiresTechIds:
+        - t_m13_winch_1
+        Components:
+        - ComponentId: hydraulic_drive
+          Count: 1
+        ResearchSeconds: 150
+        Column: 1
+        Row: 2
+      - Id: t_m13_winch_3
+        DisplayName: "\u041B\u0435\u0431\u0451\u0434\u043A\u0430 \xAB\u041A\u0430\u0448\u0430\u043B\u043E\u0442\xBB"
+        Description: "\u0411\u0443\u043A\u0441\u0438\u0440\u0443\u0435\u0442 \u043F\u0440\u043E\u043C\u044B\u0448\u043B\u0435\u043D\u043D\u044B\u0435
+          \u043A\u043E\u043D\u0442\u0435\u0439\u043D\u0435\u0440\u044B."
+        Branch: 3
+        Tier: 2
+        Subtree: 
+        UpgradeId: winch_3
+        RequiresTechIds:
+        - t_m13_winch_2
+        Components:
+        - ComponentId: hydraulic_drive
+          Count: 1
+        - ComponentId: gyroscope
+          Count: 1
+        ResearchSeconds: 300
+        Column: 2
+        Row: 2
+      - Id: t_m13_gravity_1
+        DisplayName: "\u0413\u0440\u0430\u0432\u0438\u0442\u0430\u0446\u0438\u043E\u043D\u043D\u044B\u0439
+          \u0441\u0431\u043E\u0440\u0449\u0438\u043A"
+        Description: "\u041D\u0430\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u043D\u043E\u0435
+          \u0433\u0440\u0430\u0432\u0438\u0442\u0430\u0446\u0438\u043E\u043D\u043D\u043E\u0435
+          \u043F\u043E\u043B\u0435 \u0432\u0442\u044F\u0433\u0438\u0432\u0430\u0435\u0442
+          \u043F\u043E\u0442\u043E\u043A \u043C\u0435\u043B\u043A\u043E\u0433\u043E
+          \u043C\u0443\u0441\u043E\u0440\u0430."
+        Branch: 3
+        Tier: 1
+        Subtree: 
+        UpgradeId: gravity_1
+        RequiresTechIds:
+        - t_magnet_1
+        Components:
+        - ComponentId: magnetic_coil
+          Count: 1
+        - ComponentId: energy_core
+          Count: 1
+        ResearchSeconds: 150
+        Column: 1
+        Row: 3
+      - Id: t_m13_gravity_2
+        DisplayName: "\u0421\u0431\u043E\u0440\u0449\u0438\u043A Mk II"
+        Description: "\u0428\u0438\u0440\u0435 \u043F\u043E\u043B\u0435, \u0432\u044B\u0448\u0435
+          \u043F\u0440\u043E\u043F\u0443\u0441\u043A\u043D\u0430\u044F \u0441\u043F\u043E\u0441\u043E\u0431\u043D\u043E\u0441\u0442\u044C."
+        Branch: 3
+        Tier: 2
+        Subtree: 
+        UpgradeId: gravity_2
+        RequiresTechIds:
+        - t_m13_gravity_1
+        Components:
+        - ComponentId: energy_core
+          Count: 1
+        - ComponentId: gyroscope
+          Count: 1
+        ResearchSeconds: 300
+        Column: 2
+        Row: 3
+      - Id: t_m13_gravity_3
+        DisplayName: "\u0421\u0431\u043E\u0440\u0449\u0438\u043A \xAB\u0412\u043E\u0440\u043E\u043D\u043A\u0430\xBB"
+        Description: "\u041F\u043E\u043B\u0435 \u0434\u0430\u043B\u044C\u043D\u0435\u0433\u043E
+          \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u044F \u0434\u043B\u044F \u043F\u043B\u043E\u0442\u043D\u044B\u0445
+          \u0441\u0432\u0430\u043B\u043E\u043A."
+        Branch: 3
+        Tier: 3
+        Subtree: 
+        UpgradeId: gravity_3
+        RequiresTechIds:
+        - t_m13_gravity_2
+        Components:
+        - ComponentId: rare_alloy
+          Count: 1
+        - ComponentId: energy_core
+          Count: 1
+        ResearchSeconds: 600
+        Column: 3
+        Row: 3
+      - Id: t_m13_net_1
+        DisplayName: "\u0417\u0430\u0445\u0432\u0430\u0442\u043D\u0430\u044F \u0441\u0435\u0442\u044C"
+        Description: "\u0420\u0430\u0441\u043A\u0440\u044B\u0432\u0430\u044E\u0449\u0430\u044F\u0441\u044F
+          \u0441\u0435\u0442\u044C \u0434\u043B\u044F \u043A\u043E\u043C\u043F\u0430\u043A\u0442\u043D\u044B\u0445
+          \u043E\u0431\u043B\u0430\u043A\u043E\u0432 \u043C\u0443\u0441\u043E\u0440\u0430."
+        Branch: 3
+        Tier: 1
+        Subtree: 
+        UpgradeId: net_1
+        RequiresTechIds:
+        - t_m13_winch_1
+        Components:
+        - ComponentId: satellite_cpu
+          Count: 1
+        - ComponentId: hydraulic_drive
+          Count: 1
+        ResearchSeconds: 150
+        Column: 1
+        Row: 4
+      - Id: t_m13_net_2
+        DisplayName: "\u0421\u0435\u0442\u044C Mk II"
+        Description: "\u0428\u0438\u0440\u0435 \u0441\u0435\u0442\u044C, \u0431\u043E\u043B\u044C\u0448\u0435
+          \u0433\u0440\u0443\u0437\u0430."
+        Branch: 3
+        Tier: 2
+        Subtree: 
+        UpgradeId: net_2
+        RequiresTechIds:
+        - t_m13_net_1
+        Components:
+        - ComponentId: data_block
+          Count: 1
+        - ComponentId: magnetic_coil
+          Count: 1
+        ResearchSeconds: 300
+        Column: 2
+        Row: 4
+      - Id: t_m13_net_3
+        DisplayName: "\u0421\u0435\u0442\u044C \xAB\u041D\u0435\u0432\u043E\u0434\xBB"
+        Description: "\u041F\u0440\u043E\u043C\u044B\u0448\u043B\u0435\u043D\u043D\u0430\u044F
+          \u0441\u0435\u0442\u044C \u0434\u043B\u044F \u043A\u0440\u0443\u043F\u043D\u044B\u0445
+          \u0441\u043A\u043E\u043F\u043B\u0435\u043D\u0438\u0439."
+        Branch: 3
+        Tier: 3
+        Subtree: 
+        UpgradeId: net_3
+        RequiresTechIds:
+        - t_m13_net_2
+        Components:
+        - ComponentId: rare_alloy
+          Count: 1
+        - ComponentId: data_block
+          Count: 1
+        ResearchSeconds: 600
+        Column: 3
+        Row: 4
+      - Id: t_m13_shredder_1
+        DisplayName: "\u041F\u0440\u043E\u043C\u044B\u0448\u043B\u0435\u043D\u043D\u044B\u0439
+          \u0438\u0437\u043C\u0435\u043B\u044C\u0447\u0438\u0442\u0435\u043B\u044C"
+        Description: "\u041F\u0435\u0440\u0435\u043C\u0430\u043B\u044B\u0432\u0430\u0435\u0442
+          \u043A\u0440\u0443\u043F\u043D\u044B\u0435 \u0444\u0440\u0430\u0433\u043C\u0435\u043D\u0442\u044B
+          \u0432 \u043A\u043E\u043C\u043F\u0430\u043A\u0442\u043D\u044B\u0439 \u0433\u0440\u0443\u0437."
+        Branch: 3
+        Tier: 3
+        Subtree: 
+        UpgradeId: shredder_1
+        RequiresTechIds:
+        - t_cutter_2
+        Components:
+        - ComponentId: rare_alloy
+          Count: 1
+        - ComponentId: hydraulic_drive
+          Count: 1
+        - ComponentId: energy_core
+          Count: 1
+        ResearchSeconds: 600
+        Column: 3
+        Row: 5
+      - Id: t_m13_shredder_2
+        DisplayName: "\u0418\u0437\u043C\u0435\u043B\u044C\u0447\u0438\u0442\u0435\u043B\u044C
+          Mk II"
+        Description: "\u0411\u044B\u0441\u0442\u0440\u0435\u0435 \u0438 \u043F\u043B\u043E\u0442\u043D\u0435\u0435."
+        Branch: 3
+        Tier: 4
+        Subtree: 
+        UpgradeId: shredder_2
+        RequiresTechIds:
+        - t_m13_shredder_1
+        Components:
+        - ComponentId: rare_alloy
+          Count: 1
+        - ComponentId: gyroscope
+          Count: 1
+        - ComponentId: energy_core
+          Count: 1
+        ResearchSeconds: 1050
+        Column: 4
+        Row: 5
+      - Id: t_m13_shredder_3
+        DisplayName: "\u0418\u0437\u043C\u0435\u043B\u044C\u0447\u0438\u0442\u0435\u043B\u044C
+          \xAB\u0416\u0435\u0440\u043D\u043E\u0432\xBB"
+        Description: "\u041F\u0440\u043E\u043C\u044B\u0448\u043B\u0435\u043D\u043D\u0430\u044F
+          \u0441\u043A\u043E\u0440\u043E\u0441\u0442\u044C \u043F\u0435\u0440\u0435\u0440\u0430\u0431\u043E\u0442\u043A\u0438."
+        Branch: 3
+        Tier: 5
+        Subtree: 
+        UpgradeId: shredder_3
+        RequiresTechIds:
+        - t_m13_shredder_2
+        Components:
+        - ComponentId: quantum_module
+          Count: 1
+        - ComponentId: rare_alloy
+          Count: 1
+        ResearchSeconds: 1650
+        Column: 5
+        Row: 5
+      - Id: t_m13_container_1
+        DisplayName: "\u0411\u0443\u043A\u0441\u0438\u0440\u0443\u0435\u043C\u044B\u0439
+          \u043A\u043E\u043D\u0442\u0435\u0439\u043D\u0435\u0440"
+        Description: "\u0414\u043E\u043F\u043E\u043B\u043D\u0438\u0442\u0435\u043B\u044C\u043D\u044B\u0439
+          \u0442\u0440\u044E\u043C \u043D\u0430 \u0442\u0440\u043E\u0441\u0435 \u0433\u0430\u0440\u043F\u0443\u043D\u0430."
+        Branch: 2
+        Tier: 0
+        Subtree: 
+        UpgradeId: container_1
+        RequiresTechIds:
+        - t_m13_winch_1
+        Components: []
+        ResearchSeconds: 0
+        Column: 0
+        Row: 1
+      - Id: t_m13_container_2
+        DisplayName: "\u041A\u043E\u043D\u0442\u0435\u0439\u043D\u0435\u0440 Mk II"
+        Description: "\u0412\u043C\u0435\u0441\u0442\u0438\u0442\u0435\u043B\u044C\u043D\u044B\u0439
+          \u043A\u043E\u0440\u043F\u0443\u0441 \u0441 \u0443\u0441\u0438\u043B\u0435\u043D\u043D\u043E\u0439
+          \u0440\u0430\u043C\u043E\u0439."
+        Branch: 2
+        Tier: 1
+        Subtree: 
+        UpgradeId: container_2
+        RequiresTechIds:
+        - t_m13_container_1
+        Components:
+        - ComponentId: magnetic_coil
+          Count: 1
+        ResearchSeconds: 150
+        Column: 1
+        Row: 1
+      - Id: t_m13_container_3
+        DisplayName: "\u041A\u043E\u043D\u0442\u0435\u0439\u043D\u0435\u0440 \xAB\u0422\u044F\u0433\u0430\u0447\xBB"
+        Description: "\u041F\u0440\u043E\u043C\u044B\u0448\u043B\u0435\u043D\u043D\u044B\u0439
+          \u043A\u043E\u043D\u0442\u0435\u0439\u043D\u0435\u0440 \u0434\u043B\u044F
+          \u043F\u043E\u044F\u0441\u0430 \u0441\u043F\u0443\u0442\u043D\u0438\u043A\u043E\u0432."
+        Branch: 2
+        Tier: 2
+        Subtree: 
+        UpgradeId: container_3
+        RequiresTechIds:
+        - t_m13_container_2
+        Components:
+        - ComponentId: hydraulic_drive
+          Count: 1
+        - ComponentId: rare_alloy
+          Count: 1
+        ResearchSeconds: 300
+        Column: 2
+        Row: 1
+      - Id: t_m13_compactor_1
+        DisplayName: "\u041A\u043E\u043C\u043F\u0440\u0435\u0441\u0441\u043E\u0440
+          \u0433\u0440\u0443\u0437\u0430"
+        Description: "\u041F\u0440\u0435\u0441\u0441\u0443\u0435\u0442 \u0441\u043E\u0431\u0440\u0430\u043D\u043D\u044B\u0439
+          \u043C\u0443\u0441\u043E\u0440: \u0442\u043E\u0442 \u0436\u0435 \u0433\u0440\u0443\u0437
+          \u0437\u0430\u043D\u0438\u043C\u0430\u0435\u0442 \u043C\u0435\u043D\u044C\u0448\u0435
+          \u043C\u0435\u0441\u0442\u0430."
+        Branch: 2
+        Tier: 1
+        Subtree: 
+        UpgradeId: compactor_1
+        RequiresTechIds:
+        - t_m13_container_1
+        Components:
+        - ComponentId: hydraulic_drive
+          Count: 1
+        ResearchSeconds: 150
+        Column: 1
+        Row: 2
+      - Id: t_m13_compactor_2
+        DisplayName: "\u041A\u043E\u043C\u043F\u0440\u0435\u0441\u0441\u043E\u0440
+          Mk II"
+        Description: "\u041F\u043B\u043E\u0442\u043D\u0435\u0435 \u0438 \u0431\u044B\u0441\u0442\u0440\u0435\u0435."
+        Branch: 2
+        Tier: 2
+        Subtree: 
+        UpgradeId: compactor_2
+        RequiresTechIds:
+        - t_m13_compactor_1
+        Components:
+        - ComponentId: hydraulic_drive
+          Count: 1
+        - ComponentId: filter_module
+          Count: 1
+        ResearchSeconds: 300
+        Column: 2
+        Row: 2
+      - Id: t_m13_compactor_3
+        DisplayName: "\u041F\u0440\u0435\u0441\u0441 \xAB\u041C\u043E\u043D\u043E\u043B\u0438\u0442\xBB"
+        Description: "\u041F\u0440\u043E\u043C\u044B\u0448\u043B\u0435\u043D\u043D\u043E\u0435
+          \u0441\u0436\u0430\u0442\u0438\u0435 \u0433\u0440\u0443\u0437\u0430."
+        Branch: 2
+        Tier: 3
+        Subtree: 
+        UpgradeId: compactor_3
+        RequiresTechIds:
+        - t_m13_compactor_2
+        Components:
+        - ComponentId: rare_alloy
+          Count: 1
+        - ComponentId: energy_core
+          Count: 1
+        ResearchSeconds: 600
+        Column: 3
+        Row: 2
+      - Id: t_m13_beacon_1
+        DisplayName: "\u041C\u0430\u0433\u043D\u0438\u0442\u043D\u044B\u0439 \u0431\u0443\u0439"
+        Description: "\u0421\u0442\u0430\u0432\u0438\u0442\u0441\u044F \u0432 \u0441\u0435\u043A\u0442\u043E\u0440\u0435
+          \u0438 \u0441\u0430\u043C \u0441\u043E\u0431\u0438\u0440\u0430\u0435\u0442
+          \u043C\u0435\u043B\u043A\u0438\u0439 \u043C\u0443\u0441\u043E\u0440 \u0432\u043E\u043A\u0440\u0443\u0433."
+        Branch: 4
+        Tier: 2
+        Subtree: 
+        UpgradeId: beacon_1
+        RequiresTechIds:
+        - t_m13_gravity_1
+        Components:
+        - ComponentId: magnetic_coil
+          Count: 1
+        - ComponentId: satellite_cpu
+          Count: 1
+        ResearchSeconds: 300
+        Column: 2
+        Row: 3
+      - Id: t_m13_beacon_2
+        DisplayName: "\u0412\u0442\u043E\u0440\u043E\u0439 \u0431\u0443\u0439"
+        Description: "\u0415\u0449\u0451 \u043E\u0434\u0438\u043D \u0431\u0443\u0439."
+        Branch: 4
+        Tier: 2
+        Subtree: 
+        UpgradeId: beacon_2
+        RequiresTechIds:
+        - t_m13_beacon_1
+        Components:
+        - ComponentId: magnetic_coil
+          Count: 1
+        ResearchSeconds: 300
+        Column: 3
+        Row: 3
+      - Id: t_m13_beacon_3
+        DisplayName: "\u0421\u0435\u0442\u044C \u0431\u0443\u0451\u0432"
+        Description: "\u0427\u0435\u0442\u044B\u0440\u0435 \u0431\u0443\u044F \u043E\u0434\u043D\u043E\u0432\u0440\u0435\u043C\u0435\u043D\u043D\u043E."
+        Branch: 4
+        Tier: 3
+        Subtree: 
+        UpgradeId: beacon_3
+        RequiresTechIds:
+        - t_m13_beacon_2
+        Components:
+        - ComponentId: energy_core
+          Count: 1
+        - ComponentId: data_block
+          Count: 1
+        ResearchSeconds: 600
+        Column: 4
+        Row: 3
+      - Id: t_m13_beacon_tier_2
+        DisplayName: "\u0411\u0443\u0438 Mk II"
+        Description: "\u0428\u0438\u0440\u0435 \u0440\u0430\u0434\u0438\u0443\u0441,
+          \u0431\u044B\u0441\u0442\u0440\u0435\u0435 \u0441\u0431\u043E\u0440, \u0431\u043E\u043B\u044C\u0448\u0435
+          \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0435."
+        Branch: 4
+        Tier: 3
+        Subtree: 
+        UpgradeId: beacon_tier_2
+        RequiresTechIds:
+        - t_m13_beacon_1
+        Components:
+        - ComponentId: gyroscope
+          Count: 1
+        - ComponentId: magnetic_coil
+          Count: 1
+        ResearchSeconds: 600
+        Column: 3
+        Row: 4
+      - Id: t_m13_beacon_tier_3
+        DisplayName: "\u0411\u0443\u0438 \xAB\u041C\u0430\u044F\u043A\xBB"
+        Description: "\u041F\u0440\u043E\u043C\u044B\u0448\u043B\u0435\u043D\u043D\u044B\u0435
+          \u0431\u0443\u0438."
+        Branch: 4
+        Tier: 4
+        Subtree: 
+        UpgradeId: beacon_tier_3
+        RequiresTechIds:
+        - t_m13_beacon_tier_2
+        Components:
+        - ComponentId: quantum_module
+          Count: 1
+        - ComponentId: magnetic_coil
+          Count: 1
+        ResearchSeconds: 1050
+        Column: 4
+        Row: 4
+      - Id: t_m13_hauler_1
+        DisplayName: "\u0414\u0440\u043E\u043D-\u0442\u0440\u0430\u043D\u0441\u043F\u043E\u0440\u0442\u0438\u0440\u043E\u0432\u0449\u0438\u043A"
+        Description: "\u0417\u0430\u0431\u0438\u0440\u0430\u0435\u0442 \u0433\u0440\u0443\u0437
+          \u0438\u0437 \u0431\u0443\u0451\u0432 \u0438 \u043A\u043E\u043D\u0442\u0435\u0439\u043D\u0435\u0440\u043E\u0432
+          \u0438 \u0434\u043E\u0441\u0442\u0430\u0432\u043B\u044F\u0435\u0442 \u043D\u0430
+          \u043F\u0435\u0440\u0435\u0440\u0430\u0431\u043E\u0442\u043A\u0443."
+        Branch: 4
+        Tier: 3
+        Subtree: 
+        UpgradeId: hauler_1
+        RequiresTechIds:
+        - t_drones_2
+        - t_m13_beacon_1
+        Components:
+        - ComponentId: satellite_cpu
+          Count: 1
+        - ComponentId: hydraulic_drive
+          Count: 1
+        - ComponentId: gyroscope
+          Count: 1
+        ResearchSeconds: 600
+        Column: 3
+        Row: 5
+      - Id: t_m13_hauler_2
+        DisplayName: "\u041F\u0430\u0440\u0430 \u0442\u0440\u0430\u043D\u0441\u043F\u043E\u0440\u0442\u0438\u0440\u043E\u0432\u0449\u0438\u043A\u043E\u0432"
+        Description: "\u0412\u0442\u043E\u0440\u043E\u0439 \u0442\u0440\u0430\u043D\u0441\u043F\u043E\u0440\u0442\u0438\u0440\u043E\u0432\u0449\u0438\u043A."
+        Branch: 4
+        Tier: 3
+        Subtree: 
+        UpgradeId: hauler_2
+        RequiresTechIds:
+        - t_m13_hauler_1
+        Components:
+        - ComponentId: data_block
+          Count: 1
+        - ComponentId: hydraulic_drive
+          Count: 1
+        ResearchSeconds: 600
+        Column: 4
+        Row: 5
+      - Id: t_m13_hauler_3
+        DisplayName: "\u0417\u0432\u0435\u043D\u043E \u0442\u0440\u0430\u043D\u0441\u043F\u043E\u0440\u0442\u0438\u0440\u043E\u0432\u0449\u0438\u043A\u043E\u0432"
+        Description: "\u0427\u0435\u0442\u044B\u0440\u0435 \u0442\u0440\u0430\u043D\u0441\u043F\u043E\u0440\u0442\u0438\u0440\u043E\u0432\u0449\u0438\u043A\u0430."
+        Branch: 4
+        Tier: 4
+        Subtree: 
+        UpgradeId: hauler_3
+        RequiresTechIds:
+        - t_m13_hauler_2
+        Components:
+        - ComponentId: quantum_module
+          Count: 1
+        - ComponentId: hydraulic_drive
+          Count: 1
+        ResearchSeconds: 1050
+        Column: 5
+        Row: 5
+      - Id: t_m13_dismantler_1
+        DisplayName: "\u0414\u0440\u043E\u043D-\u0434\u0435\u043C\u043E\u043D\u0442\u0430\u0436\u043D\u0438\u043A"
+        Description: "\u0420\u0430\u0437\u0431\u0438\u0440\u0430\u0435\u0442 \u043A\u0440\u0443\u043F\u043D\u044B\u0435
+          \u043A\u043E\u043D\u0441\u0442\u0440\u0443\u043A\u0446\u0438\u0438 \u043D\u0430
+          \u0444\u0440\u0430\u0433\u043C\u0435\u043D\u0442\u044B, \u043A\u043E\u043C\u043F\u043E\u043D\u0435\u043D\u0442\u044B
+          \u0441\u043E\u0445\u0440\u0430\u043D\u044F\u0435\u0442."
+        Branch: 4
+        Tier: 3
+        Subtree: 
+        UpgradeId: dismantler_1
+        RequiresTechIds:
+        - t_drones_1
+        - t_cutter_2
+        Components:
+        - ComponentId: rare_alloy
+          Count: 1
+        - ComponentId: satellite_cpu
+          Count: 1
+        - ComponentId: magnetic_coil
+          Count: 1
+        ResearchSeconds: 600
+        Column: 3
+        Row: 6
+      - Id: t_m13_dismantler_2
+        DisplayName: "\u041F\u0430\u0440\u0430 \u0434\u0435\u043C\u043E\u043D\u0442\u0430\u0436\u043D\u0438\u043A\u043E\u0432"
+        Description: "\u0412\u0442\u043E\u0440\u043E\u0439 \u0434\u0435\u043C\u043E\u043D\u0442\u0430\u0436\u043D\u0438\u043A."
+        Branch: 4
+        Tier: 4
+        Subtree: 
+        UpgradeId: dismantler_2
+        RequiresTechIds:
+        - t_m13_dismantler_1
+        Components:
+        - ComponentId: quantum_module
+          Count: 1
+        - ComponentId: rare_alloy
+          Count: 1
+        ResearchSeconds: 1050
+        Column: 4
+        Row: 6
+      - Id: t_m13_station_1
+        DisplayName: "\u041F\u0435\u0440\u0435\u0440\u0430\u0431\u0430\u0442\u044B\u0432\u0430\u044E\u0449\u0430\u044F
+          \u0441\u0442\u0430\u043D\u0446\u0438\u044F"
+        Description: "\u041E\u0440\u0431\u0438\u0442\u0430\u043B\u044C\u043D\u0430\u044F
+          \u0441\u0442\u0430\u043D\u0446\u0438\u044F: \u043F\u0440\u0438\u043D\u0438\u043C\u0430\u0435\u0442
+          \u043C\u0443\u0441\u043E\u0440, \u043A\u043E\u043D\u0442\u0435\u0439\u043D\u0435\u0440\u044B
+          \u0438 \u0433\u0440\u0443\u0437\u044B \u0434\u0440\u043E\u043D\u043E\u0432
+          \u0438 \u043F\u0435\u0440\u0435\u0440\u0430\u0431\u0430\u0442\u044B\u0432\u0430\u0435\u0442
+          \u0438\u0445."
+        Branch: 4
+        Tier: 4
+        Subtree: 
+        UpgradeId: station_1
+        RequiresTechIds:
+        - t_m13_hauler_1
+        - t_m13_shredder_1
+        Components:
+        - ComponentId: energy_core
+          Count: 1
+        - ComponentId: rare_alloy
+          Count: 1
+        - ComponentId: data_block
+          Count: 1
+        - ComponentId: hydraulic_drive
+          Count: 1
+        ResearchSeconds: 1050
+        Column: 4
+        Row: 7
+      - Id: t_m13_station_2
+        DisplayName: "\u0421\u0442\u0430\u043D\u0446\u0438\u044F Mk II"
+        Description: "\u0411\u044B\u0441\u0442\u0440\u0435\u0435 \u043F\u0435\u0440\u0435\u0440\u0430\u0431\u043E\u0442\u043A\u0430,
+          \u0431\u043E\u043B\u044C\u0448\u0435 \u0431\u0443\u0444\u0435\u0440."
+        Branch: 4
+        Tier: 4
+        Subtree: 
+        UpgradeId: station_2
+        RequiresTechIds:
+        - t_m13_station_1
+        Components:
+        - ComponentId: energy_core
+          Count: 1
+        - ComponentId: quantum_module
+          Count: 1
+        ResearchSeconds: 1050
+        Column: 5
+        Row: 7
+      - Id: t_m13_station_3
+        DisplayName: "\u0421\u0442\u0430\u043D\u0446\u0438\u044F \xAB\u0413\u043E\u0440\u043D\u0438\u043B\u043E\xBB"
+        Description: "\u041F\u0440\u043E\u043C\u044B\u0448\u043B\u0435\u043D\u043D\u0430\u044F
+          \u043F\u0435\u0440\u0435\u0440\u0430\u0431\u043E\u0442\u043A\u0430."
+        Branch: 4
+        Tier: 5
+        Subtree: 
+        UpgradeId: station_3
+        RequiresTechIds:
+        - t_m13_station_2
+        Components:
+        - ComponentId: quantum_module
+          Count: 1
+        - ComponentId: energy_core
+          Count: 1
+        - ComponentId: rare_alloy
+          Count: 1
+        ResearchSeconds: 1650
+        Column: 6
+        Row: 7
+      - Id: t_m13_vessel_1
+        DisplayName: "\u041A\u043E\u0440\u0430\u0431\u043B\u044C-\u0441\u0431\u043E\u0440\u0449\u0438\u043A"
+        Description: "\u041F\u0440\u043E\u043C\u044B\u0448\u043B\u0435\u043D\u043D\u0430\u044F
+          \u043F\u043B\u0430\u0442\u0444\u043E\u0440\u043C\u0430 \u043C\u0430\u0441\u0441\u043E\u0432\u043E\u0439
+          \u043E\u0447\u0438\u0441\u0442\u043A\u0438 \u0441\u0435\u043A\u0442\u043E\u0440\u0430."
+        Branch: 4
+        Tier: 5
+        Subtree: 
+        UpgradeId: vessel_1
+        RequiresTechIds:
+        - t_m13_station_1
+        - t_m13_dismantler_1
+        Components:
+        - ComponentId: quantum_module
+          Count: 2
+        - ComponentId: energy_core
+          Count: 1
+        - ComponentId: rare_alloy
+          Count: 1
+        ResearchSeconds: 1650
+        Column: 5
+        Row: 8
+      - Id: t_m13_vessel_2
+        DisplayName: "\u041A\u043E\u0440\u0430\u0431\u043B\u044C-\u0441\u0431\u043E\u0440\u0449\u0438\u043A
+          \xAB\u0410\u0442\u043B\u0430\u0441\xBB"
+        Description: "\u0412\u0434\u0432\u043E\u0435 \u0431\u044B\u0441\u0442\u0440\u0435\u0435,
+          \u0432\u043C\u0435\u0441\u0442\u0438\u0442\u0435\u043B\u044C\u043D\u0435\u0435."
+        Branch: 4
+        Tier: 5
+        Subtree: 
+        UpgradeId: vessel_2
+        RequiresTechIds:
+        - t_m13_vessel_1
+        Components:
+        - ComponentId: quantum_module
+          Count: 1
+        - ComponentId: energy_core
+          Count: 1
+        - ComponentId: gyroscope
+          Count: 1
+        - ComponentId: data_block
+          Count: 1
+        ResearchSeconds: 1650
+        Column: 6
+        Row: 8
       Sources:
       - SectorId: 
         Kind: 1
@@ -1337,6 +2171,59 @@ MonoBehaviour:
         - gyroscope
         - data_block
         - quantum_module
+      - SectorId: 
+        Kind: 1
+        WreckTypeId: 
+        Count: 3
+        Contents:
+        - hydraulic_drive+magnetic_coil
+        - satellite_cpu+energy_core
+        - hydraulic_drive+gyroscope
+      - SectorId: rocket_graveyard
+        Kind: 1
+        WreckTypeId: 
+        Count: 12
+        Contents:
+        - rare_alloy+hydraulic_drive
+        - energy_core+magnetic_coil
+        - data_block+satellite_cpu
+        - energy_core+gyroscope
+        - rare_alloy+energy_core
+        - hydraulic_drive+filter_module
+        - magnetic_coil+satellite_cpu
+        - rare_alloy+data_block
+        - rare_alloy+hydraulic_drive
+        - magnetic_coil+energy_core
+        - hydraulic_drive+rare_alloy
+        - magnetic_coil+hydraulic_drive
+      - SectorId: satellite_belt
+        Kind: 1
+        WreckTypeId: 
+        Count: 10
+        Contents:
+        - quantum_module+energy_core
+        - quantum_module+rare_alloy
+        - quantum_module+data_block
+        - energy_core+rare_alloy
+        - quantum_module+hydraulic_drive
+        - gyroscope+data_block
+        - quantum_module+magnetic_coil
+        - energy_core+gyroscope
+        - quantum_module+satellite_cpu
+        - rare_alloy+hydraulic_drive
+      - SectorId: satellite_belt
+        Kind: 1
+        WreckTypeId: 
+        Count: 8
+        Contents:
+        - quantum_module+energy_core
+        - quantum_module+quantum_module
+        - energy_core+rare_alloy
+        - quantum_module+gyroscope
+        - data_block+energy_core
+        - quantum_module+rare_alloy
+        - rare_alloy+energy_core
+        - hydraulic_drive+magnetic_coil
       BaseLabSlots: 1
       EssentialUpgradeIds:
       - cutter_1
@@ -1369,6 +2256,231 @@ MonoBehaviour:
         RareTier: 5
         TrackTier: 6
         MaxLabels: 6
+    Equipment:
+      LoadoutSlots: 3
+      Tools:
+      - Id: hands
+        Kind: 0
+        Activation: 1
+        Grip: 0
+        TierEffect: 0
+        AlwaysOwned: 1
+        CooldownSecondsByTier:
+        - 0
+        ChargeSecondsByTier:
+        - 0
+        SfxUse: 
+        SfxLoop: 
+      - Id: magnet
+        Kind: 1
+        Activation: 0
+        Grip: 0
+        TierEffect: 3
+        AlwaysOwned: 0
+        CooldownSecondsByTier:
+        - 0
+        ChargeSecondsByTier:
+        - 0
+        SfxUse: 
+        SfxLoop: magnet
+      - Id: cutter
+        Kind: 2
+        Activation: 0
+        Grip: 0
+        TierEffect: 4
+        AlwaysOwned: 0
+        CooldownSecondsByTier:
+        - 0
+        ChargeSecondsByTier:
+        - 0
+        SfxUse: 
+        SfxLoop: cutter
+      - Id: winch
+        Kind: 3
+        Activation: 2
+        Grip: 1
+        TierEffect: 12
+        AlwaysOwned: 0
+        CooldownSecondsByTier:
+        - 1.2
+        - 1
+        - 0.8
+        ChargeSecondsByTier:
+        - 0.35
+        - 0.3
+        - 0.25
+        SfxUse: winch_fire
+        SfxLoop: winch_reel
+      - Id: gravity
+        Kind: 4
+        Activation: 0
+        Grip: 1
+        TierEffect: 13
+        AlwaysOwned: 0
+        CooldownSecondsByTier:
+        - 0
+        ChargeSecondsByTier:
+        - 0
+        SfxUse: 
+        SfxLoop: gravity_hum
+      - Id: net
+        Kind: 5
+        Activation: 1
+        Grip: 1
+        TierEffect: 14
+        AlwaysOwned: 0
+        CooldownSecondsByTier:
+        - 6
+        - 5
+        - 4
+        ChargeSecondsByTier:
+        - 0
+        SfxUse: net_fire
+        SfxLoop: 
+      - Id: shredder
+        Kind: 6
+        Activation: 0
+        Grip: 1
+        TierEffect: 15
+        AlwaysOwned: 0
+        CooldownSecondsByTier:
+        - 0
+        ChargeSecondsByTier:
+        - 0
+        SfxUse: 
+        SfxLoop: shredder
+      Winch:
+        CableLengthByTier:
+        - 25
+        - 35
+        - 50
+        ReelSpeedByTier:
+        - 3
+        - 5
+        - 8
+        MaxForceByTier:
+        - 4000
+        - 12000
+        - 30000
+        MaxMassUnitsByTier: f401000000000000dc05000000000000a00f000000000000
+        MinTargetUnits: 3
+        LaunchSpeed: 45
+        Stiffness: 900
+        Damping: 450
+        StabiliseRate: 1.5
+        MaxRelativeSpeed: 12
+        BreakStretch: 1.25
+        KgPerUnit: 8
+        PlayerMassKg: 140
+      Gravity:
+        RangeByTier:
+        - 18
+        - 24
+        - 32
+        FieldAngleByTier:
+        - 50
+        - 60
+        - 70
+        StartAngleDegrees: 12
+        OpenSeconds: 1.2
+        PiecesPerSecondByTier:
+        - 3
+        - 5
+        - 8
+        StreamSlotsByTier: 0a0000001000000018000000
+        MaxPieceUnitsByTier: 030000000000000007000000000000000a00000000000000
+        SectorScaled: 1
+        Acceleration: 9
+        MaxSpeed: 16
+        Swirl: 2.2
+      Net:
+        RangeByTier:
+        - 30
+        - 40
+        - 55
+        RadiusByTier:
+        - 3
+        - 4.5
+        - 6
+        MaxPiecesByTier: 0f0000001e0000003c000000
+        MaxMassUnitsByTier: 1e000000000000004600000000000000a000000000000000
+        FlightSpeed: 35
+        OpenSeconds: 0.5
+        ReturnSpeed: 9
+      Shredder:
+        RangeMeters: 5
+        MinPieceUnits: 3
+        UnitsPerSecondByTier:
+        - 2.5
+        - 5
+        - 10
+        CompactRatioByTier:
+        - 2
+        - 2.5
+        - 3
+      Container:
+        CapacityByTier: 9001000000000000b80b000000000000a861000000000000
+        FrameMassUnitsByTier: 2800000000000000c800000000000000dc05000000000000
+        FeedRadius: 30
+        UnloadRadius: 18
+        UnloadUnitsPerSecond: 400
+      Compactor:
+        RatioByTier:
+        - 1.5
+        - 2
+        - 3
+        UnitsPerSecondByTier:
+        - 2
+        - 8
+        - 30
+      Beacon:
+        RadiusByTier:
+        - 25
+        - 35
+        - 50
+        UnitsPerSecondByTier:
+        - 0.6
+        - 1.5
+        - 4
+        CapacityByTier: 3c00000000000000a0000000000000009001000000000000
+        DriftSeconds: 3
+        InteractRadius: 6
+      DroneRoles:
+        CollectorHoldPiecesByTier: 010000000300000006000000
+        HaulerCapacityByTier: 96000000000000009001000000000000e803000000000000
+        HaulerSpeedByTier:
+        - 8
+        - 12
+        - 18
+        HaulerDockSeconds: 2
+        DismantlerCutSpeedByTier:
+        - 0.5
+        - 0.8
+        - 1.2
+        DismantlerSpeedByTier:
+        - 5
+        - 7
+        - 10
+        DismantlerRange: 160
+      Station:
+        BufferByTier: 2c01000000000000e803000000000000a00f000000000000
+        UnitsPerSecondByTier:
+        - 0.8
+        - 2.5
+        - 8
+        IntakeBaysByTier: 010000000200000004000000
+        BonusCreditsPercentByTier: 00000000050000000a000000
+        AnchorOffsetMeters: 60
+      Vessel:
+        UnitsPerSecondByTier:
+        - 2
+        - 6
+        HoldByTier: dc050000000000008813000000000000
+        WorkRadius: 70
+        DismantleSpeedByTier:
+        - 1
+        - 2
+        UnloadUnitsPerSecond: 20
   flight:
     MaxSpeed: 6
     BoostMultiplier: 2.2
@@ -1389,4 +2501,4 @@ MonoBehaviour:
   interactAimRadius: 0.3
   collectFlightSeconds: 0.3
   autosaveIntervalSeconds: 60
-  dataVersion: 7
+  dataVersion: 8

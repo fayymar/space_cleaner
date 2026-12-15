@@ -238,6 +238,15 @@ namespace SpaceCleaner.Gameplay
                 case UpgradeEffectKind.RadiationShieldTier:
                 case UpgradeEffectKind.ArmorTier:
                 case UpgradeEffectKind.FlashlightTier:
+                case UpgradeEffectKind.WinchTier:
+                case UpgradeEffectKind.GravityTier:
+                case UpgradeEffectKind.NetTier:
+                case UpgradeEffectKind.ShredderTier:
+                case UpgradeEffectKind.ContainerTier:
+                case UpgradeEffectKind.CompactorTier:
+                case UpgradeEffectKind.BeaconTier:
+                case UpgradeEffectKind.StationTier:
+                case UpgradeEffectKind.VesselTier:
                     return ToolTierEffect(u.Effect, (int)u.EffectValue, balance);
                 case UpgradeEffectKind.JetpackSpeedPercent:
                     return BranchEffect(u.Effect, u.EffectValue / 100.0);

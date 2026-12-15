@@ -235,10 +235,13 @@ namespace SpaceCleaner.Gameplay
             return outcome;
         }
 
-        /// <summary>The magnet brought a piece close enough: it goes into the cargo like a grabbed one.</summary>
-        public CollectOutcome TryMagnetCollect(int debrisId) => TryCollectDebris(debrisId);
+        /// <summary>The magnet brought a piece close enough: into the towed container (when feeding) or the cargo.</summary>
+        public CollectOutcome TryMagnetCollect(int debrisId) => TryToolCollect(debrisId);
 
-        /// <summary>Key 1–3: hands, magnet, cutter. A tool not bought yet shows where to get it.</summary>
+        /// <summary>
+        /// M13: key 1 = hands, keys 2–4 = the loadout slots chosen at the ship's equipment terminal. An empty slot or a tool
+        /// not bought yet says where to get it; the hands always work.
+        /// </summary>
         public bool SelectToolSlot(int slot)
         {
             if (Session == null)
@@ -246,13 +249,22 @@ namespace SpaceCleaner.Gameplay
                 return false;
             }
 
-            if (slot < 1 || slot > GameSession.Hotbar.Length)
+            if (slot < 1 || slot > Session.HotbarSize)
             {
                 PostMessage(UiText.EmptyToolSlot(slot), false, 2.5f);
                 return false;
             }
 
-            var tool = GameSession.Hotbar[slot - 1];
+            var tool = Session.HotbarTool(slot);
+            if (slot > 1 && tool == ToolKind.Hands)
+            {
+                // key 2 / 3 without its magnet / cutter: say where to buy it (as before M13); else: the terminal
+                var historic = GameSession.DefaultToolOfSlot(slot - 2);
+                PostMessage(historic != ToolKind.Hands && !Session.OwnsTool(historic) ? UiText.ToolNotOwned(historic) : UiText.EmptyLoadoutSlot(slot), false, 3f);
+                Play(SfxKind.Denied);
+                return false;
+            }
+
             if (!Session.TrySelectTool(tool))
             {
                 PostMessage(UiText.ToolNotOwned(tool), false, 3f);
@@ -373,6 +385,7 @@ namespace SpaceCleaner.Gameplay
             _travelDuration = TravelSecondsBetween(_fromPosition, _toPosition);
             _travelTime = 0f;
             _traveling = true;
+            OnTravelStarted(target); // M13: the container comes along, tools let go
 
             // M11: changing the capsule's place recalls the drones, and their burned cargo can open a sector, which
             // saves at once. That save used to hold the old capsule place with the player already in the seat:
@@ -931,6 +944,7 @@ namespace SpaceCleaner.Gameplay
             Session.DroneDelivered += OnDroneDelivered;
             Session.ResearchCompleted += OnResearchCompleted;
             Session.ComponentsFound += OnComponentsFound;
+            SubscribeIndustry(); // M13
             JournalOpen = false;
             ShownEnding = null;
             ApplyTimeScale();
@@ -1063,6 +1077,10 @@ namespace SpaceCleaner.Gameplay
                 {
                     SetShopOpen(false);
                 }
+                else if (EquipmentOpen)
+                {
+                    SetEquipmentOpen(false);
+                }
                 else if (NavigationOpen)
                 {
                     SetNavigationOpen(false);
@@ -1123,6 +1141,7 @@ namespace SpaceCleaner.Gameplay
 
             Session.Tick(Time.deltaTime, PlayerInOxygenZone, CurrentSector);
             Session.TickDrones(Time.deltaTime, !_traveling);
+            TickIndustryFrame(frame, Time.deltaTime); // M13: equipment, wheel, deploy key
             TickHazardMessages();
             TickStory(Time.deltaTime);
 
@@ -1198,6 +1217,7 @@ namespace SpaceCleaner.Gameplay
                     player.StandUp();
                 }
 
+                OnTravelArrived(_travelTarget); // M13: the container is put next to the parked capsule
                 PostMessage(_travelTarget == ShipDestination ? UiText.ArrivedAtShip : UiText.ArrivedAtSector(PlaceName(_travelTarget)), true, 6f);
                 Play(SfxKind.Purchase);
                 SaveNow();
@@ -1240,7 +1260,7 @@ namespace SpaceCleaner.Gameplay
         }
 
         /// <summary>Sector whose space contains a position: far sectors first, then the landing zone; -1 outside.</summary>
-        private int FindSector(Vector3 position)
+        public int FindSector(Vector3 position)
         {
             if (Session == null)
             {
@@ -1940,7 +1960,8 @@ namespace SpaceCleaner.Gameplay
         {
             if (input != null)
             {
-                input.SetGameplayEnabled(!IsPaused && !DebugOpen && !ShopOpen && !NavigationOpen && !JournalOpen && !EndingOpen && !TitleOpen && !MapOpen && !ResearchOpen);
+                input.SetGameplayEnabled(!IsPaused && !DebugOpen && !ShopOpen && !NavigationOpen && !JournalOpen && !EndingOpen && !TitleOpen && !MapOpen && !ResearchOpen
+                                         && !EquipmentOpen);
             }
         }
 
@@ -1959,6 +1980,7 @@ namespace SpaceCleaner.Gameplay
                 return;
             }
 
+            UnsubscribeIndustry(); // M13
             Session.DebrisCollected -= OnDebrisCollected;
             Session.DebrisRecycled -= OnDebrisRecycled;
             Session.PlayerDied -= OnPlayerDied;

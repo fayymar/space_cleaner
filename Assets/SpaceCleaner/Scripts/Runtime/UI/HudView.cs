@@ -8,7 +8,7 @@ namespace SpaceCleaner.Gameplay
     /// Prototype HUD drawn with Unity's immediate-mode GUI: no fonts, prefabs or UI packages to set up.
     /// Layout is authored for 1920×1080 and scaled to the screen. A proper UI arrives in M8.
     /// </summary>
-    public sealed class HudView : MonoBehaviour
+    public sealed partial class HudView : MonoBehaviour
     {
         private const float RefHeight = 1080f;
 
@@ -160,6 +160,11 @@ namespace SpaceCleaner.Gameplay
             if (root.ShopOpen)
             {
                 DrawShop(s, width);
+            }
+
+            if (root.EquipmentOpen)
+            {
+                DrawEquipment(s, width); // M13
             }
 
             if (root.NavigationOpen)
@@ -491,7 +496,8 @@ namespace SpaceCleaner.Gameplay
             GUI.DrawTexture(new Rect(0, 0, width, RefHeight), _white);
             GUI.color = Color.white;
 
-            var rect = new Rect(width * 0.5f - 480, 150, 960, 760); // room for the "not enough credits" lines under each offer
+            float shopW = Mathf.Min(1260f, width - 60f); // M13: seven tabs
+            var rect = new Rect(width * 0.5f - shopW * 0.5f, 110, shopW, 840); // room for the "not enough credits" lines under each offer
             GUI.Box(rect, GUIContent.none, _box);
             GUILayout.BeginArea(new Rect(rect.x + 30, rect.y + 20, rect.width - 60, rect.height - 40));
             GUILayout.BeginHorizontal();
@@ -501,44 +507,37 @@ namespace SpaceCleaner.Gameplay
             GUILayout.EndHorizontal();
             GUILayout.Space(8);
 
+            // tab indices stay stable (0 suit, 1 tools, 2 drones, 3 protection, 4 science; M13: 5 logistics, 6 industry);
+            // the display order groups them by progression
             GUILayout.BeginHorizontal();
-            if (GUILayout.Toggle(_shopTab == 0, UiText.ShopTabSuit, _button, GUILayout.Height(44), GUILayout.Width(176)))
+            float tabW = (rect.width - 60f - 6f * 6f) / 7f;
+            foreach (int tab in ShopTabOrder)
             {
-                SetShopTab(0);
-            }
-
-            if (GUILayout.Toggle(_shopTab == 1, UiText.ShopTabTools, _button, GUILayout.Height(44), GUILayout.Width(176)))
-            {
-                SetShopTab(1);
-            }
-
-            if (GUILayout.Toggle(_shopTab == 2, UiText.ShopTabDrones, _button, GUILayout.Height(44), GUILayout.Width(176)))
-            {
-                SetShopTab(2);
-            }
-
-            if (GUILayout.Toggle(_shopTab == 3, UiText.ShopTabProtection, _button, GUILayout.Height(44), GUILayout.Width(176)))
-            {
-                SetShopTab(3);
-            }
-
-            if (GUILayout.Toggle(_shopTab == 4, UiText.ShopTabScanner, _button, GUILayout.Height(44), GUILayout.Width(176)))
-            {
-                SetShopTab(4);
+                if (GUILayout.Toggle(_shopTab == tab, ShopTabName(tab), _button, GUILayout.Height(44), GUILayout.Width(tabW)))
+                {
+                    SetShopTab(tab);
+                }
             }
 
             GUILayout.EndHorizontal();
             GUILayout.Space(10);
 
             var branches = _shopTab == 4 ? GameSession.ScannerShopBranches
-                : _shopTab == 1 ? GameSession.ToolShopBranches
-                : _shopTab == 2 ? GameSession.DroneShopBranches
+                : _shopTab == 1 ? ToolsTab
+                : _shopTab == 2 ? DronesTab
                 : _shopTab == 3 ? GameSession.ProtectionShopBranches
+                : _shopTab == 5 ? GameSession.LogisticsShopBranches
+                : _shopTab == 6 ? GameSession.IndustryShopBranches
                 : GameSession.ShopBranches;
+            _shopScroll = GUILayout.BeginScrollView(_shopScroll, GUILayout.Height(560));
             foreach (var branch in branches)
             {
                 bool toolsTab = IsTierBranch(branch);
                 var offer = s.GetShopOffer(branch);
+                if (offer.TotalLevels == 0)
+                {
+                    continue; // a branch this config does not sell (older or edited configs)
+                }
                 GUILayout.BeginVertical(_box);
                 GUILayout.BeginHorizontal();
                 _labelBigOneLine ??= new GUIStyle(_labelBig) { wordWrap = false, clipping = TextClipping.Overflow };
@@ -588,6 +587,7 @@ namespace SpaceCleaner.Gameplay
                 GUILayout.Space(10);
             }
 
+            GUILayout.EndScrollView();
             GUILayout.FlexibleSpace();
             DrawReturnHome(s);
             if (GUILayout.Button(UiText.ShopClose, _button, GUILayout.Height(52)))
@@ -606,7 +606,34 @@ namespace SpaceCleaner.Gameplay
         public int ShopTab
         {
             get => _shopTab;
-            set => _shopTab = Mathf.Clamp(value, 0, 4);
+            set => _shopTab = Mathf.Clamp(value, 0, 6);
+        }
+
+        private static readonly int[] ShopTabOrder = { 0, 1, 5, 2, 6, 3, 4 };
+        private static readonly UpgradeEffectKind[] ToolsTab = Concat(GameSession.ToolShopBranches, GameSession.EquipmentToolShopBranches);
+        private static readonly UpgradeEffectKind[] DronesTab = Concat(GameSession.DroneShopBranches, GameSession.SpecialDroneShopBranches);
+
+        private static UpgradeEffectKind[] Concat(UpgradeEffectKind[] a, UpgradeEffectKind[] b)
+        {
+            var r = new UpgradeEffectKind[a.Length + b.Length];
+            a.CopyTo(r, 0);
+            b.CopyTo(r, a.Length);
+            return r;
+        }
+        private Vector2 _shopScroll;
+
+        private static string ShopTabName(int tab)
+        {
+            switch (tab)
+            {
+                case 1: return UiText.ShopTabTools;
+                case 2: return UiText.ShopTabDrones;
+                case 3: return UiText.ShopTabProtection;
+                case 4: return UiText.ShopTabScanner;
+                case 5: return UiText.ShopTabLogistics;
+                case 6: return UiText.ShopTabIndustry;
+                default: return UiText.ShopTabSuit;
+            }
         }
 
         private void SetShopTab(int tab)
@@ -912,11 +939,22 @@ namespace SpaceCleaner.Gameplay
                 : branch == UpgradeEffectKind.DroneTier ? s.DroneTier
                 : branch == UpgradeEffectKind.RadiationShieldTier ? s.RadiationShieldTier
                 : branch == UpgradeEffectKind.ArmorTier ? s.ArmorTier
-                : branch == UpgradeEffectKind.FlashlightTier ? s.FlashlightTier : 0;
+                : branch == UpgradeEffectKind.FlashlightTier ? s.FlashlightTier
+                : branch == UpgradeEffectKind.WinchTier ? s.WinchTier
+                : branch == UpgradeEffectKind.GravityTier ? s.GravityTier
+                : branch == UpgradeEffectKind.NetTier ? s.NetTier
+                : branch == UpgradeEffectKind.ShredderTier ? s.ShredderTier
+                : branch == UpgradeEffectKind.ContainerTier ? s.ContainerTier
+                : branch == UpgradeEffectKind.CompactorTier ? s.CompactorTier
+                : branch == UpgradeEffectKind.BeaconTier ? s.BeaconTier
+                : branch == UpgradeEffectKind.StationTier ? s.StationTier
+                : branch == UpgradeEffectKind.VesselTier ? s.VesselTier : 0;
 
         private static bool IsTierBranch(UpgradeEffectKind branch)
             => branch == UpgradeEffectKind.MagnetTier || branch == UpgradeEffectKind.CutterTier || branch == UpgradeEffectKind.DroneTier
-               || branch == UpgradeEffectKind.RadiationShieldTier || branch == UpgradeEffectKind.ArmorTier || branch == UpgradeEffectKind.FlashlightTier;
+               || branch == UpgradeEffectKind.RadiationShieldTier || branch == UpgradeEffectKind.ArmorTier || branch == UpgradeEffectKind.FlashlightTier
+               || (EquipmentDefaults.IsEquipmentEffect(branch) && branch != UpgradeEffectKind.BeaconCount && branch != UpgradeEffectKind.HaulerDroneCount
+                   && branch != UpgradeEffectKind.DismantlerDroneCount);
 
         private static double CurrentValue(GameSession s, UpgradeEffectKind branch)
         {
@@ -926,6 +964,9 @@ namespace SpaceCleaner.Gameplay
                 case UpgradeEffectKind.OxygenCapacity: return s.Oxygen.Capacity;
                 case UpgradeEffectKind.JetpackSpeedPercent: return s.JetpackSpeedMultiplier;
                 case UpgradeEffectKind.DroneCount: return s.DroneCount;
+                case UpgradeEffectKind.BeaconCount: return s.BeaconCount;
+                case UpgradeEffectKind.HaulerDroneCount: return s.HaulerCount;
+                case UpgradeEffectKind.DismantlerDroneCount: return s.DismantlerCount;
                 default: return 0;
             }
         }
@@ -1889,6 +1930,12 @@ namespace SpaceCleaner.Gameplay
             if (GUILayout.Button("+50 000 кредитов (отладка)", _button))
             {
                 s.Wallet.TryAdd(ResourceKind.Credits, 50_000);
+            }
+
+            if (GUILayout.Button("+500 000 кредитов и все исследования (отладка M13)", _button))
+            {
+                s.Wallet.TryAdd(ResourceKind.Credits, 500_000);
+                s.DebugCompleteAllResearch();
             }
 
             if (GUILayout.Button("Открыть все сектора (до перезапуска)", _button))

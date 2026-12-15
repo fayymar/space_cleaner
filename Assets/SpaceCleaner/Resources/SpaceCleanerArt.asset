@@ -372,6 +372,78 @@ MonoBehaviour:
       - {fileID: -6941746833926289581, guid: 3830ee67c84bf4c48aab34ed6d2eac83, type: 3}
       - {fileID: -7805923807121725864, guid: 3830ee67c84bf4c48aab34ed6d2eac83, type: 3}
       Hero: {fileID: 2100000, guid: 952e390c209a99a4991573301d702bba, type: 2}
+  - Name: Drone_Dismantler
+    Role: drone:dismantler
+    Variants:
+    - Lods:
+      - {fileID: -2371562554764513936, guid: e3eda36cd3d30f9428235813e6fd541d, type: 3}
+      - {fileID: 6959219752021144885, guid: e3eda36cd3d30f9428235813e6fd541d, type: 3}
+      Hero: {fileID: 2100000, guid: d42fbd438f9785e40b858cc5c5a919a7, type: 2}
+  - Name: Drone_Hauler
+    Role: drone:hauler
+    Variants:
+    - Lods:
+      - {fileID: 6654413252363805547, guid: 80345e2a4f19aa64b972e5448cba9e88, type: 3}
+      - {fileID: -2225543745650061915, guid: 80345e2a4f19aa64b972e5448cba9e88, type: 3}
+      Hero: {fileID: 2100000, guid: 8ae63c9f38eb06446aa54632194a01ed, type: 2}
+  - Name: Equip_Compactor
+    Role: equip:compactor
+    Variants:
+    - Lods:
+      - {fileID: -1854553024530131573, guid: d7d79e92ca894394eaea479e3a2cdf28, type: 3}
+      - {fileID: -1491028989732477499, guid: d7d79e92ca894394eaea479e3a2cdf28, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -2018516850618651900, guid: d7d79e92ca894394eaea479e3a2cdf28, type: 3}
+      - {fileID: -5593183464656641803, guid: d7d79e92ca894394eaea479e3a2cdf28, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -515815113736371604, guid: d7d79e92ca894394eaea479e3a2cdf28, type: 3}
+      - {fileID: 2026813270749114866, guid: d7d79e92ca894394eaea479e3a2cdf28, type: 3}
+      Hero: {fileID: 0}
+  - Name: Equip_MagBeacon
+    Role: equip:beacon
+    Variants:
+    - Lods:
+      - {fileID: 1319937547639806569, guid: 323680411d89b0a49a64347be14354f6, type: 3}
+      - {fileID: 4181476164802326720, guid: 323680411d89b0a49a64347be14354f6, type: 3}
+      - {fileID: -4675788768071173238, guid: 323680411d89b0a49a64347be14354f6, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -517129733297219018, guid: 323680411d89b0a49a64347be14354f6, type: 3}
+      - {fileID: 6686983157056001464, guid: 323680411d89b0a49a64347be14354f6, type: 3}
+      - {fileID: -1444284163407077290, guid: 323680411d89b0a49a64347be14354f6, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -7876451826303015916, guid: 323680411d89b0a49a64347be14354f6, type: 3}
+      - {fileID: 4873024853780335247, guid: 323680411d89b0a49a64347be14354f6, type: 3}
+      - {fileID: 664301981790223908, guid: 323680411d89b0a49a64347be14354f6, type: 3}
+      Hero: {fileID: 0}
+  - Name: Equip_TowContainer
+    Role: equip:tow_container
+    Variants:
+    - Lods:
+      - {fileID: 3255617989040911676, guid: 852bed37b0ac04145b49ffd9df73aebe, type: 3}
+      - {fileID: 4136953311981252689, guid: 852bed37b0ac04145b49ffd9df73aebe, type: 3}
+      - {fileID: -639682008714964827, guid: 852bed37b0ac04145b49ffd9df73aebe, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: 3685684941515791507, guid: 852bed37b0ac04145b49ffd9df73aebe, type: 3}
+      - {fileID: -6015950743221894965, guid: 852bed37b0ac04145b49ffd9df73aebe, type: 3}
+      - {fileID: -5951611758345347816, guid: 852bed37b0ac04145b49ffd9df73aebe, type: 3}
+      Hero: {fileID: 0}
+    - Lods:
+      - {fileID: -1020564076084448306, guid: 852bed37b0ac04145b49ffd9df73aebe, type: 3}
+      - {fileID: -962811163702339318, guid: 852bed37b0ac04145b49ffd9df73aebe, type: 3}
+      - {fileID: 1985893046634065131, guid: 852bed37b0ac04145b49ffd9df73aebe, type: 3}
+      Hero: {fileID: 0}
+  - Name: Fx_NetPod
+    Role: fx:net_pod
+    Variants:
+    - Lods:
+      - {fileID: 7148139523704287523, guid: 2cb68484e6778ba439d8cbaccf3f8186, type: 3}
+      - {fileID: 8299506953952618350, guid: 2cb68484e6778ba439d8cbaccf3f8186, type: 3}
+      Hero: {fileID: 0}
   - Name: Gear_CargoContainer
     Role: gear:cargo
     Variants:
@@ -440,6 +512,22 @@ MonoBehaviour:
     - Lods:
       - {fileID: -3329883036070963568, guid: 4ef2ecec5e9ac5144894c7a6678c8a2c, type: 3}
       Hero: {fileID: 0}
+  - Name: Station_Recycler
+    Role: station:recycler
+    Variants:
+    - Lods:
+      - {fileID: 9038597892292880435, guid: b5f1ee397b932944f90fe0db50f5d60d, type: 3}
+      - {fileID: -2526516030735637017, guid: b5f1ee397b932944f90fe0db50f5d60d, type: 3}
+      - {fileID: -3128371220433022138, guid: b5f1ee397b932944f90fe0db50f5d60d, type: 3}
+      Hero: {fileID: 0}
+  - Name: Station_RecyclerRing
+    Role: station:recycler_ring
+    Variants:
+    - Lods:
+      - {fileID: 8791305476143348585, guid: 96937c1185781cb4891a042f4e63d429, type: 3}
+      - {fileID: 3714035079928052471, guid: 96937c1185781cb4891a042f4e63d429, type: 3}
+      - {fileID: -1237678362229092917, guid: 96937c1185781cb4891a042f4e63d429, type: 3}
+      Hero: {fileID: 0}
   - Name: Tool_Cutter
     Role: tool:cutter
     Variants:
@@ -455,6 +543,21 @@ MonoBehaviour:
       - {fileID: -1837095460826561615, guid: 267bda2c5658ea740a4920d659babf0e, type: 3}
       - {fileID: -8288617030754510210, guid: 267bda2c5658ea740a4920d659babf0e, type: 3}
       Hero: {fileID: 2100000, guid: 4cc29174afb5bef4981385c7938e91c3, type: 2}
+  - Name: Tool_GravityCollector
+    Role: tool:gravity
+    Variants:
+    - Lods:
+      - {fileID: 2618066064487164305, guid: 61229d0f2f07110449413ee3137ab1c3, type: 3}
+      - {fileID: -1190426411322802585, guid: 61229d0f2f07110449413ee3137ab1c3, type: 3}
+      Hero: {fileID: 2100000, guid: 66b086d904ee1674792da994713a1b0a, type: 2}
+    - Lods:
+      - {fileID: 7565379949075299348, guid: 61229d0f2f07110449413ee3137ab1c3, type: 3}
+      - {fileID: -765142853002538445, guid: 61229d0f2f07110449413ee3137ab1c3, type: 3}
+      Hero: {fileID: 2100000, guid: 9824190641bff1547ba02a2de9172b72, type: 2}
+    - Lods:
+      - {fileID: 1785274755802310944, guid: 61229d0f2f07110449413ee3137ab1c3, type: 3}
+      - {fileID: 4605558954860622793, guid: 61229d0f2f07110449413ee3137ab1c3, type: 3}
+      Hero: {fileID: 2100000, guid: b0004978f236dab4e8750d0edc349e9d, type: 2}
   - Name: Tool_Magnet
     Role: tool:magnet
     Variants:
@@ -470,6 +573,66 @@ MonoBehaviour:
       - {fileID: -2347457872649366177, guid: 013ac9113b0933d46aab3be8663dc75f, type: 3}
       - {fileID: -6931814578756774099, guid: 013ac9113b0933d46aab3be8663dc75f, type: 3}
       Hero: {fileID: 2100000, guid: 09a9c71eb77de7b469be2ddee689b458, type: 2}
+  - Name: Tool_NetLauncher
+    Role: tool:net
+    Variants:
+    - Lods:
+      - {fileID: 7560144385974441982, guid: b29c70ea52c555e4085743fcc37974ba, type: 3}
+      - {fileID: 8272746580267877614, guid: b29c70ea52c555e4085743fcc37974ba, type: 3}
+      Hero: {fileID: 2100000, guid: a671c5cbeb305cf4d9c89df12066a50b, type: 2}
+    - Lods:
+      - {fileID: 3111673046244157221, guid: b29c70ea52c555e4085743fcc37974ba, type: 3}
+      - {fileID: 6547130419657419062, guid: b29c70ea52c555e4085743fcc37974ba, type: 3}
+      Hero: {fileID: 2100000, guid: ec4e35faf96a88c4e83cd83372ff3cb2, type: 2}
+    - Lods:
+      - {fileID: 1160802410329016453, guid: b29c70ea52c555e4085743fcc37974ba, type: 3}
+      - {fileID: 2151927736424112234, guid: b29c70ea52c555e4085743fcc37974ba, type: 3}
+      Hero: {fileID: 2100000, guid: d9146a8a03128d4498f04784d0360a2e, type: 2}
+  - Name: Tool_Shredder
+    Role: tool:shredder
+    Variants:
+    - Lods:
+      - {fileID: -8320371225943243937, guid: 1eb476be018a0cd48976ae58c7134232, type: 3}
+      - {fileID: 1794082011998290280, guid: 1eb476be018a0cd48976ae58c7134232, type: 3}
+      Hero: {fileID: 2100000, guid: def4f83749cdb3b45a70455998d671d5, type: 2}
+    - Lods:
+      - {fileID: -8891938405321648220, guid: 1eb476be018a0cd48976ae58c7134232, type: 3}
+      - {fileID: -4267796598789315400, guid: 1eb476be018a0cd48976ae58c7134232, type: 3}
+      Hero: {fileID: 2100000, guid: c7573ef49d5057d48aa9e278c519453a, type: 2}
+    - Lods:
+      - {fileID: 5856593480366842423, guid: 1eb476be018a0cd48976ae58c7134232, type: 3}
+      - {fileID: -1959316096962754679, guid: 1eb476be018a0cd48976ae58c7134232, type: 3}
+      Hero: {fileID: 2100000, guid: 290218efb3b598349a6de6a70147df2d, type: 2}
+  - Name: Tool_Winch
+    Role: tool:winch
+    Variants:
+    - Lods:
+      - {fileID: 7301996806129712010, guid: 4a430c7b15aa28e43ab5411a32739a9b, type: 3}
+      - {fileID: 8411582612967177155, guid: 4a430c7b15aa28e43ab5411a32739a9b, type: 3}
+      Hero: {fileID: 2100000, guid: cd32c5607de155d459ea761f75a8590c, type: 2}
+    - Lods:
+      - {fileID: -1316910457038813243, guid: 4a430c7b15aa28e43ab5411a32739a9b, type: 3}
+      - {fileID: 5304758858177252332, guid: 4a430c7b15aa28e43ab5411a32739a9b, type: 3}
+      Hero: {fileID: 2100000, guid: e54a924042c4a9c48a0b05fdef20c684, type: 2}
+    - Lods:
+      - {fileID: 8352255552845469905, guid: 4a430c7b15aa28e43ab5411a32739a9b, type: 3}
+      - {fileID: -2528875959200283176, guid: 4a430c7b15aa28e43ab5411a32739a9b, type: 3}
+      Hero: {fileID: 2100000, guid: 181e0a9d6b9e4a446a6676d8d5712193, type: 2}
+  - Name: Tool_WinchHead
+    Role: tool:winch_head
+    Variants:
+    - Lods:
+      - {fileID: -3277201467877314545, guid: b6c26698cfeb52248928cfbcd7d2916f, type: 3}
+      - {fileID: -1441131947285463948, guid: b6c26698cfeb52248928cfbcd7d2916f, type: 3}
+      Hero: {fileID: 0}
+  - Name: Vessel_Salvage
+    Role: vessel:salvage
+    Variants:
+    - Lods:
+      - {fileID: 3261020000463219580, guid: 722aa135dc2bb8f4dae21b4a9d4e8e04, type: 3}
+      - {fileID: -5778185703710183862, guid: 722aa135dc2bb8f4dae21b4a9d4e8e04, type: 3}
+      - {fileID: 5837685480079695504, guid: 722aa135dc2bb8f4dae21b4a9d4e8e04, type: 3}
+      Hero: {fileID: 0}
   - Name: Wreck_FuelTank
     Role: wreck_body:1
     Variants:

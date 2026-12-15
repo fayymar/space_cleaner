@@ -24,7 +24,8 @@ namespace SpaceCleaner.Gameplay
         private Text _title, _hint, _legend;
         private Text _sectorName, _sectorState, _current;
         private readonly List<(Text key, Text value)> _rows = new List<(Text, Text)>();
-        private UiKit.UiButton _assign, _close;
+        private UiKit.UiButton _assign, _close, _vesselButton;
+        private Text _recommend;
         private FrameGraphic _viewFrame;
 
         private float _yaw = 20f, _pitch = 30f, _distance = 2.35f;
@@ -85,6 +86,8 @@ namespace SpaceCleaner.Gameplay
             }
 
             _current = UiKit.Label(panel, "Current", 17, HudPalette.WarmAmber, TextAnchor.LowerLeft, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(30f, 150f), new Vector2(520f, 46f), bold: true, wrap: true);
+            _recommend = UiKit.Label(panel, "Recommend", 16, HudPalette.EmissiveCyan, TextAnchor.LowerLeft, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(30f, 204f), new Vector2(520f, 46f), wrap: true);
+            _vesselButton = UiKit.Button(panel, "Vessel", "", new Vector2(0.5f, 0f), new Vector2(0f, 270f), new Vector2(420f, 40f), HudPalette.EmissiveCyan, AssignVessel, 17);
             _assign = UiKit.Button(panel, "Assign", "", new Vector2(0.5f, 0f), new Vector2(0f, 96f), new Vector2(420f, 52f), HudPalette.SafetyOrange, Assign, 21);
             _close = UiKit.Button(panel, "Close", "", new Vector2(0.5f, 0f), new Vector2(0f, 34f), new Vector2(420f, 44f), HudPalette.Neutral, () => _root.SetMapOpen(false), 18);
             Show(false);
@@ -281,6 +284,19 @@ namespace SpaceCleaner.Gameplay
             }
         }
 
+        private void AssignVessel()
+        {
+            var s = _root != null ? _root.Session : null;
+            if (s == null || _selected < 0)
+            {
+                return;
+            }
+
+            var outcome = s.TryAssignVessel(_selected, s.DefaultWorkCenter(_selected));
+            _root.PostMessage(outcome == EquipmentOutcome.Ok ? UiText.VesselAssigned(s.GetSectorName(_selected)) : UiText.EquipmentOutcomeText(outcome), outcome != EquipmentOutcome.Ok, 3f);
+            _root.PlaySound(outcome == EquipmentOutcome.Ok ? SfxKind.Click : SfxKind.Denied);
+        }
+
         private void Assign()
         {
             if (_selected >= 0)
@@ -377,6 +393,28 @@ namespace SpaceCleaner.Gameplay
 
             int dest = s.DestinationSector;
             _current.text = UiText.MapCurrent + "\n" + (dest >= 0 ? s.GetSectorName(dest) : UiText.MapNoDestination);
+
+            // M13: loadout advice for the selected sector, and the salvage vessel assignment (strategic table)
+            var rec = s.RecommendedTools(k);
+            var sb = new System.Text.StringBuilder(UiText.RecommendedTools).Append(" ");
+            for (int i = 0; i < rec.Count; i++)
+            {
+                sb.Append(i > 0 ? ", " : string.Empty).Append(UiText.ToolName(rec[i]));
+                if (!s.OwnsTool(rec[i]))
+                {
+                    sb.Append(" ").Append(UiText.MapNotOwnedMark);
+                }
+            }
+
+            _recommend.text = sb.ToString();
+            bool vessel = s.Vessel != null;
+            _vesselButton.Rect.gameObject.SetActive(vessel && open);
+            if (vessel && open)
+            {
+                bool here = s.Vessel.Sector == k && s.Vessel.Status != VesselStatus.Docked;
+                _vesselButton.Text.text = here ? UiText.AutoVessel + ": " + UiText.VesselStatusName(s.Vessel.Status) : UiText.VesselAssignHere;
+                _vesselButton.Interactable = !here;
+            }
             bool assigned = dest == k;
             _assign.Text.text = !open ? UiText.MapLockedButton : assigned ? UiText.MapAssigned : UiText.MapSelect;
             _assign.Interactable = open && !assigned;

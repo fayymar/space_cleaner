@@ -460,6 +460,14 @@ namespace SpaceCleaner.Gameplay
         Automation,
         Shield,
         Arrow,
+
+        // M13
+        Winch,
+        Gravity,
+        Net,
+        Shredder,
+        Container,
+        Beacon,
     }
 
     /// <summary>A12: crisp line icons (unit box −1..1, drawn with the HUD stroke and glow). Extensible: add a shape.</summary>
@@ -580,6 +588,53 @@ namespace SpaceCleaner.Gameplay
             [HudIcon.Arrow] = new[]
             {
                 P(-0.55f, -0.6f, 0f, 0.8f, 0.55f, -0.6f, 0f, -0.25f, -0.55f, -0.6f),
+            },
+
+            // M13: drum with cable to a three-prong harpoon
+            [HudIcon.Winch] = new[]
+            {
+                Arc(-0.5f, -0.45f, 0.35f, 0f, 360f, 14), Arc(-0.5f, -0.45f, 0.12f, 0f, 360f, 8),
+                P(-0.2f, -0.28f, 0.45f, 0.45f),
+                P(0.45f, 0.45f, 0.85f, 0.85f), P(0.45f, 0.45f, 0.55f, 0.85f), P(0.45f, 0.45f, 0.85f, 0.55f),
+            },
+
+            // M13: funnel mouth with concentric field rings
+            [HudIcon.Gravity] = new[]
+            {
+                P(-0.85f, 0.7f, -0.25f, 0.1f, -0.25f, -0.85f), P(0.85f, 0.7f, 0.25f, 0.1f, 0.25f, -0.85f),
+                Arc(0f, 0.7f, 0.85f, 200f, 340f, 10), Arc(0f, 0.7f, 0.5f, 210f, 330f, 8), Arc(0f, 0.7f, 0.2f, 0f, 360f, 8),
+            },
+
+            // M13: net square with corner pods
+            [HudIcon.Net] = new[]
+            {
+                P(-0.65f, -0.65f, 0.65f, -0.65f, 0.65f, 0.65f, -0.65f, 0.65f, -0.65f, -0.65f),
+                P(-0.65f, 0f, 0.65f, 0f), P(0f, -0.65f, 0f, 0.65f), P(-0.65f, -0.65f, 0.65f, 0.65f), P(-0.65f, 0.65f, 0.65f, -0.65f),
+                Arc(-0.72f, -0.72f, 0.14f, 0f, 360f, 6), Arc(0.72f, -0.72f, 0.14f, 0f, 360f, 6), Arc(0.72f, 0.72f, 0.14f, 0f, 360f, 6), Arc(-0.72f, 0.72f, 0.14f, 0f, 360f, 6),
+            },
+
+            // M13: two toothed rollers
+            [HudIcon.Shredder] = new[]
+            {
+                Arc(-0.4f, 0.2f, 0.38f, 0f, 360f, 12), Arc(0.4f, 0.2f, 0.38f, 0f, 360f, 12),
+                P(-0.4f, 0.58f, -0.4f, 0.75f), P(-0.78f, 0.2f, -0.92f, 0.2f), P(0.4f, 0.58f, 0.4f, 0.75f), P(0.78f, 0.2f, 0.92f, 0.2f),
+                P(-0.3f, -0.4f, -0.15f, -0.85f), P(0f, -0.35f, 0f, -0.85f), P(0.3f, -0.4f, 0.15f, -0.85f),
+            },
+
+            // M13: container with a tow ring
+            [HudIcon.Container] = new[]
+            {
+                P(-0.85f, -0.5f, 0.55f, -0.5f, 0.55f, 0.5f, -0.85f, 0.5f, -0.85f, -0.5f),
+                P(-0.45f, -0.5f, -0.45f, 0.5f), P(0.15f, -0.5f, 0.15f, 0.5f),
+                Arc(0.75f, 0f, 0.18f, 0f, 360f, 8),
+            },
+
+            // M13: mast with coil rings and three legs
+            [HudIcon.Beacon] = new[]
+            {
+                P(0f, -0.6f, 0f, 0.9f),
+                P(-0.45f, 0.45f, 0.45f, 0.45f), P(-0.35f, 0.15f, 0.35f, 0.15f), P(-0.25f, -0.15f, 0.25f, -0.15f),
+                P(0f, -0.6f, -0.7f, -0.9f), P(0f, -0.6f, 0.7f, -0.9f), P(0f, -0.6f, 0f, -0.9f),
             },
         };
 

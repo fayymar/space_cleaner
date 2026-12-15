@@ -18,7 +18,9 @@ namespace SpaceCleaner.Core
         /// </summary>
         /// 5 = M7: story. 6 = M12: destination sector, research components, technologies, lab, component sources, scanner
         /// (older files: owned upgrades count as researched, see GameSession.RestoreResearch).
-        public const int CurrentSchemaVersion = 6;
+        /// 7 = M13: equipment loadout and the state of the industrial equipment (older files: loadout from the owned tools,
+        /// no deployed equipment).
+        public const int CurrentSchemaVersion = 7;
 
         public int SchemaVersion = CurrentSchemaVersion;
         public string GameVersion = string.Empty;
@@ -98,6 +100,14 @@ namespace SpaceCleaner.Core
 
         /// <summary>Source tracked by the Mk VI scanner, -1 = none.</summary>
         public int ScannerTracked = -1;
+
+        // M13 (schema 7).
+
+        /// <summary>Tool ids in the loadout slots (keys 2..); "hands" = empty slot. Empty list = a save from before M13.</summary>
+        public List<string> Loadout = new List<string>();
+
+        /// <summary>"key=value" records of the equipment (container, beacons, station, vessel, drones, pressed cargo).</summary>
+        public List<string> EquipmentRecords = new List<string>();
     }
 
     /// <summary>

@@ -248,8 +248,8 @@ namespace SpaceCleaner.Tests.Core
         {
             string dump = DefaultsDump.Of(GameBalance.CreatePrototypeDefaults());
             string hash = SaveSerializer.Checksum(dump);
-            Assert.That(BalanceMigration.CurrentVersion, Is.EqualTo(7));
-            Assert.That(hash, Is.EqualTo(DefaultsDump.PinnedV7),
+            Assert.That(BalanceMigration.CurrentVersion, Is.EqualTo(8));
+            Assert.That(hash, Is.EqualTo(DefaultsDump.PinnedV8),
                 "GameBalance.CreatePrototypeDefaults() changed. Raise BalanceMigration.CurrentVersion, freeze the previous defaults "
                 + "for the migration and update this pin. Dump:\n" + dump);
         }
@@ -258,15 +258,23 @@ namespace SpaceCleaner.Tests.Core
         [Test]
         public void M5Defaults_AreTheShippedVersion5Defaults()
         {
-            string dump = DefaultsDump.Of(BalanceMigration.M5Defaults(), "Balance.Research", "Balance.Tools.Lock");
+            string dump = DefaultsDump.Of(BalanceMigration.M5Defaults(), "Balance.Research", "Balance.Tools.Lock", "Balance.Equipment");
             Assert.That(SaveSerializer.Checksum(dump), Is.EqualTo(DefaultsDump.PinnedV5));
+        }
+
+        /// <summary>Data version 8: the frozen version-7 defaults (used by the migration) are exactly what version 7 shipped.</summary>
+        [Test]
+        public void M7Defaults_AreTheShippedVersion7Defaults()
+        {
+            string dump = DefaultsDump.Of(BalanceMigration.M7Defaults(), "Balance.Equipment");
+            Assert.That(SaveSerializer.Checksum(dump), Is.EqualTo(DefaultsDump.PinnedV7));
         }
 
         /// <summary>Data version 7: the frozen version-6 defaults (used by the migration) are exactly what M12 shipped.</summary>
         [Test]
         public void M6Defaults_AreTheShippedVersion6Defaults()
         {
-            string dump = DefaultsDump.Of(BalanceMigration.M6Defaults(), "Balance.Tools.Lock");
+            string dump = DefaultsDump.Of(BalanceMigration.M6Defaults(), "Balance.Tools.Lock", "Balance.Equipment");
             Assert.That(SaveSerializer.Checksum(dump), Is.EqualTo(DefaultsDump.PinnedV6));
         }
     }
@@ -281,6 +289,9 @@ namespace SpaceCleaner.Tests.Core
 
         /// <summary>Data version 7: the directional lock magnet (Tools.Lock).</summary>
         public const string PinnedV7 = "6a977260ec822228";
+
+        /// <summary>Data version 8: M13 equipment (Equipment block, equipment upgrades, M13 technologies and sources).</summary>
+        public const string PinnedV8 = "2d60baba9ef02d3a";
 
         /// <summary>Dump of every field; paths starting with <paramref name="skipPrefix"/> are left out (fields newer than a pin).</summary>
         public static string Of(object o, params string[] skipPrefixes)

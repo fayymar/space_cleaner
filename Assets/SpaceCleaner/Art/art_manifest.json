@@ -3983,6 +3983,1103 @@
     }
    ]
   },
+  "Drone_Dismantler": {
+   "category": "Drones",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Drones/Drone_Dismantler.fbx",
+   "hero": [
+    {
+     "density_px_per_m": 368.4,
+     "files": {
+      "BaseColor": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Drone_Dismantler_BaseColor.png",
+      "Emission": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Drone_Dismantler_Emission.png",
+      "MetallicSmoothness": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Drone_Dismantler_MetallicSmoothness.png",
+      "Normal": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Drone_Dismantler_Normal.png",
+      "Occlusion": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Drone_Dismantler_Occlusion.png"
+     },
+     "prefix": "Drone_Dismantler",
+     "seconds": 28.6,
+     "size": 1024,
+     "uv_coverage": 0.328,
+     "warning": null
+    }
+   ],
+   "name": "Drone_Dismantler",
+   "notes": "Dismantling drone, ~1.3x Drone_Collector (largest side 1.35 m), forward = Unity +Z, centred on its bounds. Right arm (+X) = circular saw cutter head, left arm (-X) = 3-finger gripper, both reaching forward.",
+   "preview": "docs/art/renders/Drone_Dismantler.jpg",
+   "preview_hero": "docs/art/renders/Drone_Dismantler_Hero.jpg",
+   "role": "drone:dismantler",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "chrome",
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "emissive_orange",
+        "emissive_white",
+        "glass_dark",
+        "hazard_stripes",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "plastic_dark",
+        "rubber",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Drone_Dismantler_V0_LOD0",
+       "size_unity": [
+        1.242,
+        0.494,
+        1.35
+       ],
+       "tris": 7356,
+       "verts": 3828,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "chrome",
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "emissive_orange",
+        "emissive_white",
+        "glass_dark",
+        "hazard_stripes",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "plastic_dark",
+        "rubber",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Drone_Dismantler_V0_LOD1",
+       "size_unity": [
+        1.243,
+        0.494,
+        1.349
+       ],
+       "tris": 2941,
+       "verts": 1603,
+       "warnings": []
+      }
+     ],
+     "name": "Drone_Dismantler_V0"
+    }
+   ]
+  },
+  "Drone_Hauler": {
+   "category": "Drones",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Drones/Drone_Hauler.fbx",
+   "hero": [
+    {
+     "density_px_per_m": 228.2,
+     "files": {
+      "BaseColor": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Drone_Hauler_BaseColor.png",
+      "Emission": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Drone_Hauler_Emission.png",
+      "MetallicSmoothness": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Drone_Hauler_MetallicSmoothness.png",
+      "Normal": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Drone_Hauler_Normal.png",
+      "Occlusion": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Drone_Hauler_Occlusion.png"
+     },
+     "prefix": "Drone_Hauler",
+     "seconds": 27.8,
+     "size": 1024,
+     "uv_coverage": 0.292,
+     "warning": null
+    }
+   ],
+   "name": "Drone_Hauler",
+   "notes": "Transport drone, ~1.5x Drone_Collector (largest side 1.6 m), forward = Unity +Z, centred on its bounds. Long hull, four ducted fans on two outrigger beams, under-slung cargo pod held by four clamp arms.",
+   "preview": "docs/art/renders/Drone_Hauler.jpg",
+   "preview_hero": "docs/art/renders/Drone_Hauler_Hero.jpg",
+   "role": "drone:hauler",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "burnt_metal",
+        "chrome",
+        "dark_metal",
+        "emissive_cyan",
+        "emissive_red",
+        "glass_dark",
+        "hazard_stripes",
+        "marking_chevrons",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "plastic_dark",
+        "steel",
+        "titanium",
+        "vent_grille"
+       ],
+       "name": "Drone_Hauler_V0_LOD0",
+       "size_unity": [
+        1.6,
+        0.957,
+        1.148
+       ],
+       "tris": 8864,
+       "verts": 4666,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "burnt_metal",
+        "chrome",
+        "dark_metal",
+        "emissive_cyan",
+        "emissive_red",
+        "glass_dark",
+        "hazard_stripes",
+        "marking_chevrons",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "plastic_dark",
+        "steel",
+        "titanium",
+        "vent_grille"
+       ],
+       "name": "Drone_Hauler_V0_LOD1",
+       "size_unity": [
+        1.599,
+        0.956,
+        1.149
+       ],
+       "tris": 3544,
+       "verts": 1990,
+       "warnings": []
+      }
+     ],
+     "name": "Drone_Hauler_V0"
+    }
+   ]
+  },
+  "Equip_Compactor": {
+   "category": "Equipment",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Equipment/Equip_Compactor.fbx",
+   "name": "Equip_Compactor",
+   "notes": "Backpack compactor module. Origin = centre of the mounting face (plane Unity z = 0, normal +Z: this face goes against the jetpack's outer face; four latch lugs stick out to z +0.012). The module extends to Unity z -0.31 (door handle); bounds 0.51 (x) x 0.64 (y) x 0.33 (z) m. Pressure gauge centre (0.105, 0.236, -0.252) facing -Z. V0..V2 visual tiers.",
+   "preview": "docs/art/renders/Equip_Compactor.jpg",
+   "role": "equip:compactor",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "aluminum_raw",
+        "chrome",
+        "dark_metal",
+        "emissive_cyan",
+        "emissive_red",
+        "emissive_white",
+        "glass_dark",
+        "hazard_stripes",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "paint_yellow",
+        "rubber",
+        "screen_cyan",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Equip_Compactor_V0_LOD0",
+       "size_unity": [
+        0.506,
+        0.636,
+        0.326
+       ],
+       "tris": 8460,
+       "verts": 4356,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "aluminum_raw",
+        "chrome",
+        "dark_metal",
+        "emissive_cyan",
+        "emissive_red",
+        "emissive_white",
+        "glass_dark",
+        "hazard_stripes",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "paint_yellow",
+        "rubber",
+        "screen_cyan",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Equip_Compactor_V0_LOD1",
+       "size_unity": [
+        0.506,
+        0.636,
+        0.326
+       ],
+       "tris": 4230,
+       "verts": 2241,
+       "warnings": []
+      }
+     ],
+     "name": "Equip_Compactor_V0"
+    },
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "chrome",
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "emissive_red",
+        "emissive_white",
+        "glass_dark",
+        "hazard_stripes",
+        "paint_blue",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "paint_yellow",
+        "rubber",
+        "screen_amber",
+        "screen_cyan",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Equip_Compactor_V1_LOD0",
+       "size_unity": [
+        0.506,
+        0.636,
+        0.326
+       ],
+       "tris": 9704,
+       "verts": 5004,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "chrome",
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "emissive_red",
+        "emissive_white",
+        "glass_dark",
+        "hazard_stripes",
+        "paint_blue",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "paint_yellow",
+        "rubber",
+        "screen_amber",
+        "screen_cyan",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Equip_Compactor_V1_LOD1",
+       "size_unity": [
+        0.506,
+        0.636,
+        0.326
+       ],
+       "tris": 4852,
+       "verts": 2578,
+       "warnings": []
+      }
+     ],
+     "name": "Equip_Compactor_V1"
+    },
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "chrome",
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "emissive_red",
+        "emissive_white",
+        "glass_dark",
+        "hazard_stripes",
+        "paint_blue",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "paint_yellow",
+        "rubber",
+        "screen_amber",
+        "screen_cyan",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Equip_Compactor_V2_LOD0",
+       "size_unity": [
+        0.506,
+        0.636,
+        0.326
+       ],
+       "tris": 9728,
+       "verts": 5020,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "chrome",
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "emissive_red",
+        "emissive_white",
+        "glass_dark",
+        "hazard_stripes",
+        "paint_blue",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "paint_yellow",
+        "rubber",
+        "screen_amber",
+        "screen_cyan",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Equip_Compactor_V2_LOD1",
+       "size_unity": [
+        0.506,
+        0.636,
+        0.326
+       ],
+       "tris": 4864,
+       "verts": 2588,
+       "warnings": []
+      }
+     ],
+     "name": "Equip_Compactor_V2"
+    }
+   ]
+  },
+  "Equip_MagBeacon": {
+   "category": "Equipment",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Equipment/Equip_MagBeacon.fbx",
+   "name": "Equip_MagBeacon",
+   "notes": "Magnetic beacon, origin = centre of the collection cage (cage radius 0.52, Unity y -0.35..0.35). Feet at Unity y -0.65 (3 legs, radius 0.95), status light top y 1.75; coil centres (Unity y): V0 [0.62, 0.92, 1.22], V1 [0.58, 0.82, 1.06, 1.3], V2 [0.56, 0.76, 0.96, 1.16, 1.36].",
+   "preview": "docs/art/renders/Equip_MagBeacon.jpg",
+   "role": "equip:beacon",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "aluminum_raw",
+        "chrome",
+        "copper",
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "emissive_red",
+        "floor_grating",
+        "gold_foil",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_orange_worn",
+        "paint_white",
+        "paint_white_worn",
+        "solar_cell_damaged",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Equip_MagBeacon_V0_LOD0",
+       "size_unity": [
+        1.845,
+        2.485,
+        1.625
+       ],
+       "tris": 13840,
+       "verts": 7088,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "aluminum_raw",
+        "chrome",
+        "copper",
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "emissive_red",
+        "floor_grating",
+        "gold_foil",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_orange_worn",
+        "paint_white",
+        "paint_white_worn",
+        "solar_cell_damaged",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Equip_MagBeacon_V0_LOD1",
+       "size_unity": [
+        1.846,
+        2.485,
+        1.625
+       ],
+       "tris": 6228,
+       "verts": 3282,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "aluminum_raw",
+        "chrome",
+        "copper",
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "emissive_red",
+        "floor_grating",
+        "gold_foil",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_orange_worn",
+        "paint_white",
+        "paint_white_worn",
+        "solar_cell_damaged",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Equip_MagBeacon_V0_LOD2",
+       "size_unity": [
+        1.845,
+        2.485,
+        1.626
+       ],
+       "tris": 2490,
+       "verts": 1413,
+       "warnings": []
+      }
+     ],
+     "name": "Equip_MagBeacon_V0"
+    },
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "aluminum_raw",
+        "chrome",
+        "copper",
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "emissive_red",
+        "floor_grating",
+        "gold_foil",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_orange_worn",
+        "paint_white",
+        "paint_white_worn",
+        "solar_cell_damaged",
+        "steel",
+        "titanium",
+        "vent_grille"
+       ],
+       "name": "Equip_MagBeacon_V1_LOD0",
+       "size_unity": [
+        1.845,
+        2.485,
+        1.625
+       ],
+       "tris": 16176,
+       "verts": 8272,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "aluminum_raw",
+        "chrome",
+        "copper",
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "emissive_red",
+        "floor_grating",
+        "gold_foil",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_orange_worn",
+        "paint_white",
+        "paint_white_worn",
+        "solar_cell_damaged",
+        "steel",
+        "titanium",
+        "vent_grille"
+       ],
+       "name": "Equip_MagBeacon_V1_LOD1",
+       "size_unity": [
+        1.846,
+        2.485,
+        1.625
+       ],
+       "tris": 7278,
+       "verts": 3823,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "aluminum_raw",
+        "chrome",
+        "copper",
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "emissive_red",
+        "floor_grating",
+        "gold_foil",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_orange_worn",
+        "paint_white",
+        "paint_white_worn",
+        "solar_cell_damaged",
+        "steel",
+        "titanium",
+        "vent_grille"
+       ],
+       "name": "Equip_MagBeacon_V1_LOD2",
+       "size_unity": [
+        1.845,
+        2.485,
+        1.626
+       ],
+       "tris": 2910,
+       "verts": 1639,
+       "warnings": []
+      }
+     ],
+     "name": "Equip_MagBeacon_V1"
+    },
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "aluminum_raw",
+        "chrome",
+        "copper",
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "emissive_red",
+        "floor_grating",
+        "gold_foil",
+        "paint_charcoal",
+        "paint_white",
+        "paint_white_worn",
+        "paint_yellow",
+        "solar_cell_damaged",
+        "steel",
+        "titanium",
+        "vent_grille"
+       ],
+       "name": "Equip_MagBeacon_V2_LOD0",
+       "size_unity": [
+        1.845,
+        2.485,
+        1.625
+       ],
+       "tris": 18512,
+       "verts": 9456,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "aluminum_raw",
+        "chrome",
+        "copper",
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "emissive_red",
+        "floor_grating",
+        "gold_foil",
+        "paint_charcoal",
+        "paint_white",
+        "paint_white_worn",
+        "paint_yellow",
+        "solar_cell_damaged",
+        "steel",
+        "titanium",
+        "vent_grille"
+       ],
+       "name": "Equip_MagBeacon_V2_LOD1",
+       "size_unity": [
+        1.846,
+        2.485,
+        1.625
+       ],
+       "tris": 8330,
+       "verts": 4365,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "aluminum_raw",
+        "chrome",
+        "copper",
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "emissive_red",
+        "floor_grating",
+        "gold_foil",
+        "paint_charcoal",
+        "paint_white",
+        "paint_white_worn",
+        "paint_yellow",
+        "solar_cell_damaged",
+        "steel",
+        "titanium",
+        "vent_grille"
+       ],
+       "name": "Equip_MagBeacon_V2_LOD2",
+       "size_unity": [
+        1.845,
+        2.485,
+        1.626
+       ],
+       "tris": 3332,
+       "verts": 1866,
+       "warnings": []
+      }
+     ],
+     "name": "Equip_MagBeacon_V2"
+    }
+   ]
+  },
+  "Equip_TowContainer": {
+   "category": "Equipment",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Equipment/Equip_TowContainer.fbx",
+   "name": "Equip_TowContainer",
+   "notes": "Towable container, origin = body centre (tow yoke excluded), tow eye at +Z. V0: body 0.95 x 0.85 x 1.20 m (Unity x,y,z = W,H,L), tow ring centre (0.000, 0.000, 0.900) (ring in the YZ plane, R 0.070); fill slot quad centre Unity (+-0.482, 0.170, -0.036), size 0.744 (along Z) x 0.080 (Y), facing +-X; V1: body 1.15 x 1.00 x 1.72 m (Unity x,y,z = W,H,L), tow ring centre (0.000, 0.000, 1.200) (ring in the YZ plane, R 0.080); fill slot quad centre Unity (+-0.582, 0.200, -0.052), size 1.066 (along Z) x 0.090 (Y), facing +-X; V2: body 1.40 x 1.20 x 2.40 m (Unity x,y,z = W,H,L), tow ring centre (0.000, 0.000, 1.620) (ring in the YZ plane, R 0.100); fill slot quad centre Unity (+-0.707, 0.240, -0.072), size 1.488 (along Z) x 0.100 (Y), facing +-X.",
+   "preview": "docs/art/renders/Equip_TowContainer.jpg",
+   "role": "equip:tow_container",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "burnt_metal",
+        "chrome",
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "emissive_red",
+        "hazard_stripes",
+        "marking_chevrons",
+        "marking_panel_lines",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_orange_worn",
+        "paint_white",
+        "paint_white_worn",
+        "paint_yellow",
+        "plastic_dark",
+        "steel",
+        "titanium"
+       ],
+       "name": "Equip_TowContainer_V0_LOD0",
+       "size_unity": [
+        1.11,
+        1.026,
+        1.675
+       ],
+       "tris": 12476,
+       "verts": 6784,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "burnt_metal",
+        "chrome",
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "emissive_red",
+        "hazard_stripes",
+        "marking_chevrons",
+        "marking_panel_lines",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_orange_worn",
+        "paint_white",
+        "paint_white_worn",
+        "paint_yellow",
+        "plastic_dark",
+        "steel",
+        "titanium"
+       ],
+       "name": "Equip_TowContainer_V0_LOD1",
+       "size_unity": [
+        1.111,
+        1.024,
+        1.675
+       ],
+       "tris": 5613,
+       "verts": 3265,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "burnt_metal",
+        "chrome",
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "emissive_red",
+        "hazard_stripes",
+        "marking_chevrons",
+        "marking_panel_lines",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_orange_worn",
+        "paint_white",
+        "paint_white_worn",
+        "paint_yellow",
+        "plastic_dark",
+        "steel",
+        "titanium"
+       ],
+       "name": "Equip_TowContainer_V0_LOD2",
+       "size_unity": [
+        1.112,
+        1.023,
+        1.674
+       ],
+       "tris": 2245,
+       "verts": 1504,
+       "warnings": []
+      }
+     ],
+     "name": "Equip_TowContainer_V0"
+    },
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "burnt_metal",
+        "chrome",
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "emissive_red",
+        "hazard_stripes",
+        "marking_chevrons",
+        "marking_panel_lines",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_orange_worn",
+        "paint_white",
+        "paint_white_worn",
+        "paint_yellow",
+        "plastic_dark",
+        "steel",
+        "titanium"
+       ],
+       "name": "Equip_TowContainer_V1_LOD0",
+       "size_unity": [
+        1.31,
+        1.176,
+        2.247
+       ],
+       "tris": 13880,
+       "verts": 7512,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "burnt_metal",
+        "chrome",
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "emissive_red",
+        "hazard_stripes",
+        "marking_chevrons",
+        "marking_panel_lines",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_orange_worn",
+        "paint_white",
+        "paint_white_worn",
+        "paint_yellow",
+        "plastic_dark",
+        "steel",
+        "titanium"
+       ],
+       "name": "Equip_TowContainer_V1_LOD1",
+       "size_unity": [
+        1.311,
+        1.174,
+        2.247
+       ],
+       "tris": 6245,
+       "verts": 3615,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "burnt_metal",
+        "chrome",
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "emissive_red",
+        "hazard_stripes",
+        "marking_chevrons",
+        "marking_panel_lines",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_orange_worn",
+        "paint_white",
+        "paint_white_worn",
+        "paint_yellow",
+        "plastic_dark",
+        "steel",
+        "titanium"
+       ],
+       "name": "Equip_TowContainer_V1_LOD2",
+       "size_unity": [
+        1.311,
+        1.173,
+        2.247
+       ],
+       "tris": 2498,
+       "verts": 1678,
+       "warnings": []
+      }
+     ],
+     "name": "Equip_TowContainer_V1"
+    },
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "burnt_metal",
+        "chrome",
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "emissive_red",
+        "hazard_stripes_worn",
+        "marking_chevrons",
+        "marking_panel_lines",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_orange_worn",
+        "paint_white",
+        "paint_white_worn",
+        "paint_yellow",
+        "plastic_dark",
+        "steel",
+        "titanium"
+       ],
+       "name": "Equip_TowContainer_V2_LOD0",
+       "size_unity": [
+        1.56,
+        1.376,
+        3.031
+       ],
+       "tris": 15284,
+       "verts": 8240,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "burnt_metal",
+        "chrome",
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "emissive_red",
+        "hazard_stripes_worn",
+        "marking_chevrons",
+        "marking_panel_lines",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_orange_worn",
+        "paint_white",
+        "paint_white_worn",
+        "paint_yellow",
+        "plastic_dark",
+        "steel",
+        "titanium"
+       ],
+       "name": "Equip_TowContainer_V2_LOD1",
+       "size_unity": [
+        1.561,
+        1.374,
+        3.031
+       ],
+       "tris": 6876,
+       "verts": 3959,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "burnt_metal",
+        "chrome",
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "emissive_red",
+        "hazard_stripes_worn",
+        "marking_chevrons",
+        "marking_panel_lines",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_orange_worn",
+        "paint_white",
+        "paint_white_worn",
+        "paint_yellow",
+        "plastic_dark",
+        "steel",
+        "titanium"
+       ],
+       "name": "Equip_TowContainer_V2_LOD2",
+       "size_unity": [
+        1.563,
+        1.373,
+        3.03
+       ],
+       "tris": 2751,
+       "verts": 1840,
+       "warnings": []
+      }
+     ],
+     "name": "Equip_TowContainer_V2"
+    }
+   ]
+  },
+  "Fx_NetPod": {
+   "category": "Tools",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Tools/Fx_NetPod.fbx",
+   "name": "Fx_NetPod",
+   "notes": "Weighted net corner pod, origin = centre, nose (+Unity Z) forward, cord eye at Unity (0, 0, -0.058). 0.128 m long (bumper LED to eye), 0.055 m across the ridges. Same mesh is seated in the four Tool_NetLauncher corner tubes.",
+   "preview": "docs/art/renders/Fx_NetPod.jpg",
+   "role": "fx:net_pod",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "dark_metal",
+        "emissive_cyan",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "rubber_seal",
+        "steel"
+       ],
+       "name": "Fx_NetPod_V0_LOD0",
+       "size_unity": [
+        0.055,
+        0.059,
+        0.128
+       ],
+       "tris": 2310,
+       "verts": 1193,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "dark_metal",
+        "emissive_cyan",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "rubber_seal",
+        "steel"
+       ],
+       "name": "Fx_NetPod_V0_LOD1",
+       "size_unity": [
+        0.055,
+        0.059,
+        0.128
+       ],
+       "tris": 1154,
+       "verts": 610,
+       "warnings": []
+      }
+     ],
+     "name": "Fx_NetPod_V0"
+    }
+   ]
+  },
   "Gear_CargoContainer": {
    "category": "Tools",
    "errors": [],
@@ -4705,6 +5802,212 @@
     }
    ]
   },
+  "Station_Recycler": {
+   "category": "Stations",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Stations/Station_Recycler.fbx",
+   "name": "Station_Recycler",
+   "notes": "Orbital recycler, origin = station centre, spine along Unity Z. Intake bay mouths (7 x 7 m openings): front (0.00, 0.00, 31.00) facing (0, 0, 1); right (20.50, 0.00, 14.00) facing (1, 0, 0); left (-20.50, 0.00, -14.00) facing (-1, 0, 0). Furnace windows (2.8 x 1.8 m, chamber A z 2..10, B z -10..-2): (6.32, 0.00, 6.00); (-6.32, 0.00, 6.00); (6.32, 0.00, -6.00); (-6.32, 0.00, -6.00). Conveyor paths (bay -> chamber; the front bay first rises from (0, 0, 24) to the start point on a vertical truss): front: (0.00, 4.20, 24.00) -> (0.00, 4.20, 10.00); right: (13.50, 0.00, 14.00) -> (4.50, 0.00, 14.00) -> (4.50, 0.00, 10.00); left: (-13.50, 0.00, -14.00) -> (-4.50, 0.00, -14.00) -> (-4.50, 0.00, -10.00). Rotating ring = separate family Station_RecyclerRing (same origin, axis Unity Z, |z| < 1.4).",
+   "preview": "docs/art/renders/Station_Recycler.jpg",
+   "role": "station:recycler",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "burnt_metal",
+        "dark_metal",
+        "emissive_cyan",
+        "emissive_orange",
+        "emissive_red",
+        "emissive_white",
+        "floor_grating",
+        "floor_plate",
+        "hazard_stripes",
+        "hazard_stripes_worn",
+        "marking_panel_lines",
+        "paint_blue",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_orange_worn",
+        "paint_white",
+        "paint_white_worn",
+        "paint_yellow",
+        "radiator",
+        "solar_cell",
+        "titanium",
+        "vent_grille"
+       ],
+       "name": "Station_Recycler_V0_LOD0",
+       "size_unity": [
+        48.615,
+        35.1,
+        65.283
+       ],
+       "tris": 27304,
+       "verts": 15490,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "burnt_metal",
+        "dark_metal",
+        "emissive_cyan",
+        "emissive_orange",
+        "emissive_red",
+        "emissive_white",
+        "floor_grating",
+        "floor_plate",
+        "hazard_stripes",
+        "hazard_stripes_worn",
+        "marking_panel_lines",
+        "paint_blue",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_orange_worn",
+        "paint_white",
+        "paint_white_worn",
+        "paint_yellow",
+        "radiator",
+        "solar_cell",
+        "titanium",
+        "vent_grille"
+       ],
+       "name": "Station_Recycler_V0_LOD1",
+       "size_unity": [
+        48.516,
+        35.1,
+        65.237
+       ],
+       "tris": 9556,
+       "verts": 6372,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "burnt_metal",
+        "dark_metal",
+        "emissive_cyan",
+        "emissive_orange",
+        "emissive_red",
+        "emissive_white",
+        "floor_grating",
+        "floor_plate",
+        "hazard_stripes",
+        "hazard_stripes_worn",
+        "marking_panel_lines",
+        "paint_blue",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_orange_worn",
+        "paint_white",
+        "paint_white_worn",
+        "paint_yellow",
+        "radiator",
+        "solar_cell",
+        "titanium",
+        "vent_grille"
+       ],
+       "name": "Station_Recycler_V0_LOD2",
+       "size_unity": [
+        48.516,
+        34.767,
+        65.27
+       ],
+       "tris": 3276,
+       "verts": 3011,
+       "warnings": []
+      }
+     ],
+     "name": "Station_Recycler_V0"
+    }
+   ]
+  },
+  "Station_RecyclerRing": {
+   "category": "Stations",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Stations/Station_RecyclerRing.fbx",
+   "name": "Station_RecyclerRing",
+   "notes": "Rotating habitat/centrifuge ring of Station_Recycler: same origin (station centre); rotate about Unity Z (the spine axis, through the origin). Ring radius 13.6..16.2 m, |z| < 1.4, 4 spokes to a hub collar r 3.3.",
+   "preview": "docs/art/renders/Station_RecyclerRing.jpg",
+   "role": "station:recycler_ring",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "emissive_cyan",
+        "emissive_white",
+        "hazard_stripes",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "paint_white_worn"
+       ],
+       "name": "Station_RecyclerRing_V0_LOD0",
+       "size_unity": [
+        33.03,
+        33.03,
+        3.04
+       ],
+       "tris": 5456,
+       "verts": 3008,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "emissive_cyan",
+        "emissive_white",
+        "hazard_stripes",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "paint_white_worn"
+       ],
+       "name": "Station_RecyclerRing_V0_LOD1",
+       "size_unity": [
+        33.03,
+        33.03,
+        3.0
+       ],
+       "tris": 1908,
+       "verts": 1234,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "emissive_cyan",
+        "emissive_white",
+        "hazard_stripes",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "paint_white_worn"
+       ],
+       "name": "Station_RecyclerRing_V0_LOD2",
+       "size_unity": [
+        33.027,
+        32.84,
+        3.215
+       ],
+       "tris": 653,
+       "verts": 583,
+       "warnings": []
+      }
+     ],
+     "name": "Station_RecyclerRing_V0"
+    }
+   ]
+  },
   "Tool_Cutter": {
    "category": "Tools",
    "errors": [],
@@ -4977,6 +6280,268 @@
     }
    ]
   },
+  "Tool_GravityCollector": {
+   "category": "Tools",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Tools/Tool_GravityCollector.fbx",
+   "hero": [
+    {
+     "density_px_per_m": 1671.7,
+     "files": {
+      "BaseColor": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_GravityCollector_v0_BaseColor.png",
+      "Emission": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_GravityCollector_v0_Emission.png",
+      "MetallicSmoothness": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_GravityCollector_v0_MetallicSmoothness.png",
+      "Normal": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_GravityCollector_v0_Normal.png",
+      "Occlusion": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_GravityCollector_v0_Occlusion.png"
+     },
+     "prefix": "Tool_GravityCollector_v0",
+     "seconds": 42.9,
+     "size": 2048,
+     "uv_coverage": 0.395,
+     "warning": null
+    },
+    {
+     "density_px_per_m": 1681.1,
+     "files": {
+      "BaseColor": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_GravityCollector_v1_BaseColor.png",
+      "Emission": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_GravityCollector_v1_Emission.png",
+      "MetallicSmoothness": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_GravityCollector_v1_MetallicSmoothness.png",
+      "Normal": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_GravityCollector_v1_Normal.png",
+      "Occlusion": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_GravityCollector_v1_Occlusion.png"
+     },
+     "prefix": "Tool_GravityCollector_v1",
+     "seconds": 58.4,
+     "size": 2048,
+     "uv_coverage": 0.413,
+     "warning": null
+    },
+    {
+     "density_px_per_m": 1672.5,
+     "files": {
+      "BaseColor": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_GravityCollector_v2_BaseColor.png",
+      "Emission": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_GravityCollector_v2_Emission.png",
+      "MetallicSmoothness": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_GravityCollector_v2_MetallicSmoothness.png",
+      "Normal": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_GravityCollector_v2_Normal.png",
+      "Occlusion": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_GravityCollector_v2_Occlusion.png"
+     },
+     "prefix": "Tool_GravityCollector_v2",
+     "seconds": 58.5,
+     "size": 2048,
+     "uv_coverage": 0.411,
+     "warning": null
+    }
+   ],
+   "name": "Tool_GravityCollector",
+   "notes": "Directional gravity field projector, tool convention. Emitter = centre of the intake mouth (lip plane) at Unity (0.000, 0.085, 0.252), mouth inner radius 0.121, axis +Z. Receiver chamber (glass, debris enters here) centre (0.000, 0.085, 0.080).",
+   "preview": "docs/art/renders/Tool_GravityCollector.jpg",
+   "preview_hero": "docs/art/renders/Tool_GravityCollector_Hero.jpg",
+   "role": "tool:gravity",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum_raw",
+        "chrome",
+        "copper",
+        "dark_metal",
+        "emissive_cyan",
+        "glass_clear",
+        "glass_dark",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "plastic_dark",
+        "rubber",
+        "rubber_grip",
+        "screen_cyan",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Tool_GravityCollector_V0_LOD0",
+       "size_unity": [
+        0.268,
+        0.521,
+        0.478
+       ],
+       "tris": 21034,
+       "verts": 10822,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum_raw",
+        "chrome",
+        "copper",
+        "dark_metal",
+        "emissive_cyan",
+        "glass_clear",
+        "glass_dark",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "plastic_dark",
+        "rubber",
+        "rubber_grip",
+        "screen_cyan",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Tool_GravityCollector_V0_LOD1",
+       "size_unity": [
+        0.268,
+        0.52,
+        0.478
+       ],
+       "tris": 10516,
+       "verts": 5527,
+       "warnings": []
+      }
+     ],
+     "name": "Tool_GravityCollector_V0"
+    },
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum_raw",
+        "chrome",
+        "copper",
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "emissive_red",
+        "glass_clear",
+        "glass_dark",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "plastic_dark",
+        "rubber",
+        "rubber_grip",
+        "screen_cyan",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Tool_GravityCollector_V1_LOD0",
+       "size_unity": [
+        0.268,
+        0.521,
+        0.478
+       ],
+       "tris": 21610,
+       "verts": 11110,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum_raw",
+        "chrome",
+        "copper",
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "emissive_red",
+        "glass_clear",
+        "glass_dark",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "plastic_dark",
+        "rubber",
+        "rubber_grip",
+        "screen_cyan",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Tool_GravityCollector_V1_LOD1",
+       "size_unity": [
+        0.268,
+        0.52,
+        0.478
+       ],
+       "tris": 10805,
+       "verts": 5671,
+       "warnings": []
+      }
+     ],
+     "name": "Tool_GravityCollector_V1"
+    },
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum_raw",
+        "chrome",
+        "copper",
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "emissive_red",
+        "glass_clear",
+        "glass_dark",
+        "paint_charcoal",
+        "paint_white",
+        "paint_yellow",
+        "plastic_dark",
+        "rubber",
+        "rubber_grip",
+        "screen_cyan",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Tool_GravityCollector_V2_LOD0",
+       "size_unity": [
+        0.268,
+        0.521,
+        0.478
+       ],
+       "tris": 22178,
+       "verts": 11414,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum_raw",
+        "chrome",
+        "copper",
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "emissive_red",
+        "glass_clear",
+        "glass_dark",
+        "paint_charcoal",
+        "paint_white",
+        "paint_yellow",
+        "plastic_dark",
+        "rubber",
+        "rubber_grip",
+        "screen_cyan",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Tool_GravityCollector_V2_LOD1",
+       "size_unity": [
+        0.268,
+        0.52,
+        0.478
+       ],
+       "tris": 11088,
+       "verts": 5833,
+       "warnings": []
+      }
+     ],
+     "name": "Tool_GravityCollector_V2"
+    }
+   ]
+  },
   "Tool_Magnet": {
    "category": "Tools",
    "errors": [],
@@ -5224,6 +6789,990 @@
       }
      ],
      "name": "Tool_Magnet_V2"
+    }
+   ]
+  },
+  "Tool_NetLauncher": {
+   "category": "Tools",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Tools/Tool_NetLauncher.fbx",
+   "hero": [
+    {
+     "density_px_per_m": 2007.6,
+     "files": {
+      "BaseColor": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_NetLauncher_v0_BaseColor.png",
+      "Emission": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_NetLauncher_v0_Emission.png",
+      "MetallicSmoothness": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_NetLauncher_v0_MetallicSmoothness.png",
+      "Normal": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_NetLauncher_v0_Normal.png",
+      "Occlusion": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_NetLauncher_v0_Occlusion.png"
+     },
+     "prefix": "Tool_NetLauncher_v0",
+     "seconds": 50.0,
+     "size": 2048,
+     "uv_coverage": 0.43,
+     "warning": null
+    },
+    {
+     "density_px_per_m": 1994.0,
+     "files": {
+      "BaseColor": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_NetLauncher_v1_BaseColor.png",
+      "Emission": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_NetLauncher_v1_Emission.png",
+      "MetallicSmoothness": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_NetLauncher_v1_MetallicSmoothness.png",
+      "Normal": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_NetLauncher_v1_Normal.png",
+      "Occlusion": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_NetLauncher_v1_Occlusion.png"
+     },
+     "prefix": "Tool_NetLauncher_v1",
+     "seconds": 56.2,
+     "size": 2048,
+     "uv_coverage": 0.425,
+     "warning": null
+    },
+    {
+     "density_px_per_m": 1962.0,
+     "files": {
+      "BaseColor": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_NetLauncher_v2_BaseColor.png",
+      "Emission": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_NetLauncher_v2_Emission.png",
+      "MetallicSmoothness": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_NetLauncher_v2_MetallicSmoothness.png",
+      "Normal": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_NetLauncher_v2_Normal.png",
+      "Occlusion": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_NetLauncher_v2_Occlusion.png"
+     },
+     "prefix": "Tool_NetLauncher_v2",
+     "seconds": 56.2,
+     "size": 2048,
+     "uv_coverage": 0.413,
+     "warning": null
+    }
+   ],
+   "name": "Tool_NetLauncher",
+   "notes": "Capture-net launcher, tool convention. Emitter = net canister front centre at Unity (0.000, 0.115, 0.196) (axis +Z). Seated net pods (Fx_NetPod mesh, nose +Z) centred at Unity (-0.064, 0.169, 0.212), (0.064, 0.169, 0.212), (-0.064, 0.061, 0.212), (0.064, 0.061, 0.212).",
+   "preview": "docs/art/renders/Tool_NetLauncher.jpg",
+   "preview_hero": "docs/art/renders/Tool_NetLauncher_Hero.jpg",
+   "role": "tool:net",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "chrome",
+        "dark_metal",
+        "emissive_cyan",
+        "emissive_red",
+        "fabric_white",
+        "glass_dark",
+        "hazard_stripes",
+        "paint_blue",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "plastic_dark",
+        "rubber",
+        "rubber_grip",
+        "rubber_seal",
+        "screen_cyan",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Tool_NetLauncher_V0_LOD0",
+       "size_unity": [
+        0.211,
+        0.542,
+        0.464
+       ],
+       "tris": 22156,
+       "verts": 11384,
+       "warnings": [
+        "12 degenerate faces"
+       ]
+      },
+      {
+       "errors": [],
+       "materials": [
+        "chrome",
+        "dark_metal",
+        "emissive_cyan",
+        "emissive_red",
+        "fabric_white",
+        "glass_dark",
+        "hazard_stripes",
+        "paint_blue",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "plastic_dark",
+        "rubber",
+        "rubber_grip",
+        "rubber_seal",
+        "screen_cyan",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Tool_NetLauncher_V0_LOD1",
+       "size_unity": [
+        0.21,
+        0.541,
+        0.464
+       ],
+       "tris": 11074,
+       "verts": 5846,
+       "warnings": [
+        "26 degenerate faces"
+       ]
+      }
+     ],
+     "name": "Tool_NetLauncher_V0"
+    },
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "chrome",
+        "dark_metal",
+        "emissive_cyan",
+        "emissive_red",
+        "fabric_white",
+        "glass_dark",
+        "hazard_stripes",
+        "paint_blue",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "plastic_dark",
+        "rubber",
+        "rubber_grip",
+        "rubber_seal",
+        "screen_cyan",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Tool_NetLauncher_V1_LOD0",
+       "size_unity": [
+        0.211,
+        0.542,
+        0.464
+       ],
+       "tris": 22372,
+       "verts": 11496,
+       "warnings": [
+        "12 degenerate faces"
+       ]
+      },
+      {
+       "errors": [],
+       "materials": [
+        "chrome",
+        "dark_metal",
+        "emissive_cyan",
+        "emissive_red",
+        "fabric_white",
+        "glass_dark",
+        "hazard_stripes",
+        "paint_blue",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "plastic_dark",
+        "rubber",
+        "rubber_grip",
+        "rubber_seal",
+        "screen_cyan",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Tool_NetLauncher_V1_LOD1",
+       "size_unity": [
+        0.21,
+        0.541,
+        0.464
+       ],
+       "tris": 11182,
+       "verts": 5904,
+       "warnings": [
+        "26 degenerate faces"
+       ]
+      }
+     ],
+     "name": "Tool_NetLauncher_V1"
+    },
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "anodized_blue",
+        "chrome",
+        "dark_metal",
+        "emissive_cyan",
+        "emissive_red",
+        "fabric_white",
+        "glass_dark",
+        "hazard_stripes",
+        "paint_charcoal",
+        "paint_white",
+        "paint_yellow",
+        "plastic_dark",
+        "rubber",
+        "rubber_grip",
+        "rubber_seal",
+        "screen_cyan",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Tool_NetLauncher_V2_LOD0",
+       "size_unity": [
+        0.211,
+        0.542,
+        0.464
+       ],
+       "tris": 22588,
+       "verts": 11608,
+       "warnings": [
+        "12 degenerate faces"
+       ]
+      },
+      {
+       "errors": [],
+       "materials": [
+        "anodized_blue",
+        "chrome",
+        "dark_metal",
+        "emissive_cyan",
+        "emissive_red",
+        "fabric_white",
+        "glass_dark",
+        "hazard_stripes",
+        "paint_charcoal",
+        "paint_white",
+        "paint_yellow",
+        "plastic_dark",
+        "rubber",
+        "rubber_grip",
+        "rubber_seal",
+        "screen_cyan",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Tool_NetLauncher_V2_LOD1",
+       "size_unity": [
+        0.21,
+        0.541,
+        0.464
+       ],
+       "tris": 11290,
+       "verts": 5962,
+       "warnings": [
+        "26 degenerate faces"
+       ]
+      }
+     ],
+     "name": "Tool_NetLauncher_V2"
+    }
+   ]
+  },
+  "Tool_Shredder": {
+   "category": "Tools",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Tools/Tool_Shredder.fbx",
+   "hero": [
+    {
+     "density_px_per_m": 1624.6,
+     "files": {
+      "BaseColor": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Shredder_v0_BaseColor.png",
+      "Emission": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Shredder_v0_Emission.png",
+      "MetallicSmoothness": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Shredder_v0_MetallicSmoothness.png",
+      "Normal": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Shredder_v0_Normal.png",
+      "Occlusion": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Shredder_v0_Occlusion.png"
+     },
+     "prefix": "Tool_Shredder_v0",
+     "seconds": 45.9,
+     "size": 2048,
+     "uv_coverage": 0.483,
+     "warning": null
+    },
+    {
+     "density_px_per_m": 1713.9,
+     "files": {
+      "BaseColor": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Shredder_v1_BaseColor.png",
+      "Emission": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Shredder_v1_Emission.png",
+      "MetallicSmoothness": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Shredder_v1_MetallicSmoothness.png",
+      "Normal": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Shredder_v1_Normal.png",
+      "Occlusion": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Shredder_v1_Occlusion.png"
+     },
+     "prefix": "Tool_Shredder_v1",
+     "seconds": 46.9,
+     "size": 2048,
+     "uv_coverage": 0.507,
+     "warning": null
+    },
+    {
+     "density_px_per_m": 1706.8,
+     "files": {
+      "BaseColor": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Shredder_v2_BaseColor.png",
+      "Emission": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Shredder_v2_Emission.png",
+      "MetallicSmoothness": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Shredder_v2_MetallicSmoothness.png",
+      "Normal": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Shredder_v2_Normal.png",
+      "Occlusion": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Shredder_v2_Occlusion.png"
+     },
+     "prefix": "Tool_Shredder_v2",
+     "seconds": 58.6,
+     "size": 2048,
+     "uv_coverage": 0.504,
+     "warning": null
+    }
+   ],
+   "name": "Tool_Shredder",
+   "notes": "Heavy two-handed shredder, tool convention (right grip at the origin). Emitter = intake mouth centre at Unity (0.000, 0.105, 0.214) (axis +Z), counter-rotating rollers (axis X) at (0.000, 0.131, 0.170) / (0.000, 0.079, 0.170); bale/output chute exit (0.000, -0.007, -0.282) (opens -Y); left-hand foregrip centre (-0.130, 0.060, 0.040) (vertical).",
+   "preview": "docs/art/renders/Tool_Shredder.jpg",
+   "preview_hero": "docs/art/renders/Tool_Shredder_Hero.jpg",
+   "role": "tool:shredder",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "aluminum_raw",
+        "chrome",
+        "dark_metal",
+        "emissive_cyan",
+        "emissive_red",
+        "emissive_white",
+        "hazard_stripes",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "plastic_dark",
+        "rubber",
+        "rubber_grip",
+        "screen_cyan",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Tool_Shredder_V0_LOD0",
+       "size_unity": [
+        0.273,
+        0.572,
+        0.544
+       ],
+       "tris": 19084,
+       "verts": 9840,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "aluminum_raw",
+        "chrome",
+        "dark_metal",
+        "emissive_cyan",
+        "emissive_red",
+        "emissive_white",
+        "hazard_stripes",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "plastic_dark",
+        "rubber",
+        "rubber_grip",
+        "screen_cyan",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Tool_Shredder_V0_LOD1",
+       "size_unity": [
+        0.272,
+        0.572,
+        0.544
+       ],
+       "tris": 9542,
+       "verts": 5069,
+       "warnings": []
+      }
+     ],
+     "name": "Tool_Shredder_V0"
+    },
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "aluminum_raw",
+        "chrome",
+        "dark_metal",
+        "emissive_cyan",
+        "emissive_red",
+        "emissive_white",
+        "hazard_stripes",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "plastic_dark",
+        "rubber",
+        "rubber_grip",
+        "screen_cyan",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Tool_Shredder_V1_LOD0",
+       "size_unity": [
+        0.273,
+        0.572,
+        0.544
+       ],
+       "tris": 19300,
+       "verts": 9952,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "aluminum_raw",
+        "chrome",
+        "dark_metal",
+        "emissive_cyan",
+        "emissive_red",
+        "emissive_white",
+        "hazard_stripes",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "plastic_dark",
+        "rubber",
+        "rubber_grip",
+        "screen_cyan",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Tool_Shredder_V1_LOD1",
+       "size_unity": [
+        0.272,
+        0.572,
+        0.544
+       ],
+       "tris": 9650,
+       "verts": 5127,
+       "warnings": []
+      }
+     ],
+     "name": "Tool_Shredder_V1"
+    },
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "aluminum_raw",
+        "chrome",
+        "dark_metal",
+        "emissive_cyan",
+        "emissive_red",
+        "emissive_white",
+        "hazard_stripes",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "paint_yellow",
+        "plastic_dark",
+        "rubber",
+        "rubber_grip",
+        "screen_cyan",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Tool_Shredder_V2_LOD0",
+       "size_unity": [
+        0.273,
+        0.572,
+        0.544
+       ],
+       "tris": 19300,
+       "verts": 9952,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "aluminum_raw",
+        "chrome",
+        "dark_metal",
+        "emissive_cyan",
+        "emissive_red",
+        "emissive_white",
+        "hazard_stripes",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "paint_yellow",
+        "plastic_dark",
+        "rubber",
+        "rubber_grip",
+        "screen_cyan",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Tool_Shredder_V2_LOD1",
+       "size_unity": [
+        0.272,
+        0.572,
+        0.544
+       ],
+       "tris": 9650,
+       "verts": 5127,
+       "warnings": []
+      }
+     ],
+     "name": "Tool_Shredder_V2"
+    }
+   ]
+  },
+  "Tool_Winch": {
+   "category": "Tools",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Tools/Tool_Winch.fbx",
+   "hero": [
+    {
+     "density_px_per_m": 2120.5,
+     "files": {
+      "BaseColor": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Winch_v0_BaseColor.png",
+      "Emission": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Winch_v0_Emission.png",
+      "MetallicSmoothness": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Winch_v0_MetallicSmoothness.png",
+      "Normal": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Winch_v0_Normal.png",
+      "Occlusion": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Winch_v0_Occlusion.png"
+     },
+     "prefix": "Tool_Winch_v0",
+     "seconds": 52.5,
+     "size": 2048,
+     "uv_coverage": 0.428,
+     "warning": null
+    },
+    {
+     "density_px_per_m": 2062.6,
+     "files": {
+      "BaseColor": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Winch_v1_BaseColor.png",
+      "Emission": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Winch_v1_Emission.png",
+      "MetallicSmoothness": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Winch_v1_MetallicSmoothness.png",
+      "Normal": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Winch_v1_Normal.png",
+      "Occlusion": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Winch_v1_Occlusion.png"
+     },
+     "prefix": "Tool_Winch_v1",
+     "seconds": 54.3,
+     "size": 2048,
+     "uv_coverage": 0.411,
+     "warning": null
+    },
+    {
+     "density_px_per_m": 2069.5,
+     "files": {
+      "BaseColor": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Winch_v2_BaseColor.png",
+      "Emission": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Winch_v2_Emission.png",
+      "MetallicSmoothness": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Winch_v2_MetallicSmoothness.png",
+      "Normal": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Winch_v2_Normal.png",
+      "Occlusion": "D:\\games\\space cleaner\\space_cleaner\\Assets\\SpaceCleaner\\Art\\Textures\\Hero\\Tool_Winch_v2_Occlusion.png"
+     },
+     "prefix": "Tool_Winch_v2",
+     "seconds": 57.1,
+     "size": 2048,
+     "uv_coverage": 0.418,
+     "warning": null
+    }
+   ],
+   "name": "Tool_Winch",
+   "notes": "Grappling winch, tool convention (grip origin). Emitter = harpoon tip at Unity (0.000, 0.080, 0.375). Seated harpoon head (same mesh as Tool_WinchHead but prongs folded 14 deg) has its cable eye at Unity (0.000, 0.080, 0.125), pointing +Z: hide it and spawn Tool_WinchHead there on fire. Drum axle (axis Unity X) at (0.000, 0.160, -0.070). V0..V2 visual tiers.",
+   "preview": "docs/art/renders/Tool_Winch.jpg",
+   "preview_hero": "docs/art/renders/Tool_Winch_Hero.jpg",
+   "role": "tool:winch",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "chrome",
+        "dark_metal",
+        "emissive_cyan",
+        "emissive_red",
+        "emissive_white",
+        "paint_blue",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "plastic_dark",
+        "rubber",
+        "rubber_grip",
+        "screen_cyan",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Tool_Winch_V0_LOD0",
+       "size_unity": [
+        0.201,
+        0.516,
+        0.575
+       ],
+       "tris": 22386,
+       "verts": 11532,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "chrome",
+        "dark_metal",
+        "emissive_cyan",
+        "emissive_red",
+        "emissive_white",
+        "paint_blue",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "plastic_dark",
+        "rubber",
+        "rubber_grip",
+        "screen_cyan",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Tool_Winch_V0_LOD1",
+       "size_unity": [
+        0.201,
+        0.515,
+        0.575
+       ],
+       "tris": 11192,
+       "verts": 5902,
+       "warnings": []
+      }
+     ],
+     "name": "Tool_Winch_V0"
+    },
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "chrome",
+        "dark_metal",
+        "emissive_cyan",
+        "emissive_red",
+        "emissive_white",
+        "paint_blue",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "plastic_dark",
+        "rubber",
+        "rubber_grip",
+        "screen_cyan",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Tool_Winch_V1_LOD0",
+       "size_unity": [
+        0.201,
+        0.516,
+        0.575
+       ],
+       "tris": 23414,
+       "verts": 12054,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "chrome",
+        "dark_metal",
+        "emissive_cyan",
+        "emissive_red",
+        "emissive_white",
+        "paint_blue",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "plastic_dark",
+        "rubber",
+        "rubber_grip",
+        "screen_cyan",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Tool_Winch_V1_LOD1",
+       "size_unity": [
+        0.201,
+        0.515,
+        0.575
+       ],
+       "tris": 11706,
+       "verts": 6166,
+       "warnings": []
+      }
+     ],
+     "name": "Tool_Winch_V1"
+    },
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "anodized_blue",
+        "chrome",
+        "dark_metal",
+        "emissive_cyan",
+        "emissive_red",
+        "emissive_white",
+        "paint_blue",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "paint_yellow",
+        "plastic_dark",
+        "rubber",
+        "rubber_grip",
+        "screen_cyan",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Tool_Winch_V2_LOD0",
+       "size_unity": [
+        0.201,
+        0.516,
+        0.575
+       ],
+       "tris": 23858,
+       "verts": 12280,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "anodized_blue",
+        "chrome",
+        "dark_metal",
+        "emissive_cyan",
+        "emissive_red",
+        "emissive_white",
+        "paint_blue",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "paint_yellow",
+        "plastic_dark",
+        "rubber",
+        "rubber_grip",
+        "screen_cyan",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Tool_Winch_V2_LOD1",
+       "size_unity": [
+        0.201,
+        0.515,
+        0.575
+       ],
+       "tris": 11928,
+       "verts": 6281,
+       "warnings": []
+      }
+     ],
+     "name": "Tool_Winch_V2"
+    }
+   ]
+  },
+  "Tool_WinchHead": {
+   "category": "Tools",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Tools/Tool_WinchHead.fbx",
+   "name": "Tool_WinchHead",
+   "notes": "Harpoon/grapnel head fired by Tool_Winch. Origin = cable eye centre, points +Unity Z; tip at Unity (0, 0, 0.250). Prongs deployed 38 deg (the head seated in Tool_Winch has them folded to 14 deg). Overall length 0.267 m (eye ring back edge z -0.017 to tip).",
+   "preview": "docs/art/renders/Tool_WinchHead.jpg",
+   "role": "tool:winch_head",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "chrome",
+        "dark_metal",
+        "emissive_cyan",
+        "paint_charcoal",
+        "paint_orange",
+        "steel"
+       ],
+       "name": "Tool_WinchHead_V0_LOD0",
+       "size_unity": [
+        0.145,
+        0.145,
+        0.267
+       ],
+       "tris": 3538,
+       "verts": 1817,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "chrome",
+        "dark_metal",
+        "emissive_cyan",
+        "paint_charcoal",
+        "paint_orange",
+        "steel"
+       ],
+       "name": "Tool_WinchHead_V0_LOD1",
+       "size_unity": [
+        0.146,
+        0.145,
+        0.267
+       ],
+       "tris": 1768,
+       "verts": 927,
+       "warnings": []
+      }
+     ],
+     "name": "Tool_WinchHead_V0"
+    }
+   ]
+  },
+  "Vessel_Salvage": {
+   "category": "Vessels",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Vessels/Vessel_Salvage.fbx",
+   "name": "Vessel_Salvage",
+   "notes": "Industrial salvage ship, origin = hull centre line (Unity y 0 = hull mid-height), bow towards +Z, ~85 m long (scoop teeth z +44.4 to nozzle exits z -41). Intake maw lip centre (0.0, 0.0, 37.5), radius 9.6, axis +Z; drone hangar mouth (-10.0, -0.5, -11.0) (6 x 8 m opening facing -X); engine nozzle exits (-3.6, 2.4, -41.0); (3.6, 2.4, -41.0); (-3.6, -2.4, -41.0); (3.6, -2.4, -41.0) (exit radius 2.0, thrust -Z); crane claw tips (-9.0, 11.0, 35.0); (9.0, 11.0, 35.0); bridge window band centre (0.0, 12.5, -18.1).",
+   "preview": "docs/art/renders/Vessel_Salvage.jpg",
+   "role": "vessel:salvage",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "burnt_metal",
+        "chrome",
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "emissive_orange",
+        "emissive_red",
+        "emissive_white",
+        "floor_plate",
+        "glass_dark",
+        "hazard_stripes",
+        "hazard_stripes_worn",
+        "marking_panel_lines",
+        "paint_blue",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_orange_worn",
+        "paint_white",
+        "paint_white_worn",
+        "paint_yellow",
+        "radiator",
+        "steel",
+        "titanium"
+       ],
+       "name": "Vessel_Salvage_V0_LOD0",
+       "size_unity": [
+        23.686,
+        27.987,
+        85.492
+       ],
+       "tris": 21640,
+       "verts": 11888,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "burnt_metal",
+        "chrome",
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "emissive_orange",
+        "emissive_red",
+        "emissive_white",
+        "floor_plate",
+        "glass_dark",
+        "hazard_stripes",
+        "hazard_stripes_worn",
+        "marking_panel_lines",
+        "paint_blue",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_orange_worn",
+        "paint_white",
+        "paint_white_worn",
+        "paint_yellow",
+        "radiator",
+        "steel",
+        "titanium"
+       ],
+       "name": "Vessel_Salvage_V0_LOD1",
+       "size_unity": [
+        23.682,
+        27.965,
+        85.481
+       ],
+       "tris": 7573,
+       "verts": 4783,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "burnt_metal",
+        "chrome",
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "emissive_orange",
+        "emissive_red",
+        "emissive_white",
+        "floor_plate",
+        "glass_dark",
+        "hazard_stripes",
+        "hazard_stripes_worn",
+        "marking_panel_lines",
+        "paint_blue",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_orange_worn",
+        "paint_white",
+        "paint_white_worn",
+        "paint_yellow",
+        "radiator",
+        "steel",
+        "titanium"
+       ],
+       "name": "Vessel_Salvage_V0_LOD2",
+       "size_unity": [
+        23.599,
+        27.738,
+        85.898
+       ],
+       "tris": 2596,
+       "verts": 2073,
+       "warnings": []
+      }
+     ],
+     "name": "Vessel_Salvage_V0"
     }
    ]
   },

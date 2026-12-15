@@ -27,6 +27,14 @@ HERO = {
     "Gear_Jetpack": 1024,
     "Gear_CargoContainer": 1024,
     "Ship_HoloTable": 2048,         # strategic holo table (M12), hero prop in the hall
+    # M13 equipment: first-person hand tools match Tool_Magnet / Tool_Cutter; drones match Drone_Collector.
+    # Container, compactor, beacon, station, vessel and the small projectiles stay on the tiling atlas.
+    "Tool_Winch": 2048,
+    "Tool_GravityCollector": 2048,
+    "Tool_NetLauncher": 2048,
+    "Tool_Shredder": 2048,
+    "Drone_Hauler": 1024,
+    "Drone_Dismantler": 1024,
 }
 
 

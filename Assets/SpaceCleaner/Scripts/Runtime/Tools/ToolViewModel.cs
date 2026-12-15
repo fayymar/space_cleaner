@@ -61,6 +61,29 @@ namespace SpaceCleaner.Gameplay
         private static readonly Vector3 MagnetEmitter = new Vector3(0f, 0.08f, 0.21f);
         private static readonly Vector3 CutterEmitter = new Vector3(0f, 0.075f, 0.36f);
 
+        // M13 tools (emitters from Tools/AssetFactory/generators/m13_equipment.py, Unity model space)
+        private static readonly Vector3 WinchEmitter = new Vector3(0f, 0.080f, 0.375f);
+        private static readonly Vector3 GravityEmitter = new Vector3(0f, 0.085f, 0.252f);
+        private static readonly Vector3 NetEmitter = new Vector3(0f, 0.115f, 0.196f);
+        private static readonly Vector3 ShredderEmitter = new Vector3(0f, 0.105f, 0.214f);
+
+        /// <summary>M13: the left glove on the foregrip of a two-handed tool (head space, before the aspect squeeze).</summary>
+        public static readonly Vector3 LeftSupportPosition = new Vector3(0.075f, -0.215f, 0.70f);
+        public static readonly Vector3 LeftSupportEuler = new Vector3(-18f, 18f, -70f);
+
+        private static Vector3 EmitterFor(ToolKind tool)
+        {
+            switch (tool)
+            {
+                case ToolKind.Cutter: return CutterEmitter;
+                case ToolKind.Winch: return WinchEmitter;
+                case ToolKind.GravityCollector: return GravityEmitter;
+                case ToolKind.CaptureNet: return NetEmitter;
+                case ToolKind.Shredder: return ShredderEmitter;
+                default: return MagnetEmitter;
+            }
+        }
+
         /// <summary>Hand root in tool space for the pistol grip (Tools/AssetFactory/HANDS.md).</summary>
         private static readonly Vector3 GripHandPosition = new Vector3(0.0455f, 0.002f, -0.05f);
         private static readonly Vector3 GripHandEuler = new Vector3(8f, 0f, 0f);
@@ -69,7 +92,11 @@ namespace SpaceCleaner.Gameplay
         /// <summary>Pieces of at least this many units are taken with both hands.</summary>
         public const long BulkyUnits = 3;
 
-        public enum HandAction { None, Idle, Prepare, Grab, Point, Handle, Scan, Lowered, Recycle }
+        public enum HandAction { None, Idle, Prepare, Grab, Point, Handle, Scan, Lowered, Recycle, Support }
+
+        /// <summary>M13: the tool in hand is held with both hands (winch, gravity collector, net, shredder).</summary>
+        public bool TwoHanded => _shown != ToolKind.Hands && _root != null && _root.Session != null
+                                 && _root.Session.ToolDef(_shown) != null && _root.Session.ToolDef(_shown).Grip == ToolGrip.TwoHands;
 
         /// <summary>What the right hand does (tests and screenshots read it).</summary>
         public HandAction CurrentAction { get; private set; } = HandAction.None;
@@ -434,8 +461,8 @@ namespace SpaceCleaner.Gameplay
             var session = _root != null ? _root.Session : null;
             bool hidden = session == null || _root.IsTraveling || (_root.Player != null && _root.Player.IsSeated);
             var wanted = hidden ? ToolKind.Hands : session.SelectedTool;
-            int tier = session == null ? 0 : wanted == ToolKind.Magnet ? session.MagnetTier - 1 : wanted == ToolKind.Cutter ? session.CutterTier - 1 : 0;
-            string role = wanted == ToolKind.Magnet ? "tool:magnet" : wanted == ToolKind.Cutter ? "tool:cutter" : null;
+            int tier = session == null ? 0 : session.ToolTier(wanted) - 1;
+            string role = wanted == ToolKind.Hands ? null : "tool:" + ToolIds.Of(wanted); // M13: every tool by its stable id
             Mesh mesh = role != null && art != null ? art.VariantMesh(role, Mathf.Clamp(tier, 0, 2), 0) : null;
 
             // lower the old tool, swap at the bottom, raise the new one
@@ -449,7 +476,7 @@ namespace SpaceCleaner.Gameplay
                 if (mesh != null)
                 {
                     _renderer.sharedMaterials = art.MaterialsFor(mesh);
-                    _muzzle.localPosition = wanted == ToolKind.Cutter ? CutterEmitter : MagnetEmitter;
+                    _muzzle.localPosition = EmitterFor(wanted);
                 }
 
                 _renderer.enabled = mesh != null;
@@ -463,8 +490,8 @@ namespace SpaceCleaner.Gameplay
             bool bare = _shown == ToolKind.Hands;
             TrackEvents(session, bare, hidden);
 
-            bool working = _tools != null && (_tools.IsCutting || (_tools.IsMagnetActive && _tools.PulledCount > 0));
-            bool trying = _tools != null && (_tools.IsMagnetActive || _tools.IsCutting);
+            bool working = _tools != null && _tools.IsWorking;
+            bool trying = _tools != null && _tools.IsTrying;
             _work = Mathf.MoveTowards(_work, working ? 1f : trying ? 0.4f : 0f, Time.deltaTime * 5f);
             if (_tools != null && _tools.CapturedThisFrame > 0)
             {
@@ -698,6 +725,14 @@ namespace SpaceCleaner.Gameplay
             }
 
             Vector3 baseEuler = Vector3.Lerp(LeftIdleEuler, LeftReachEuler, Mathf.Max(reach, push * 0.6f));
+            if (!bare && TwoHanded)
+            {
+                // M13: two-handed tools: the left glove holds the foregrip and follows the tool's recoil
+                Vector3 hum = _work > 0f ? Random.insideUnitSphere * 0.0010f * _work : Vector3.zero;
+                basePos = LeftSupportPosition + Idle(time, 1.3f, motion) * 0.6f + hum + new Vector3(0f, 0.004f * _kick, -0.04f * _work - 0.012f * _kick);
+                baseEuler = LeftSupportEuler + new Vector3(-2.5f * _work - 3f * _kick, 0f, 0f);
+            }
+
             Place(_left, basePos, baseEuler, ease, aspectK);
             if (scanW > 0f)
             {
@@ -713,7 +748,7 @@ namespace SpaceCleaner.Gameplay
             }
 
             LeftAction = _lower > 0.6f ? HandAction.Lowered : scanW > 0.5f ? HandAction.Scan : grabbing ? HandAction.Grab
-                : _recycle >= 0f ? HandAction.Recycle : HandAction.Idle;
+                : _recycle >= 0f ? HandAction.Recycle : !bare && TwoHanded ? HandAction.Support : HandAction.Idle;
         }
 
         // ------------------------------------------------------------------ fingers, sleeves, glow
@@ -731,7 +766,7 @@ namespace SpaceCleaner.Gameplay
                 }
                 else
                 {
-                    var grip = _shown == ToolKind.Magnet ? EvaHandRig.Pose.MagnetGrip : EvaHandRig.Pose.CutterGrip;
+                    var grip = _shown == ToolKind.Cutter ? EvaHandRig.Pose.CutterGrip : EvaHandRig.Pose.MagnetGrip;
                     _rigR.Apply(EvaHandRig.Pose.Open, grip, 1f - (1f - _raise) * (1f - _raise), 14f * _work, 0f, sharp);
                 }
 
@@ -743,6 +778,10 @@ namespace SpaceCleaner.Gameplay
                 if (_scan >= 0f)
                 {
                     _rigL.Apply(EvaHandRig.Pose.Relaxed, EvaHandRig.Pose.Fist, 0.18f, 0f, 0f, sharp); // relaxed, a little closed: the wrist is the point
+                }
+                else if (!bare && TwoHanded)
+                {
+                    _rigL.Apply(EvaHandRig.Pose.Open, EvaHandRig.Pose.MagnetGrip, 1f - (1f - _raise) * (1f - _raise), 10f * _work, 0f, sharp); // M13: foregrip
                 }
                 else
                 {
