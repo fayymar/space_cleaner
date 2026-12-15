@@ -337,7 +337,8 @@ namespace SpaceCleaner.Tests.PlayMode
             var warning = Find<Text>("O2Warning");
             Assert.That(warning.enabled, Is.True, "critical oxygen: return to the capsule");
             Assert.That(warning.text, Is.EqualTo(UiText.HudReturnToCapsule));
-            Assert.That(Find<SegmentedArcGauge>("O2Arc").Fill, Is.EqualTo(HudPalette.WarningRed));
+            // M14.1: the owner's mock-up replaced the arc with a horizontal segmented bar bottom-left
+            Assert.That(Find<SegmentedBarGauge>("O2Bar").Fill, Is.EqualTo(HudPalette.WarningRed), "critical oxygen turns the bar red");
             StringAssert.Contains("125", Find<Text>("Fuel/Value").text, "big numbers are formatted, not cut");
 
             // a full hold says so

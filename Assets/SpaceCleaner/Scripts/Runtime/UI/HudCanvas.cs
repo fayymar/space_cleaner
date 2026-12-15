@@ -10,7 +10,7 @@ namespace SpaceCleaner.Gameplay
     /// frame, no dark corners, no big opaque panels, the centre of the screen stays free. uGUI canvas built from
     /// code, every element is a live component bound to the real game data:
     /// <list type="bullet">
-    /// <item>top centre: segmented oxygen arc + "O2 64 s" + return-to-capsule warning (<see cref="SegmentedArcGauge"/>);</item>
+    /// <item>bottom left (M14.1, owner's mock-up): "O₂", seconds and a segmented bar (<see cref="SegmentedBarGauge"/>); the return-to-capsule warning under the compass;</item>
     /// <item>left: cargo hold, vertical segmented Safety-Orange gauge, used / capacity, jetpack load;</item>
     /// <item>right: fuel for the trip home, vertical segmented Emissive-Cyan gauge, fuel / target;</item>
     /// <item>top right: sector cleanup progress (adaptive precision), whole-orbit line, drones / hazards / journal status;</item>
