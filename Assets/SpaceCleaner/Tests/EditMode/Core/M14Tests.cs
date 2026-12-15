@@ -239,6 +239,207 @@ namespace SpaceCleaner.Tests.Core
             Assert.That(r.CheckInvariants(out string problem), Is.True, problem);
         }
 
+        /// <summary>
+        /// M14.1 (PR #10 review): an even-grid save whose equipment holds pieces of the migrated sector keeps every
+        /// stored piece: the suit hold, the container, a beacon, the station buffer and the vessel hold go through one
+        /// id table. Nothing is paid for the migration; every piece is held by exactly one store.
+        /// </summary>
+        [TestCase(0)]
+        [TestCase(1)]
+        [TestCase(2)]
+        public void EvenGridSave_KeepsTheCargoOfEveryStore(int fill)
+        {
+            var b8 = BalanceMigration.M8Defaults();
+            var old = GameSession.CreateNew(b8);
+            old.DebugCompleteAllResearch();
+            foreach (var id in new[] { "beacon_1", "container_1", "station_1", "vessel_1", "drones_1", "hauler_1", "cutter_1" })
+            {
+                BuyChain(old, id);
+            }
+
+            foreach (var u in b8.Upgrades.Where(u => u.Effect == UpgradeEffectKind.InventoryCapacity).ToList())
+            {
+                BuyChain(old, u.Id);
+            }
+
+            // open the graveyard for real (debug unlocks are not saved): recycle the landing zone
+            for (int id = 0; id < old.SmallDebrisCount; id++)
+            {
+                Recycle(old, id);
+            }
+
+            old.SetCapsuleLocation(CapsuleLocation.MotherShip); // the loadout changes aboard the ship
+            old.TrySetLoadoutSlot(1, ToolKind.Cutter);
+            old.SetCapsuleLocation(CapsuleLocation.DebrisField);
+            Assert.That(old.TrySelectTool(ToolKind.Cutter), Is.True, string.Join(",", old.Loadout));
+            foreach (var w in old.Wrecks.Where(w => w.SectorIndex == 0).ToList())
+            {
+                for (int p = 0; p < w.PointCount; p++)
+                {
+                    for (int i = 0; i < 200 && old.Ledger.GetLocation(w.FirstChunkId + p) == DebrisLocation.Attached; i++)
+                    {
+                        old.TickCut(w.Id, p, 0.5);
+                    }
+                }
+
+                for (int part = w.FirstChunkId; part <= w.CoreChunkId; part++)
+                {
+                    if (old.Ledger.GetLocation(part) == DebrisLocation.World)
+                    {
+                        Recycle(old, part);
+                    }
+                }
+            }
+
+            Assume.That(old.IsSectorUnlocked(1), Is.True, "the landing zone alone opens the graveyard");
+            var grid = old.GetSectorLayout(1);
+            var pieces = new List<DebrisSpawn>();
+            for (int c = 0; c < grid.ChunkCount && pieces.Count < 400; c++)
+            {
+                pieces.AddRange(grid.GenerateChunk(c));
+            }
+
+            int Take(int n) => fill == 0 ? 0 : fill == 1 ? Math.Max(1, n / 3) : n;
+            var spot = pieces[0].Position;
+            if (fill > 0)
+            {
+                Assert.That(old.TryDeployBeacon(1, spot), Is.EqualTo(EquipmentOutcome.Ok));
+                Assert.That(old.TryAssignVessel(1, pieces[200].Position), Is.EqualTo(EquipmentOutcome.Ok));
+                old.TickEquipment(fill == 1 ? 40 : 400, false);
+                Assert.That(old.TryPlaceStation(1), Is.EqualTo(EquipmentOutcome.Ok));
+            }
+
+            int next = 0;
+            var free = pieces.Where(p => old.Ledger.GetLocation(p.Id) == DebrisLocation.World).Select(p => p.Id).ToList();
+            for (int i = 0; i < Take(6); i++)
+            {
+                Assert.That(old.TryCollect(free[next++]), Is.EqualTo(CollectOutcome.Collected));
+            }
+
+            if (fill > 0)
+            {
+                old.DeliverCargoToStation();
+                Assert.That(old.TryDeployContainer(1, spot), Is.EqualTo(EquipmentOutcome.Ok));
+                old.SetContainerFeeding(true);
+                for (int i = 0; i < Take(6); i++)
+                {
+                    old.TryCollectRouted(free[next++]);
+                }
+
+                old.SetContainerFeeding(false);
+                for (int i = 0; i < Take(6); i++)
+                {
+                    Assert.That(old.TryCollect(free[next++]), Is.EqualTo(CollectOutcome.Collected));
+                }
+            }
+
+            Assert.That(old.CheckInvariants(out string oldProblem), Is.True, oldProblem);
+            int carried = old.Inventory.Items.Count;
+            int inContainer = old.Container?.Hold.Items.Count ?? 0;
+            int inBeacon = old.Beacons.Count > 0 ? old.Beacons[0].Store.Items.Count : 0;
+            int inStation = old.Station != null && old.Station.Placed ? old.Station.Buffer.Items.Count : 0;
+            int inVessel = old.Vessel?.Hold?.Items.Count ?? 0;
+            TestContext.WriteLine($"fill {fill}: hold {carried}, container {inContainer}, beacon {inBeacon}, station {inStation}, vessel {inVessel}");
+            if (fill == 2)
+            {
+                Assert.That(carried * inContainer * inBeacon * inStation * inVessel, Is.GreaterThan(0), "every store holds something");
+            }
+
+            string text = SaveSerializer.Serialize(old.CreateSaveData(default, "0.2.0"));
+            if (fill == 2 && Environment.GetEnvironmentVariable("SC_WRITE_FIXTURES") == "1")
+            {
+                System.IO.File.WriteAllText(FixturePath(), text); // frozen once; never rewritten by normal runs
+            }
+
+            Assert.That(SaveSerializer.TryDeserialize(text, out var loaded, out string error), Is.True, error);
+            var config = BalanceMigration.Migrate(BalanceMigration.M8Defaults(), 8, new List<string>());
+            var r = GameSession.TryRestore(config, loaded, out error);
+            Assert.That(r, Is.Not.Null, error);
+            Assert.That(r.CheckInvariants(out string problem), Is.True, problem);
+            Assert.That(r.Wallet.Credits, Is.EqualTo(old.Wallet.Credits), "nothing paid for the migration");
+            Assert.That(r.Wallet.Fuel, Is.EqualTo(old.Wallet.Fuel));
+            Assert.That(r.RestoreNotes, Has.None.Contains("dropped"));
+            Assert.That(r.Inventory.Items.Count, Is.EqualTo(carried), "suit hold");
+            Assert.That(r.Container?.Hold.Items.Count ?? 0, Is.EqualTo(inContainer), "container");
+            Assert.That(r.Beacons.Count > 0 ? r.Beacons[0].Store.Items.Count : 0, Is.EqualTo(inBeacon), "beacon");
+            Assert.That(r.Station != null && r.Station.Placed ? r.Station.Buffer.Items.Count : 0, Is.EqualTo(inStation), "station");
+            Assert.That(r.Vessel?.Hold?.Items.Count ?? 0, Is.EqualTo(inVessel), "vessel");
+
+            var all = new List<int>(r.Inventory.Items);
+            all.AddRange(r.Container?.Hold.Items ?? new List<int>());
+            foreach (var be in r.Beacons)
+            {
+                all.AddRange(be.Store.Items);
+            }
+
+            all.AddRange(r.Station?.Buffer?.Items ?? new List<int>());
+            all.AddRange(r.Vessel?.Hold?.Items ?? new List<int>());
+            Assert.That(all.Distinct().Count(), Is.EqualTo(all.Count), "one piece, one store");
+            Assert.That(all.Where(id => r.Ledger.GetLocation(id) == DebrisLocation.Recycled), Is.Empty, "no held piece was marked cleaned by the migration");
+        }
+
+        private static string FixturePath()
+        {
+            // Unity runs tests from the project folder; the .NET runner from tools/DotNet/Tests/bin/...
+            System.IO.DirectoryInfo dir = null;
+            foreach (string start in new[] { Environment.CurrentDirectory, AppContext.BaseDirectory })
+            {
+                dir = new System.IO.DirectoryInfo(start);
+                while (dir != null && !System.IO.Directory.Exists(System.IO.Path.Combine(dir.FullName, "Assets", "SpaceCleaner")))
+                {
+                    dir = dir.Parent;
+                }
+
+                if (dir != null)
+                {
+                    break;
+                }
+            }
+
+            Assert.That(dir, Is.Not.Null, "project root");
+            return System.IO.Path.Combine(dir.FullName, "Assets", "SpaceCleaner", "Tests", "EditMode", "Fixtures", "save_v7_data8_graveyard_equipment.txt");
+        }
+
+        /// <summary>
+        /// A frozen save written by the data-version-8 game (schema 7, even grid, every store of the graveyard full): it must
+        /// keep loading into the current world through the migration chain, after any future change.
+        /// </summary>
+        [Test]
+        public void FrozenSaveOfDataVersion8_LoadsIntoTheCurrentWorld_WithEveryStoreKept()
+        {
+            string path = FixturePath();
+            Assert.That(System.IO.File.Exists(path), Is.True, path);
+            Assert.That(SaveSerializer.TryDeserialize(System.IO.File.ReadAllText(path), out var loaded, out string error), Is.True, error);
+            var config = BalanceMigration.Migrate(BalanceMigration.M8Defaults(), 8, new List<string>());
+            var r = GameSession.TryRestore(config, loaded, out error);
+            Assert.That(r, Is.Not.Null, error);
+            Assert.That(r.CheckInvariants(out string problem), Is.True, problem);
+            Assert.That(r.RestoreNotes, Has.None.Contains("dropped"));
+            Assert.That(r.Inventory.Items, Is.Not.Empty);
+            Assert.That(r.Container.Hold.Items, Is.Not.Empty);
+            Assert.That(r.Beacons[0].Store.Items, Is.Not.Empty);
+            Assert.That(r.Station.Buffer.Items, Is.Not.Empty);
+            Assert.That(r.Vessel.Hold.Items, Is.Not.Empty);
+            Assert.That(r.Wallet.Credits, Is.EqualTo(loaded.Credits));
+        }
+
+        private static void BuyChain(GameSession s, string id)
+        {
+            var def = s.Balance.FindUpgrade(id);
+            if (def == null || s.Upgrades.IsOwned(id))
+            {
+                return;
+            }
+
+            if (!string.IsNullOrEmpty(def.RequiresUpgradeId))
+            {
+                BuyChain(s, def.RequiresUpgradeId);
+            }
+
+            s.Wallet.TryAdd(ResourceKind.Credits, def.CostCredits);
+            Assert.That(s.TryPurchaseUpgrade(id), Is.EqualTo(PurchaseOutcome.Purchased), id);
+        }
+
         [Test]
         public void Economy_TheClusteredWorldPaysForTheWholeShop_AndTheWayHome()
         {

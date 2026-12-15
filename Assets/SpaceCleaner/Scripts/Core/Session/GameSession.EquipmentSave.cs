@@ -491,14 +491,15 @@ namespace SpaceCleaner.Core
 
                 int sector = SectorFromKey(group.Substring(0, at));
                 ulong fp = ulong.Parse(group.Substring(at + 1, colon - at - 1), Inv);
-                if (sector < 0 || (sector > 0 && _layouts[sector].Fingerprint() != fp))
+                bool legacy = sector > 0 && _layouts[sector].Fingerprint() != fp;
+                if (sector < 0 || (legacy && !_legacyMaps.ContainsKey(sector)))
                 {
                     _restoreNotes.Add("Stored pieces of a changed sector were dropped from their store (they float free again).");
                     continue;
                 }
 
                 int first = sector == 0 ? 0 : _layouts[sector].FirstId;
-                int count = sector == 0 ? _landingIdCount : _layouts[sector].IdCount;
+                int count = sector == 0 ? _landingIdCount : legacy ? int.MaxValue : _layouts[sector].IdCount;
                 var ranges = new List<IdRange>();
                 foreach (string token in group.Substring(colon + 1).Split(','))
                 {
@@ -516,6 +517,17 @@ namespace SpaceCleaner.Core
                 if (!IdRangeCodec.TryDecode(ranges, count, out var local))
                 {
                     throw new FormatException("bad id ranges");
+                }
+
+                // M14.1: ids written for the even grid of a now clustered sector go through the shared id table
+                if (legacy)
+                {
+                    if (!TryMapLegacyGroup(sector, fp, local, result))
+                    {
+                        _restoreNotes.Add("Stored pieces of a changed sector were dropped from their store (they float free again).");
+                    }
+
+                    continue;
                 }
 
                 foreach (int l in local)

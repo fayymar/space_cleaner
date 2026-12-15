@@ -113,60 +113,145 @@ namespace SpaceCleaner.Core
             newRecycled.Sort();
             result.RecycledRanges = IdRangeCodec.Encode(newRecycled);
 
-            // 3. carried pieces: wreck parts keep their part; small pieces take a piece of the same type nearby
-            var taken = new HashSet<int>(newRecycled);
+            // 3. one id table for everything the player still held: the hold here, the equipment stores later (DecodeIds)
+            var map = new LegacySectorMap(legacy, layout, entry.Fingerprint, new HashSet<int>(newRecycled), oldSet, sameWrecks);
+            _legacyMaps[k] = map;
             foreach (int local in entry.CarriedIds ?? new List<int>())
             {
-                if (local < 0 || local >= legacy.IdCount || oldSet.Contains(local))
+                int mapped = map.Map(local);
+                if (mapped >= 0)
                 {
-                    continue;
-                }
-
-                if (local >= legacy.SmallCount)
-                {
-                    int part = layout.SmallCount + (local - legacy.SmallCount);
-                    if (sameWrecks && taken.Add(part))
-                    {
-                        result.CarriedIds.Add(part);
-                    }
-
-                    continue;
-                }
-
-                var spawn = legacy.GetSpawn(legacy.FirstId + local);
-                int found = -1;
-                for (float radius = 10f; radius <= 2000f && found < 0; radius *= 2f)
-                {
-                    near.Clear();
-                    layout.ChunksWithin(spawn.Position, radius, near);
-                    foreach (int c in near)
-                    {
-                        for (int slot = 0; slot < layout.PiecesPerChunk; slot++)
-                        {
-                            int cand = c * layout.PiecesPerChunk + slot;
-                            if (!taken.Contains(cand) && layout.TypeIndexOfLocal(cand) == spawn.TypeIndex)
-                            {
-                                found = cand;
-                                break;
-                            }
-                        }
-
-                        if (found >= 0)
-                        {
-                            break;
-                        }
-                    }
-                }
-
-                if (found >= 0)
-                {
-                    taken.Add(found);
-                    result.CarriedIds.Add(found);
+                    result.CarriedIds.Add(mapped);
                 }
             }
 
             _restoreNotes.Add($"Sector '{entry.Id}': progress carried over to the debris clusters (M14), {share:P1} of its small debris clean.");
             return result;
+        }
+
+        private readonly Dictionary<int, LegacySectorMap> _legacyMaps = new Dictionary<int, LegacySectorMap>();
+
+        /// <summary>
+        /// M14.1: the id table of one migrated sector, shared by every record of the save (suit hold, container, beacons,
+        /// station, vessel, haulers, pressed volumes). An old id always gets the same new id, and two old ids never get
+        /// the same one. Wreck parts keep their part (same wrecks); a small piece becomes a free piece of the same type
+        /// next to where it was — never one that the migration marked as cleaned.
+        /// </summary>
+        private sealed class LegacySectorMap
+        {
+            private readonly SectorLayout _legacy;
+            private readonly SectorLayout _layout;
+            private readonly HashSet<int> _taken;
+            private readonly HashSet<int> _oldRecycled;
+            private readonly bool _sameWrecks;
+            private readonly Dictionary<int, int> _memo = new Dictionary<int, int>();
+            private readonly List<int> _near = new List<int>();
+
+            public LegacySectorMap(SectorLayout legacy, SectorLayout layout, ulong oldFingerprint, HashSet<int> taken, HashSet<int> oldRecycled, bool sameWrecks)
+            {
+                _legacy = legacy;
+                _layout = layout;
+                OldFingerprint = oldFingerprint;
+                _taken = taken;
+                _oldRecycled = oldRecycled;
+                _sameWrecks = sameWrecks;
+            }
+
+            public ulong OldFingerprint { get; }
+
+            /// <summary>New local id of an old local id, or -1 when it cannot be placed (it then stays in space).</summary>
+            public int Map(int oldLocal)
+            {
+                if (_memo.TryGetValue(oldLocal, out int known))
+                {
+                    return known;
+                }
+
+                int found = -1;
+                if (oldLocal >= 0 && oldLocal < _legacy.IdCount && !_oldRecycled.Contains(oldLocal))
+                {
+                    if (oldLocal >= _legacy.SmallCount)
+                    {
+                        int part = _layout.SmallCount + (oldLocal - _legacy.SmallCount);
+                        found = _sameWrecks && _taken.Add(part) ? part : -1;
+                    }
+                    else
+                    {
+                        found = NearestFreeOfType(_legacy.GetSpawn(_legacy.FirstId + oldLocal));
+                    }
+                }
+
+                _memo[oldLocal] = found;
+                return found;
+            }
+
+            private int NearestFreeOfType(DebrisSpawn spawn)
+            {
+                for (float radius = 10f; radius <= 4000f; radius *= 2f)
+                {
+                    _near.Clear();
+                    _layout.ChunksWithin(spawn.Position, radius, _near);
+                    int best = -1;
+                    float bestD = float.MaxValue;
+                    foreach (int c in _near)
+                    {
+                        float d = (_layout.ChunkCenter(c) - spawn.Position).SqrMagnitude;
+                        if (d >= bestD)
+                        {
+                            continue;
+                        }
+
+                        for (int slot = 0; slot < _layout.PiecesPerChunk; slot++)
+                        {
+                            int cand = c * _layout.PiecesPerChunk + slot;
+                            if (!_taken.Contains(cand) && _layout.TypeIndexOfLocal(cand) == spawn.TypeIndex)
+                            {
+                                best = cand;
+                                bestD = d;
+                                break;
+                            }
+                        }
+                    }
+
+                    if (best >= 0)
+                    {
+                        _taken.Add(best);
+                        return best;
+                    }
+                }
+
+                return -1;
+            }
+        }
+
+        /// <summary>M14.1: global ids of an id group written for an old layout of a sector, through that sector's id table.</summary>
+        private bool TryMapLegacyGroup(int sector, ulong fingerprint, List<int> oldLocals, List<int> result)
+        {
+            if (!_legacyMaps.TryGetValue(sector, out var map) || map.OldFingerprint != fingerprint)
+            {
+                return false;
+            }
+
+            int lost = 0;
+            foreach (int l in oldLocals)
+            {
+                int mapped = map.Map(l);
+                if (mapped >= 0)
+                {
+                    result.Add(_layouts[sector].FirstId + mapped);
+                }
+                else
+                {
+                    lost++;
+                }
+            }
+
+            if (lost > 0)
+            {
+                _restoreNotes.Add($"{lost} stored piece(s) of a migrated sector had no counterpart and float free again.");
+            }
+
+            return true;
         }
 
         /// <summary>The even-grid layout of sector k that produced <paramref name="fingerprint"/> (today's sector, or the version-8 default one).</summary>
