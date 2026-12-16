@@ -105,6 +105,15 @@ function Get-RemoteBranchHead([string]$Worktree, [string]$Branch) {
     }
 }
 
+# Start-Process -ArgumentList (Windows PowerShell 5.1) joins an array with spaces WITHOUT quoting, so a path like
+# 'D:\games\space cleaner\...\editmode.xml' would be split in two. Quote every argument that contains whitespace.
+function Join-NativeArgs([string[]]$Arguments) {
+    return (@($Arguments) | ForEach-Object {
+        $a = [string]$_
+        if ($a -match '\s' -and -not ($a.StartsWith('"') -and $a.EndsWith('"'))) { '"' + $a + '"' } else { $a }
+    }) -join ' '
+}
+
 function Exit-LoopLock {
     if (Test-Path $script:LockFile) {
         $holder = (Get-Content $script:LockFile -Raw).Split("`n")[0].Trim()
