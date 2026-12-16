@@ -78,6 +78,7 @@ try {
         }
 
         # ---- self-audit of new commits (baseline on first sight: no audit of the whole history)
+        if (-not (Test-AuditableBranch $pr.headRefName $cfg.branch_prefix)) { continue }   # own draft review PRs: no self-audit
         $last = $audited["$($pr.number)"]
         if (-not $last) {
             $audited["$($pr.number)"] = $pr.headRefOid

@@ -121,6 +121,25 @@ function Expand-CommaArgs([string[]]$Arguments) {
     return @(@($Arguments) | ForEach-Object { ([string]$_) -split ',' } | Where-Object { $_ -ne '' })
 }
 
+# Self-audit applies to the PR branches themselves, NOT to the loop's own draft review PRs (claude/review/...):
+# since review branches are stacked (their head moves), auditing them would make the agent audit its own audit
+# commits and open review-of-review PRs in a chain. [AI-REVIEW] comments on such PRs are still handled.
+function Test-AuditableBranch([string]$HeadRef, [string]$Prefix) {
+    if (-not $HeadRef -or -not $HeadRef.StartsWith($Prefix)) { return $false }
+    return -not $HeadRef.StartsWith('claude/review/')
+}
+
+# Process.Kill() in .NET Framework (PS 5.1) kills ONE process. A batchmode Unity has children (AssetImportWorker*,
+# shader compiler, bee) and the workers are Unity.exe with the same -projectPath: left alive they would keep Library
+# locked and make heavy.ps1 see 'same project open' until its wait gives up. Kill the whole tree.
+function Stop-ProcessTree([int]$ProcessId) {
+    $old = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try { & taskkill.exe /PID $ProcessId /T /F 2>$null | Out-Null }
+    finally { $ErrorActionPreference = $old }
+    if (Test-ProcessAlive $ProcessId) { try { Stop-Process -Id $ProcessId -Force -ErrorAction Stop } catch { } }
+}
+
 function Exit-LoopLock {
     if (Test-Path $script:LockFile) {
         $holder = (Get-Content $script:LockFile -Raw).Split("`n")[0].Trim()

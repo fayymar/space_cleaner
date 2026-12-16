@@ -70,8 +70,8 @@ try {
         if ($p.WaitForExit($TimeoutMinutes * 60 * 1000)) {
             $code = $p.ExitCode
         } else {
-            Write-LoopLog "Heavy job '$Label' exceeded $TimeoutMinutes min: Unity (pid $($p.Id)) killed."
-            try { $p.Kill() } catch { }
+            Write-LoopLog "Heavy job '$Label' exceeded $TimeoutMinutes min: Unity (pid $($p.Id)) and its child processes killed."
+            Stop-ProcessTree $p.Id
             [void]$p.WaitForExit(60000)
             $code = 124
         }

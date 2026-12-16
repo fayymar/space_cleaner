@@ -88,6 +88,28 @@ try {
     Remove-Item $tmp -Recurse -Force -Confirm:$false -ErrorAction SilentlyContinue
 }
 
+# ---- Test-AuditableBranch: the loop's own stacked review PRs must not be self-audited (audit-of-audit chain)
+Assert-Equal 'True' (Test-AuditableBranch 'claude/m15-ux-and-beyond' 'claude/') 'PR branch is audited'
+Assert-Equal 'False' (Test-AuditableBranch 'claude/review/pr11-c66f309' 'claude/') 'review branch is not audited'
+Assert-Equal 'False' (Test-AuditableBranch 'claude/review/pr11-c66f309-2' 'claude/') 'suffixed review branch is not audited'
+Assert-Equal 'False' (Test-AuditableBranch 'art/visual-slice-a1' 'claude/') 'foreign prefix is not audited'
+Assert-Equal 'False' (Test-AuditableBranch '' 'claude/') 'empty head is not audited'
+
+# ---- Stop-ProcessTree: a timed-out job must not leave child processes behind (Process.Kill kills only the parent)
+$childPidFile = Join-Path $env:TEMP ('sc-tree-' + [guid]::NewGuid().ToString('N').Substring(0, 8) + '.txt')
+$parentCmd = "`$c = Start-Process powershell.exe -ArgumentList '-NoProfile','-Command','Start-Sleep 120' -PassThru -WindowStyle Hidden; `$c.Id | Set-Content '$childPidFile'; Start-Sleep 120"
+$parent = Start-Process powershell.exe -ArgumentList '-NoProfile', '-Command', $parentCmd -PassThru -WindowStyle Hidden
+$deadline = (Get-Date).AddSeconds(30)
+while (-not (Test-Path $childPidFile) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 200 }
+$childId = [int]((Get-Content $childPidFile -Raw).Trim())
+Assert-Equal 'True' (Test-ProcessAlive $childId) 'child process is running before the kill'
+Stop-ProcessTree $parent.Id
+Start-Sleep -Seconds 1
+Assert-Equal 'False' (Test-ProcessAlive $parent.Id) 'parent is killed'
+Assert-Equal 'False' (Test-ProcessAlive $childId) 'child is killed with the parent'
+if (Test-ProcessAlive $childId) { Stop-Process -Id $childId -Force -ErrorAction SilentlyContinue }
+Remove-Item $childPidFile -Force -ErrorAction SilentlyContinue
+
 if ($script:Failed -gt 0) { Write-Output "$($script:Failed) check(s) failed."; exit 1 }
 Write-Output 'All loop helper checks passed.'
 exit 0
