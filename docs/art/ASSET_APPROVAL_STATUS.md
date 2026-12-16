@@ -2,6 +2,13 @@
 
 Владелец утверждает полный визуальный каталог отдельно. До его решения разработка идёт на существующих моделях и временных заглушках.
 
+**Art Delivery V1 (16.12.2026).**
+- 18 концепт-групп из `approved/` — направление утверждено владельцем (APPROVED_DIRECTION).
+- Конкретные модели и экраны остаются в своих статусах реестра, пока владелец их не примет.
+- Голографический КПК — NEEDS_OWNER_PLAYTEST.
+- Бренд — PROVISIONAL.
+- Сверка 542 ID и решения по кандидатам — в [ART_V1_INTEGRATION.md](ART_V1_INTEGRATION.md).
+
 Полный список ассетов — в [COMPLETE_ASSET_REGISTER.md](COMPLETE_ASSET_REGISTER.md), машиночитаемая версия — в `COMPLETE_ASSET_REGISTER.json`. Реестр строит `Tools/ArtRegister/build_register.py` (запуск: `python -I Tools/ArtRegister/build_register.py`, подходит Python из Blender).
 
 ## Статусы

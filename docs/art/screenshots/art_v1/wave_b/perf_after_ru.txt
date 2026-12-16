@@ -1,0 +1,1 @@
+[ArtV1Perf] 1920x1080_ru PDA closed avg 6.78 ms (147 FPS), p95 8.18 ms, p99 8.93 ms, n 900 | PDA open (catalogue) avg 14.05 ms (71 FPS), p95 16.15 ms, p99 18.17 ms, n 900

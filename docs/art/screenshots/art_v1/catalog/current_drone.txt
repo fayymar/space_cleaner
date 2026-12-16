@@ -1,0 +1,3 @@
+0: Drone_Collector (4056 tris, 1.05x0.49x1.05 m)
+1: Drone_Dismantler (7356 tris, 1.24x0.49x1.35 m)
+2: Drone_Hauler (8864 tris, 1.60x0.96x1.15 m)

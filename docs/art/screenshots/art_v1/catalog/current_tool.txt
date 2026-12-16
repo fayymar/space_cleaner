@@ -1,0 +1,7 @@
+0: Tool_Cutter (11016 tris, 0.10x0.48x0.64 m)
+1: Tool_GravityCollector (21034 tris, 0.27x0.52x0.48 m)
+2: Tool_Magnet (19584 tris, 0.12x0.54x0.63 m)
+3: Tool_NetLauncher (22132 tris, 0.21x0.54x0.46 m)
+4: Tool_Shredder (19084 tris, 0.27x0.57x0.54 m)
+5: Tool_Winch (22386 tris, 0.20x0.52x0.58 m)
+6: Tool_WinchHead (3538 tris, 0.14x0.15x0.27 m)

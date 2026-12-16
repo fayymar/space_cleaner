@@ -236,6 +236,9 @@ namespace SpaceCleaner.EditorTools.Art
             mat.SetTexture("_EmissionMap", Tex("SC_Atlas_Emission.png"));
             mat.SetColor("_EmissionColor", new Color(3.2f, 3.2f, 3.2f, 1f));
             mat.EnableKeyword("_EMISSION");
+            // NOTE (Art V1): with GI flags None, URP validation drops _EMISSION, so the shared atlas has rendered WITHOUT its
+            // emission map since A1 and every approved screenshot shows it that way. Turning it on would change the
+            // approved look; left as is until the owner decides (docs/art/ART_V1_INTEGRATION.md, open questions).
             mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
             mat.SetFloat("_EnvironmentReflections", 1f);
             mat.SetFloat("_SpecularHighlights", 1f);

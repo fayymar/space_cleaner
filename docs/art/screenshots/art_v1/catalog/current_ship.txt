@@ -1,0 +1,6 @@
+0: Ship_Crate (4520 tris, 1.11x1.01x1.02 m)
+1: Ship_Exterior (81194 tris, 33.22x17.61x35.63 m)
+2: Ship_HoloTable (17526 tris, 3.08x1.04x2.81 m)
+3: Ship_Interior (64120 tris, 16.04x6.48x24.05 m)
+4: Ship_Lab (40574 tris, 3.66x2.71x7.01 m)
+5: Ship_Terminal (1540 tris, 2.24x2.73x0.88 m)

@@ -1,0 +1,8 @@
+0: collector_ship (600 tris, 4.70x2.76x6.61 m)
+1: compactor (480 tris, 1.55x1.21x1.95 m)
+2: drone_collector (540 tris, 0.99x0.59x0.72 m)
+3: drone_dismantler (540 tris, 1.22x0.59x0.89 m)
+4: drone_transporter (540 tris, 1.11x0.59x0.80 m)
+5: magnetic_buoy (360 tris, 0.80x0.70x0.80 m)
+6: processing_station (480 tris, 4.02x2.64x4.74 m)
+7: tow_container (360 tris, 1.55x1.00x1.96 m)

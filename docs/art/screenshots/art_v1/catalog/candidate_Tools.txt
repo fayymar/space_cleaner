@@ -1,0 +1,7 @@
+0: capture_net (720 tris, 0.43x0.57x0.97 m)
+1: cutter (480 tris, 0.38x0.53x0.83 m)
+2: gravity_collector (660 tris, 0.38x0.53x0.86 m)
+3: harpoon_winch (480 tris, 0.38x0.53x1.03 m)
+4: magnet (540 tris, 0.43x0.53x0.84 m)
+5: scanner (420 tris, 0.38x0.53x0.63 m)
+6: shredder (720 tris, 0.44x0.57x1.07 m)

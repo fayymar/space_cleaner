@@ -39,13 +39,15 @@ namespace SpaceCleaner.Gameplay
                 var (cur, target) = s.GetQuestProgress(q.Id);
                 bool primary = s.PrimaryQuest == q.Id;
                 bool tracked = primary || ContainsId(s.SecondaryQuests, q.Id);
-                GUILayout.BeginVertical(_box);
+                GUILayout.BeginVertical(_pdaRow);
                 GUILayout.BeginHorizontal();
-                GUI.color = primary ? UiTheme.Orange : Color.white;
+                // Art V1: amber (#FFBA63) marks the active item in the hologram; the safety orange multiplied by the
+                // label colour read as red, and red is reserved for danger (Art Bible §1)
+                GUI.color = primary ? UiTheme.Amber : Color.white;
                 GUILayout.Label(UiText.QuestTitle(q) + (primary ? "  " + UiText.QuestPrimaryMark : tracked ? "  " + UiText.QuestTrackedMark : string.Empty), _pdaRowTitle);
                 GUI.color = Color.white;
                 GUILayout.FlexibleSpace();
-                if (!primary && GUILayout.Button(UiText.QuestMakePrimary, _button, GUILayout.Width(220), GUILayout.Height(36)))
+                if (!primary && GUILayout.Button(UiText.QuestMakePrimary, _pdaButton, GUILayout.Width(220), GUILayout.Height(36)))
                 {
                     s.TrackQuest(q.Id, true);
                     GUIUtility.ExitGUI();
@@ -72,19 +74,19 @@ namespace SpaceCleaner.Gameplay
 
             foreach (var q in _questsOffered)
             {
-                GUILayout.BeginVertical(_box);
+                GUILayout.BeginVertical(_pdaRow);
                 GUILayout.Label(UiText.QuestTitle(q), _pdaRowTitle);
                 GUILayout.Label(UiText.QuestText(q), _pdaSmall);
                 GUILayout.Label(UiText.QuestReward(q, s), _pdaSmall);
                 GUILayout.BeginHorizontal();
-                if (GUILayout.Button(UiText.QuestAccept, _button, GUILayout.Width(220), GUILayout.Height(38)))
+                if (GUILayout.Button(UiText.QuestAccept, _pdaButton, GUILayout.Width(220), GUILayout.Height(38)))
                 {
                     s.AcceptQuest(q.Id);
                     InvalidatePdaData();
                     GUIUtility.ExitGUI();
                 }
 
-                if (s.GetQuestStatus(q.Id) == QuestStatus.Available && GUILayout.Button(UiText.QuestDecline, _button, GUILayout.Width(220), GUILayout.Height(38)))
+                if (s.GetQuestStatus(q.Id) == QuestStatus.Available && GUILayout.Button(UiText.QuestDecline, _pdaButton, GUILayout.Width(220), GUILayout.Height(38)))
                 {
                     s.DeclineQuest(q.Id);
                     InvalidatePdaData();
@@ -126,7 +128,7 @@ namespace SpaceCleaner.Gameplay
                 }
 
                 any = true;
-                GUILayout.BeginVertical(_box);
+                GUILayout.BeginVertical(_pdaRow);
                 GUILayout.Label(UiText.SignalTitle(sig), _pdaRowTitle);
                 GUILayout.Label(UiText.SignalCategoryName(sig.Category) + " · " + UiText.SignalStatusName(status), _pdaSmall);
                 var site = sig.SiteId != null ? s.Exploration.FindSite(sig.SiteId) : null;
@@ -148,7 +150,7 @@ namespace SpaceCleaner.Gameplay
                 }
 
                 if (sig.Category == SignalCategory.Archive && status == SignalStatus.Intercepted
-                    && GUILayout.Button(UiText.SignalArchiveDone, _button, GUILayout.Width(220), GUILayout.Height(36)))
+                    && GUILayout.Button(UiText.SignalArchiveDone, _pdaButton, GUILayout.Width(220), GUILayout.Height(36)))
                 {
                     s.MarkArchiveHeard(sig.Id);
                     GUIUtility.ExitGUI();

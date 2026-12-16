@@ -1,0 +1,3 @@
+0: Gear_CargoContainer (988 tris, 0.90x0.45x0.69 m)
+1: Gear_HandRight (3738 tris, 0.24x0.40x0.58 m)
+2: Gear_Jetpack (2244 tris, 0.48x0.77x0.36 m)

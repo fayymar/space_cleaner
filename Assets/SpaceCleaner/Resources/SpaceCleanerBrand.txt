@@ -1,0 +1,8 @@
+# Display name of the game. SPACE CLEANER is a PROVISIONAL working title (owner may rename it).
+# To rename: edit the values below only (no code change). See docs/art/BRANDING.md.
+# The technical productName in ProjectSettings is NOT taken from here: changing it would hide existing saves.
+status=PROVISIONAL
+name.ru=SPACE CLEANER
+name.en=SPACE CLEANER
+wordmark.top=SPACE
+wordmark.bottom=CLEANER

@@ -49,3 +49,8 @@ __pycache__/
 # Unity test runner leftovers after an interrupted run
 /Assets/InitTestScene*.unity
 /Assets/InitTestScene*.unity.meta
+
+# Art Delivery V1 candidate staging (restored from branch art-delivery-v1 with restore_art_pack.py; selected assets move to Assets/SpaceCleaner/Art after QA)
+/Assets/SpaceCleanerArtV1/
+/Assets/SpaceCleanerArtV1.meta
+

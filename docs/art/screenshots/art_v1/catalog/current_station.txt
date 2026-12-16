@@ -1,0 +1,2 @@
+0: Station_Recycler (27304 tris, 48.61x35.10x65.28 m)
+1: Station_RecyclerRing (5456 tris, 33.03x33.03x3.04 m)

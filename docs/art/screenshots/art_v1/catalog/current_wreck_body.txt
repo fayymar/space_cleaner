@@ -1,0 +1,3 @@
+0: Wreck_FuelTank (8358 tris, 1.83x3.25x1.89 m)
+1: Wreck_RocketStage (7040 tris, 1.94x3.60x1.91 m)
+2: Wreck_Satellite (9756 tris, 2.00x2.31x2.00 m)

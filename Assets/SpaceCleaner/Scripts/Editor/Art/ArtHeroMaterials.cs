@@ -56,7 +56,9 @@ namespace SpaceCleaner.EditorTools.Art
             mat.SetTexture("_EmissionMap", em);
             mat.SetColor("_EmissionColor", em != null ? new Color(3.2f, 3.2f, 3.2f, 1f) : Color.black);
             Keyword(mat, "_EMISSION", em != null);
-            mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+            // URP 17 keeps _EMISSION only while the GI flags say "emissive" (BaseShaderGUI.SetMaterialKeywords, material
+            // upgrader V10); with None every validation switched the glow off. Baked only matters for lightmaps (none here).
+            mat.globalIlluminationFlags = em != null ? MaterialGlobalIlluminationFlags.BakedEmissive : MaterialGlobalIlluminationFlags.EmissiveIsBlack;
             mat.SetFloat("_EnvironmentReflections", 1f);
             mat.SetFloat("_SpecularHighlights", 1f);
 

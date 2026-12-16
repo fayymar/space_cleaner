@@ -1,0 +1,6 @@
+0: derelict_escape_pod (1424 tris, 2.30x1.69x3.61 m)
+1: derelict_freighter_large (2264 tris, 13.51x7.39x17.38 m)
+2: derelict_freighter_small (1724 tris, 7.99x4.43x10.43 m)
+3: derelict_station (2432 tris, 19.40x18.40x18.96 m)
+4: secret_lab_exterior (1892 tris, 13.58x13.58x14.00 m)
+5: story_wreck (2084 tris, 11.57x6.33x14.90 m)
