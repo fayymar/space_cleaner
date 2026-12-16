@@ -59,7 +59,7 @@ try {
             foreach ($c in $items) {
                 $body = [string]$c.body
                 $login = [string]$c.user.login
-                if (-not $body.TrimStart().StartsWith($cfg.review_prefix) -or $body.Contains($cfg.response_prefix)) { continue }
+                if (-not $body.TrimStart().StartsWith($cfg.review_prefix) -or $body.TrimStart().StartsWith($cfg.response_prefix)) { continue }
                 if ($cfg.reviewer_logins -notcontains $login) { Write-LoopLog "Ignored $($src.kind) $($c.id) on #$($pr.number): author '$login' not authorised."; continue }
                 $key = "$($src.kind):$($c.id)"
                 $prev = $processed[$key]
@@ -106,7 +106,7 @@ try {
         if (-not $DryRun) { throw '-FakeCommentsFile is only allowed with -DryRun.' }
         foreach ($c in (Get-Content $FakeCommentsFile -Raw -Encoding UTF8 | ConvertFrom-Json)) {
             $b = [string]$c.body
-            if (-not $b.TrimStart().StartsWith($cfg.review_prefix) -or $b.Contains($cfg.response_prefix)) { Write-LoopLog "Fake $($c.id): not a review comment, skipped."; continue }
+            if (-not $b.TrimStart().StartsWith($cfg.review_prefix) -or $b.TrimStart().StartsWith($cfg.response_prefix)) { Write-LoopLog "Fake $($c.id): not a review comment, skipped."; continue }
             if ($cfg.reviewer_logins -notcontains [string]$c.login) { Write-LoopLog "Fake $($c.id): author '$($c.login)' not authorised, ignored."; continue }
             $jobs.Add([pscustomobject]@{ type = 'review'; key = "fake:$($c.id)"; pr = $c.pr; branch = 'test'; sha = ''; author = $c.login; url = 'local'; body = $b })
         }
