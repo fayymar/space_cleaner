@@ -61,7 +61,7 @@ while (-not $held) {
 try {
     Write-LoopLog ("Heavy job '$Label' started ({0:N1} GB free)." -f (Get-FreeGb))
     if ($Project) {
-        $args2 = @('-batchmode', '-projectPath', "`"$Project`"") + $UnityArgs
+        $args2 = Join-NativeArgs (@('-batchmode', '-projectPath', $Project) + @($UnityArgs))
         $p = Start-Process -FilePath $unityExe -ArgumentList $args2 -PassThru -Wait -WindowStyle Hidden
         $code = $p.ExitCode
     } else {

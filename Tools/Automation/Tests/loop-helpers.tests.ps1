@@ -19,6 +19,22 @@ foreach ($s in 'FIXED', 'VERIFIED', 'DISAGREE', 'OWNER_REQUIRED', 'BLOCKED') {
     Assert-Equal 'closed' (Get-JobGate ([pscustomobject]@{ status = $s; attempts = 1 }) 3) "$s is closed"
 }
 
+# ---- Join-NativeArgs: heavy.ps1 used to pass Unity arguments with spaces unquoted (Start-Process joins them raw)
+Assert-Equal '-batchmode -projectPath "D:\games\space cleaner\space_cleaner" -testResults "D:\games\space cleaner\r.xml"' `
+    (Join-NativeArgs @('-batchmode', '-projectPath', 'D:\games\space cleaner\space_cleaner', '-testResults', 'D:\games\space cleaner\r.xml')) 'paths with spaces are quoted'
+Assert-Equal '-projectPath "D:\a b"' (Join-NativeArgs @('-projectPath', '"D:\a b"')) 'already quoted argument is kept'
+Assert-Equal '-runTests -testPlatform EditMode' (Join-NativeArgs @('-runTests', '-testPlatform', 'EditMode')) 'plain arguments unchanged'
+# a real round trip through Start-Process: the child must see the spaced path as ONE argument
+$probeDir = Join-Path $env:TEMP ('sc args ' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+New-Item -ItemType Directory -Path $probeDir | Out-Null
+$probeOut = Join-Path $probeDir 'count.txt'
+$probeScript = Join-Path $probeDir 'probe.ps1'
+Set-Content -Path $probeScript -Value "`$args.Count | Set-Content -Path '$probeOut'"
+Start-Process -FilePath 'powershell.exe' -PassThru -Wait -WindowStyle Hidden `
+    -ArgumentList (Join-NativeArgs @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $probeScript, 'D:\x y\z.xml')) | Out-Null
+Assert-Equal '1' ((Get-Content $probeOut -Raw).Trim()) 'spaced path arrives as one argument (script path has spaces too)'
+Remove-Item $probeDir -Recurse -Force -Confirm:$false -ErrorAction SilentlyContinue
+
 # ---- Get-RemoteBranchHead: detects an already pushed review branch (so a second cycle stacks on it, no rejected push)
 $tmp = Join-Path $env:TEMP ("sc-loop-test-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
 $origin = Join-Path $tmp 'origin.git'
