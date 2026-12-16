@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace SpaceCleaner.Gameplay
@@ -18,6 +19,8 @@ namespace SpaceCleaner.Gameplay
         public static readonly Color Cyan = new Color(0.22f, 0.867f, 0.922f);
         public static readonly Color Yellow = new Color(0.957f, 0.741f, 0.216f);
         public static readonly Color Red = new Color(0.906f, 0.302f, 0.302f);
+        /// <summary>Art Bible palette #FFBA63: process amber, the active element of holograms.</summary>
+        public static readonly Color Amber = new Color(1f, 0.729f, 0.388f);
         public static readonly Color Green = new Color(0.45f, 0.86f, 0.5f);
         public static readonly Color PanelFill = new Color(0.065f, 0.075f, 0.095f, 0.86f);
         public static readonly Color PanelBorder = new Color(0.27f, 0.3f, 0.35f, 1f);
@@ -84,6 +87,14 @@ namespace SpaceCleaner.Gameplay
             HoloPanel = RoundRect(48, 12, new Color(0.02f, 0.07f, 0.1f, 0.84f), new Color(Cyan.r, Cyan.g, Cyan.b, 0.85f), 1.5f, 0.08f);
             HoloTab = RoundRect(48, 8, new Color(0.03f, 0.12f, 0.16f, 0.82f), new Color(Cyan.r, Cyan.g, Cyan.b, 0.45f), 1.5f, 0.1f);
             HoloTabHover = RoundRect(48, 8, new Color(0.05f, 0.2f, 0.25f, 0.9f), Cyan, 2f, 0.12f);
+            // Art V1 wave B (approved board 13): chamfered hologram glass with a soft outer glow, amber active state
+            HoloFrame = Chamfer(64, 14f, new Color(0.015f, 0.075f, 0.105f, 0.80f), new Color(Cyan.r, Cyan.g, Cyan.b, 0.95f), 2f, 0.55f);
+            HoloInset = Chamfer(64, 10f, new Color(0.02f, 0.1f, 0.13f, 0.55f), new Color(Cyan.r, Cyan.g, Cyan.b, 0.35f), 1.5f, 0f);
+            HoloTabIdle = Chamfer(64, 10f, new Color(0.02f, 0.11f, 0.15f, 0.72f), new Color(Cyan.r, Cyan.g, Cyan.b, 0.45f), 1.5f, 0f);
+            HoloTabHot = Chamfer(64, 10f, new Color(0.04f, 0.19f, 0.24f, 0.85f), Cyan, 2f, 0.35f);
+            HoloTabActive = Chamfer(64, 10f, new Color(0.36f, 0.17f, 0.04f, 0.62f), new Color(1f, 0.62f, 0.2f, 1f), 2f, 0.6f);
+            HoloScanlines = Scanlines();
+            HoloBeam = Beam(64);
             Gradient = VerticalFade(64);
             IconOxygen = Icon(IconKind.Oxygen);
             IconCargo = Icon(IconKind.Cargo);
@@ -218,6 +229,70 @@ namespace SpaceCleaner.Gameplay
         public static Texture2D HoloTab { get; private set; }
         public static Texture2D HoloTabHover { get; private set; }
 
+        // Art V1 wave B: holographic PDA (board 13)
+        public static Texture2D HoloFrame { get; private set; }
+        public static Texture2D HoloInset { get; private set; }
+        public static Texture2D HoloTabIdle { get; private set; }
+        public static Texture2D HoloTabHot { get; private set; }
+        public static Texture2D HoloTabActive { get; private set; }
+        public static Texture2D HoloScanlines { get; private set; }
+        public static Texture2D HoloBeam { get; private set; }
+
+        /// <summary>9-slice border of the chamfered hologram textures (cut + glow margin).</summary>
+        public static readonly RectOffset HoloSlice = new RectOffset(22, 22, 22, 22);
+
+        /// <summary>Glow margin baked around the chamfered textures (drawn outside the logical rect).</summary>
+        public const float HoloGlow = 6f;
+
+        private static readonly Dictionary<string, Texture2D> UiIcons = new Dictionary<string, Texture2D>();
+
+        /// <summary>White line icon from Resources/UI/Icons (tinted when drawn); null when missing (text only).</summary>
+        public static Texture2D UiIcon(string name)
+        {
+            if (!UiIcons.TryGetValue(name, out var t))
+            {
+                t = Resources.Load<Texture2D>("UI/Icons/" + name);
+                UiIcons[name] = t;
+            }
+
+            return t;
+        }
+
+        /// <summary>Draws a 9-sliced hologram texture so its baked glow falls outside <paramref name="r"/>.</summary>
+        public static void DrawHolo(Rect r, Texture2D tex, Color tint)
+        {
+            Ensure();
+            if (Event.current.type != EventType.Repaint || tex == null)
+            {
+                return;
+            }
+
+            if (!HoloStyles.TryGetValue(tex, out var style))
+            {
+                style = new GUIStyle { border = HoloSlice };
+                style.normal.background = tex;
+                HoloStyles[tex] = style;
+            }
+
+            var outer = new Rect(r.x - HoloGlow, r.y - HoloGlow, r.width + 2 * HoloGlow, r.height + 2 * HoloGlow);
+            var prev = GUI.color;
+            GUI.color = prev * tint;
+            style.Draw(outer, false, false, false, false);
+            GUI.color = prev;
+        }
+
+        private static readonly Dictionary<Texture2D, GUIStyle> HoloStyles = new Dictionary<Texture2D, GUIStyle>();
+
+        /// <summary>Faint horizontal scanlines over a rect (tiled every 4 GUI pixels).</summary>
+        public static void DrawScanlines(Rect r, float alpha)
+        {
+            Ensure();
+            var c = GUI.color;
+            GUI.color = new Color(c.r, c.g, c.b, c.a * alpha);
+            GUI.DrawTextureWithTexCoords(r, HoloScanlines, new Rect(0f, 0f, 1f, r.height / 4f), true);
+            GUI.color = c;
+        }
+
         /// <summary>Themes the shared skin parts drawn by GUILayout without explicit styles (sliders, scrollbars).</summary>
         public static void ThemeSkin(GUISkin skin)
         {
@@ -303,6 +378,85 @@ namespace SpaceCleaner.Gameplay
                     c = Color.Lerp(c, border, edge * border.a);
                     c.a = Mathf.Max(c.a * inside, edge * border.a * inside);
                     px[y * size + x] = c;
+                }
+            }
+
+            t.SetPixels(px);
+            t.Apply(false, true);
+            return t;
+        }
+
+        /// <summary>
+        /// Chamfered (cut-corner) hologram plate: translucent fill with a faint top sheen, a crisp edge line, a thin
+        /// inner echo line and an outer glow baked into a <see cref="HoloGlow"/>-wide transparent margin.
+        /// </summary>
+        private static Texture2D Chamfer(int size, float cut, Color fill, Color edge, float edgeWidth, float glow)
+        {
+            var t = New(size, size);
+            var px = new Color[size * size];
+            float m = HoloGlow;
+            float hx = size * 0.5f - m, hy = size * 0.5f - m;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float qx = Mathf.Abs(x + 0.5f - size * 0.5f) - hx;
+                    float qy = Mathf.Abs(y + 0.5f - size * 0.5f) - hy;
+                    float d = Mathf.Max(Mathf.Max(qx, qy), (qx + qy + cut) * 0.70710678f); // < 0 inside
+                    float inside = Mathf.Clamp01(0.5f - d);
+                    float line = Mathf.Clamp01(1f - Mathf.Abs(d + edgeWidth * 0.5f) / (edgeWidth * 0.5f + 0.5f));
+                    float echo = Mathf.Clamp01(1f - Mathf.Abs(d + 5f) / 0.9f) * 0.35f;
+                    float halo = d > 0f ? glow * Mathf.Exp(-d / 2.2f) : 0f;
+                    float sh = 1f + 0.35f * (y / (float)size - 0.5f);
+                    var c = new Color(fill.r * sh, fill.g * sh, fill.b * sh, fill.a * inside);
+                    float l = Mathf.Max(line, echo) * edge.a;
+                    c = new Color(Mathf.Lerp(c.r, edge.r, l), Mathf.Lerp(c.g, edge.g, l), Mathf.Lerp(c.b, edge.b, l), Mathf.Max(c.a, l * inside));
+                    if (halo > c.a)
+                    {
+                        c = new Color(edge.r, edge.g, edge.b, Mathf.Max(c.a, halo * 0.6f));
+                    }
+
+                    px[y * size + x] = c;
+                }
+            }
+
+            t.SetPixels(px);
+            t.Apply(false, true);
+            return t;
+        }
+
+        /// <summary>1×4 tile: one bright line, three clear (wraps vertically).</summary>
+        private static Texture2D Scanlines()
+        {
+            var t = New(1, 4);
+            t.wrapMode = TextureWrapMode.Repeat;
+            t.filterMode = FilterMode.Point;
+            t.SetPixels(new[] { new Color(0.6f, 1f, 1f, 1f), new Color(1f, 1f, 1f, 0f), new Color(1f, 1f, 1f, 0f), new Color(1f, 1f, 1f, 0f) });
+            t.Apply(false, true);
+            return t;
+        }
+
+        /// <summary>
+        /// Projection beam (v = 0 at the wrist emitter, bottom centre; v = 1 at the panel edge): a soft symmetric fan
+        /// that widens from a narrow source to the full width, brightest at the source, cyan-white.
+        /// </summary>
+        private static Texture2D Beam(int n)
+        {
+            var t = New(n, n);
+            var px = new Color[n * n];
+            for (int y = 0; y < n; y++)
+            {
+                float v = (y + 0.5f) / n; // texture rows go bottom → top
+                float left = Mathf.Lerp(0.45f, 0f, v);
+                float right = Mathf.Lerp(0.55f, 1f, v);
+                for (int x = 0; x < n; x++)
+                {
+                    float u = (x + 0.5f) / n;
+                    float w = right - left;
+                    float k = (u - left) / Mathf.Max(0.001f, w); // 0..1 across the fan
+                    float across = k < 0f || k > 1f ? 0f : Mathf.Sin(k * Mathf.PI);
+                    float a = Mathf.Pow(across, 0.7f) * Mathf.Lerp(0.55f, 0.12f, v);
+                    px[y * n + x] = new Color(0.55f, 0.95f, 1f, a);
                 }
             }
 

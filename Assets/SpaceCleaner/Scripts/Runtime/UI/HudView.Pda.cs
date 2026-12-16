@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Text;
 using SpaceCleaner.Core;
 using UnityEngine;
@@ -18,7 +18,7 @@ namespace SpaceCleaner.Gameplay
         private readonly List<PdaCatalogEntry> _catalog = new List<PdaCatalogEntry>();
         private CatalogFilter _catalogFilter;
         private Vector2 _pdaScroll;
-        private GUIStyle _pdaBox, _pdaTab, _pdaHeader, _pdaSmall, _pdaRowTitle;
+        private GUIStyle _pdaBox, _pdaTab, _pdaHeader, _pdaSmall, _pdaRowTitle, _pdaButton, _pdaRow;
         private float _pdaOpenedAt = -1f;
 
         /// <summary>Tests and captures: what the catalogue showed in the last frame.</summary>
@@ -62,15 +62,36 @@ namespace SpaceCleaner.Gameplay
                 return;
             }
 
-            _pdaBox = new GUIStyle(_box);
-            _pdaBox.normal.background = UiTheme.HoloPanel;
-            _pdaTab = new GUIStyle(_button) { alignment = TextAnchor.MiddleLeft, fontSize = 21, padding = new RectOffset(18, 10, 4, 4) };
-            _pdaTab.normal.background = UiTheme.HoloTab;
-            _pdaTab.hover.background = UiTheme.HoloTabHover;
-            _pdaTab.onNormal.background = UiTheme.ButtonActive;
-            _pdaTab.onHover.background = UiTheme.ButtonActive;
-            _pdaTab.onActive.background = UiTheme.ButtonActive;
+            // Art V1 wave B: the content well is an inset hologram plate (chamfered, 9-sliced, glow margin inside padding)
+            _pdaBox = new GUIStyle(_box) { border = UiTheme.HoloSlice, padding = new RectOffset(22, 20, 18, 16) };
+            _pdaBox.normal.background = UiTheme.HoloInset;
+            // tab caption only: the plate, the icon and the hit area are drawn by DrawPdaTab
+            _pdaTab = UiTheme.Label(GUI.skin.label, 21, bold: true);
+            _pdaTab.alignment = TextAnchor.MiddleLeft;
+            _pdaTab.wordWrap = false;
+            _pdaTab.clipping = TextClipping.Clip;
             _pdaTab.normal.textColor = new Color(0.8f, 0.95f, 0.98f);
+            // hologram buttons (close, track, filters) and rows: same plates as the tabs, amber when selected
+            _pdaButton = new GUIStyle(_button) { border = UiTheme.HoloSlice, overflow = new RectOffset(6, 6, 6, 6) };
+            _pdaButton.normal.background = UiTheme.HoloTabIdle;
+            _pdaButton.hover.background = UiTheme.HoloTabHot;
+            _pdaButton.focused.background = UiTheme.HoloTabHot;
+            _pdaButton.active.background = UiTheme.HoloTabActive;
+            _pdaButton.onNormal.background = UiTheme.HoloTabActive;
+            _pdaButton.onHover.background = UiTheme.HoloTabActive;
+            _pdaButton.onActive.background = UiTheme.HoloTabActive;
+            _pdaButton.onFocused.background = UiTheme.HoloTabActive;
+            var light = new Color(0.86f, 0.97f, 1f);
+            _pdaButton.normal.textColor = light;
+            _pdaButton.hover.textColor = Color.white;
+            _pdaButton.focused.textColor = Color.white;
+            _pdaButton.active.textColor = Color.white;
+            _pdaButton.onNormal.textColor = Color.white;
+            _pdaButton.onHover.textColor = Color.white;
+            _pdaButton.onActive.textColor = Color.white;
+            _pdaButton.onFocused.textColor = Color.white;
+            _pdaRow = new GUIStyle(_box) { border = UiTheme.HoloSlice, overflow = new RectOffset(6, 6, 6, 6), padding = new RectOffset(16, 12, 8, 8), margin = new RectOffset(2, 2, 6, 6) };
+            _pdaRow.normal.background = UiTheme.HoloTabIdle;
             _pdaHeader = UiTheme.Label(GUI.skin.label, 26, bold: true);
             _pdaHeader.normal.textColor = UiTheme.Cyan;
             _pdaHeader.wordWrap = false;
@@ -90,12 +111,24 @@ namespace SpaceCleaner.Gameplay
 
             // projector fade-in on the real clock (the world below runs slowed)
             float t = GameSettings.HudAnimations ? Mathf.Clamp01((Time.unscaledTime - _pdaOpenedAt) / 0.18f) : 1f;
-            GUI.color = new Color(0f, 0.02f, 0.04f, 0.45f * t);
+            GUI.color = new Color(0f, 0.02f, 0.04f, 0.38f * t);
             GUI.DrawTexture(new Rect(0, 0, width, RefHeight), _white);
-            GUI.color = new Color(1f, 1f, 1f, t);
 
-            var rect = new Rect(width * 0.5f - 660f, 130f + (1f - t) * 30f, 1320f, 820f);
-            GUI.Box(rect, GUIContent.none, _pdaBox);
+            // Art V1 wave B (board 13): a hologram projected from the left wrist. The plate unfolds from its lower-left
+            // corner (towards the wrist) and flickers once while the projector starts; layout and input are unchanged.
+            var rect = new Rect(width * 0.5f - 660f, 130f, 1320f, 820f);
+            var savedMatrix = GUI.matrix;
+            if (t < 1f)
+            {
+                float unfold = Mathf.Lerp(0.9f, 1f, Mathf.SmoothStep(0f, 1f, t));
+                GUIUtility.ScaleAroundPivot(new Vector2(unfold, unfold), new Vector2(rect.x, rect.yMax));
+            }
+
+            float flicker = t < 1f ? 0.75f + 0.25f * Mathf.Abs(Mathf.Sin(t * 37f)) : 1f;
+            GUI.color = new Color(1f, 1f, 1f, t * flicker);
+            DrawPdaProjection(rect, width);
+            UiTheme.DrawHolo(rect, UiTheme.HoloFrame, Color.white);
+            UiTheme.DrawScanlines(new Rect(rect.x + 8, rect.y + 8, rect.width - 16, rect.height - 16), 0.045f);
             GUILayout.BeginArea(new Rect(rect.x + 28, rect.y + 18, rect.width - 56, rect.height - 36));
 
             // header: title, slowed time, oxygen (always visible, red when critical)
@@ -110,6 +143,14 @@ namespace SpaceCleaner.Gameplay
             GUILayout.Label(UiText.PdaOxygen(s.Oxygen.Current), critical ? _labelBold : _label, GUILayout.Width(150));
             GUI.color = new Color(1f, 1f, 1f, t);
             GUILayout.EndHorizontal();
+            // amber accent rule under the header (board 13), fading to the right
+            var rule = GUILayoutUtility.GetRect(10, 3, GUILayout.ExpandWidth(true));
+            if (Event.current.type == EventType.Repaint)
+            {
+                GUI.DrawTexture(new Rect(rule.x, rule.y + 1, 220, 2), _white, ScaleMode.StretchToFill, true, 0f, UiTheme.Orange * GUI.color, 0f, 0f);
+                GUI.DrawTexture(new Rect(rule.x + 220, rule.y + 1, rule.width - 220, 1), _white, ScaleMode.StretchToFill, true, 0f, new Color(UiTheme.Cyan.r, UiTheme.Cyan.g, UiTheme.Cyan.b, 0.35f) * GUI.color, 0f, 0f);
+            }
+
             if (critical)
             {
                 GUI.color = UiTheme.Red;
@@ -130,16 +171,18 @@ namespace SpaceCleaner.Gameplay
                     name += "  (" + root.Story.UnreadCount + ")";
                 }
 
-                if (GUILayout.Toggle(root.PdaTab == tab, name, _pdaTab, GUILayout.Height(50)) && root.PdaTab != tab)
+                if (DrawPdaTab(tab, name) && root.PdaTab != tab)
                 {
                     root.PdaTab = tab;
                     _pdaScroll = Vector2.zero;
                     GUIUtility.ExitGUI();
                 }
+
+                GUILayout.Space(4);
             }
 
             GUILayout.FlexibleSpace();
-            if (GUILayout.Button(UiText.PdaClose, _button, GUILayout.Height(50)))
+            if (GUILayout.Button(UiText.PdaClose, _pdaButton, GUILayout.Height(50)))
             {
                 root.SetPdaOpen(false);
             }
@@ -176,7 +219,59 @@ namespace SpaceCleaner.Gameplay
             GUILayout.EndVertical();
             GUILayout.EndHorizontal();
             GUILayout.EndArea();
+            GUI.matrix = savedMatrix;
             GUI.color = Color.white;
+        }
+
+        private static readonly string[] PdaTabIcons = { "pda_overview", "pda_quests", "pda_signals", "pda_mail", "pda_catalog", "pda_components", "pda_research" };
+
+        /// <summary>
+        /// Art V1 wave B: one section button: chamfered hologram plate (cyan idle, brighter on hover, amber when active),
+        /// a line icon and the caption. Returns true when clicked. Same 50 px row as before.
+        /// </summary>
+        private bool DrawPdaTab(PdaTab tab, string caption)
+        {
+            var r = GUILayoutUtility.GetRect(250, 50, GUILayout.Height(50), GUILayout.ExpandWidth(true));
+            bool active = root.PdaTab == tab;
+            bool hot = r.Contains(Event.current.mousePosition);
+            if (Event.current.type == EventType.Repaint)
+            {
+                UiTheme.DrawHolo(r, active ? UiTheme.HoloTabActive : hot ? UiTheme.HoloTabHot : UiTheme.HoloTabIdle, Color.white);
+                int index = System.Array.IndexOf(PdaTabs, tab);
+                var icon = index >= 0 ? UiTheme.UiIcon(PdaTabIcons[index]) : null;
+                var tint = active ? new Color(1f, 0.82f, 0.55f) : UiTheme.Cyan;
+                if (icon != null)
+                {
+                    GUI.DrawTexture(new Rect(r.x + 14, r.y + 11, 28, 28), icon, ScaleMode.ScaleToFit, true, 0f, tint * GUI.color, 0f, 0f);
+                }
+
+                var prev = GUI.color;
+                GUI.color = prev * (active ? Color.white : new Color(0.82f, 0.95f, 0.98f));
+                _pdaTab.Draw(new Rect(r.x + (icon != null ? 54 : 18), r.y, r.width - (icon != null ? 60 : 24), r.height), caption, false, false, false, false);
+                GUI.color = prev;
+            }
+
+            return GUI.Button(r, GUIContent.none, GUIStyle.none);
+        }
+
+        /// <summary>
+        /// The projection light from the wrist emitter (lower left, where the raised left glove sits) to the bottom edge
+        /// of the plate. Purely decorative, drawn behind the plate.
+        /// </summary>
+        private const float WristOffsetFromCentre = 270f;
+
+        private void DrawPdaProjection(Rect plate, float width)
+        {
+            if (Event.current.type != EventType.Repaint)
+            {
+                return;
+            }
+
+            // The view-model hands follow the camera, so the raised left wrist sits a fixed number of reference pixels
+            // left of the screen centre (measured on the 1080p capture: wrist display at x ≈ 690 of 1920) at any aspect.
+            float wristX = Mathf.Max(plate.x + 200f, width * 0.5f - WristOffsetFromCentre);
+            var beam = new Rect(wristX - 330f, plate.yMax - 4, 660f, RefHeight - plate.yMax + 4);
+            GUI.DrawTexture(beam, UiTheme.HoloBeam, ScaleMode.StretchToFill, true, 0f, GUI.color, 0f, 0f);
         }
 
         private void DrawPdaOverview(GameSession s)
@@ -268,7 +363,7 @@ namespace SpaceCleaner.Gameplay
             foreach (var f in CatalogFilters)
             {
                 string label = f == CatalogFilter.All ? UiText.PdaFilterAll : f == CatalogFilter.Available ? UiText.PdaFilterAvailable : UiText.PdaFilterTracked;
-                if (GUILayout.Toggle(_catalogFilter == f, label, _button, GUILayout.Height(38), GUILayout.Width(205)) && _catalogFilter != f)
+                if (GUILayout.Toggle(_catalogFilter == f, label, _pdaButton, GUILayout.Height(38), GUILayout.Width(205)) && _catalogFilter != f)
                 {
                     _catalogFilter = f;
                     _pdaScroll = Vector2.zero;
@@ -295,7 +390,7 @@ namespace SpaceCleaner.Gameplay
 
         private void DrawCatalogRow(GameSession s, PdaCatalogEntry e, bool compact)
         {
-            GUILayout.BeginHorizontal(_box);
+            GUILayout.BeginHorizontal(_pdaRow);
             GUILayout.BeginVertical();
             GUILayout.BeginHorizontal();
             GUILayout.Label(e.IsModule ? UiText.ModuleName(e.ModuleKind) : e.Name, _pdaRowTitle);
@@ -312,7 +407,7 @@ namespace SpaceCleaner.Gameplay
             GUILayout.Label(UiText.PdaCost(e.Cost), _labelBold, GUILayout.Width(170));
             if (e.Status != PdaItemStatus.Owned)
             {
-                if (GUILayout.Button(e.Favorite ? UiText.PdaUntrack : UiText.PdaTrack, _button, GUILayout.Width(compact ? 200 : 230), GUILayout.Height(40)))
+                if (GUILayout.Button(e.Favorite ? UiText.PdaUntrack : UiText.PdaTrack, _pdaButton, GUILayout.Width(compact ? 200 : 230), GUILayout.Height(40)))
                 {
                     s.SetPdaFavorite(e.Id, !e.Favorite); // bookmarks only: nothing is bought here
                     InvalidatePdaData();
@@ -360,7 +455,7 @@ namespace SpaceCleaner.Gameplay
                     }
                 }
 
-                GUILayout.BeginVertical(_box);
+                GUILayout.BeginVertical(_pdaRow);
                 GUILayout.BeginHorizontal();
                 GUI.color = comps[i].Rarity == ComponentRarity.Common ? Color.white : UiTheme.Yellow;
                 GUILayout.Label(comps[i].DisplayName, _pdaRowTitle);
@@ -406,7 +501,7 @@ namespace SpaceCleaner.Gameplay
             foreach (var job in s.ActiveResearch)
             {
                 var tech = s.Research.FindTech(job.TechId);
-                GUILayout.BeginVertical(_box);
+                GUILayout.BeginVertical(_pdaRow);
                 GUILayout.Label(tech != null ? tech.DisplayName : job.TechId, _pdaRowTitle);
                 var bar = GUILayoutUtility.GetRect(10, 26, GUILayout.ExpandWidth(true));
                 if (Event.current.type == EventType.Repaint)

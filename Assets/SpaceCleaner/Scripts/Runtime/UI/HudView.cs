@@ -1173,13 +1173,15 @@ namespace SpaceCleaner.Gameplay
             GUI.color = Color.white;
 
             // Two-tone logo after the approved art board: SPACE in off-white, CLEANER in safety orange.
+            // Art V1 wave F: the wordmark lines come from the replaceable brand file (the name is provisional)
+            string top = GameBrand.WordmarkTop, bottom = GameBrand.WordmarkBottom;
             GUI.color = new Color(0f, 0f, 0f, 0.6f);
-            GUI.Label(new Rect(4, 134, width, 110), "SPACE", _titleStyle);
-            GUI.Label(new Rect(4, 224, width, 110), "CLEANER", _titleStyle);
+            GUI.Label(new Rect(4, 134, width, 110), top, _titleStyle);
+            GUI.Label(new Rect(4, 224, width, 110), bottom, _titleStyle);
             GUI.color = UiTheme.Text;
-            GUI.Label(new Rect(0, 130, width, 110), "SPACE", _titleStyle);
+            GUI.Label(new Rect(0, 130, width, 110), top, _titleStyle);
             GUI.color = UiTheme.Orange;
-            GUI.Label(new Rect(0, 220, width, 110), "CLEANER", _titleStyle);
+            GUI.Label(new Rect(0, 220, width, 110), bottom, _titleStyle);
             GUI.DrawTexture(new Rect(width * 0.5f - 160, 334, 320, 3), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, UiTheme.Orange, 0f, 1.5f);
             GUI.color = new Color(0.85f, 0.88f, 0.92f);
             Shadowed(new Rect(0, 342, width, 40), UiText.TitleTagline, _labelCenter);

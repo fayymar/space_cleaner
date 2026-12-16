@@ -25,7 +25,8 @@ namespace SpaceCleaner.Gameplay
 
         // ---------------------------------------------------------------- menus
 
-        public static string Title => T("SPACE CLEANER — прототип", "SPACE CLEANER — prototype");
+        // Art V1 wave F: the name is provisional and comes from one replaceable data file (GameBrand)
+        public static string Title => GameBrand.Name + T(" — прототип", " — prototype");
         public static string Paused => T("ПАУЗА", "PAUSED");
         public static string Resume => T("Продолжить", "Resume");
         public static string SaveGame => T("Сохранить", "Save");
