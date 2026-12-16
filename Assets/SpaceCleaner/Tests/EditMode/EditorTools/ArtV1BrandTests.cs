@@ -131,10 +131,23 @@ namespace SpaceCleaner.Tests.EditorTools
             }
         }
 
+        /// <summary>
+        /// Art V1 wave B slice 2: the critical lane card (text + 40, centred) and the top-right message cards (520 + 36 wide
+        /// from the 48 px margin) must not overlap at 1920 wide (the death screen used to run them together).
+        /// </summary>
+        [Test]
+        public void CriticalLane_DoesNotReachTheMessageColumn_At1080p()
+        {
+            float criticalRight = 960f + (HudCanvas.CriticalWidth + 40f) * 0.5f;
+            float columnLeft = 1920f - 48f + 14f - (HudCanvas.NoteWidth + 36f);
+            Assert.Less(criticalRight, columnLeft);
+        }
+
         [Test]
         public void PdaTabIcons_ExistForEverySection_AndImportAsTransparentUiIcons()
         {
-            foreach (string n in new[] { "pda_overview", "pda_quests", "pda_signals", "pda_mail", "pda_catalog", "pda_components", "pda_research" })
+            foreach (string n in new[] { "pda_overview", "pda_quests", "pda_signals", "pda_mail", "pda_catalog", "pda_components", "pda_research",
+                         "menu_play", "menu_new", "menu_save", "menu_settings", "menu_controls", "menu_quit" })
             {
                 Assert.IsNotNull(UiTheme.UiIcon(n), n);
                 var imp = (TextureImporter)AssetImporter.GetAtPath(ArtImportSettings.UiIconRoot + n + ".png");

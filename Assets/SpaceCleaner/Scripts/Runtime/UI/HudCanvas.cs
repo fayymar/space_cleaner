@@ -469,6 +469,22 @@ namespace SpaceCleaner.Gameplay
             _scaled.Add(_notes);
             for (int i = 0; i < NotificationQueue.MaxVisible; i++)
             {
+                // Art V1 wave B (board 12): every message sits on a small card (dark glass, thin edge in the message's
+                // colour, a type mark on the left) so it stays readable over the bright capsule walls and the Earth.
+                // Created before its line so it is drawn under it; sized to the text in UpdateNotifications.
+                var card = Rect("Card" + i, _notes, Vector2.one, Vector2.one, Vector2.zero, Vector2.zero);
+                card.pivot = Vector2.one;
+                var frame = Add<FrameGraphic>(card);
+                frame.Chamfer = 8f;
+                frame.Stroke = 1.2f;
+                frame.FillAlpha = 0.62f;
+                frame.GlowWidth = 3f;
+                var mark = Rect("Mark", card, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(7f, 0f), new Vector2(3f, -12f));
+                mark.pivot = new Vector2(0f, 0.5f);
+                var markImage = mark.gameObject.AddComponent<Image>();
+                markImage.raycastTarget = false;
+                _noteCards.Add((frame, markImage));
+
                 var t = Label("Line" + i, _notes, 18, HudPalette.OffWhite, TextAnchor.UpperRight);
                 Place(t.rectTransform, new Vector2(1f, 1f), new Vector2(0f, -i * 30f), new Vector2(NoteWidth, 24f), new Vector2(1f, 1f));
                 t.horizontalOverflow = HorizontalWrapMode.Wrap; // long radio lines wrap inside the column
@@ -478,8 +494,17 @@ namespace SpaceCleaner.Gameplay
 
             // critical lane: under the O₂ warning in the critical group (visible with hints off / a transparent HUD)
             var crit = (RectTransform)_o2Warning.transform.parent;
+            // Art V1 (board 12): the critical message gets a dark card with a red edge, and the lane is 760 wide (was 900)
+            // so it no longer runs under the top-right message column at 1080p
+            var critCard = Rect("CriticalCard", crit, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -28f), Vector2.zero);
+            critCard.pivot = new Vector2(0.5f, 1f);
+            _criticalCard = Add<FrameGraphic>(critCard);
+            _criticalCard.Chamfer = 10f;
+            _criticalCard.Stroke = 1.6f;
+            _criticalCard.FillAlpha = 0.72f;
+            _criticalCard.Tone = HudPalette.WarningRed;
             _criticalNote = Label("CriticalNote", crit, 21, HudPalette.WarningRed, TextAnchor.UpperCenter, bold: true);
-            Place(_criticalNote.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -34f), new Vector2(900f, 28f), new Vector2(0.5f, 1f));
+            Place(_criticalNote.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -34f), new Vector2(CriticalWidth, 28f), new Vector2(0.5f, 1f));
             _criticalNote.horizontalOverflow = HorizontalWrapMode.Wrap;
 
             // subtitle lane: the hint / tutorial line, low in the centre above the tool slots
@@ -498,6 +523,15 @@ namespace SpaceCleaner.Gameplay
         }
 
         public const float NoteWidth = 520f;
+
+        /// <summary>
+        /// Art V1: critical lane text width. Its card (text + 40) spans 600..1320 px at 1080p, the message column's cards
+        /// start at 1330 px (520 + 36 wide from the 48 px margin), so the two never touch.
+        /// </summary>
+        public const float CriticalWidth = 680f;
+
+        private readonly List<(FrameGraphic frame, Image mark)> _noteCards = new List<(FrameGraphic, Image)>();
+        private FrameGraphic _criticalCard;
         private Text _criticalNote, _hintLine, _mailBadge, _shopBadge;
         private int _statusUsed;
         private float _badgeTimer;
@@ -903,7 +937,7 @@ namespace SpaceCleaner.Gameplay
             _promptReason.rectTransform.anchoredPosition = new Vector2(0f, y);
         }
 
-        private readonly List<(string text, Color color)> _lines = new List<(string, Color)>();
+        private readonly List<(string text, Color color, Color accent)> _lines = new List<(string, Color, Color)>();
         public const int MaxNoteLines = NotificationQueue.MaxVisible + 1; // two messages + one hint
 
         /// <summary>Lines on screen in the last frame (tests: never more than two messages plus one hint).</summary>
@@ -931,15 +965,22 @@ namespace SpaceCleaner.Gameplay
                     continue;
                 }
 
-                _lines.Add((NotificationQueue.Display(n), HudPalette.WithAlpha(n.Important ? HudPalette.WarmAmber : HudPalette.OffWhite, a)));
+                _lines.Add((NotificationQueue.Display(n), HudPalette.WithAlpha(n.Important ? HudPalette.WarmAmber : HudPalette.OffWhite, a),
+                    HudPalette.WithAlpha(n.Important ? HudPalette.WarmAmber : HudPalette.EmissiveCyan, a)));
             }
 
             _criticalNote.enabled = critical != null;
+            _criticalCard.enabled = critical != null;
             if (critical != null)
             {
                 _criticalNote.text = critical;
                 _criticalNote.color = HudPalette.WithAlpha(HudPalette.WarningRed, criticalAlpha);
                 _shownLines.Add(critical);
+                float cw = Mathf.Min(CriticalWidth, _criticalNote.preferredWidth);
+                float ch = Mathf.Max(28f, _criticalNote.preferredHeight);
+                _criticalNote.rectTransform.sizeDelta = new Vector2(CriticalWidth, ch);
+                _criticalCard.rectTransform.sizeDelta = new Vector2(cw + 40f, ch + 14f);
+                _criticalCard.color = new Color(1f, 1f, 1f, criticalAlpha);
             }
 
             // the column starts under the sector block's status lines (their count changes with hazards, drones…)
@@ -956,13 +997,27 @@ namespace SpaceCleaner.Gameplay
                 var r = t.rectTransform;
                 r.sizeDelta = new Vector2(NoteWidth, h);
                 r.anchoredPosition = new Vector2(0f, -y);
-                y += h + 6f;
+
+                // the card hugs the text: 14 px past its right edge, 22 px before its left edge (the type mark sits there)
+                var (frame, mark) = _noteCards[column];
+                var tone = _lines[column].accent;
+                float a = tone.a;
+                float w = Mathf.Min(NoteWidth, t.preferredWidth);
+                frame.enabled = mark.enabled = true;
+                frame.rectTransform.sizeDelta = new Vector2(w + 36f, h + 10f);
+                frame.rectTransform.anchoredPosition = new Vector2(14f, -y + 5f);
+                frame.Tone = HudPalette.WithAlpha(tone, 0.5f);
+                frame.color = new Color(1f, 1f, 1f, a);
+                mark.color = tone;
+                y += h + 16f;
                 _shownLines.Add(t.text);
             }
 
             for (; column < _noteLines.Count; column++)
             {
                 _noteLines[column].enabled = false;
+                _noteCards[column].frame.enabled = false;
+                _noteCards[column].mark.enabled = false;
             }
 
             UpdateBadges(s);

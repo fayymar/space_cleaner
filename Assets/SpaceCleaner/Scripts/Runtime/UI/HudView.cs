@@ -990,38 +990,48 @@ namespace SpaceCleaner.Gameplay
 
             // A12: the long controls text moved to its own "Controls" page; the buttons stay inactive behind a dialog.
             bool dialog = root.NewGameConfirmOpen;
-            var rect = new Rect(width * 0.5f - 280, 200, 560, 560);
+            var rect = new Rect(width * 0.5f - 280, 200, 560, 500); // Art V1: fits the six entries + header (was 560)
             GUI.Box(rect, GUIContent.none, _box);
             GUILayout.BeginArea(new Rect(rect.x + 30, rect.y + 25, rect.width - 60, rect.height - 50));
-            GUILayout.Label(UiText.Paused, _labelBig);
+            // Art V1 (board 14): centred cyan "// PAUSED //" header with an amber rule
+            _pauseHeader ??= new GUIStyle(_labelBig) { alignment = TextAnchor.MiddleCenter, wordWrap = false };
+            GUI.color = UiTheme.Cyan;
+            GUILayout.Label("//  " + UiText.Paused + "  //", _pauseHeader);
+            GUI.color = Color.white;
+            var rule = GUILayoutUtility.GetRect(10, 3, GUILayout.ExpandWidth(true));
+            if (Event.current.type == EventType.Repaint)
+            {
+                GUI.DrawTexture(new Rect(rule.center.x - 70f, rule.y + 1, 140f, 2f), _white, ScaleMode.StretchToFill, true, 0f, UiTheme.Orange, 0f, 0f);
+            }
+
             GUILayout.Space(10);
             GUI.enabled = !dialog;
-            if (GUILayout.Button(UiText.Resume, _button, GUILayout.Height(54)))
+            if (MenuButton(UiText.Resume, "menu_play", 54))
             {
                 root.SetPaused(false);
             }
 
-            if (GUILayout.Button(UiText.SaveGame, _button, GUILayout.Height(54)))
+            if (MenuButton(UiText.SaveGame, "menu_save", 54))
             {
                 root.SaveNow(announce: true);
             }
 
-            if (GUILayout.Button(UiText.TitleSettings, _button, GUILayout.Height(54)))
+            if (MenuButton(UiText.TitleSettings, "menu_settings", 54))
             {
                 root.SetSettingsOpen(true);
             }
 
-            if (GUILayout.Button(UiText.PauseControls, _button, GUILayout.Height(54)))
+            if (MenuButton(UiText.PauseControls, "menu_controls", 54))
             {
                 root.SetControlsOpen(true);
             }
 
-            if (GUILayout.Button(UiText.TitleNewGame, _button, GUILayout.Height(54)))
+            if (MenuButton(UiText.TitleNewGame, "menu_new", 54))
             {
                 root.RequestNewGame();
             }
 
-            if (GUILayout.Button(UiText.Quit, _button, GUILayout.Height(54)))
+            if (MenuButton(UiText.Quit, "menu_quit", 54))
             {
                 root.QuitGame();
             }
@@ -1095,6 +1105,9 @@ namespace SpaceCleaner.Gameplay
             float confirmW = _buttonWrap.CalcSize(new GUIContent(confirmText)).x + 40f;
             var l = LayoutDialog(width, RefHeight, titleH, bodyH, cancelW, confirmW);
             LastDialogRect = l.Rect;
+            // Art V1: a confirmation must not show the menu behind it through the hologram glass (inset: chamfers stay clean)
+            GUI.DrawTexture(new Rect(l.Rect.x + 10f, l.Rect.y + 10f, l.Rect.width - 20f, l.Rect.height - 20f), _white, ScaleMode.StretchToFill, true, 0f,
+                new Color(0.01f, 0.03f, 0.045f, 0.92f), 0f, 0f);
             GUI.Box(l.Rect, GUIContent.none, _box);
             GUI.DrawTexture(new Rect(l.Rect.x + 22, l.Rect.y + 2, 90, 3), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, UiTheme.Orange, 0f, 1.5f);
             float x = l.Rect.x + DialogLayout.Pad;
@@ -1162,6 +1175,31 @@ namespace SpaceCleaner.Gameplay
             }
         }
 
+        private GUIStyle _menuButton, _pauseHeader;
+
+        /// <summary>
+        /// Art V1 wave B (board 14): a menu entry: hologram plate, line icon (cyan, white on hover, dimmed when disabled)
+        /// and a left-aligned caption. Same height and click behaviour as the plain button it replaces.
+        /// </summary>
+        private bool MenuButton(string text, string icon, float height)
+        {
+            var r = GUILayoutUtility.GetRect(new GUIContent(text), _menuButton, GUILayout.Height(height), GUILayout.ExpandWidth(true));
+            bool clicked = GUI.Button(r, text, _menuButton);
+            if (Event.current.type == EventType.Repaint)
+            {
+                var tex = UiTheme.UiIcon(icon);
+                if (tex != null)
+                {
+                    bool hot = GUI.enabled && r.Contains(Event.current.mousePosition);
+                    var c = hot ? Color.white : UiTheme.Cyan;
+                    c.a = GUI.enabled ? 1f : 0.4f;
+                    GUI.DrawTexture(new Rect(r.x + 22f, r.y + (r.height - 28f) * 0.5f, 28f, 28f), tex, ScaleMode.ScaleToFit, true, 0f, c * GUI.color, 0f, 0f);
+                }
+            }
+
+            return clicked;
+        }
+
         /// <summary>M8: title screen over the frozen world (the Earth and the capsule stay visible behind it).</summary>
         private void DrawTitleScreen(float width)
         {
@@ -1190,27 +1228,27 @@ namespace SpaceCleaner.Gameplay
             var area = new Rect(width * 0.5f - 240, 410, 480, 480);
             GUILayout.BeginArea(area);
             GUI.enabled = !root.NewGameConfirmOpen; // A12: the dialog owns the input while open
-            if (root.LoadedFromSave && GUILayout.Button(UiText.TitleContinue, _button, GUILayout.Height(60)))
+            if (root.LoadedFromSave && MenuButton(UiText.TitleContinue, "menu_play", 60))
             {
                 root.CloseTitle();
             }
 
-            if (GUILayout.Button(UiText.TitleNewGame, _button, GUILayout.Height(60)))
+            if (MenuButton(UiText.TitleNewGame, "menu_new", 60))
             {
                 root.RequestNewGame();
             }
 
-            if (GUILayout.Button(UiText.TitleSettings, _button, GUILayout.Height(60)))
+            if (MenuButton(UiText.TitleSettings, "menu_settings", 60))
             {
                 root.SetSettingsOpen(true);
             }
 
-            if (GUILayout.Button(UiText.PauseControls, _button, GUILayout.Height(60)))
+            if (MenuButton(UiText.PauseControls, "menu_controls", 60))
             {
                 root.SetControlsOpen(true);
             }
 
-            if (GUILayout.Button(UiText.Quit, _button, GUILayout.Height(60)))
+            if (MenuButton(UiText.Quit, "menu_quit", 60))
             {
                 root.QuitGame();
             }
@@ -2097,6 +2135,8 @@ namespace SpaceCleaner.Gameplay
             _dialogBody.wordWrap = true;
             _dialogBody.alignment = TextAnchor.UpperLeft;
             _buttonWrap = new GUIStyle(_button) { wordWrap = true };
+            // Art V1 wave B (board 14): title/pause entries are left aligned with a line icon in front
+            _menuButton = new GUIStyle(_button) { alignment = TextAnchor.MiddleLeft, padding = new RectOffset(66, 14, 4, 4) };
             _labelBold = UiTheme.Label(GUI.skin.label, 22, bold: true);
             _labelSmallShop = UiTheme.Label(GUI.skin.label, 18);
             _labelCenterSmall = UiTheme.Label(GUI.skin.label, 18);

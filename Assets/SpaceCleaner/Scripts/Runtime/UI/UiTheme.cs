@@ -93,6 +93,7 @@ namespace SpaceCleaner.Gameplay
             HoloTabIdle = Chamfer(64, 10f, new Color(0.02f, 0.11f, 0.15f, 0.72f), new Color(Cyan.r, Cyan.g, Cyan.b, 0.45f), 1.5f, 0f);
             HoloTabHot = Chamfer(64, 10f, new Color(0.04f, 0.19f, 0.24f, 0.85f), Cyan, 2f, 0.35f);
             HoloTabActive = Chamfer(64, 10f, new Color(0.36f, 0.17f, 0.04f, 0.62f), new Color(1f, 0.62f, 0.2f, 1f), 2f, 0.6f);
+            HoloMenu = Chamfer(64, 14f, new Color(0.012f, 0.05f, 0.07f, 0.9f), new Color(Cyan.r, Cyan.g, Cyan.b, 0.85f), 2f, 0.45f);
             HoloScanlines = Scanlines();
             HoloBeam = Beam(64);
             Gradient = VerticalFade(64);
@@ -127,8 +128,11 @@ namespace SpaceCleaner.Gameplay
         {
             Ensure();
             var s = new GUIStyle(baseStyle);
-            s.normal.background = Panel;
-            s.border = NineSlice;
+            // Art V1 wave B (board 14): every window and card is hologram glass (chamfered, cyan edge, soft glow drawn in
+            // the overflow margin so the logical rect and every layout stay exactly where they were)
+            s.normal.background = HoloMenu;
+            s.border = HoloSlice;
+            s.overflow = new RectOffset((int)HoloGlow, (int)HoloGlow, (int)HoloGlow, (int)HoloGlow);
             s.padding = new RectOffset(baseStyle.padding.left, baseStyle.padding.right, baseStyle.padding.top, baseStyle.padding.bottom);
             return s;
         }
@@ -142,29 +146,37 @@ namespace SpaceCleaner.Gameplay
                 s.font = Bold;
             }
 
-            s.border = new RectOffset(12, 12, 12, 12);
+            // Art V1 wave B (board 14): hologram plates. Idle: cyan outline on dark glass; hover/focus: bright cyan;
+            // pressed and selected (tabs, toggles): amber. Text stays light on every state (no dark-on-orange fill any
+            // more). The glow lives in the overflow margin, so button rects and layouts are unchanged.
+            s.border = HoloSlice;
+            s.overflow = new RectOffset((int)HoloGlow, (int)HoloGlow, (int)HoloGlow, (int)HoloGlow);
             s.padding = new RectOffset(10, 10, 4, 4);
             s.margin = new RectOffset(4, 4, 3, 3);
-            s.normal.background = ButtonNormal;
-            s.hover.background = ButtonHover;
-            s.focused.background = ButtonHover;
-            s.active.background = ButtonActive;
-            s.onNormal.background = ButtonActive;
-            s.onHover.background = ButtonActive;
+            s.normal.background = HoloTabIdle;
+            s.hover.background = HoloTabHot;
+            s.focused.background = HoloTabHot;
+            s.active.background = HoloTabActive;
+            s.onNormal.background = HoloTabActive;
+            s.onHover.background = HoloTabActive;
             // M15.1: tab/selector buttons are GUILayout.Toggle; without these the "on" + pressed/focused states
             // fell back to the default Unity skin art for a frame.
-            s.onActive.background = ButtonActive;
-            s.onFocused.background = ButtonActive;
-            s.onActive.textColor = new Color(0.08f, 0.06f, 0.04f);
-            s.onFocused.textColor = new Color(0.08f, 0.06f, 0.04f);
-            s.onHover.textColor = new Color(0.08f, 0.06f, 0.04f);
-            s.normal.textColor = Text;
+            s.onActive.background = HoloTabActive;
+            s.onFocused.background = HoloTabActive;
+            var light = new Color(0.86f, 0.97f, 1f);
+            s.normal.textColor = light;
             s.hover.textColor = Color.white;
             s.focused.textColor = Color.white;
-            s.active.textColor = new Color(0.08f, 0.06f, 0.04f);
-            s.onNormal.textColor = new Color(0.08f, 0.06f, 0.04f);
+            s.active.textColor = Color.white;
+            s.onNormal.textColor = Color.white;
+            s.onHover.textColor = Color.white;
+            s.onActive.textColor = Color.white;
+            s.onFocused.textColor = Color.white;
             return s;
         }
+
+        /// <summary>Art V1 wave B: menu window glass (a little denser than the PDA hologram for long reading).</summary>
+        public static Texture2D HoloMenu { get; private set; }
 
         public static GUIStyle Toggle(GUIStyle baseStyle, int size)
         {

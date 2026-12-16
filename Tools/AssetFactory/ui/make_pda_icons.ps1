@@ -8,7 +8,7 @@ Add-Type -AssemblyName System.Drawing
 New-Item -ItemType Directory -Force $Out | Out-Null
 $S = 128
 
-function New-Icon([string]$name, [scriptblock]$draw) {
+function New-Icon([string]$name, [scriptblock]$draw, [string]$prefix = 'pda_') {
     $bmp = New-Object System.Drawing.Bitmap $S, $S, ([System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
     $g = [System.Drawing.Graphics]::FromImage($bmp)
     $g.SmoothingMode = 'AntiAlias'
@@ -17,7 +17,7 @@ function New-Icon([string]$name, [scriptblock]$draw) {
     $pen.StartCap = 'Round'; $pen.EndCap = 'Round'; $pen.LineJoin = 'Round'
     $brush = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::White)
     & $draw $g $pen $brush
-    $path = Join-Path $Out ("pda_" + $name + ".png")
+    $path = Join-Path $Out ($prefix + $name + ".png")
     $bmp.Save($path, [System.Drawing.Imaging.ImageFormat]::Png)
     $g.Dispose(); $bmp.Dispose(); $pen.Dispose(); $brush.Dispose()
     $path
@@ -57,7 +57,7 @@ New-Icon 'catalog' {
     $g.DrawLines($pen, [System.Drawing.PointF[]]@((P 28 66), (P 64 32), (P 100 66)))
     $g.DrawLines($pen, [System.Drawing.PointF[]]@((P 28 98), (P 64 64), (P 100 98)))
 }
-New-Icon 'components' {
+$gear = {
     param($g, $pen, $b)
     # gear outline: 8 flat-topped teeth (outer radius 48) on a body of radius 36, hub hole radius 13
     $pts = New-Object System.Collections.Generic.List[System.Drawing.PointF]
@@ -73,9 +73,41 @@ New-Icon 'components' {
     $g.DrawPolygon($pen, $pts.ToArray())
     $g.DrawEllipse($pen, 51, 51, 26, 26)
 }
+New-Icon 'components' $gear
 New-Icon 'research' {
     param($g, $pen, $b)
     $g.DrawLine($pen, 44, 16, 84, 16)
     $g.DrawLines($pen, [System.Drawing.PointF[]]@((P 54 18), (P 54 52), (P 22 108), (P 106 108), (P 74 52), (P 74 18)))
     $g.DrawLine($pen, 38, 80, 90, 80)
 }
+
+# Menu icons after approved board 14 (title screen and pause menu): continue/resume = play triangle, new game = plus in a
+# frame, save = tray with a down arrow, settings = gear, controls = keyboard, quit = power symbol.
+New-Icon 'play' {
+    param($g, $pen, $b)
+    $g.DrawPolygon($pen, [System.Drawing.PointF[]]@((P 38 22), (P 104 64), (P 38 106)))
+} 'menu_'
+New-Icon 'new' {
+    param($g, $pen, $b)
+    $g.DrawRectangle($pen, 20, 20, 88, 88)
+    $g.DrawLine($pen, 64, 42, 64, 86)
+    $g.DrawLine($pen, 42, 64, 86, 64)
+} 'menu_'
+New-Icon 'save' {
+    param($g, $pen, $b)
+    $g.DrawLine($pen, 64, 16, 64, 74)
+    $g.DrawLines($pen, [System.Drawing.PointF[]]@((P 40 52), (P 64 76), (P 88 52)))
+    $g.DrawLines($pen, [System.Drawing.PointF[]]@((P 18 80), (P 18 108), (P 110 108), (P 110 80)))
+} 'menu_'
+New-Icon 'settings' $gear 'menu_'
+New-Icon 'controls' {
+    param($g, $pen, $b)
+    $g.DrawRectangle($pen, 12, 34, 104, 62)
+    foreach ($x in 30, 50, 70, 90) { $g.FillRectangle($b, $x - 5, 50, 10, 9) }
+    $g.DrawLine($pen, 40, 78, 88, 78)
+} 'menu_'
+New-Icon 'quit' {
+    param($g, $pen, $b)
+    $g.DrawArc($pen, 22, 26, 84, 84, -60, 300)
+    $g.DrawLine($pen, 64, 14, 64, 62)
+} 'menu_'

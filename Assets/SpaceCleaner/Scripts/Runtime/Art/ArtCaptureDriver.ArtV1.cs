@@ -64,6 +64,28 @@ namespace SpaceCleaner.Gameplay
             root.SetPdaOpen(false);
             yield return Frames(10);
 
+            // menus (board 14): pause, every settings tab
+            root.SetPaused(true);
+            yield return Frames(10);
+            yield return Shot("artv1_05_pause_" + tag);
+            root.SetSettingsOpen(true);
+            var view = FindFirstObjectByType<HudView>();
+            for (int tab = 0; tab <= 4 && view != null; tab++)
+            {
+                view.SettingsTab = tab;
+                yield return Frames(5);
+                yield return Shot("artv1_06_settings_tab" + tab + "_" + tag);
+            }
+
+            if (view != null)
+            {
+                view.SettingsTab = 0;
+            }
+
+            root.SetSettingsOpen(false);
+            root.SetPaused(false);
+            yield return Frames(10);
+
             // frame cost of the hologram: same view, PDA closed vs open (catalogue, the longest list), uncapped
             int vsync = QualitySettings.vSyncCount, target = Application.targetFrameRate;
             QualitySettings.vSyncCount = 0;
