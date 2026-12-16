@@ -50,8 +50,111 @@ namespace SpaceCleaner.EditorTools.Art
             }
         }
 
+        /// <summary>
+        /// Hero materials only: their committed (approved) state has the glow on. The shared atlas has rendered without
+        /// emission since A1 (same URP rule) and is deliberately left alone: enabling it is an owner decision.
+        /// </summary>
+        public const string MaterialRoot = ArtRoot + "Materials/Hero/";
+
+        /// <summary>
+        /// Art V1 preflight: URP 17 re-derives _EMISSION from the GI flags whenever it validates a material
+        /// (BaseShaderGUI.SetMaterialKeywords, MaterialPostprocessor V10): only AnyEmissive keeps it. The factory used to
+        /// write GlobalIlluminationFlags.None, so test runs and inspector views silently switched off the glow of 15 hero
+        /// materials. After any import of a factory material the flags and keyword are made consistent with its own
+        /// data (emission map present, colour not black). Idempotent.
+        /// </summary>
+        private static void OnPostprocessAllAssets(string[] imported, string[] deleted, string[] moved, string[] movedFrom)
+        {
+            foreach (string path in imported)
+            {
+                if (path.StartsWith(MaterialRoot) && path.EndsWith(".mat"))
+                {
+                    var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+                    if (m != null && FixEmission(m))
+                    {
+                        EditorUtility.SetDirty(m);
+                    }
+                }
+            }
+        }
+
+        /// <summary>Every factory material at once (menu / command line). Returns how many changed.</summary>
+        [MenuItem("Space Cleaner/Art/Fix Emission Flags")]
+        public static int FixAllEmission()
+        {
+            int changed = 0;
+            foreach (string guid in AssetDatabase.FindAssets("t:Material", new[] { MaterialRoot.TrimEnd('/') }))
+            {
+                var m = AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(guid));
+                if (m != null && FixEmission(m))
+                {
+                    EditorUtility.SetDirty(m);
+                    changed++;
+                }
+            }
+
+            AssetDatabase.SaveAssets();
+            Debug.Log("[SpaceCleaner] emission flags fixed on " + changed + " material(s)");
+            return changed;
+        }
+
+        public static void FixAllEmissionFromCommandLine()
+        {
+            FixAllEmission();
+            EditorApplication.Exit(0);
+        }
+
+        /// <summary>
+        /// True when the material had to change. Lit-style materials only (an _EmissionMap slot); emission is wanted when
+        /// the colour is not black (a map is optional), the same rule URP uses.
+        /// </summary>
+        public static bool FixEmission(Material m)
+        {
+            if (!m.HasProperty("_EmissionMap") || !m.HasProperty("_EmissionColor"))
+            {
+                return false;
+            }
+
+            bool want = m.GetColor("_EmissionColor").maxColorComponent > 0f;
+            var flags = m.globalIlluminationFlags;
+            bool flagsOk = want ? (flags & MaterialGlobalIlluminationFlags.AnyEmissive) != 0 : true;
+            if (m.IsKeywordEnabled("_EMISSION") == want && flagsOk)
+            {
+                return false;
+            }
+
+            if (want)
+            {
+                m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.BakedEmissive;
+                m.EnableKeyword("_EMISSION");
+            }
+            else
+            {
+                m.DisableKeyword("_EMISSION");
+            }
+
+            return true;
+        }
+
+        /// <summary>Art V1 wave B: white line icons tinted by the IMGUI (Tools/AssetFactory/ui/make_pda_icons.ps1).</summary>
+        public const string UiIconRoot = "Assets/SpaceCleaner/Resources/UI/Icons/";
+
         private void OnPreprocessTexture()
         {
+            if (assetPath.StartsWith(UiIconRoot))
+            {
+                var ui = (TextureImporter)assetImporter;
+                ui.textureType = TextureImporterType.Default;
+                ui.sRGBTexture = true;
+                ui.alphaSource = TextureImporterAlphaSource.FromInput;
+                ui.alphaIsTransparency = true;
+                ui.mipmapEnabled = true; // drawn at 24-40 px from a 128 px source
+                ui.wrapMode = TextureWrapMode.Clamp;
+                ui.filterMode = FilterMode.Trilinear;
+                ui.textureCompression = TextureImporterCompression.Uncompressed; // 7 × 64 KB, crisp edges
+                return;
+            }
+
             if (!assetPath.StartsWith(ArtRoot))
             {
                 return;
