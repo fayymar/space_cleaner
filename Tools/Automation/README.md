@@ -22,6 +22,33 @@
 - `responses\<run>\` — промпт, вывод агента, ответы;
 - `loop.lock`, `STOP`, `paused-until.txt`.
 
+## Рабочее дерево ревью
+
+Создаётся один раз (уже создано 16.12.2026):
+
+```
+git worktree add --detach D:\sc_review origin/claude/m15-ux-and-beyond
+robocopy Library D:\sc_review\Library /E
+```
+
+Удалить:
+
+```
+git worktree remove D:\sc_review
+```
+
+**Тяжёлая операция под общей блокировкой:**
+
+```
+heavy.ps1 -Project <путь> -UnityArgs '-runTests','-testPlatform','EditMode' -Label <имя>
+```
+
+## Что делает один цикл (v2)
+
+Задачи цикла — замечания `[AI-REVIEW]` и самоаудит новых коммитов PR. Агент работает в `D:\sc_review` на ветке `claude/review/pr<N>-<sha7>`. Его исправления уходят черновым PR в ветку исходного PR.
+
+Ниже — исходное описание; пропуск цикла при грязном основном дереве и открытом Unity отменён в v2.
+
 ## Что делает один цикл
 
 1. Проверяет STOP, паузу после лимита и блокировку.
