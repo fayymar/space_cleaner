@@ -4,9 +4,16 @@
 $cfg = $script:Config
 if (Test-Path $script:StopFile) { Remove-Item $script:StopFile -Force -Confirm:$false }
 $script = Join-Path $PSScriptRoot 'review-loop.ps1'
-$action = "powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$script`""
-$start = (Get-Date).AddMinutes(2).ToString('HH:mm')
-schtasks /Create /F /SC MINUTE /MO $cfg.interval_minutes /ST $start /TN $script:TaskName /TR $action | Out-Null
-if ($LASTEXITCODE -ne 0) { Write-Output "Could not register the task (schtasks exit $LASTEXITCODE)."; exit 1 }
+# ScheduledTasks cmdlets (current user, no admin): a path with spaces survives intact, unlike schtasks /TR quoting
+$action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$script`"" -WorkingDirectory $script:RepoRoot
+$startAt = (Get-Date).AddMinutes(2)
+$start = $startAt.ToString('HH:mm')
+$trigger = New-ScheduledTaskTrigger -Once -At $startAt -RepetitionInterval (New-TimeSpan -Minutes ([int]$cfg.interval_minutes)) -RepetitionDuration (New-TimeSpan -Days 3650)
+$settings = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Hours 2) -StartWhenAvailable -DontStopIfGoingOnBatteries -AllowStartIfOnBatteries
+try {
+    Register-ScheduledTask -TaskName $script:TaskName -Action $action -Trigger $trigger -Settings $settings -Description 'SPACE CLEANER AI review loop (Tools/Automation)' -Force -ErrorAction Stop | Out-Null
+} catch {
+    Write-Output ("Could not register the task: " + $_.Exception.Message); exit 1
+}
 Write-LoopLog "Scheduled task '$($script:TaskName)' registered: every $($cfg.interval_minutes) min from $start."
-schtasks /Query /TN $script:TaskName /FO LIST | Select-String 'TaskName|Status|Next Run Time|Следующий|Состояние'
+

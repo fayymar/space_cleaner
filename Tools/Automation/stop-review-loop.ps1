@@ -3,7 +3,7 @@
 param([switch]$Emergency)
 . (Join-Path $PSScriptRoot 'common.ps1')
 Set-Content -Path $script:StopFile -Value (Get-Date -Format o)
-schtasks /Delete /F /TN $script:TaskName 2>$null | Out-Null
+Unregister-ScheduledTask -TaskName $script:TaskName -Confirm:$false -ErrorAction SilentlyContinue
 Write-LoopLog 'STOP flag set, scheduled task removed.'
 if ($Emergency -and (Test-Path $script:LockFile)) {
     foreach ($line in Get-Content $script:LockFile) {
