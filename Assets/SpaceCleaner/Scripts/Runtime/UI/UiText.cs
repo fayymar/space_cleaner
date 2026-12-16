@@ -20,7 +20,8 @@ namespace SpaceCleaner.Gameplay
         /// <summary>Number format of the current language.</summary>
         private static CultureInfo C => En ? EnCulture : RuCulture;
 
-        private static string T(string ru, string en) => En ? en : ru;
+        // M16: "[E]"-style key marks follow the player's rebound keys (no cost while every key is the default)
+        private static string T(string ru, string en) => InputBindings.RewriteHints(En ? en : ru);
 
         // ---------------------------------------------------------------- menus
 

@@ -400,15 +400,16 @@ namespace SpaceCleaner.Core
 
             long units = Ledger.GetUnits(id);
             long credits = 0, fuel = 0;
-            if (SafeMath.TryMultiply(units, _balance.CreditsPerUnit, out long c) && Wallet.CanAdd(ResourceKind.Credits, c))
+            var quote = QuotePayout(units, RecycleChannel.Drone); // M18: the one payout formula
+            if (quote.Ok && Wallet.CanAdd(ResourceKind.Credits, quote.Credits))
             {
-                credits = c;
+                credits = quote.Credits;
                 Wallet.TryAdd(ResourceKind.Credits, credits);
             }
 
-            if (SafeMath.TryMultiply(units, _balance.FuelPerUnit, out long f) && Wallet.CanAdd(ResourceKind.Fuel, f))
+            if (quote.Ok && Wallet.CanAdd(ResourceKind.Fuel, quote.Fuel))
             {
-                fuel = f;
+                fuel = quote.Fuel;
                 Wallet.TryAdd(ResourceKind.Fuel, fuel);
             }
 
@@ -425,7 +426,7 @@ namespace SpaceCleaner.Core
             {
                 target = _droneTargets[_droneCursor++];
                 var loc = Ledger.GetLocation(target.Id);
-                if (loc == DebrisLocation.World && TryReserve(target.Id, ReservationOwner.Drone))
+                if (loc == DebrisLocation.World && TryClaim(target.Id, ReservationOwner.Drone))
                 {
                     return true; // M13: reserved, so no other drone, beacon or the player's magnet goes for it
                 }
@@ -447,7 +448,7 @@ namespace SpaceCleaner.Core
                     continue;
                 }
 
-                if (loc == DebrisLocation.World && TryReserve(t.Id, ReservationOwner.Drone))
+                if (loc == DebrisLocation.World && TryClaim(t.Id, ReservationOwner.Drone))
                 {
                     _droneRetry.RemoveAt(r);
                     target = t;

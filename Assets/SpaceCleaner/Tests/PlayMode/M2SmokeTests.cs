@@ -80,7 +80,9 @@ namespace SpaceCleaner.Tests.PlayMode
             yield return null;
             yield return null;
             Assert.That(Root.NavigationOpen, Is.False, "E does not open a menu any more.");
-            Assert.That(Root.IsTraveling, Is.True, "E launched the autopilot.");
+            Assert.That(console.LeverPulls, Is.EqualTo(1), "M19: an allowed launch pulls the lever first.");
+            yield return WaitSeconds(PilotConsole.LeverSeconds + 0.3f);
+            Assert.That(Root.IsTraveling, Is.True, "E launched the autopilot after the lever.");
             Assert.That(Root.TravelDestination, Is.EqualTo(CapsuleLocation.MotherShip), "The destination named in the prompt.");
         }
 
@@ -93,8 +95,9 @@ namespace SpaceCleaner.Tests.PlayMode
             Root.Session.ClearDestination();
             var console = Object.FindAnyObjectByType<PilotConsole>();
             console.Interact(Root);
-            yield return null;
+            yield return WaitSeconds(PilotConsole.LeverSeconds + 0.3f);
             Assert.That(Root.IsTraveling, Is.False, "No destination: no flight.");
+            Assert.That(console.LeverPulls, Is.Zero, "M19: a refused launch does not move the lever.");
             Assert.That(Root.NavigationOpen, Is.False, "And no menu either.");
             Assert.That(Root.Session.CapsuleLocation, Is.EqualTo(CapsuleLocation.MotherShip));
         }

@@ -1155,7 +1155,7 @@ namespace SpaceCleaner.Gameplay
                 float h = Mathf.Max(34f, _label.CalcHeight(new GUIContent(row[1]), width - keyW - 20f));
                 GUILayout.BeginHorizontal(GUILayout.Height(h));
                 GUI.color = UiTheme.Orange;
-                GUILayout.Label(row[0], _labelBold, GUILayout.Width(keyW), GUILayout.Height(h));
+                GUILayout.Label(InputBindings.RewriteKeyColumn(row[0]), _labelBold, GUILayout.Width(keyW), GUILayout.Height(h)); // M16: rebound keys
                 GUI.color = Color.white;
                 GUILayout.Label(row[1], _label, GUILayout.Width(width - keyW - 20f), GUILayout.Height(h));
                 GUILayout.EndHorizontal();
@@ -1284,9 +1284,13 @@ namespace SpaceCleaner.Gameplay
 
             if (_settingsTab == 2)
             {
-                DrawControlsTable(rect.width - 60);
-                DrawSettingsFooter();
+                DrawRebindTable(rect.width - 60); // M16: the controls tab rebinds keys (it has its own footer)
                 return;
+            }
+
+            if (InputBindings.IsRebinding)
+            {
+                InputBindings.CancelRebind(); // left the controls tab while waiting for a key
             }
 
             if (_settingsTab == 3)
@@ -1299,6 +1303,9 @@ namespace SpaceCleaner.Gameplay
             GameSettings.MasterVolume = SliderRow(UiText.SettingsMaster, GameSettings.MasterVolume, 0f, 1f, UiText.SettingsValuePercent(GameSettings.MasterVolume));
             GameSettings.MusicVolume = SliderRow(UiText.SettingsMusic, GameSettings.MusicVolume, 0f, 1f, UiText.SettingsValuePercent(GameSettings.MusicVolume));
             GameSettings.EffectsVolume = SliderRow(UiText.SettingsEffects, GameSettings.EffectsVolume, 0f, 1f, UiText.SettingsValuePercent(GameSettings.EffectsVolume));
+            GameSettings.AmbienceVolume = SliderRow(UiText.SettingsAmbience, GameSettings.AmbienceVolume, 0f, 1f, UiText.SettingsValuePercent(GameSettings.AmbienceVolume)); // M17
+            GameSettings.VoiceVolume = SliderRow(UiText.SettingsVoice, GameSettings.VoiceVolume, 0f, 1f, UiText.SettingsValuePercent(GameSettings.VoiceVolume));
+            GameSettings.UiVolume = SliderRow(UiText.SettingsUiVolume, GameSettings.UiVolume, 0f, 1f, UiText.SettingsValuePercent(GameSettings.UiVolume));
             GameSettings.MouseScale = SliderRow(UiText.SettingsMouse, GameSettings.MouseScale, GameSettings.MinMouseScale, GameSettings.MaxMouseScale, UiText.SettingsValueScale(GameSettings.MouseScale));
             GameSettings.FieldOfView = Mathf.Round(SliderRow(UiText.SettingsFov, GameSettings.FieldOfView, GameSettings.MinFov, GameSettings.MaxFov, UiText.SettingsValueDegrees(GameSettings.FieldOfView)));
 

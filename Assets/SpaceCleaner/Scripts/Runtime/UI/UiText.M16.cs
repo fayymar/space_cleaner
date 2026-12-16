@@ -18,6 +18,8 @@ namespace SpaceCleaner.Gameplay
                 case PdaTab.Catalog: return T("Каталог", "Catalogue");
                 case PdaTab.Components: return T("Компоненты", "Components");
                 case PdaTab.Research: return T("Исследования", "Research");
+                case PdaTab.Quests: return T("Задания", "Assignments");
+                case PdaTab.Signals: return T("Сигналы", "Signals");
                 default: return T("Обзор", "Overview");
             }
         }

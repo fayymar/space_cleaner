@@ -1152,6 +1152,7 @@ namespace SpaceCleaner.Gameplay
             }
 
             TickPdaFavorites();
+            TickM17M21(); // M17 helmet acoustics, M21 quests
 
             if (frame.InventoryPressed)
             {

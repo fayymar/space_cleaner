@@ -172,7 +172,7 @@ namespace SpaceCleaner.Gameplay
             else
             {
                 info.State = AimState.Available;
-                info.Key = "E";
+                info.Key = UiText.K("E");
                 info.Action = UiText.AimPickUp;
             }
 
@@ -217,7 +217,7 @@ namespace SpaceCleaner.Gameplay
                 int close = action.IndexOf(']');
                 if (close > 1 && close < 12)
                 {
-                    key = action.Substring(1, close - 1);
+                    key = InputBindings.Display(action.Substring(1, close - 1)); // M16: the current key, not the default
                     action = action.Substring(close + 1).TrimStart(' ', ':', '—', '-');
                 }
             }

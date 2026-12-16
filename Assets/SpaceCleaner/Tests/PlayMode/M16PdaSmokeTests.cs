@@ -88,10 +88,11 @@ namespace SpaceCleaner.Tests.PlayMode
             yield return null;
             yield return null;
             var view = Object.FindAnyObjectByType<HudView>();
-            Assert.That(view.PdaCatalogShown.Count, Is.EqualTo(s.Balance.Upgrades.Count));
+            // M18: shop upgrades, then the processing modules (each kind with its own purchase rule)
+            Assert.That(view.PdaCatalogShown.Count, Is.EqualTo(s.Balance.Upgrades.Count + s.ModuleCatalog.Modules.Count));
             foreach (var e in view.PdaCatalogShown)
             {
-                Assert.That(e.Status, Is.EqualTo(GameSession.ToCatalogStatus(s.CheckPurchase(e.Id))), e.Id);
+                Assert.That(e.Status, Is.EqualTo(e.IsModule ? GameSession.ToCatalogStatus(s.CheckModule(e.Id)) : GameSession.ToCatalogStatus(s.CheckPurchase(e.Id))), e.Id);
             }
 
             Assert.That(s.Wallet.Credits, Is.EqualTo(credits));

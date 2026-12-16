@@ -25,11 +25,20 @@ namespace SpaceCleaner.Gameplay
         public IReadOnlyList<PdaCatalogEntry> PdaCatalogShown => _catalog;
 
         private float _pdaDataTimer;
+        private int _pdaPurchasable;
+        private static readonly PdaTab[] PdaTabs = { PdaTab.Overview, PdaTab.Quests, PdaTab.Signals, PdaTab.Mail, PdaTab.Catalog, PdaTab.Components, PdaTab.Research };
+        private static readonly CatalogFilter[] CatalogFilters = { CatalogFilter.All, CatalogFilter.Available, CatalogFilter.Tracked };
 
+        /// <summary>
+        /// M15.2: the catalogue model is rebuilt here, in Update, four times a second (and at once after a change), never inside
+        /// OnGUI: IMGUI calls OnGUI several times a frame (Layout, Repaint, input), and a list that changes between Layout
+        /// and Repaint also breaks GUILayout.
+        /// </summary>
         private void TickPdaData()
         {
             if (root == null || root.Session == null || !root.PdaOpen)
             {
+                _pdaDataTimer = 0f; // the next opening builds at once
                 return;
             }
 
@@ -38,8 +47,13 @@ namespace SpaceCleaner.Gameplay
             {
                 _pdaDataTimer = 0.25f;
                 root.Session.BuildPdaCatalog(_catalog);
+                _pdaPurchasable = root.Session.CountPurchasableUpgrades();
+                RefreshQuestLists(root.Session); // M21
             }
         }
+
+        /// <summary>The data changed (a bookmark): rebuild on the next Update instead of waiting for the timer.</summary>
+        private void InvalidatePdaData() => _pdaDataTimer = 0f;
 
         private void EnsurePdaStyles()
         {
@@ -108,7 +122,7 @@ namespace SpaceCleaner.Gameplay
 
             // sections
             GUILayout.BeginVertical(GUILayout.Width(250));
-            foreach (PdaTab tab in new[] { PdaTab.Overview, PdaTab.Mail, PdaTab.Catalog, PdaTab.Components, PdaTab.Research })
+            foreach (PdaTab tab in PdaTabs)
             {
                 string name = UiText.PdaTabName(tab);
                 if (tab == PdaTab.Mail && root.Story != null && root.Story.UnreadCount > 0)
@@ -148,6 +162,12 @@ namespace SpaceCleaner.Gameplay
                 case PdaTab.Research:
                     DrawPdaResearch(s);
                     break;
+                case PdaTab.Quests:
+                    DrawPdaQuests(s);
+                    break;
+                case PdaTab.Signals:
+                    DrawPdaSignals(s);
+                    break;
                 default:
                     DrawPdaOverview(s);
                     break;
@@ -171,11 +191,10 @@ namespace SpaceCleaner.Gameplay
             GUI.color = Color.white;
             GUILayout.Label(UiText.PdaResearchLine(s.ActiveResearch.Count, s.LabSlots), _label);
             GUI.color = UiTheme.Cyan;
-            GUILayout.Label(UiText.PdaPurchasable(s.CountPurchasableUpgrades()), _label);
+            GUILayout.Label(UiText.PdaPurchasable(_pdaPurchasable), _label);
             GUI.color = Color.white;
             GUILayout.Space(14);
             GUILayout.Label(UiText.PdaTrackedHeader, _pdaRowTitle);
-            s.BuildPdaCatalog(_catalog);
             bool any = false;
             foreach (var e in _catalog)
             {
@@ -246,7 +265,7 @@ namespace SpaceCleaner.Gameplay
             GUILayout.BeginHorizontal();
             GUILayout.Label(UiText.PdaCatalogNote, _pdaSmall);
             GUILayout.FlexibleSpace();
-            foreach (var f in new[] { CatalogFilter.All, CatalogFilter.Available, CatalogFilter.Tracked })
+            foreach (var f in CatalogFilters)
             {
                 string label = f == CatalogFilter.All ? UiText.PdaFilterAll : f == CatalogFilter.Available ? UiText.PdaFilterAvailable : UiText.PdaFilterTracked;
                 if (GUILayout.Toggle(_catalogFilter == f, label, _button, GUILayout.Height(38), GUILayout.Width(205)) && _catalogFilter != f)
@@ -259,7 +278,6 @@ namespace SpaceCleaner.Gameplay
 
             GUILayout.EndHorizontal();
             GUILayout.Space(6);
-            s.BuildPdaCatalog(_catalog);
             _pdaScroll = GUILayout.BeginScrollView(_pdaScroll, GUILayout.ExpandHeight(true));
             foreach (var e in _catalog)
             {
@@ -280,7 +298,7 @@ namespace SpaceCleaner.Gameplay
             GUILayout.BeginHorizontal(_box);
             GUILayout.BeginVertical();
             GUILayout.BeginHorizontal();
-            GUILayout.Label(e.Name, _pdaRowTitle);
+            GUILayout.Label(e.IsModule ? UiText.ModuleName(e.ModuleKind) : e.Name, _pdaRowTitle);
             GUILayout.Label(UiText.PdaLevel(e.Level, e.Levels), _pdaSmall, GUILayout.Width(90));
             GUILayout.EndHorizontal();
             GUI.color = e.Status == PdaItemStatus.Available ? UiTheme.Cyan
@@ -297,6 +315,7 @@ namespace SpaceCleaner.Gameplay
                 if (GUILayout.Button(e.Favorite ? UiText.PdaUntrack : UiText.PdaTrack, _button, GUILayout.Width(compact ? 200 : 230), GUILayout.Height(40)))
                 {
                     s.SetPdaFavorite(e.Id, !e.Favorite); // bookmarks only: nothing is bought here
+                    InvalidatePdaData();
                     GUIUtility.ExitGUI();
                 }
             }

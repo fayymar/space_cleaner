@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace SpaceCleaner.Gameplay
 {
-    /// <summary>M16 PDA sections. Quests, signals and finds come with M21–M23 (no empty promises before).</summary>
+    /// <summary>M16 PDA sections. M21 adds quests; signals and finds come with M21/M22 content (no empty tabs before).</summary>
     public enum PdaTab
     {
         Overview = 0,
@@ -12,6 +12,12 @@ namespace SpaceCleaner.Gameplay
         Catalog = 2,
         Components = 3,
         Research = 4,
+
+        /// <summary>M21: contracts and story assignments from Orbitex via VEGA.</summary>
+        Quests = 5,
+
+        /// <summary>M21: radio signals intercepted by the helmet.</summary>
+        Signals = 6,
     }
 
     /// <summary>
@@ -34,6 +40,7 @@ namespace SpaceCleaner.Gameplay
         private readonly List<string> _favReady = new List<string>();
         private readonly HashSet<string> _favAnnounced = new HashSet<string>();
         private float _favTimer;
+        private System.Predicate<string> _notReady;
 
         public void SetPdaOpen(bool open, PdaTab? tab = null)
         {
@@ -57,7 +64,7 @@ namespace SpaceCleaner.Gameplay
 
             if (PdaOpen != was)
             {
-                Play(SfxKind.Click);
+                Play(PdaOpen ? SfxKind.PdaOpen : SfxKind.PdaClose); // M16: the wrist projector, not a menu click
             }
 
             ApplyTimeScale();
@@ -90,7 +97,7 @@ namespace SpaceCleaner.Gameplay
 
             _favTimer = 0.25f;
             Session.PurchasableFavorites(_favReady);
-            _favAnnounced.RemoveWhere(id => !_favReady.Contains(id));
+            _favAnnounced.RemoveWhere(_notReady ??= id => !_favReady.Contains(id)); // cached: no closure per tick
             int fresh = 0;
             string first = null;
             foreach (string id in _favReady)
@@ -105,7 +112,9 @@ namespace SpaceCleaner.Gameplay
             if (fresh > 0)
             {
                 var def = Session.Balance.FindUpgrade(first);
-                PostMessage(UiText.PdaFavoriteAvailable(def != null ? def.DisplayName : first, fresh - 1), true, 6f);
+                var module = Session.ModuleCatalog.Find(first);
+                string name = def != null ? def.DisplayName : module != null ? UiText.ModuleName(module.Kind) : first;
+                PostMessage(UiText.PdaFavoriteAvailable(name, fresh - 1), true, 6f);
             }
         }
 

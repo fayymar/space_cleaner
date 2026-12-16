@@ -235,6 +235,12 @@ namespace SpaceCleaner.Core
                     PieceStored?.Invoke(d.Id, kind);
                     PieceGathered?.Invoke(kind, d.Id);
                 }
+                else if (Ledger.GetLocation(d.Id) != DebrisLocation.Recycled && !g.Retry.Contains(d.Id))
+                {
+                    // M15.2 (review backlog): a piece that could not land (the store filled meanwhile, or someone took it)
+                    // is not forgotten: it is looked at again once the list ahead is used up
+                    g.Retry.Add(d.Id);
+                }
             }
 
             if (!IsSectorUnlocked(g.Sector))
@@ -341,7 +347,7 @@ namespace SpaceCleaner.Core
                     return;
                 }
 
-                if (!TryReserve(id, owner))
+                if (!TryClaim(id, owner))
                 {
                     continue;
                 }
@@ -507,7 +513,8 @@ namespace SpaceCleaner.Core
             Station.Buffer.TryRaiseCapacity(Math.Max(1, cap));
         }
 
-        public float StationRate => Station == null || !Station.Placed ? 0f : (float)(TierValue(Equip.Station.UnitsPerSecondByTier, StationTier) * SectorUnitScale(Station.Sector));
+        public float StationRate => Station == null || !Station.Placed ? 0f
+            : (float)(TierValue(Equip.Station.UnitsPerSecondByTier, StationTier) * SectorUnitScale(Station.Sector) * (100 + ModuleThroughputPercent) / 100.0); // M18: improved chamber
         public int StationBays => TierValue(Equip.Station.IntakeBaysByTier, StationTier);
         public int StationBonusPercent => TierValue(Equip.Station.BonusCreditsPercentByTier, StationTier);
 
@@ -628,7 +635,7 @@ namespace SpaceCleaner.Core
                     break;
                 }
 
-                if (!PayFor(u, StationBonusPercent, out long c, out long f) || !Ledger.TryMove(id, DebrisLocation.Buffered, DebrisLocation.Recycled))
+                if (!PayFor(u, RecycleChannel.Station, out long c, out long f) || !Ledger.TryMove(id, DebrisLocation.Buffered, DebrisLocation.Recycled))
                 {
                     break;
                 }
@@ -1318,7 +1325,7 @@ namespace SpaceCleaner.Core
                 }
                 else
                 {
-                    if (!PayFor(u, 0, out long c, out long f) || !Ledger.TryMove(id, DebrisLocation.Hauled, DebrisLocation.Recycled))
+                    if (!PayFor(u, RecycleChannel.Hauler, out long c, out long f) || !Ledger.TryMove(id, DebrisLocation.Hauled, DebrisLocation.Recycled))
                     {
                         continue;
                     }
@@ -1334,30 +1341,6 @@ namespace SpaceCleaner.Core
             {
                 RaiseNewUnlocks();
             }
-        }
-
-        /// <summary>Haulers carrying cargo when the save is written put it back where it came from (the store or the world).</summary>
-        private void ReturnHaulerCargo()
-        {
-            for (int i = 0; i < _haulers.Length; i++)
-            {
-                ref var h = ref _haulers[i];
-                if (h.Cargo == null)
-                {
-                    continue;
-                }
-
-                foreach (int id in h.Cargo)
-                {
-                    Ledger.TryMove(id, DebrisLocation.Hauled, DebrisLocation.World);
-                }
-
-                h.Cargo.Clear();
-                h.CargoUnits = 0;
-                h.Phase = HaulerPhase.Idle;
-            }
-
-            PiecesReturnedToWorld();
         }
 
         // ================================================================ dismantler drones

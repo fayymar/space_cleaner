@@ -386,6 +386,16 @@ namespace SpaceCleaner.Core
             return true;
         }
 
+        /// <summary>
+        /// M15.2 (review backlog): a NEW claim by automation (a drone, a beacon, the vessel). Unlike <see cref="TryReserve"/>
+        /// it also fails when another unit of the same kind already holds the piece, so two drones or two overlapping beacons
+        /// never fly for the same piece (no duplicates were possible before, but trips were wasted).
+        /// </summary>
+        public bool TryClaim(int id, ReservationOwner owner)
+        {
+            return !_reservations.ContainsKey(id) && TryReserve(id, owner);
+        }
+
         public void Unreserve(int id, ReservationOwner owner)
         {
             if (_reservations.TryGetValue(id, out var current) && current == owner)
@@ -948,7 +958,7 @@ namespace SpaceCleaner.Core
                     break;
                 }
 
-                if (!PayFor(units, 0, out long credits, out long fuel) || !Ledger.TryMove(id, DebrisLocation.Stored, DebrisLocation.Recycled))
+                if (!PayFor(units, RecycleChannel.Container, out long credits, out long fuel) || !Ledger.TryMove(id, DebrisLocation.Stored, DebrisLocation.Recycled))
                 {
                     break;
                 }
@@ -984,31 +994,19 @@ namespace SpaceCleaner.Core
             return s;
         }
 
-        /// <summary>Pays credits and fuel for recycled units (+bonus percent of credits). False on overflow: nothing paid.</summary>
-        private bool PayFor(long units, int bonusPercent, out long credits, out long fuel)
+        /// <summary>Pays credits and fuel for recycled units through the M18 formula. False on overflow: nothing paid.</summary>
+        private bool PayFor(long units, RecycleChannel channel, out long credits, out long fuel)
         {
+            var quote = QuotePayout(units, channel);
             credits = 0;
             fuel = 0;
-            if (!SafeMath.TryMultiply(units, _balance.CreditsPerUnit, out long c) || !SafeMath.TryMultiply(units, _balance.FuelPerUnit, out long f))
+            if (!Pay(quote))
             {
                 return false;
             }
 
-            if (bonusPercent > 0 && SafeMath.TryMultiply(c, 100 + bonusPercent, out long boosted))
-            {
-                c = boosted / 100;
-            }
-
-            if (!Wallet.CanAdd(ResourceKind.Credits, c) || !Wallet.CanAdd(ResourceKind.Fuel, f))
-            {
-                return false;
-            }
-
-            Wallet.TryAdd(ResourceKind.Credits, c);
-            Wallet.TryAdd(ResourceKind.Fuel, f);
-            credits = c;
-            fuel = f;
+            credits = quote.Credits;
+            fuel = quote.Fuel;
             return true;
-        }
-    }
+        }    }
 }

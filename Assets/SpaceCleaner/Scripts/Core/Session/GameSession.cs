@@ -1251,10 +1251,9 @@ namespace SpaceCleaner.Core
                 }
             }
 
-            if (!SafeMath.TryMultiply(units, _balance.CreditsPerUnit, out long credits)
-                || !SafeMath.TryMultiply(units, _balance.FuelPerUnit, out long fuel)
-                || !Wallet.CanAdd(ResourceKind.Credits, credits)
-                || !Wallet.CanAdd(ResourceKind.Fuel, fuel))
+            var quote = QuotePayout(units, RecycleChannel.Capsule); // M18: the one payout formula
+            long credits = quote.Credits, fuel = quote.Fuel;
+            if (!quote.Ok || !Wallet.CanAdd(ResourceKind.Credits, credits) || !Wallet.CanAdd(ResourceKind.Fuel, fuel))
             {
                 return RecycleResult.Fail("Reward overflow.");
             }
@@ -1265,8 +1264,7 @@ namespace SpaceCleaner.Core
                 Ledger.TryMove(id, DebrisLocation.Carried, DebrisLocation.Recycled);
             }
 
-            Wallet.TryAdd(ResourceKind.Credits, credits);
-            Wallet.TryAdd(ResourceKind.Fuel, fuel);
+            Pay(quote);
             var result = new RecycleResult(true, taken.Count, units, credits, fuel, null);
             DebrisRecycled?.Invoke(result);
             RaiseNewUnlocks();

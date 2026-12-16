@@ -60,6 +60,10 @@ namespace SpaceCleaner.Core
             r.Add("drones=" + string.Join(";", HaulerSector >= 0 ? SectorKey(HaulerSector) : "-", HaulersFullestFirst ? "1" : "0",
                 DismantlerSector >= 0 ? SectorKey(DismantlerSector) : "-", EncodeIds(hauled)));
 
+            WriteModules(r); // M18
+            WriteQuests(r); // M21
+            WriteExploration(r); // M21 signals, M22 sites
+
             // M15 experiment: the endgame aggregates (only in a world with the experimental sector)
             if (Endgame != null)
             {
@@ -88,6 +92,9 @@ namespace SpaceCleaner.Core
                 records[line.Substring(0, eq)] = line.Substring(eq + 1);
             }
 
+            RestoreModules(records); // M18: before the station (the chamber changes its rate)
+            RestoreQuests(records); // M21
+            RestoreExploration(records); // M21 signals, M22 sites
             try
             {
                 if (Endgame != null && records.TryGetValue("endgame", out var eg) && !Endgame.TryRestore(eg))

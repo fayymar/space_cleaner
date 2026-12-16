@@ -19,7 +19,7 @@ namespace SpaceCleaner.Gameplay
             GUI.Box(rect, GUIContent.none, _box);
             GUILayout.BeginArea(new Rect(rect.x + 30, rect.y + 20, rect.width - 60, rect.height - 40));
             GUILayout.BeginHorizontal();
-            GUILayout.Label(root.EquipmentTab == 0 ? UiText.EquipmentTitle : UiText.AutomationTitle, _labelBig);
+            GUILayout.Label(root.EquipmentTab == 0 ? UiText.EquipmentTitle : root.EquipmentTab == 2 ? UiText.ModulesTitle : UiText.AutomationTitle, _labelBig);
             GUILayout.FlexibleSpace();
             GUILayout.Label(UiText.Credits(s.Wallet.Credits), _labelBig);
             GUILayout.EndHorizontal();
@@ -37,12 +37,23 @@ namespace SpaceCleaner.Gameplay
                 GUIUtility.ExitGUI();
             }
 
+            // M18: the processing modules of the recycling bay are bought here (at the ship)
+            if (GUILayout.Toggle(root.EquipmentTab == 2, UiText.EquipmentTabModules, _button, GUILayout.Height(44), GUILayout.Width(260)) && root.EquipmentTab != 2)
+            {
+                root.EquipmentTab = 2;
+                GUIUtility.ExitGUI();
+            }
+
             GUILayout.EndHorizontal();
             GUILayout.Space(10);
             _equipScroll = GUILayout.BeginScrollView(_equipScroll, GUILayout.Height(690));
             if (root.EquipmentTab == 0)
             {
                 DrawLoadout(s);
+            }
+            else if (root.EquipmentTab == 2)
+            {
+                DrawModules(s);
             }
             else
             {

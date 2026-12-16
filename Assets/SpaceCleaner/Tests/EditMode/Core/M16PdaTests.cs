@@ -20,10 +20,12 @@ namespace SpaceCleaner.Tests.Core
             var list = new List<PdaCatalogEntry>();
             s.BuildPdaCatalog(list);
 
-            Assert.That(list.Count, Is.EqualTo(s.Balance.Upgrades.Count), "every shop item is listed");
+            // M18: the processing modules follow the shop items; each kind keeps its own purchase rule
+            Assert.That(list.FindAll(e => !e.IsModule).Count, Is.EqualTo(s.Balance.Upgrades.Count), "every shop item is listed");
+            Assert.That(list.FindAll(e => e.IsModule).Count, Is.EqualTo(s.ModuleCatalog.Modules.Count), "every processing module is listed");
             foreach (var e in list)
             {
-                Assert.That(e.Status, Is.EqualTo(GameSession.ToCatalogStatus(s.CheckPurchase(e.Id))), e.Id);
+                Assert.That(e.Status, Is.EqualTo(e.IsModule ? GameSession.ToCatalogStatus(s.CheckModule(e.Id)) : GameSession.ToCatalogStatus(s.CheckPurchase(e.Id))), e.Id);
                 Assert.That(e.Level, Is.InRange(1, e.Levels), e.Id);
                 if (e.Status == PdaItemStatus.NotEnoughCredits)
                 {

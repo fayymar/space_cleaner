@@ -20,7 +20,7 @@ namespace SpaceCleaner.Core
         /// <summary>Marks or unmarks a catalogue item. Unknown ids are refused. Returns the new state.</summary>
         public bool SetPdaFavorite(string upgradeId, bool favorite)
         {
-            if (_balance.FindUpgrade(upgradeId) == null)
+            if (!IsCatalogId(upgradeId))
             {
                 return false;
             }
@@ -72,6 +72,42 @@ namespace SpaceCleaner.Core
                     Favorite = _pdaFavorites.Contains(u.Id),
                 });
             }
+
+            // M18: processing modules (bought at the ship's equipment terminal) follow the shop items
+            int moduleIndex = 0;
+            foreach (var m in _moduleCatalog.Modules)
+            {
+                var check = CheckModule(m.Id);
+                into.Add(new PdaCatalogEntry
+                {
+                    Id = m.Id,
+                    Name = m.Id,
+                    IsModule = true,
+                    ModuleKind = m.Kind,
+                    Cost = m.CostCredits,
+                    Level = ++moduleIndex,
+                    Levels = _moduleCatalog.Modules.Count,
+                    Status = ToCatalogStatus(check),
+                    MissingCredits = check == ModuleOutcome.NotEnoughCredits ? Math.Max(0, m.CostCredits - Wallet.Credits) : 0,
+                    RequiredUpgrade = check == ModuleOutcome.NeedsUpgrade ? m.RequiresUpgradeId : check == ModuleOutcome.NeedsModule ? m.RequiresModuleId : null,
+                    Favorite = _pdaFavorites.Contains(m.Id),
+                });
+            }
+        }
+
+        private bool IsCatalogId(string id) => id != null && (_balance.FindUpgrade(id) != null || _moduleCatalog.Find(id) != null);
+
+        public static PdaItemStatus ToCatalogStatus(ModuleOutcome check)
+        {
+            switch (check)
+            {
+                case ModuleOutcome.Installed: return PdaItemStatus.Available;
+                case ModuleOutcome.AlreadyInstalled: return PdaItemStatus.Owned;
+                case ModuleOutcome.NotEnoughCredits: return PdaItemStatus.NotEnoughCredits;
+                case ModuleOutcome.NeedsModule:
+                case ModuleOutcome.NeedsUpgrade: return PdaItemStatus.PreviousLevelFirst;
+                default: return PdaItemStatus.Unavailable;
+            }
         }
 
         public static PdaItemStatus ToCatalogStatus(PurchaseOutcome check)
@@ -94,7 +130,7 @@ namespace SpaceCleaner.Core
             into.Clear();
             foreach (string id in _pdaFavorites)
             {
-                if (CheckPurchase(id) == PurchaseOutcome.Purchased)
+                if (_moduleCatalog.Find(id) != null ? CheckModule(id) == ModuleOutcome.Installed : CheckPurchase(id) == PurchaseOutcome.Purchased)
                 {
                     into.Add(id);
                 }
@@ -112,7 +148,7 @@ namespace SpaceCleaner.Core
             foreach (string id in save.PdaFavorites ?? new List<string>())
             {
                 // ids that left the config are dropped; duplicates are merged
-                if (_balance.FindUpgrade(id) != null && !_pdaFavorites.Contains(id))
+                if (IsCatalogId(id) && !_pdaFavorites.Contains(id))
                 {
                     _pdaFavorites.Add(id);
                 }
@@ -148,5 +184,9 @@ namespace SpaceCleaner.Core
         public string RequiredTech;
         public string RequiredUpgrade;
         public bool Favorite;
+
+        /// <summary>M18: a processing module (bought at the equipment terminal), not a shop upgrade.</summary>
+        public bool IsModule;
+        public ProcessingModuleKind ModuleKind;
     }
 }
