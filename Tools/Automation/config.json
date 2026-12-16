@@ -25,5 +25,12 @@
                                  "PowerShell"
                              ],
     "claude_model":  "",
-    "review_worktree":  "D:\\sc_review"
+    "review_worktree":  "D:\\sc_review",
+    "weekly_day":  "Sunday",
+    "weekly_time":  "03:00",
+    "weekly_timezone":  "Asia/Tashkent (UTC+5, the PC clock)",
+    "weekly_grace_hours":  6,
+    "weekly_max_jobs_per_session":  25,
+    "poll_core_tests":  true,
+    "critical_pattern":  "(?im)(^|\\W)(P0|CRITICAL|КРИТИЧ\\w*|BLOCKER|БЛОКИРУЮЩ\\w*)(\\W|$)|save (loss|corrupt)|потер\\w* сохранени|не запускается|does not (start|launch)|build (fails|broken)|сборка (не собирается|сломана)"
 }

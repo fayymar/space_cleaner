@@ -3,7 +3,7 @@
 param([switch]$Emergency)
 . (Join-Path $PSScriptRoot 'common.ps1')
 Set-Content -Path $script:StopFile -Value (Get-Date -Format o)
-Unregister-ScheduledTask -TaskName $script:TaskName -Confirm:$false -ErrorAction SilentlyContinue
+foreach ($n in @($script:TaskName, $script:PollTaskName, $script:WeeklyTaskName)) { Unregister-ScheduledTask -TaskName $n -Confirm:$false -ErrorAction SilentlyContinue }
 Write-LoopLog 'STOP flag set, scheduled task removed.'
 if ($Emergency -and (Test-Path $script:LockFile)) {
     foreach ($line in Get-Content $script:LockFile) {

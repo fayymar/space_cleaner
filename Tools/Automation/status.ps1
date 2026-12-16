@@ -3,16 +3,23 @@
 . (Join-Path $PSScriptRoot 'common.ps1')
 $cfg = $script:Config
 Write-Output "State folder: $($script:StateDir)"
-$task = Get-ScheduledTask -TaskName $script:TaskName -ErrorAction SilentlyContinue
-if ($task) {
+foreach ($n in @($script:PollTaskName, $script:WeeklyTaskName)) {
+    $task = Get-ScheduledTask -TaskName $n -ErrorAction SilentlyContinue
+    if (-not $task) { Write-Output "Task '$n': NOT registered"; continue }
     $info = $task | Get-ScheduledTaskInfo
     $a = $task.Actions[0]
-    $rep = $task.Triggers[0].Repetition.Interval
-    Write-Output ("Task '{0}': state {1}, enabled {2}, every {3}" -f $script:TaskName, $task.State, $task.Settings.Enabled, $rep)
+    $tr = $task.Triggers[0]
+    $when = if ($tr.Repetition.Interval) { "every $($tr.Repetition.Interval)" } else { "weekly $($tr.DaysOfWeek) at $(([datetime]$tr.StartBoundary).ToString('HH:mm'))" }
+    Write-Output ("Task '{0}': state {1}, enabled {2}, {3}, start-when-available {4}" -f $n, $task.State, $task.Settings.Enabled, $when, $task.Settings.StartWhenAvailable)
     Write-Output ("  action: {0} {1}" -f $a.Execute, $a.Arguments)
     Write-Output ("  working folder: {0}" -f $a.WorkingDirectory)
     Write-Output ("  last run {0} (result {1}), next run {2}" -f $info.LastRunTime, $info.LastTaskResult, $info.NextRunTime)
-} else { Write-Output 'Scheduled task: not registered.' }
+}
+if (Get-ScheduledTask -TaskName $script:TaskName -ErrorAction SilentlyContinue) { Write-Output "Old task '$($script:TaskName)' still registered (run start-review-loop.ps1)" }
+$wf = Join-Path $script:StateDir 'weekly.json'
+Write-Output ("Last weekly AI run: " + $(if (Test-Path $wf) { (Get-Content $wf -Raw | ConvertFrom-Json).last_run } else { 'never' }))
+$qf = Join-Path $script:StateDir 'queue.json'
+if (Test-Path $qf) { $q = Get-Content $qf -Raw | ConvertFrom-Json; Write-Output ("Queued for the AI: {0} job(s), critical {1} (updated {2})" -f @($q.jobs).Count, @($q.jobs | Where-Object critical).Count, $q.updated) }
 
 $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
 $ghUser = (& gh api user --jq .login 2>$null)

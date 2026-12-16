@@ -12,7 +12,9 @@ $script:StopFile = Join-Path $script:StateDir 'STOP'
 $script:PauseFile = Join-Path $script:StateDir 'paused-until.txt'
 $script:ProcessedFile = Join-Path $script:StateDir 'processed.json'
 $script:ResponsesDir = Join-Path $script:StateDir 'responses'
-$script:TaskName = 'SpaceCleanerReviewLoop'
+$script:TaskName = 'SpaceCleanerReviewLoop'          # v1/v2 single task (replaced)
+$script:PollTaskName = 'SpaceCleanerReviewPoll'
+$script:WeeklyTaskName = 'SpaceCleanerReviewWeekly'
 foreach ($d in @($script:StateDir, $script:LogDir, $script:ResponsesDir)) {
     if (-not (Test-Path $d)) { New-Item -ItemType Directory -Path $d | Out-Null }
 }
