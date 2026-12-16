@@ -113,8 +113,23 @@
 ## Волна F — заменяемое название
 `GameBrand` + `Resources/SpaceCleanerBrand.txt`, см. `BRANDING.md`. Логотип титульного экрана и строка версии берут название оттуда. `productName` и папка сохранений не меняются.
 
-## Проверки этого среза
-См. отчёт в PR: Core, EditMode, PlayMode, обычная и QA-сборка.
+## Проверки этого среза (16.12.2026, реально запущены на ПК владельца)
+
+| Проверка | Команда | Результат |
+|---|---|---|
+| Core .NET | `dotnet test Tools/DotNet/Tests` | 459/459 pass |
+| EditMode | `heavy.ps1 … -runTests -testPlatform EditMode` | 532/532 pass (было 525; +7 новых `ArtV1BrandTests`) |
+| PlayMode | `heavy.ps1 … -runTests -testPlatform PlayMode` | 115 pass, 0 fail, 1 skip (тот же Explicit-тест, что раньше) |
+| Обычная сборка Windows x64 | `BuildScript.BuildWindows64` | Success |
+| QA-сборка | `BuildScript.BuildWindows64QA` | Success; smoke `-sc-scenario artv1` — 13 кадров, 0 исключений |
+| Съёмка | `-sc-capture … -sc-scenario artv1`: RU/EN 1080p, RU 720p и 2560×1080 | Все прогоны завершены с кодом 0, исключений в логах нет |
+| FPS мира, A/B | `-sc-stress` 50k/100k, 2 чередующихся раунда | Равенство в пределах шума по всем 24 строкам, см. `../perf/stress_ab_art_v1.md` |
+| Стоимость КПК | замер в `artv1` | См. таблицу выше |
+
+**Не проверено:**
+- ручная игра владельцем: мышь, наведение, ощущение раскрытия;
+- геймпад: у IMGUI-КПК нет навигации с геймпада, и раньше её тоже не было;
+- 1440p.
 
 ## Открытые вопросы владельцу
 1. **Голографический КПК** — принять, доработать или откатить. Скриншоты «до/после» выше.
