@@ -35,6 +35,21 @@ Start-Process -FilePath 'powershell.exe' -PassThru -Wait -WindowStyle Hidden `
 Assert-Equal '1' ((Get-Content $probeOut -Raw).Trim()) 'spaced path arrives as one argument (script path has spaces too)'
 Remove-Item $probeDir -Recurse -Force -Confirm:$false -ErrorAction SilentlyContinue
 
+# ---- Expand-CommaArgs: 'powershell -File heavy.ps1 -UnityArgs 'a','b'' (the documented call) gives ONE string 'a,b'
+$probeDir = Join-Path $env:TEMP ('sc-file-args-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+New-Item -ItemType Directory -Path $probeDir | Out-Null
+$probeScript = Join-Path $probeDir 'probe.ps1'
+$common = Join-Path $PSScriptRoot '..\common.ps1'
+Set-Content -Path $probeScript -Value @"
+param([string[]]`$UnityArgs)
+. '$common'
+"raw=`$(`$UnityArgs.Count) expanded=`$((Expand-CommaArgs `$UnityArgs) -join '|')"
+"@
+$out = & powershell -NoProfile -ExecutionPolicy Bypass -File $probeScript -UnityArgs '-runTests','-testPlatform','EditMode','-testResults','C:\r\e.xml'
+Assert-Equal 'raw=1 expanded=-runTests|-testPlatform|EditMode|-testResults|C:\r\e.xml' ((@($out) | Select-Object -Last 1)) '-File comma list is one string and is split back'
+Remove-Item $probeDir -Recurse -Force -Confirm:$false -ErrorAction SilentlyContinue
+Assert-Equal '-a|b|c' ((Expand-CommaArgs @('-a', 'b,c')) -join '|') 'real arrays are kept and split'
+
 # ---- Get-RemoteBranchHead: detects an already pushed review branch (so a second cycle stacks on it, no rejected push)
 $tmp = Join-Path $env:TEMP ("sc-loop-test-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
 $origin = Join-Path $tmp 'origin.git'

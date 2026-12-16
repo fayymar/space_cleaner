@@ -114,6 +114,13 @@ function Join-NativeArgs([string[]]$Arguments) {
     }) -join ' '
 }
 
+# 'powershell -File heavy.ps1 -UnityArgs 'a','b'' does NOT build an array: -File hands the script one string 'a,b'.
+# Unity then gets '-runTests,-testPlatform,...' as one unknown argument, opens the project in batchmode and never quits.
+# Split every element on commas (Unity arguments and our paths never contain commas).
+function Expand-CommaArgs([string[]]$Arguments) {
+    return @(@($Arguments) | ForEach-Object { ([string]$_) -split ',' } | Where-Object { $_ -ne '' })
+}
+
 function Exit-LoopLock {
     if (Test-Path $script:LockFile) {
         $holder = (Get-Content $script:LockFile -Raw).Split("`n")[0].Trim()

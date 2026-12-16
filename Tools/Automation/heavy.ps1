@@ -4,11 +4,14 @@
 #
 #   powershell -File Tools\Automation\heavy.ps1 -Project <path> -UnityArgs '-runTests','-testPlatform','EditMode',...
 #   powershell -File Tools\Automation\heavy.ps1 -Command 'dotnet test ...'      (a non-Unity command, same lock)
+# Under -File the comma list arrives as ONE string; it is split on commas (paths must not contain commas).
+# A Unity job running longer than -TimeoutMinutes is killed (exit 124) so a hung batchmode Editor cannot hold the lock.
 param(
     [string]$Project,
     [string[]]$UnityArgs,
     [string]$Command,
     [int]$WaitMinutes = 30,
+    [int]$TimeoutMinutes = 120,
     [double]$MinFreeGb = 5.0,
     [string]$Label = 'heavy job'
 )
@@ -61,9 +64,17 @@ while (-not $held) {
 try {
     Write-LoopLog ("Heavy job '$Label' started ({0:N1} GB free)." -f (Get-FreeGb))
     if ($Project) {
-        $args2 = Join-NativeArgs (@('-batchmode', '-projectPath', $Project) + @($UnityArgs))
-        $p = Start-Process -FilePath $unityExe -ArgumentList $args2 -PassThru -Wait -WindowStyle Hidden
-        $code = $p.ExitCode
+        $args2 = Join-NativeArgs (@('-batchmode', '-projectPath', $Project) + (Expand-CommaArgs $UnityArgs))
+        $p = Start-Process -FilePath $unityExe -ArgumentList $args2 -PassThru -WindowStyle Hidden
+        [void]$p.Handle   # keep the handle so ExitCode is available after WaitForExit (PS 5.1)
+        if ($p.WaitForExit($TimeoutMinutes * 60 * 1000)) {
+            $code = $p.ExitCode
+        } else {
+            Write-LoopLog "Heavy job '$Label' exceeded $TimeoutMinutes min: Unity (pid $($p.Id)) killed."
+            try { $p.Kill() } catch { }
+            [void]$p.WaitForExit(60000)
+            $code = 124
+        }
     } else {
         $global:LASTEXITCODE = 0
         Invoke-Expression $Command
