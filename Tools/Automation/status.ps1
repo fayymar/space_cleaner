@@ -3,7 +3,7 @@
 . (Join-Path $PSScriptRoot 'common.ps1')
 $cfg = $script:Config
 Write-Output "State folder: $($script:StateDir)"
-foreach ($n in @($script:PollTaskName, $script:WeeklyTaskName)) {
+foreach ($n in @($script:WeeklyTaskName)) {
     $task = Get-ScheduledTask -TaskName $n -ErrorAction SilentlyContinue
     if (-not $task) { Write-Output "Task '$n': NOT registered"; continue }
     $info = $task | Get-ScheduledTaskInfo
@@ -15,9 +15,11 @@ foreach ($n in @($script:PollTaskName, $script:WeeklyTaskName)) {
     Write-Output ("  working folder: {0}" -f $a.WorkingDirectory)
     Write-Output ("  last run {0} (result {1}), next run {2}" -f $info.LastRunTime, $info.LastTaskResult, $info.NextRunTime)
 }
-if (Get-ScheduledTask -TaskName $script:TaskName -ErrorAction SilentlyContinue) { Write-Output "Old task '$($script:TaskName)' still registered (run start-review-loop.ps1)" }
+foreach ($old in @($script:TaskName, $script:PollTaskName)) { if (Get-ScheduledTask -TaskName $old -ErrorAction SilentlyContinue) { Write-Output "WARNING: old task '$old' is still registered (run start-review-loop.ps1)" } else { Write-Output "Old task '$old': not registered (ok)" } }
 $wf = Join-Path $script:StateDir 'weekly.json'
-Write-Output ("Last weekly AI run: " + $(if (Test-Path $wf) { (Get-Content $wf -Raw | ConvertFrom-Json).last_run } else { 'never' }))
+if (Test-Path $wf) { $wj = Get-Content $wf -Raw | ConvertFrom-Json; Write-Output ("Last weekly cycle: {0} ({1})" -f $wj.last_run, $wj.last_result) } else { Write-Output 'Last weekly cycle: never' }
+$uf = Join-Path $script:StateDir 'usage.csv'
+if (Test-Path $uf) { Write-Output 'Usage log (last 3 runs):'; Get-Content $uf | Select-Object -Last 3 }
 $qf = Join-Path $script:StateDir 'queue.json'
 if (Test-Path $qf) { $q = Get-Content $qf -Raw | ConvertFrom-Json; Write-Output ("Queued for the AI: {0} job(s), critical {1} (updated {2})" -f @($q.jobs).Count, @($q.jobs | Where-Object critical).Count, $q.updated) }
 

@@ -1,4 +1,6 @@
-# Цикл AI-ревью (локально, Windows)
+# Цикл AI-ревью (локально, Windows), v4: только еженедельно
+
+Сейчас действует один плановый прогон в неделю: воскресенье, 03:00. Описание v4 — в `docs/AI_COLLABORATION.md`, раздел «Расписание (v4)». Разделы ниже о 30-минутном цикле описывают историю.
 
 Правила совместной работы — в `docs/AI_COLLABORATION.md`.
 
@@ -8,12 +10,11 @@
 
 | Действие | Команда |
 |---|---|
-| Включить (опрос каждые 30 мин без AI и недельный AI-прогон вс 03:00) | `powershell -NoProfile -ExecutionPolicy Bypass -File Tools\Automation\start-review-loop.ps1` |
+| Включить (одна недельная задача, вс 03:00) | `powershell -NoProfile -ExecutionPolicy Bypass -File Tools\Automation\start-review-loop.ps1` |
 | Остановить | `powershell -NoProfile -ExecutionPolicy Bypass -File Tools\Automation\stop-review-loop.ps1` |
 | Аварийно остановить (убить текущий цикл и агента) | `... stop-review-loop.ps1 -Emergency` |
 | Статус | `powershell -NoProfile -ExecutionPolicy Bypass -File Tools\Automation\status.ps1` |
-| Опрос вручную (без AI) | `... review-loop.ps1 -Mode poll` |
-| AI-прогон вне расписания | `... review-loop.ps1 -Mode now` |
+| AI-прогон вне расписания (только по основаниям из AI_COLLABORATION.md) | `... review-loop.ps1 -Mode now` |
 | Проверка без изменений | `... review-loop.ps1 -DryRun` |
 | Проверка фильтра | `... review-loop.ps1 -DryRun -FakeCommentsFile <json>` |
 
