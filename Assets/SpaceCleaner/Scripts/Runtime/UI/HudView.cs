@@ -82,6 +82,8 @@ namespace SpaceCleaner.Gameplay
                 _startTime = Time.unscaledTime; // the controls hint starts counting when the game does
             }
 
+            TickPdaData(); // M16: the catalogue model is refreshed on the real clock, independent of drawing
+
             if (_closePopupRequested || (_dropdown != 0 && (root == null || !root.SettingsOpen || _settingsTab != GraphicsTab)))
             {
                 _closePopupRequested = false;
@@ -180,6 +182,15 @@ namespace SpaceCleaner.Gameplay
             if (root.JournalOpen)
             {
                 DrawJournal(s, width);
+            }
+
+            if (root.PdaOpen)
+            {
+                DrawPda(s, width); // M16
+            }
+            else
+            {
+                _pdaOpenedAt = -1f;
             }
 
             if (root.EndingOpen)
@@ -1144,7 +1155,7 @@ namespace SpaceCleaner.Gameplay
                 float h = Mathf.Max(34f, _label.CalcHeight(new GUIContent(row[1]), width - keyW - 20f));
                 GUILayout.BeginHorizontal(GUILayout.Height(h));
                 GUI.color = UiTheme.Orange;
-                GUILayout.Label(row[0], _labelBold, GUILayout.Width(keyW), GUILayout.Height(h));
+                GUILayout.Label(InputBindings.RewriteKeyColumn(row[0]), _labelBold, GUILayout.Width(keyW), GUILayout.Height(h)); // M16: rebound keys
                 GUI.color = Color.white;
                 GUILayout.Label(row[1], _label, GUILayout.Width(width - keyW - 20f), GUILayout.Height(h));
                 GUILayout.EndHorizontal();
@@ -1273,9 +1284,13 @@ namespace SpaceCleaner.Gameplay
 
             if (_settingsTab == 2)
             {
-                DrawControlsTable(rect.width - 60);
-                DrawSettingsFooter();
+                DrawRebindTable(rect.width - 60); // M16: the controls tab rebinds keys (it has its own footer)
                 return;
+            }
+
+            if (InputBindings.IsRebinding)
+            {
+                InputBindings.CancelRebind(); // left the controls tab while waiting for a key
             }
 
             if (_settingsTab == 3)
@@ -1288,11 +1303,14 @@ namespace SpaceCleaner.Gameplay
             GameSettings.MasterVolume = SliderRow(UiText.SettingsMaster, GameSettings.MasterVolume, 0f, 1f, UiText.SettingsValuePercent(GameSettings.MasterVolume));
             GameSettings.MusicVolume = SliderRow(UiText.SettingsMusic, GameSettings.MusicVolume, 0f, 1f, UiText.SettingsValuePercent(GameSettings.MusicVolume));
             GameSettings.EffectsVolume = SliderRow(UiText.SettingsEffects, GameSettings.EffectsVolume, 0f, 1f, UiText.SettingsValuePercent(GameSettings.EffectsVolume));
+            GameSettings.AmbienceVolume = SliderRow(UiText.SettingsAmbience, GameSettings.AmbienceVolume, 0f, 1f, UiText.SettingsValuePercent(GameSettings.AmbienceVolume)); // M17
+            GameSettings.VoiceVolume = SliderRow(UiText.SettingsVoice, GameSettings.VoiceVolume, 0f, 1f, UiText.SettingsValuePercent(GameSettings.VoiceVolume));
+            GameSettings.UiVolume = SliderRow(UiText.SettingsUiVolume, GameSettings.UiVolume, 0f, 1f, UiText.SettingsValuePercent(GameSettings.UiVolume));
             GameSettings.MouseScale = SliderRow(UiText.SettingsMouse, GameSettings.MouseScale, GameSettings.MinMouseScale, GameSettings.MaxMouseScale, UiText.SettingsValueScale(GameSettings.MouseScale));
             GameSettings.FieldOfView = Mathf.Round(SliderRow(UiText.SettingsFov, GameSettings.FieldOfView, GameSettings.MinFov, GameSettings.MaxFov, UiText.SettingsValueDegrees(GameSettings.FieldOfView)));
 
             GUILayout.Space(6);
-            GameSettings.InvertY = GUILayout.Toggle(GameSettings.InvertY, "  " + UiText.SettingsInvertY, _toggle, GUILayout.Height(40));
+            GameSettings.InvertY = Check(GameSettings.InvertY, UiText.SettingsInvertY);
             // the fullscreen switch moved to the Graphics tab (display mode with confirmation)
 
             GUILayout.Space(10);
@@ -1377,9 +1395,9 @@ namespace SpaceCleaner.Gameplay
             GameSettings.HudOpacity = SliderRow(UiText.SettingsHudOpacity, GameSettings.HudOpacity, GameSettings.MinHudOpacity, 1f, UiText.SettingsValuePercent(GameSettings.HudOpacity));
             GameSettings.HudGlow = SliderRow(UiText.SettingsHudGlow, GameSettings.HudGlow, 0f, 1f, UiText.SettingsValuePercent(GameSettings.HudGlow));
             GUILayout.Space(4);
-            GameSettings.HudAnimations = GUILayout.Toggle(GameSettings.HudAnimations, "  " + UiText.SettingsHudAnimations, _toggle, GUILayout.Height(40));
-            GameSettings.HudHints = GUILayout.Toggle(GameSettings.HudHints, "  " + UiText.SettingsHudHints, _toggle, GUILayout.Height(40));
-            GameSettings.HudHidden = GUILayout.Toggle(GameSettings.HudHidden, "  " + UiText.SettingsHudHidden, _toggle, GUILayout.Height(40));
+            GameSettings.HudAnimations = Check(GameSettings.HudAnimations, UiText.SettingsHudAnimations);
+            GameSettings.HudHints = Check(GameSettings.HudHints, UiText.SettingsHudHints);
+            GameSettings.HudHidden = Check(GameSettings.HudHidden, UiText.SettingsHudHidden);
             GUILayout.BeginHorizontal();
             GUILayout.Label(UiText.SettingsHandMotion, _label, GUILayout.Width(300), GUILayout.Height(42));
             for (int level = 0; level <= 3; level++)
@@ -1392,7 +1410,7 @@ namespace SpaceCleaner.Gameplay
 
             GUILayout.EndHorizontal();
             GUILayout.Space(14);
-            GameSettings.DebrisHighlight = GUILayout.Toggle(GameSettings.DebrisHighlight, "  " + UiText.SettingsHighlight, _toggle, GUILayout.Height(40));
+            GameSettings.DebrisHighlight = Check(GameSettings.DebrisHighlight, UiText.SettingsHighlight);
             GUI.enabled = GameSettings.DebrisHighlight;
             GameSettings.DebrisHighlightIntensity = SliderRow(UiText.SettingsHighlightIntensity, GameSettings.DebrisHighlightIntensity, 0f, 1f,
                 UiText.SettingsValuePercent(GameSettings.DebrisHighlightIntensity));
@@ -1403,15 +1421,15 @@ namespace SpaceCleaner.Gameplay
             // M14.1 Orbital Compass (critical warnings stay on even with every marker type off)
             GUILayout.Space(14);
             GUILayout.Label(UiText.SettingsCompassTitle, _label, GUILayout.Height(30));
-            GameSettings.CompassEnabled = GUILayout.Toggle(GameSettings.CompassEnabled, "  " + UiText.SettingsCompass, _toggle, GUILayout.Height(40));
+            GameSettings.CompassEnabled = Check(GameSettings.CompassEnabled, UiText.SettingsCompass);
             GUI.enabled = GameSettings.CompassEnabled;
             GameSettings.CompassScale = SliderRow(UiText.SettingsCompassScale, GameSettings.CompassScale, GameSettings.MinHudScale, GameSettings.MaxHudScale, UiText.SettingsValuePercent(GameSettings.CompassScale));
             GameSettings.CompassOpacity = SliderRow(UiText.SettingsCompassOpacity, GameSettings.CompassOpacity, GameSettings.MinHudOpacity, 1f, UiText.SettingsValuePercent(GameSettings.CompassOpacity));
             GameSettings.CompassRange = Mathf.Round(SliderRow(UiText.SettingsCompassRange, GameSettings.CompassRange, GameSettings.MinCompassRange, GameSettings.MaxCompassRange,
                 UiText.SettingsValueMetres(GameSettings.CompassRange)) / 50f) * 50f;
-            GameSettings.CompassClusters = GUILayout.Toggle(GameSettings.CompassClusters, "  " + UiText.SettingsCompassClusters, _toggle, GUILayout.Height(40));
-            GameSettings.CompassEquipment = GUILayout.Toggle(GameSettings.CompassEquipment, "  " + UiText.SettingsCompassEquipment, _toggle, GUILayout.Height(40));
-            GameSettings.CompassDistances = GUILayout.Toggle(GameSettings.CompassDistances, "  " + UiText.SettingsCompassDistances, _toggle, GUILayout.Height(40));
+            GameSettings.CompassClusters = Check(GameSettings.CompassClusters, UiText.SettingsCompassClusters);
+            GameSettings.CompassEquipment = Check(GameSettings.CompassEquipment, UiText.SettingsCompassEquipment);
+            GameSettings.CompassDistances = Check(GameSettings.CompassDistances, UiText.SettingsCompassDistances);
             GUI.enabled = true;
         }
 
@@ -1423,8 +1441,8 @@ namespace SpaceCleaner.Gameplay
             GameSettings.ScanEffectIntensity = SliderRow(UiText.SettingsScanFx, GameSettings.ScanEffectIntensity, 0f, 1f, UiText.SettingsValuePercent(GameSettings.ScanEffectIntensity));
             GameSettings.ScannerVolume = SliderRow(UiText.SettingsScanVolume, GameSettings.ScannerVolume, 0f, 1f, UiText.SettingsValuePercent(GameSettings.ScannerVolume));
             GUILayout.Space(6);
-            GameSettings.ScanDebrisMarkers = GUILayout.Toggle(GameSettings.ScanDebrisMarkers, "  " + UiText.SettingsScanDebris, _toggle, GUILayout.Height(40));
-            GameSettings.ReducedFlashes = GUILayout.Toggle(GameSettings.ReducedFlashes, "  " + UiText.SettingsReducedFlashes, _toggle, GUILayout.Height(40));
+            GameSettings.ScanDebrisMarkers = Check(GameSettings.ScanDebrisMarkers, UiText.SettingsScanDebris);
+            GameSettings.ReducedFlashes = Check(GameSettings.ReducedFlashes, UiText.SettingsReducedFlashes);
         }
 
         // ------------------------------------------------------------------ Display & graphics tab
@@ -1625,7 +1643,7 @@ namespace SpaceCleaner.Gameplay
 
             GUILayout.EndHorizontal();
             GUILayout.Space(4);
-            bool vsync = GUILayout.Toggle(dm.VSync, "  " + UiText.DisplayVSync, _toggle, GUILayout.Height(40));
+            bool vsync = Check(dm.VSync, UiText.DisplayVSync);
             if (vsync != dm.VSync)
             {
                 dm.SetVSync(vsync);
@@ -2025,6 +2043,31 @@ namespace SpaceCleaner.Gameplay
         }
 
         private static bool Blink() => Mathf.Repeat(Time.unscaledTime, 0.6f) < 0.3f;
+
+        /// <summary>
+        /// M15.1 themed check box row: the whole row is clickable, the box is a fixed square (see
+        /// <see cref="UiTheme.DrawCheckBox"/>), hover is shown, and Space/Enter toggles the hovered row.
+        /// Returns the new value; the caller writes it to the setting (GameSettings persists only real changes).
+        /// </summary>
+        private bool Check(bool value, string text)
+        {
+            bool result = GUILayout.Toggle(value, text, _toggle, GUILayout.Height(40));
+            var row = GUILayoutUtility.GetLastRect();
+            var e = Event.current;
+            bool hover = row.Contains(e.mousePosition);
+            if (hover && e.type == EventType.KeyDown && (e.keyCode == KeyCode.Space || e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter))
+            {
+                result = !value;
+                e.Use();
+            }
+
+            if (e.type == EventType.Repaint)
+            {
+                UiTheme.DrawCheckBox(row, result, hover);
+            }
+
+            return result;
+        }
 
         private void EnsureStyles()
         {

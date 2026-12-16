@@ -74,6 +74,15 @@ namespace SpaceCleaner.Gameplay
 
         /// <summary>M13: a beacon / equipment is deployed or picked up (servo + magnetic hum swell).</summary>
         Deploy = 27,
+
+        /// <summary>M16: the wrist projector starts (soft servo tick, rising holographic shimmer).</summary>
+        PdaOpen = 28,
+
+        /// <summary>M16: the projector folds away (falling shimmer, small latch click).</summary>
+        PdaClose = 29,
+
+        /// <summary>M19: the capsule launch lever (ratchet clicks, a heavy latch).</summary>
+        LeverPull = 30,
     }
 
     /// <summary>Sounds that play while a tool is working.</summary>
@@ -125,19 +134,217 @@ namespace SpaceCleaner.Gameplay
 
         public void Play(SfxKind kind) => Play(kind, 1f);
 
-        /// <summary>M12: plays with an extra volume factor (the scanner has its own volume setting).</summary>
+        /// <summary>
+        /// M12: plays with an extra volume factor (the scanner has its own volume setting).
+        /// M17: through the bus of the effect: pooled voices, a per-bus limit (a new sound steals the lowest-priority,
+        /// oldest voice of its bus, never an alarm), the bus gain, the vacuum low-pass, and ducking for alarms and radio.
+        /// </summary>
         public void Play(SfxKind kind, float extraVolume)
         {
             EnsureClips();
-            if (_source == null)
+            var clip = _clips[(int)kind];
+            if (clip == null)
             {
-                _source = GetComponent<AudioSource>();
+                return;
             }
 
-            var clip = _clips[(int)kind];
-            if (clip != null)
+            var bus = AudioMix.BusOf(kind);
+            int priority = AudioMix.PriorityOf(kind);
+            var voice = TakeVoice(bus, priority);
+            if (voice < 0)
             {
-                _source.PlayOneShot(clip, volume * _scale * Mathf.Clamp01(extraVolume));
+                Dropped++;
+                return; // the bus is full of more important sounds
+            }
+
+            var v = _voices[voice];
+            v.Bus = bus;
+            v.Priority = priority;
+            v.Started = Time.unscaledTime;
+            v.Base = volume * Mathf.Clamp01(extraVolume);
+            v.Source.clip = clip;
+            v.Source.volume = v.Base * AudioMix.Gain(bus);
+            v.Filter.cutoffFrequency = AudioMix.CutoffHz(bus, InAir);
+            v.Source.Play();
+            LastBus = bus;
+            if (AudioMix.Ducks(kind))
+            {
+                AudioMix.RequestDuck(clip.length);
+            }
+        }
+
+        private sealed class Voice
+        {
+            public AudioSource Source;
+            public AudioLowPassFilter Filter;
+            public AudioBus Bus;
+            public int Priority;
+            public float Started;
+            public float Base;
+        }
+
+        private const int VoiceCount = 24;
+        private Voice[] _voices;
+
+        /// <summary>M17: the listener is in a pressurised room (capsule, ship): no vacuum low-pass.</summary>
+        public bool InAir { get; set; } = true;
+
+        /// <summary>Tests: sounds refused because their bus was full of more important ones.</summary>
+        public int Dropped { get; private set; }
+
+        public AudioBus LastBus { get; private set; }
+
+        /// <summary>Tests: voices playing on a bus right now.</summary>
+        public int Playing(AudioBus bus)
+        {
+            int n = 0;
+            if (_voices != null)
+            {
+                foreach (var v in _voices)
+                {
+                    n += v.Source.isPlaying && v.Bus == bus ? 1 : 0;
+                }
+            }
+
+            return n;
+        }
+
+        private int TakeVoice(AudioBus bus, int priority)
+        {
+            EnsureVoices();
+            int free = -1, onBus = 0, victim = -1;
+            for (int i = 0; i < _voices.Length; i++)
+            {
+                var v = _voices[i];
+                if (!v.Source.isPlaying)
+                {
+                    free = free < 0 ? i : free;
+                    continue;
+                }
+
+                if (v.Bus != bus)
+                {
+                    continue;
+                }
+
+                onBus++;
+                // the victim: the least important, then the oldest
+                if (victim < 0 || v.Priority > _voices[victim].Priority || (v.Priority == _voices[victim].Priority && v.Started < _voices[victim].Started))
+                {
+                    victim = i;
+                }
+            }
+
+            int limit = AudioMix.VoiceLimit[(int)bus];
+            if (onBus < limit && free >= 0)
+            {
+                return free;
+            }
+
+            if (victim >= 0 && _voices[victim].Priority >= priority && _voices[victim].Priority > 0)
+            {
+                _voices[victim].Source.Stop();
+                return victim;
+            }
+
+            return -1;
+        }
+
+        private void EnsureVoices()
+        {
+            if (_voices != null)
+            {
+                return;
+            }
+
+            _voices = new Voice[VoiceCount];
+            for (int i = 0; i < VoiceCount; i++)
+            {
+                var go = new GameObject("Voice" + i);
+                go.transform.SetParent(transform, false);
+                var src = go.AddComponent<AudioSource>();
+                src.playOnAwake = false;
+                src.spatialBlend = 0f;
+                var lp = go.AddComponent<AudioLowPassFilter>();
+                lp.cutoffFrequency = 22000f;
+                _voices[i] = new Voice { Source = src, Filter = lp };
+            }
+        }
+
+        private void Update()
+        {
+            AudioMix.Tick(Time.unscaledDeltaTime);
+            UpdateBreath();
+            if (_voices != null)
+            {
+                foreach (var v in _voices)
+                {
+                    if (v.Source.isPlaying)
+                    {
+                        v.Source.volume = v.Base * AudioMix.Gain(v.Bus);
+                    }
+                }
+            }
+
+            if (_loops != null)
+            {
+                float g = volume * 0.5f * AudioMix.Gain(AudioBus.Tools);
+                float cut = AudioMix.CutoffHz(AudioBus.Tools, InAir);
+                for (int i = 0; i < _loops.Length; i++)
+                {
+                    _loops[i].volume = g;
+                    if (_loopFilters != null)
+                    {
+                        _loopFilters[i].cutoffFrequency = cut;
+                    }
+                }
+            }
+        }
+
+        private AudioLowPassFilter[] _loopFilters;
+
+        // ------------------------------------------------------------------ M17 suit: breathing
+
+        private AudioSource _breath;
+
+        /// <summary>M17: 0 calm … 1 laboured (oxygen warning): the breath in the helmet speeds up and gets louder.</summary>
+        public float Strain { get; set; }
+
+        /// <summary>Tests: the current breathing volume (0 inside a pressurised room).</summary>
+        public float BreathVolume => _breath != null ? _breath.volume : 0f;
+
+        private void UpdateBreath()
+        {
+            if (_breath == null)
+            {
+                var go = new GameObject("SuitBreath");
+                go.transform.SetParent(transform, false);
+                _breath = go.AddComponent<AudioSource>();
+                _breath.playOnAwake = false;
+                _breath.loop = true;
+                _breath.spatialBlend = 0f;
+                _breath.clip = Make("loop_suit_breath", 4f, t =>
+                {
+                    // inhale 0–1.4 s, short pause, exhale 1.8–3.4 s: filtered noise shaped by a soft envelope
+                    float inhale = t < 1.4f ? Mathf.Sin(Mathf.PI * t / 1.4f) : 0f;
+                    float exhale = t > 1.8f && t < 3.4f ? Mathf.Sin(Mathf.PI * (t - 1.8f) / 1.6f) : 0f;
+                    float n = (Noise(t) + Noise(t + 0.00002f) + Noise(t + 0.00004f)) / 3f; // a crude low-pass
+                    return n * (0.5f * inhale * inhale + 0.65f * exhale * exhale);
+                });
+                _breath.volume = 0f;
+            }
+
+            float strain = Mathf.Clamp01(Strain);
+            float target = InAir ? 0f : volume * 0.22f * (0.7f + 0.6f * strain) * AudioMix.Gain(AudioBus.Ambience);
+            _breath.volume = Mathf.MoveTowards(_breath.volume, target, Time.unscaledDeltaTime * 0.6f);
+            _breath.pitch = Mathf.Lerp(1f, 1.45f, strain); // faster breathing when the oxygen runs low
+            if (_breath.volume > 0.0005f && !_breath.isPlaying)
+            {
+                _breath.Play();
+            }
+            else if (_breath.volume <= 0.0005f && _breath.isPlaying)
+            {
+                _breath.Stop();
             }
         }
 
@@ -158,9 +365,13 @@ namespace SpaceCleaner.Gameplay
                 }
 
                 _loops = new AudioSource[_loopClips.Length];
+                _loopFilters = new AudioLowPassFilter[_loopClips.Length];
                 for (int i = 0; i < _loops.Length; i++)
                 {
-                    var src = gameObject.AddComponent<AudioSource>();
+                    var loopGo = new GameObject("Loop" + i);
+                    loopGo.transform.SetParent(transform, false);
+                    var src = loopGo.AddComponent<AudioSource>();
+                    _loopFilters[i] = loopGo.AddComponent<AudioLowPassFilter>();
                     src.playOnAwake = false;
                     src.loop = true;
                     src.spatialBlend = 0f;
@@ -251,6 +462,19 @@ namespace SpaceCleaner.Gameplay
                 (Noise(t) * 0.5f * Env(t, 0.3f, 0.003f) + Tone(t, Mathf.Lerp(80f, 45f, t / 0.6f)) * 0.55f * Env(Mathf.Max(0f, t - 0.25f), 0.35f, 0.005f) * (t > 0.25f ? 1f : 0f)));
             _clips[(int)SfxKind.Deploy] = Make("sfx_deploy", 0.9f, t =>
                 (Square(t, Mathf.Lerp(110f, 160f, Mathf.Clamp01(t / 0.4f))) * 0.08f + Tone(t, 220f) * 0.25f * Mathf.Clamp01((t - 0.3f) / 0.3f)) * Env(t, 0.9f, 0.02f));
+
+            // M16: the PDA projector. Quiet and short: it is opened often, it must never tire the ear.
+            _clips[(int)SfxKind.PdaOpen] = Make("sfx_pda_open", 0.42f, t =>
+                (Noise(t) * 0.25f * Env(t, 0.03f, 0.001f)
+                 + (Tone(t, Mathf.Lerp(520f, 1180f, Mathf.Sqrt(t / 0.42f))) * 0.16f + Tone(t, Mathf.Lerp(1040f, 2360f, Mathf.Sqrt(t / 0.42f))) * 0.05f)
+                 * Mathf.Clamp01((t - 0.04f) / 0.06f)) * Mathf.Pow(Mathf.Clamp01(1f - t / 0.42f), 1.3f));
+            _clips[(int)SfxKind.PdaClose] = Make("sfx_pda_close", 0.32f, t =>
+                (Tone(t, Mathf.Lerp(1100f, 480f, t / 0.26f)) * 0.14f * Mathf.Clamp01(1f - t / 0.26f)
+                 + (t > 0.24f ? Noise(t) * 0.22f * Env(t - 0.24f, 0.05f, 0.001f) : 0f)) * Mathf.Clamp01(t / 0.01f));
+
+            _clips[(int)SfxKind.LeverPull] = Make("sfx_lever_pull", 0.7f, t =>
+                (t < 0.45f && (t * 22f) % 1f < 0.12f ? Noise(t) * 0.35f : 0f)
+                + (t > 0.48f ? (Tone(t, Mathf.Lerp(110f, 60f, (t - 0.48f) / 0.2f)) * 0.6f + Noise(t) * 0.3f) * Env(t - 0.48f, 0.22f, 0.002f) : 0f));
 
             // Loops: whole number of periods so they repeat without clicks.
             _loopClips = new AudioClip[5];

@@ -1,0 +1,66 @@
+newmtl SC_Ivory
+Kd 0.8706 0.8627 0.8353
+Ks 0.62 0.62 0.62
+Ns 50.0
+illum 2
+
+newmtl SC_Orange
+Kd 0.9569 0.4667 0.1294
+Ks 0.48 0.48 0.48
+Ns 48.0
+illum 2
+
+newmtl SC_Charcoal
+Kd 0.1882 0.2039 0.2353
+Ks 0.74 0.74 0.74
+Ns 40.0
+illum 2
+
+newmtl SC_Steel
+Kd 0.5373 0.5804 0.6118
+Ks 0.88 0.88 0.88
+Ns 57.0
+illum 2
+
+newmtl SC_Yellow
+Kd 0.9569 0.7412 0.2157
+Ks 0.30 0.30 0.30
+Ns 45.0
+illum 2
+
+newmtl SC_Blue
+Kd 0.1373 0.2980 0.5098
+Ks 0.40 0.40 0.40
+Ns 55.0
+illum 2
+
+newmtl SC_Cyan
+Kd 0.2196 0.8667 0.9216
+Ks 0.15 0.15 0.15
+Ns 65.0
+illum 2
+
+newmtl SC_Amber
+Kd 1.0000 0.7294 0.3882
+Ks 0.10 0.10 0.10
+Ns 55.0
+illum 2
+
+newmtl SC_Red
+Kd 0.9059 0.3020 0.3020
+Ks 0.15 0.15 0.15
+Ns 45.0
+illum 2
+
+newmtl SC_Glass
+Kd 0.0902 0.2235 0.2784
+Ks 0.45 0.45 0.45
+Ns 82.0
+illum 2
+
+newmtl SC_Rubber
+Kd 0.0902 0.1059 0.1255
+Ks 0.02 0.02 0.02
+Ns 25.0
+illum 2
+

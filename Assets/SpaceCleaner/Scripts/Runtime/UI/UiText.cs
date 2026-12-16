@@ -20,7 +20,8 @@ namespace SpaceCleaner.Gameplay
         /// <summary>Number format of the current language.</summary>
         private static CultureInfo C => En ? EnCulture : RuCulture;
 
-        private static string T(string ru, string en) => En ? en : ru;
+        // M16: "[E]"-style key marks follow the player's rebound keys (no cost while every key is the default)
+        private static string T(string ru, string en) => InputBindings.RewriteHints(En ? en : ru);
 
         // ---------------------------------------------------------------- menus
 
@@ -202,6 +203,15 @@ namespace SpaceCleaner.Gameplay
         public static string HudFuelValue(long fuel, long target) => Number(fuel) + " / " + Number(target);
         public static string HudJournal(int unread, bool pending) => pending ? T("J — ждёт ответа", "J — answer needed") : T("J — новых: ", "J — new: ") + unread.ToString(C);
 
+        /// <summary>M15.1 persistent mail indicator (top left): "New messages: 2 · [J]" (no emoji: the UI font has none).</summary>
+        public static string HudMailBadge(int unread, bool pending) => pending
+            ? T("Письмо ждёт ответа · [J]", "A message awaits your answer · [J]")
+            : (En ? "New messages: " : "Новых писем: ") + unread.ToString(C) + " · [J]";
+
+        /// <summary>M15.1 persistent shop indicator: how many upgrades could be bought now (only at the ship).</summary>
+        public static string HudShopBadge(int count, bool atShip) => (En ? "Upgrades available: " : "Доступно улучшений: ") + count.ToString(C)
+            + (atShip ? T(" · магазин", " · shop") : T(" · в магазине корабля", " · at the ship's shop"));
+
         /// <summary>
         /// A12: percentages that never show a stuck "0 %" once something was cleaned: whole numbers from 10 %,
         /// one decimal from 1 %, two from 0.1 %, then two significant digits (e.g. 0.0032 %).
@@ -317,7 +327,8 @@ namespace SpaceCleaner.Gameplay
                 new[] { "F (hold)", "Flashlight on / off" },
                 new[] { "T", "Track the find under the crosshair (Scanner Mk VI)" },
                 new[] { "Tab", "Cargo hold" },
-                new[] { "J", "Journal" },
+                new[] { "Q", "PDA (wrist computer; time runs 5× slower)" },
+                new[] { "J", "Mail (PDA)" },
                 new[] { "F2", "Hide / show the HUD" },
                 new[] { "Esc", "Pause menu" },
             }
@@ -336,7 +347,8 @@ namespace SpaceCleaner.Gameplay
                 new[] { "F (удерживать)", "Фонарь вкл. / выкл." },
                 new[] { "T", "Отслеживать находку под прицелом (сканер Mk VI)" },
                 new[] { "Tab", "Грузовой отсек" },
-                new[] { "J", "Журнал" },
+                new[] { "Q", "КПК (наручный компьютер; время идёт в 5 раз медленнее)" },
+                new[] { "J", "Почта (КПК)" },
                 new[] { "F2", "Скрыть / показать интерфейс" },
                 new[] { "Esc", "Меню паузы" },
             };

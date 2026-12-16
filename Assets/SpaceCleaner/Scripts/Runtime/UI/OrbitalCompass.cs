@@ -17,6 +17,12 @@ namespace SpaceCleaner.Gameplay
     {
         /// <summary>Owner's reference (SVG mock-up): ±60° around the heading, the ends fade out.</summary>
         public const float HalfSpan = 60f;
+
+        /// <summary>
+        /// M15.1: base size of the compass relative to the M14.1 layout (owner: "slightly smaller", 85–90 %).
+        /// The settings slider (CompassScale) multiplies it, so 100 % in the menu is this new default. Reversible.
+        /// </summary>
+        public const float DefaultSize = 0.88f;
         private const int Pool = 16;
         private const int TickLabels = 6;
 
@@ -137,7 +143,7 @@ namespace SpaceCleaner.Gameplay
                 _strip.sizeDelta = new Vector2(w, _strip.sizeDelta.y);
             }
 
-            _strip.localScale = Vector3.one * GameSettings.HudScale * GameSettings.CompassScale;
+            _strip.localScale = Vector3.one * GameSettings.HudScale * GameSettings.CompassScale * DefaultSize;
             _group.alpha = GameSettings.CompassOpacity;
 
             Heading = CompassMath.Wrap360(_root.Player.Look.Yaw);
@@ -454,7 +460,7 @@ namespace SpaceCleaner.Gameplay
             {
                 float a0 = (float)i / seg, a1 = (float)(i + 1) / seg, m = (a0 + a1) * 0.5f;
                 float alpha = m < 0.2f ? m / 0.2f * 0.65f : m > 0.8f ? (1f - m) / 0.2f * 0.65f : 0.65f;
-                Line(vh, new Vector2(cx - w + a0 * 2f * w, by), new Vector2(cx - w + a1 * 2f * w, by), 1f * u * 0.9f, Tint(HudPalette.WithAlpha(HudPalette.EmissiveCyan, alpha)));
+                Line(vh, new Vector2(cx - w + a0 * 2f * w, by), new Vector2(cx - w + a1 * 2f * w, by), 0.6f * u, Tint(HudPalette.WithAlpha(HudPalette.EmissiveCyan, alpha)));
             }
 
             // ticks every 5°: 3 units, 7 every 15°, 10 every 30° (drawn upwards), faded towards the ends
@@ -467,7 +473,7 @@ namespace SpaceCleaner.Gameplay
                 bool major = deg % 30 == 0, mid = !major && deg % 15 == 0;
                 float len = (major ? 10f : mid ? 7f : 3f) * u;
                 var c = HudPalette.WithAlpha(major ? Major : Minor, OrbitalCompass.EdgeFade(rel));
-                Line(vh, new Vector2(x, by), new Vector2(x, by + len), 0.8f * u, Tint(c));
+                Line(vh, new Vector2(x, by), new Vector2(x, by + len), 0.55f * u, Tint(c)); // M15.1: thinner (was 0.8u)
             }
 
             // heading pointer: orange triangle pointing down at the centre (mock-up 356..364, 17..23)

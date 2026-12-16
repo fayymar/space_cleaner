@@ -155,6 +155,7 @@ namespace SpaceCleaner.Core
         private void BuildTargets(AreaGatherer g)
         {
             g.Targets.Clear();
+            g.AttachedParts.Clear();
             g.Cursor = 0;
             g.Built = true;
             g.Exhausted = false;
@@ -234,6 +235,12 @@ namespace SpaceCleaner.Core
                     PieceStored?.Invoke(d.Id, kind);
                     PieceGathered?.Invoke(kind, d.Id);
                 }
+                else if (Ledger.GetLocation(d.Id) != DebrisLocation.Recycled && !g.Retry.Contains(d.Id))
+                {
+                    // M15.2 (review backlog): a piece that could not land (the store filled meanwhile, or someone took it)
+                    // is not forgotten: it is looked at again once the list ahead is used up
+                    g.Retry.Add(d.Id);
+                }
             }
 
             if (!IsSectorUnlocked(g.Sector))
@@ -274,7 +281,29 @@ namespace SpaceCleaner.Core
                 }
             }
 
+            // M15.1 (independent review): a wreck part still attached at the head of the list used to pin the cursor, so
+            // a beacon next to an uncut wreck stopped looking past its 256-entry window for good. Such parts now leave
+            // the list and come back (at the end) once cut off; while any is still attached the gatherer is not done.
             bool anyAttached = false;
+            for (int a = g.AttachedParts.Count - 1; a >= 0; a--)
+            {
+                int part = g.AttachedParts[a];
+                var partLoc = Ledger.GetLocation(part);
+                if (partLoc == DebrisLocation.Attached)
+                {
+                    anyAttached = true;
+                }
+                else
+                {
+                    g.AttachedParts.RemoveAt(a);
+                    if (partLoc != DebrisLocation.Recycled)
+                    {
+                        var spawn = GetSpawn(part);
+                        g.Targets.Add((part, (spawn.Position - g.Center).SqrMagnitude, spawn.Position));
+                    }
+                }
+            }
+
             int scanned = 0;
             for (int i = g.Cursor; i < g.Targets.Count && scanned < 256; i++, scanned++)
             {
@@ -283,6 +312,12 @@ namespace SpaceCleaner.Core
                 if (loc == DebrisLocation.Attached)
                 {
                     anyAttached = true;
+                    if (i == g.Cursor)
+                    {
+                        g.Cursor++;
+                        g.AttachedParts.Add(id);
+                    }
+
                     continue;
                 }
 
@@ -312,7 +347,7 @@ namespace SpaceCleaner.Core
                     return;
                 }
 
-                if (!TryReserve(id, owner))
+                if (!TryClaim(id, owner))
                 {
                     continue;
                 }
@@ -478,7 +513,8 @@ namespace SpaceCleaner.Core
             Station.Buffer.TryRaiseCapacity(Math.Max(1, cap));
         }
 
-        public float StationRate => Station == null || !Station.Placed ? 0f : (float)(TierValue(Equip.Station.UnitsPerSecondByTier, StationTier) * SectorUnitScale(Station.Sector));
+        public float StationRate => Station == null || !Station.Placed ? 0f
+            : (float)(TierValue(Equip.Station.UnitsPerSecondByTier, StationTier) * SectorUnitScale(Station.Sector) * (100 + ModuleThroughputPercent) / 100.0); // M18: improved chamber
         public int StationBays => TierValue(Equip.Station.IntakeBaysByTier, StationTier);
         public int StationBonusPercent => TierValue(Equip.Station.BonusCreditsPercentByTier, StationTier);
 
@@ -599,7 +635,7 @@ namespace SpaceCleaner.Core
                     break;
                 }
 
-                if (!PayFor(u, StationBonusPercent, out long c, out long f) || !Ledger.TryMove(id, DebrisLocation.Buffered, DebrisLocation.Recycled))
+                if (!PayFor(u, RecycleChannel.Station, out long c, out long f) || !Ledger.TryMove(id, DebrisLocation.Buffered, DebrisLocation.Recycled))
                 {
                     break;
                 }
@@ -767,6 +803,8 @@ namespace SpaceCleaner.Core
             TickGatherer(v.Gatherer, v.Hold, VesselRate, dt, StoreKind.Vessel, ReservationOwner.Vessel, 2.5);
             long gained = Math.Max(0, v.Hold.ContentUnits - before);
             v.CollectedUnits += gained;
+            bool nothingToTake = v.Gatherer.Built && v.Gatherer.Cursor >= v.Gatherer.Targets.Count && v.Gatherer.Drifting.Count == 0;
+            v.IdleSeconds = nothingToTake ? v.IdleSeconds + dt : 0;
             v.RecentRate += (gained / dt - v.RecentRate) * Math.Min(1.0, dt / 5.0);
 
             // industrial dismantling of wrecks in the work area (their parts then become gatherer targets)
@@ -791,14 +829,87 @@ namespace SpaceCleaner.Core
             {
                 v.Status = VesselStatus.HoldFull;
             }
-            else if (v.Gatherer.Exhausted && NearestWreckWithin(v.Sector, v.WorkCenter, Equip.Vessel.WorkRadius, -1) < 0)
+            else if ((v.Gatherer.Exhausted || v.IdleSeconds >= VesselIdleBeforeHop) && NearestWreckWithin(v.Sector, v.WorkCenter, Equip.Vessel.WorkRadius, -1) < 0)
             {
+                // (M18: "nothing free to take for a while" counts too: parts of a wreck whose centre is outside the
+                // area, or pieces held by other owners, used to keep the area "not exhausted" forever)
+                // M18 (economy audit: the vessel gave 12–16 % of its nominal rate because it emptied its 70 m area in
+                // minutes and then idled): it moves on by itself to the nearest cluster of the same sector that still
+                // holds debris. The flight costs real time; the sector and the station stay the same.
+                if (TryRelocateVessel(v))
+                {
+                    return;
+                }
+
                 v.Status = v.Hold.IsEmpty ? VesselStatus.AreaClean : VesselStatus.Unloading;
             }
             else
             {
                 v.Status = VesselStatus.Working;
             }
+        }
+
+        /// <summary>Speed of the vessel's short hop between clusters of one sector, m/s (flight time = distance / speed).</summary>
+        public const double VesselHopSpeed = 25;
+
+        /// <summary>Seconds with nothing free to take before the vessel moves on to the next cluster.</summary>
+        public const double VesselIdleBeforeHop = 20;
+
+        private readonly List<(int chunk, float d2)> _hopCandidates = new List<(int, float)>();
+
+        /// <summary>
+        /// M18: picks the nearest chunk of the vessel's sector (outside its exhausted area) that still holds free debris,
+        /// and sends the vessel there (Transit for distance / <see cref="VesselHopSpeed"/>, at least 5 s). Wrecks still
+        /// standing in reach keep it where it is (it dismantles them first). False = nothing left anywhere in reach of
+        /// the search, the vessel then reports the area clean as before.
+        /// </summary>
+        private bool TryRelocateVessel(VesselState v)
+        {
+            if (v.Sector <= 0 || !IsValidSector(v.Sector))
+            {
+                return false; // the landing zone has no cluster layout; the player places the vessel there by hand
+            }
+
+            var layout = _layouts[v.Sector];
+            _hopCandidates.Clear();
+            float exhausted = Equip.Vessel.WorkRadius * 0.8f;
+            for (int c = 0; c < layout.ChunkCount; c++)
+            {
+                float d2 = (layout.ChunkCenter(c) - v.WorkCenter).SqrMagnitude;
+                if (d2 > exhausted * exhausted)
+                {
+                    _hopCandidates.Add((c, d2));
+                }
+            }
+
+            _hopCandidates.Sort((a, b) => a.d2.CompareTo(b.d2));
+            int checkedChunks = 0;
+            foreach (var (chunk, d2) in _hopCandidates)
+            {
+                if (++checkedChunks > 600)
+                {
+                    break; // bounded work per call; a far-flung last piece is left to the player
+                }
+
+                foreach (var spawn in layout.GenerateChunk(chunk))
+                {
+                    if (Ledger.GetLocation(spawn.Id) == DebrisLocation.World && !IsReservedByOther(spawn.Id, ReservationOwner.Vessel))
+                    {
+                        var target = layout.ChunkCenter(chunk);
+                        DropGatherer(v.Gatherer, ReservationOwner.Vessel);
+                        v.WorkCenter = target;
+                        v.Gatherer.Center = target;
+                        v.Position = target + new Float3(0f, 55f, 0f);
+                        v.Status = VesselStatus.Transit;
+                        v.TransitLeft = Math.Max(5.0, Math.Sqrt(d2) / VesselHopSpeed);
+                        v.Relocations++;
+                        v.IdleSeconds = 0;
+                        return true;
+                    }
+                }
+            }
+
+            return false;
         }
 
         // ================================================================ wrecks for machines
@@ -1214,7 +1325,7 @@ namespace SpaceCleaner.Core
                 }
                 else
                 {
-                    if (!PayFor(u, 0, out long c, out long f) || !Ledger.TryMove(id, DebrisLocation.Hauled, DebrisLocation.Recycled))
+                    if (!PayFor(u, RecycleChannel.Hauler, out long c, out long f) || !Ledger.TryMove(id, DebrisLocation.Hauled, DebrisLocation.Recycled))
                     {
                         continue;
                     }
@@ -1230,30 +1341,6 @@ namespace SpaceCleaner.Core
             {
                 RaiseNewUnlocks();
             }
-        }
-
-        /// <summary>Haulers carrying cargo when the save is written put it back where it came from (the store or the world).</summary>
-        private void ReturnHaulerCargo()
-        {
-            for (int i = 0; i < _haulers.Length; i++)
-            {
-                ref var h = ref _haulers[i];
-                if (h.Cargo == null)
-                {
-                    continue;
-                }
-
-                foreach (int id in h.Cargo)
-                {
-                    Ledger.TryMove(id, DebrisLocation.Hauled, DebrisLocation.World);
-                }
-
-                h.Cargo.Clear();
-                h.CargoUnits = 0;
-                h.Phase = HaulerPhase.Idle;
-            }
-
-            PiecesReturnedToWorld();
         }
 
         // ================================================================ dismantler drones

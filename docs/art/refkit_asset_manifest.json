@@ -1,0 +1,1029 @@
+[
+  {
+    "id": "capsule_stage_01",
+    "category": "Capsule",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Capsule/capsule_stage_01.obj",
+    "triangles": 1024,
+    "size_m": [
+      3.27,
+      2.775,
+      5.28
+    ],
+    "description": "Внешний блокинг капсулы, не интерьер и не коллайдер.",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "capsule_stage_02",
+    "category": "Capsule",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Capsule/capsule_stage_02.obj",
+    "triangles": 2440,
+    "size_m": [
+      4.5,
+      2.775,
+      5.28
+    ],
+    "description": "Внешний блокинг капсулы, не интерьер и не коллайдер.",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "capsule_stage_03",
+    "category": "Capsule",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Capsule/capsule_stage_03.obj",
+    "triangles": 4692,
+    "size_m": [
+      4.745,
+      3.725,
+      5.28
+    ],
+    "description": "Внешний блокинг капсулы, не интерьер и не коллайдер.",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "capsule_stage_04",
+    "category": "Capsule",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Capsule/capsule_stage_04.obj",
+    "triangles": 5488,
+    "size_m": [
+      4.745,
+      3.79,
+      5.28
+    ],
+    "description": "Внешний блокинг капсулы, не интерьер и не коллайдер.",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "mothership_stage_01",
+    "category": "Mothership",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Mothership/mothership_stage_01.obj",
+    "triangles": 4664,
+    "size_m": [
+      10.6,
+      8.674,
+      20.028
+    ],
+    "description": "Внешний блокинг орбитальной фабрики; модули не являются игровой планировкой.",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "mothership_stage_02",
+    "category": "Mothership",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Mothership/mothership_stage_02.obj",
+    "triangles": 6552,
+    "size_m": [
+      15.262,
+      8.674,
+      18.109
+    ],
+    "description": "Внешний блокинг орбитальной фабрики; модули не являются игровой планировкой.",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "mothership_stage_03",
+    "category": "Mothership",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Mothership/mothership_stage_03.obj",
+    "triangles": 8968,
+    "size_m": [
+      22.938,
+      8.674,
+      26.1
+    ],
+    "description": "Внешний блокинг орбитальной фабрики; модули не являются игровой планировкой.",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "mothership_stage_04",
+    "category": "Mothership",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Mothership/mothership_stage_04.obj",
+    "triangles": 12952,
+    "size_m": [
+      25.412,
+      8.674,
+      25.412
+    ],
+    "description": "Внешний блокинг орбитальной фабрики; модули не являются игровой планировкой.",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "material_separator",
+    "category": "Processing",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Processing/material_separator.obj",
+    "triangles": 3316,
+    "size_m": [
+      1.43,
+      1.645,
+      1.02
+    ],
+    "description": "Сепаратор материалов",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "plasma_furnace",
+    "category": "Processing",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Processing/plasma_furnace.obj",
+    "triangles": 2120,
+    "size_m": [
+      1.43,
+      1.308,
+      1.07
+    ],
+    "description": "Плазменная печь",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "fuel_condenser",
+    "category": "Processing",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Processing/fuel_condenser.obj",
+    "triangles": 1656,
+    "size_m": [
+      1.43,
+      1.71,
+      0.992
+    ],
+    "description": "Топливный конденсатор",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "catalytic_reactor",
+    "category": "Processing",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Processing/catalytic_reactor.obj",
+    "triangles": 2120,
+    "size_m": [
+      1.43,
+      1.308,
+      1.07
+    ],
+    "description": "Каталитический реактор",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "spectral_sorter",
+    "category": "Processing",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Processing/spectral_sorter.obj",
+    "triangles": 984,
+    "size_m": [
+      1.43,
+      1.45,
+      0.992
+    ],
+    "description": "Спектральный сортировщик",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "processing_chamber",
+    "category": "Processing",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Processing/processing_chamber.obj",
+    "triangles": 2120,
+    "size_m": [
+      1.43,
+      1.308,
+      1.07
+    ],
+    "description": "Камера переработки",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "recycler_basic",
+    "category": "Processing",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Processing/recycler_basic.obj",
+    "triangles": 2120,
+    "size_m": [
+      1.43,
+      1.308,
+      1.07
+    ],
+    "description": "Базовый утилизатор",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "floor",
+    "category": "InteriorKit",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/InteriorKit/floor.obj",
+    "triangles": 308,
+    "size_m": [
+      4.0,
+      0.242,
+      4.0
+    ],
+    "description": "Пол 4×4 м",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "ceiling",
+    "category": "InteriorKit",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/InteriorKit/ceiling.obj",
+    "triangles": 352,
+    "size_m": [
+      4.0,
+      0.323,
+      4.0
+    ],
+    "description": "Потолочная панель 4×4 м",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "wall",
+    "category": "InteriorKit",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/InteriorKit/wall.obj",
+    "triangles": 88,
+    "size_m": [
+      4.0,
+      3.0,
+      0.3
+    ],
+    "description": "Глухая стена 4×3 м",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "doorway",
+    "category": "InteriorKit",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/InteriorKit/doorway.obj",
+    "triangles": 220,
+    "size_m": [
+      4.0,
+      3.0,
+      0.32
+    ],
+    "description": "Стена с реальным проёмом",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "window_wall",
+    "category": "InteriorKit",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/InteriorKit/window_wall.obj",
+    "triangles": 308,
+    "size_m": [
+      4.0,
+      3.0,
+      0.32
+    ],
+    "description": "Стена с окном",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "corridor",
+    "category": "InteriorKit",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/InteriorKit/corridor.obj",
+    "triangles": 836,
+    "size_m": [
+      4.04,
+      3.43,
+      4.0
+    ],
+    "description": "Коридор 4 м, открытые торцы",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "damaged_wall",
+    "category": "InteriorKit",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/InteriorKit/damaged_wall.obj",
+    "triangles": 316,
+    "size_m": [
+      4.0,
+      3.0,
+      0.32
+    ],
+    "description": "Повреждённая стена с проходом",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "hatch_leaf",
+    "category": "Props",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Props/hatch_leaf.obj",
+    "triangles": 176,
+    "size_m": [
+      1.75,
+      2.1,
+      0.335
+    ],
+    "description": "Створка люка; отдельный меш",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "launch_lever_base",
+    "category": "Props",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Props/launch_lever_base.obj",
+    "triangles": 88,
+    "size_m": [
+      0.4,
+      0.275,
+      0.46
+    ],
+    "description": "Основание рычага",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "launch_lever_handle",
+    "category": "Props",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Props/launch_lever_handle.obj",
+    "triangles": 128,
+    "size_m": [
+      0.24,
+      0.385,
+      0.188
+    ],
+    "description": "Подвижный рычаг, pivot в основании",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "oxygen_station",
+    "category": "Props",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Props/oxygen_station.obj",
+    "triangles": 1156,
+    "size_m": [
+      0.858,
+      1.585,
+      0.677
+    ],
+    "description": "Кислородная станция",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "emergency_oxygen",
+    "category": "Props",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Props/emergency_oxygen.obj",
+    "triangles": 1156,
+    "size_m": [
+      0.858,
+      1.585,
+      0.677
+    ],
+    "description": "Аварийная кислородная станция",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "pilot_seat",
+    "category": "Props",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Props/pilot_seat.obj",
+    "triangles": 176,
+    "size_m": [
+      0.62,
+      1.44,
+      0.655
+    ],
+    "description": "Кресло пилота",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "cargo_crate",
+    "category": "Props",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Props/cargo_crate.obj",
+    "triangles": 396,
+    "size_m": [
+      0.75,
+      0.55,
+      0.608
+    ],
+    "description": "Грузовой ящик",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "cargo_rack",
+    "category": "Props",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Props/cargo_rack.obj",
+    "triangles": 264,
+    "size_m": [
+      1.41,
+      2.005,
+      0.6
+    ],
+    "description": "Грузовой стеллаж",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "workbench",
+    "category": "Props",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Props/workbench.obj",
+    "triangles": 176,
+    "size_m": [
+      1.7,
+      1.088,
+      0.95
+    ],
+    "description": "Верстак",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "shop_terminal",
+    "category": "Props",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Props/shop_terminal.obj",
+    "triangles": 396,
+    "size_m": [
+      0.85,
+      1.57,
+      0.775
+    ],
+    "description": "Терминал магазина",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "research_terminal",
+    "category": "Props",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Props/research_terminal.obj",
+    "triangles": 396,
+    "size_m": [
+      0.85,
+      1.57,
+      0.775
+    ],
+    "description": "Лабораторный терминал",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "loadout_terminal",
+    "category": "Props",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Props/loadout_terminal.obj",
+    "triangles": 396,
+    "size_m": [
+      0.85,
+      1.57,
+      0.775
+    ],
+    "description": "Терминал экипировки",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "automation_terminal",
+    "category": "Props",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Props/automation_terminal.obj",
+    "triangles": 396,
+    "size_m": [
+      0.85,
+      1.57,
+      0.775
+    ],
+    "description": "Промышленный терминал",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "strategic_table",
+    "category": "Props",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Props/strategic_table.obj",
+    "triangles": 1328,
+    "size_m": [
+      1.7,
+      1.119,
+      0.95
+    ],
+    "description": "Стратегический стол",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "bunk",
+    "category": "Props",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Props/bunk.obj",
+    "triangles": 132,
+    "size_m": [
+      0.91,
+      0.66,
+      2.0
+    ],
+    "description": "Койка",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "locker",
+    "category": "Props",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Props/locker.obj",
+    "triangles": 352,
+    "size_m": [
+      1.41,
+      2.005,
+      0.74
+    ],
+    "description": "Шкафчик",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "archive_terminal",
+    "category": "Props",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Props/archive_terminal.obj",
+    "triangles": 396,
+    "size_m": [
+      0.85,
+      1.57,
+      0.775
+    ],
+    "description": "Архивный терминал",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "generator",
+    "category": "Props",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Props/generator.obj",
+    "triangles": 664,
+    "size_m": [
+      1.0,
+      1.456,
+      0.807
+    ],
+    "description": "Генератор питания",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "gravity_unit",
+    "category": "Props",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Props/gravity_unit.obj",
+    "triangles": 1804,
+    "size_m": [
+      1.0,
+      1.456,
+      0.807
+    ],
+    "description": "Генератор гравитации",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "ventilation_unit",
+    "category": "Props",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Props/ventilation_unit.obj",
+    "triangles": 1804,
+    "size_m": [
+      1.0,
+      1.456,
+      0.807
+    ],
+    "description": "Вентиляция",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "access_keypad",
+    "category": "Props",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Props/access_keypad.obj",
+    "triangles": 264,
+    "size_m": [
+      0.22,
+      0.3,
+      0.117
+    ],
+    "description": "Панель доступа",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "emergency_light",
+    "category": "Props",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Props/emergency_light.obj",
+    "triangles": 88,
+    "size_m": [
+      0.64,
+      0.13,
+      0.24
+    ],
+    "description": "Аварийный светильник",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "ceiling_light",
+    "category": "Props",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Props/ceiling_light.obj",
+    "triangles": 88,
+    "size_m": [
+      0.64,
+      0.13,
+      0.24
+    ],
+    "description": "Светильник",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "hazard_panel",
+    "category": "Props",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Props/hazard_panel.obj",
+    "triangles": 664,
+    "size_m": [
+      1.0,
+      1.456,
+      0.807
+    ],
+    "description": "Электрический опасный узел",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "rotor",
+    "category": "Props",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Props/rotor.obj",
+    "triangles": 368,
+    "size_m": [
+      0.9,
+      0.16,
+      0.834
+    ],
+    "description": "Вращающийся механизм",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "radiation_canister",
+    "category": "Props",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Props/radiation_canister.obj",
+    "triangles": 396,
+    "size_m": [
+      0.34,
+      0.315,
+      0.405
+    ],
+    "description": "Контейнер с маркировкой опасности",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "gas_vent",
+    "category": "Props",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Props/gas_vent.obj",
+    "triangles": 664,
+    "size_m": [
+      1.0,
+      1.456,
+      0.807
+    ],
+    "description": "Клапан выброса газа",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "black_box",
+    "category": "Props",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Props/black_box.obj",
+    "triangles": 396,
+    "size_m": [
+      0.34,
+      0.315,
+      0.405
+    ],
+    "description": "Чёрный ящик",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "data_pad",
+    "category": "Props",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Props/data_pad.obj",
+    "triangles": 264,
+    "size_m": [
+      0.34,
+      0.32,
+      0.097
+    ],
+    "description": "Носитель записи",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "sample_vial",
+    "category": "Props",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Props/sample_vial.obj",
+    "triangles": 400,
+    "size_m": [
+      0.115,
+      0.283,
+      0.115
+    ],
+    "description": "Лабораторный образец",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "photo_frame",
+    "category": "Props",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Props/photo_frame.obj",
+    "triangles": 88,
+    "size_m": [
+      0.3,
+      0.26,
+      0.056
+    ],
+    "description": "Личный сувенир",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "wrist_pda",
+    "category": "Props",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Props/wrist_pda.obj",
+    "triangles": 176,
+    "size_m": [
+      0.22,
+      0.139,
+      0.29
+    ],
+    "description": "Корпус PDA без рига",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "flashlight",
+    "category": "Props",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Props/flashlight.obj",
+    "triangles": 240,
+    "size_m": [
+      0.158,
+      0.158,
+      0.307
+    ],
+    "description": "Корпус фонаря",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "lab_pod",
+    "category": "Props",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Props/lab_pod.obj",
+    "triangles": 2544,
+    "size_m": [
+      1.1,
+      1.995,
+      1.1
+    ],
+    "description": "Экспериментальная камера",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "drone_dock",
+    "category": "Props",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Props/drone_dock.obj",
+    "triangles": 1196,
+    "size_m": [
+      1.6,
+      0.29,
+      1.55
+    ],
+    "description": "Док дрона",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "robot_arm",
+    "category": "Props",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Props/robot_arm.obj",
+    "triangles": 256,
+    "size_m": [
+      1.122,
+      1.295,
+      0.58
+    ],
+    "description": "Манипулятор без рига",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "fuel_tank",
+    "category": "Props",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Props/fuel_tank.obj",
+    "triangles": 400,
+    "size_m": [
+      0.878,
+      1.308,
+      0.878
+    ],
+    "description": "Топливный бак",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "solar_panel",
+    "category": "Props",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Props/solar_panel.obj",
+    "triangles": 396,
+    "size_m": [
+      2.8,
+      0.13,
+      1.2
+    ],
+    "description": "Солнечная панель",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "radiator",
+    "category": "Props",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Props/radiator.obj",
+    "triangles": 396,
+    "size_m": [
+      2.8,
+      0.13,
+      1.2
+    ],
+    "description": "Радиатор",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "derelict_escape_pod",
+    "category": "Exploration",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Exploration/derelict_escape_pod.obj",
+    "triangles": 1600,
+    "size_m": [
+      2.442,
+      1.524,
+      3.255
+    ],
+    "description": "Аварийная капсула — внешний прокси, не готовая исследуемая локация.",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "derelict_freighter_small",
+    "category": "Exploration",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Exploration/derelict_freighter_small.obj",
+    "triangles": 1600,
+    "size_m": [
+      3.908,
+      2.439,
+      5.208
+    ],
+    "description": "Малый грузовой корабль — внешний прокси, не готовая исследуемая локация.",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "derelict_freighter_large",
+    "category": "Exploration",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Exploration/derelict_freighter_large.obj",
+    "triangles": 1600,
+    "size_m": [
+      7.816,
+      4.877,
+      10.416
+    ],
+    "description": "Крупный корабль — внешний прокси, не готовая исследуемая локация.",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "derelict_station",
+    "category": "Exploration",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Exploration/derelict_station.obj",
+    "triangles": 2800,
+    "size_m": [
+      14.409,
+      14.409,
+      14.756
+    ],
+    "description": "Орбитальная станция — внешний прокси, не готовая исследуемая локация.",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "secret_lab_exterior",
+    "category": "Exploration",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Exploration/secret_lab_exterior.obj",
+    "triangles": 2800,
+    "size_m": [
+      8.476,
+      8.476,
+      8.68
+    ],
+    "description": "Секретная лаборатория — внешний прокси, не готовая исследуемая локация.",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "story_wreck",
+    "category": "Exploration",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Exploration/story_wreck.obj",
+    "triangles": 1600,
+    "size_m": [
+      9.118,
+      5.69,
+      12.152
+    ],
+    "description": "Особая сюжетная локация — внешний прокси, не готовая исследуемая локация.",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "satellite_processor",
+    "category": "Components",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Components/satellite_processor.obj",
+    "triangles": 88,
+    "size_m": [
+      0.24,
+      0.15,
+      0.2
+    ],
+    "description": "Прокси исследовательского компонента.",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "magnetic_coil",
+    "category": "Components",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Components/magnetic_coil.obj",
+    "triangles": 928,
+    "size_m": [
+      0.295,
+      0.27,
+      0.295
+    ],
+    "description": "Прокси исследовательского компонента.",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "energy_core",
+    "category": "Components",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Components/energy_core.obj",
+    "triangles": 928,
+    "size_m": [
+      0.295,
+      0.27,
+      0.295
+    ],
+    "description": "Прокси исследовательского компонента.",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "gyroscope",
+    "category": "Components",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Components/gyroscope.obj",
+    "triangles": 928,
+    "size_m": [
+      0.295,
+      0.27,
+      0.295
+    ],
+    "description": "Прокси исследовательского компонента.",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "filter_module",
+    "category": "Components",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Components/filter_module.obj",
+    "triangles": 88,
+    "size_m": [
+      0.24,
+      0.15,
+      0.2
+    ],
+    "description": "Прокси исследовательского компонента.",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "data_block",
+    "category": "Components",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Components/data_block.obj",
+    "triangles": 88,
+    "size_m": [
+      0.24,
+      0.15,
+      0.2
+    ],
+    "description": "Прокси исследовательского компонента.",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "hydraulic_actuator",
+    "category": "Components",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Components/hydraulic_actuator.obj",
+    "triangles": 448,
+    "size_m": [
+      0.125,
+      0.125,
+      0.471
+    ],
+    "description": "Прокси исследовательского компонента.",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "rare_alloy",
+    "category": "Components",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Components/rare_alloy.obj",
+    "triangles": 88,
+    "size_m": [
+      0.24,
+      0.15,
+      0.2
+    ],
+    "description": "Прокси исследовательского компонента.",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "quantum_module",
+    "category": "Components",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Components/quantum_module.obj",
+    "triangles": 88,
+    "size_m": [
+      0.24,
+      0.15,
+      0.2
+    ],
+    "description": "Прокси исследовательского компонента.",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "harvester_mk_1",
+    "category": "Endgame",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Endgame/harvester_mk_1.obj",
+    "triangles": 2340,
+    "size_m": [
+      2.928,
+      1.56,
+      3.408
+    ],
+    "description": "Экспериментальный визуальный прокси промышленного харвестера.",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "harvester_mk_2",
+    "category": "Endgame",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Endgame/harvester_mk_2.obj",
+    "triangles": 2340,
+    "size_m": [
+      3.208,
+      1.8,
+      3.614
+    ],
+    "description": "Экспериментальный визуальный прокси промышленного харвестера.",
+    "quality": "procedural prototype / blockout"
+  },
+  {
+    "id": "harvester_mk_3",
+    "category": "Endgame",
+    "path": "Assets/SpaceCleanerReferenceKit/Models/Endgame/harvester_mk_3.obj",
+    "triangles": 2340,
+    "size_m": [
+      3.488,
+      2.04,
+      3.82
+    ],
+    "description": "Экспериментальный визуальный прокси промышленного харвестера.",
+    "quality": "procedural prototype / blockout"
+  }
+]

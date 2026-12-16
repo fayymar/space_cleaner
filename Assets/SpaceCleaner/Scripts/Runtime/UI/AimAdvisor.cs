@@ -27,11 +27,23 @@ namespace SpaceCleaner.Gameplay
         Device = 4,
     }
 
+    /// <summary>M15.1: colour meaning of the title line (white normal, gold valuable, red hazard).</summary>
+    public enum AimTone
+    {
+        Normal = 0,
+        Valuable = 1,
+        Hazard = 2,
+    }
+
     public struct AimInfo
     {
         public AimState State;
         public AimTarget Target;
+        public AimTone Tone;
         public string Title;
+
+        /// <summary>M15.1: short characteristics under the title (debris: its volume), muted and smaller.</summary>
+        public string Detail;
         public string Key;
         public string Action;
         public string Reason;
@@ -68,6 +80,11 @@ namespace SpaceCleaner.Gameplay
                 if (target is IInteractableTitle titled)
                 {
                     info.Title = titled.GetTitle(root); // M12: containers, strategic table, lab terminal
+                }
+
+                if (target is ComponentContainer || target is BlackBox)
+                {
+                    info.Tone = AimTone.Valuable; // M15.1: component caches and black boxes are the valuable finds (gold title)
                 }
 
                 if (target is IInteractableTitle && string.IsNullOrEmpty(info.Key))
@@ -130,7 +147,8 @@ namespace SpaceCleaner.Gameplay
             var info = new AimInfo { Target = AimTarget.Debris };
             int id = piece.DebrisId;
             long units = s.Ledger.IsValidId(id) ? s.Ledger.GetUnits(id) : 0;
-            info.Title = root.GetDebrisDisplayName(id) + "  ·  " + UiText.Units(units);
+            info.Title = root.GetDebrisDisplayName(id);
+            info.Detail = UiText.Units(units);
             if (!s.IsSectorUnlocked(s.SectorOf(id)))
             {
                 info.State = AimState.Blocked;
@@ -154,7 +172,7 @@ namespace SpaceCleaner.Gameplay
             else
             {
                 info.State = AimState.Available;
-                info.Key = "E";
+                info.Key = UiText.K("E");
                 info.Action = UiText.AimPickUp;
             }
 
@@ -199,7 +217,7 @@ namespace SpaceCleaner.Gameplay
                 int close = action.IndexOf(']');
                 if (close > 1 && close < 12)
                 {
-                    key = action.Substring(1, close - 1);
+                    key = InputBindings.Display(action.Substring(1, close - 1)); // M16: the current key, not the default
                     action = action.Substring(close + 1).TrimStart(' ', ':', '—', '-');
                 }
             }

@@ -1,0 +1,493 @@
+{
+  "obj_files": 79,
+  "category_counts": {
+    "Capsule": 4,
+    "Components": 9,
+    "Endgame": 3,
+    "Exploration": 6,
+    "InteriorKit": 7,
+    "Mothership": 4,
+    "Processing": 7,
+    "Props": 39
+  },
+  "sprites": 76,
+  "texture_maps": 33,
+  "checks": "OBJ triangle vertex and UV references, MTL presence, PNG decoding",
+  "unity_import_test": "not run: Unity unavailable",
+  "models": [
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Capsule/capsule_stage_01.obj",
+      "vertices": 552,
+      "triangles": 1024,
+      "uv_coordinates": 3072
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Capsule/capsule_stage_02.obj",
+      "vertices": 1308,
+      "triangles": 2440,
+      "uv_coordinates": 7320
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Capsule/capsule_stage_03.obj",
+      "vertices": 2512,
+      "triangles": 4692,
+      "uv_coordinates": 14076
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Capsule/capsule_stage_04.obj",
+      "vertices": 2946,
+      "triangles": 5488,
+      "uv_coordinates": 16464
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Components/data_block.obj",
+      "vertices": 48,
+      "triangles": 88,
+      "uv_coordinates": 264
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Components/energy_core.obj",
+      "vertices": 500,
+      "triangles": 928,
+      "uv_coordinates": 2784
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Components/filter_module.obj",
+      "vertices": 48,
+      "triangles": 88,
+      "uv_coordinates": 264
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Components/gyroscope.obj",
+      "vertices": 500,
+      "triangles": 928,
+      "uv_coordinates": 2784
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Components/hydraulic_actuator.obj",
+      "vertices": 236,
+      "triangles": 448,
+      "uv_coordinates": 1344
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Components/magnetic_coil.obj",
+      "vertices": 500,
+      "triangles": 928,
+      "uv_coordinates": 2784
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Components/quantum_module.obj",
+      "vertices": 48,
+      "triangles": 88,
+      "uv_coordinates": 264
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Components/rare_alloy.obj",
+      "vertices": 48,
+      "triangles": 88,
+      "uv_coordinates": 264
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Components/satellite_processor.obj",
+      "vertices": 48,
+      "triangles": 88,
+      "uv_coordinates": 264
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Endgame/harvester_mk_1.obj",
+      "vertices": 1254,
+      "triangles": 2340,
+      "uv_coordinates": 7020
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Endgame/harvester_mk_2.obj",
+      "vertices": 1254,
+      "triangles": 2340,
+      "uv_coordinates": 7020
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Endgame/harvester_mk_3.obj",
+      "vertices": 1254,
+      "triangles": 2340,
+      "uv_coordinates": 7020
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Exploration/derelict_escape_pod.obj",
+      "vertices": 856,
+      "triangles": 1600,
+      "uv_coordinates": 4800
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Exploration/derelict_freighter_large.obj",
+      "vertices": 856,
+      "triangles": 1600,
+      "uv_coordinates": 4800
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Exploration/derelict_freighter_small.obj",
+      "vertices": 856,
+      "triangles": 1600,
+      "uv_coordinates": 4800
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Exploration/derelict_station.obj",
+      "vertices": 1506,
+      "triangles": 2800,
+      "uv_coordinates": 8400
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Exploration/secret_lab_exterior.obj",
+      "vertices": 1506,
+      "triangles": 2800,
+      "uv_coordinates": 8400
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Exploration/story_wreck.obj",
+      "vertices": 856,
+      "triangles": 1600,
+      "uv_coordinates": 4800
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/InteriorKit/ceiling.obj",
+      "vertices": 192,
+      "triangles": 352,
+      "uv_coordinates": 1056
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/InteriorKit/corridor.obj",
+      "vertices": 456,
+      "triangles": 836,
+      "uv_coordinates": 2508
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/InteriorKit/damaged_wall.obj",
+      "vertices": 172,
+      "triangles": 316,
+      "uv_coordinates": 948
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/InteriorKit/doorway.obj",
+      "vertices": 120,
+      "triangles": 220,
+      "uv_coordinates": 660
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/InteriorKit/floor.obj",
+      "vertices": 168,
+      "triangles": 308,
+      "uv_coordinates": 924
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/InteriorKit/wall.obj",
+      "vertices": 48,
+      "triangles": 88,
+      "uv_coordinates": 264
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/InteriorKit/window_wall.obj",
+      "vertices": 168,
+      "triangles": 308,
+      "uv_coordinates": 924
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Mothership/mothership_stage_01.obj",
+      "vertices": 2502,
+      "triangles": 4664,
+      "uv_coordinates": 13992
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Mothership/mothership_stage_02.obj",
+      "vertices": 3514,
+      "triangles": 6552,
+      "uv_coordinates": 19656
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Mothership/mothership_stage_03.obj",
+      "vertices": 4814,
+      "triangles": 8968,
+      "uv_coordinates": 26904
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Mothership/mothership_stage_04.obj",
+      "vertices": 6962,
+      "triangles": 12952,
+      "uv_coordinates": 38856
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Processing/catalytic_reactor.obj",
+      "vertices": 1148,
+      "triangles": 2120,
+      "uv_coordinates": 6360
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Processing/fuel_condenser.obj",
+      "vertices": 886,
+      "triangles": 1656,
+      "uv_coordinates": 4968
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Processing/material_separator.obj",
+      "vertices": 1796,
+      "triangles": 3316,
+      "uv_coordinates": 9948
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Processing/plasma_furnace.obj",
+      "vertices": 1148,
+      "triangles": 2120,
+      "uv_coordinates": 6360
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Processing/processing_chamber.obj",
+      "vertices": 1148,
+      "triangles": 2120,
+      "uv_coordinates": 6360
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Processing/recycler_basic.obj",
+      "vertices": 1148,
+      "triangles": 2120,
+      "uv_coordinates": 6360
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Processing/spectral_sorter.obj",
+      "vertices": 536,
+      "triangles": 984,
+      "uv_coordinates": 2952
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Props/access_keypad.obj",
+      "vertices": 144,
+      "triangles": 264,
+      "uv_coordinates": 792
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Props/archive_terminal.obj",
+      "vertices": 216,
+      "triangles": 396,
+      "uv_coordinates": 1188
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Props/automation_terminal.obj",
+      "vertices": 216,
+      "triangles": 396,
+      "uv_coordinates": 1188
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Props/black_box.obj",
+      "vertices": 216,
+      "triangles": 396,
+      "uv_coordinates": 1188
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Props/bunk.obj",
+      "vertices": 72,
+      "triangles": 132,
+      "uv_coordinates": 396
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Props/cargo_crate.obj",
+      "vertices": 216,
+      "triangles": 396,
+      "uv_coordinates": 1188
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Props/cargo_rack.obj",
+      "vertices": 144,
+      "triangles": 264,
+      "uv_coordinates": 792
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Props/ceiling_light.obj",
+      "vertices": 48,
+      "triangles": 88,
+      "uv_coordinates": 264
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Props/data_pad.obj",
+      "vertices": 144,
+      "triangles": 264,
+      "uv_coordinates": 792
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Props/drone_dock.obj",
+      "vertices": 648,
+      "triangles": 1196,
+      "uv_coordinates": 3588
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Props/emergency_light.obj",
+      "vertices": 48,
+      "triangles": 88,
+      "uv_coordinates": 264
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Props/emergency_oxygen.obj",
+      "vertices": 614,
+      "triangles": 1156,
+      "uv_coordinates": 3468
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Props/flashlight.obj",
+      "vertices": 126,
+      "triangles": 240,
+      "uv_coordinates": 720
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Props/fuel_tank.obj",
+      "vertices": 210,
+      "triangles": 400,
+      "uv_coordinates": 1200
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Props/gas_vent.obj",
+      "vertices": 362,
+      "triangles": 664,
+      "uv_coordinates": 1992
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Props/generator.obj",
+      "vertices": 362,
+      "triangles": 664,
+      "uv_coordinates": 1992
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Props/gravity_unit.obj",
+      "vertices": 978,
+      "triangles": 1804,
+      "uv_coordinates": 5412
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Props/hatch_leaf.obj",
+      "vertices": 96,
+      "triangles": 176,
+      "uv_coordinates": 528
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Props/hazard_panel.obj",
+      "vertices": 362,
+      "triangles": 664,
+      "uv_coordinates": 1992
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Props/lab_pod.obj",
+      "vertices": 1374,
+      "triangles": 2544,
+      "uv_coordinates": 7632
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Props/launch_lever_base.obj",
+      "vertices": 48,
+      "triangles": 88,
+      "uv_coordinates": 264
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Props/launch_lever_handle.obj",
+      "vertices": 68,
+      "triangles": 128,
+      "uv_coordinates": 384
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Props/loadout_terminal.obj",
+      "vertices": 216,
+      "triangles": 396,
+      "uv_coordinates": 1188
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Props/locker.obj",
+      "vertices": 192,
+      "triangles": 352,
+      "uv_coordinates": 1056
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Props/oxygen_station.obj",
+      "vertices": 614,
+      "triangles": 1156,
+      "uv_coordinates": 3468
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Props/photo_frame.obj",
+      "vertices": 48,
+      "triangles": 88,
+      "uv_coordinates": 264
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Props/pilot_seat.obj",
+      "vertices": 96,
+      "triangles": 176,
+      "uv_coordinates": 528
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Props/radiation_canister.obj",
+      "vertices": 216,
+      "triangles": 396,
+      "uv_coordinates": 1188
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Props/radiator.obj",
+      "vertices": 216,
+      "triangles": 396,
+      "uv_coordinates": 1188
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Props/research_terminal.obj",
+      "vertices": 216,
+      "triangles": 396,
+      "uv_coordinates": 1188
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Props/robot_arm.obj",
+      "vertices": 136,
+      "triangles": 256,
+      "uv_coordinates": 768
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Props/rotor.obj",
+      "vertices": 198,
+      "triangles": 368,
+      "uv_coordinates": 1104
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Props/sample_vial.obj",
+      "vertices": 210,
+      "triangles": 400,
+      "uv_coordinates": 1200
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Props/shop_terminal.obj",
+      "vertices": 216,
+      "triangles": 396,
+      "uv_coordinates": 1188
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Props/solar_panel.obj",
+      "vertices": 216,
+      "triangles": 396,
+      "uv_coordinates": 1188
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Props/strategic_table.obj",
+      "vertices": 720,
+      "triangles": 1328,
+      "uv_coordinates": 3984
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Props/ventilation_unit.obj",
+      "vertices": 978,
+      "triangles": 1804,
+      "uv_coordinates": 5412
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Props/workbench.obj",
+      "vertices": 96,
+      "triangles": 176,
+      "uv_coordinates": 528
+    },
+    {
+      "file": "Assets/SpaceCleanerReferenceKit/Models/Props/wrist_pda.obj",
+      "vertices": 96,
+      "triangles": 176,
+      "uv_coordinates": 528
+    }
+  ]
+}

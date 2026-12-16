@@ -42,7 +42,7 @@ namespace SpaceCleaner.Gameplay
         {
             "Mk", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "FPS", "HUD", "VSync", "E", "F", "T", "J", "Esc", "Shift", "Ctrl", "Tab",
             "Space", "W", "A", "S", "D", "F2", "Alt", "SPACE", "CLEANER", "HD", "Full", "QHD", "UWQHD", "WUXGA", "WQXGA", "UW", "FHD", "DFHD",
-            "UW4K", "DQHD", "DUHD", "K", "v", "x", "O", "WASD", "English", "Language", "Unity", "LMB", "RMB", "B",
+            "UW4K", "DQHD", "DUHD", "K", "v", "x", "O", "WASD", "English", "Language", "Unity", "LMB", "RMB", "B", "Q", "F1", "SOS",
         };
 
         private static readonly Regex Placeholder = new Regex(@"\{\d*\}|\{[a-zA-Z_]+\}|%s|%d", RegexOptions.Compiled);

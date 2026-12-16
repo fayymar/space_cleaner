@@ -51,6 +51,27 @@ namespace SpaceCleaner.Gameplay
             set => SetFloat("sfx_volume", Clamp01(value));
         }
 
+        /// <summary>M17: space ambience, ship hum, ventilation.</summary>
+        public static float AmbienceVolume
+        {
+            get => Clamp01(GetFloat("ambience_volume", 0.8f));
+            set => SetFloat("ambience_volume", Clamp01(value));
+        }
+
+        /// <summary>M17: VEGA, radio and recorded voices.</summary>
+        public static float VoiceVolume
+        {
+            get => Clamp01(GetFloat("voice_volume", 1f));
+            set => SetFloat("voice_volume", Clamp01(value));
+        }
+
+        /// <summary>M17: interface clicks and the PDA.</summary>
+        public static float UiVolume
+        {
+            get => Clamp01(GetFloat("ui_volume", 0.8f));
+            set => SetFloat("ui_volume", Clamp01(value));
+        }
+
         /// <summary>Multiplier on the config's mouse sensitivity.</summary>
         public static float MouseScale
         {
@@ -293,7 +314,7 @@ namespace SpaceCleaner.Gameplay
 
         private static readonly string[] AllKeys =
         {
-            "master_volume", "music_volume", "sfx_volume", "mouse_scale", "invert_y", "fov", "language", "graphics_quality",
+            "master_volume", "music_volume", "sfx_volume", "ambience_volume", "voice_volume", "ui_volume", "mouse_scale", "invert_y", "fov", "language", "graphics_quality",
             "hud_scale", "hud_opacity", "hud_glow", "hud_animations", "hud_hints", "hud_hidden",
             "highlight_on", "highlight_intensity", "highlight_range",
             "long_press", "scan_fx", "scan_volume", "scan_debris", "reduced_flashes", "hand_motion",
@@ -332,6 +353,9 @@ namespace SpaceCleaner.Gameplay
         }
 
         private static bool _inMemory;
+
+        /// <summary>Tests and the stress/capture runs: nothing is read from or written to PlayerPrefs.</summary>
+        public static bool InMemory => _inMemory;
 
         /// <summary>Tests: ignore the player's stored settings and never write them (defaults, kept in memory only).</summary>
         public static void UseInMemoryDefaults(bool on)

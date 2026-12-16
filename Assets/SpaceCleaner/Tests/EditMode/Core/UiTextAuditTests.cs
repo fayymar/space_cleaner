@@ -134,6 +134,23 @@ namespace SpaceCleaner.Tests.Core
             Assert.That(q.Visible.Any(n => n.Critical), Is.True, "the death message is on screen within a fade");
         }
         [Test]
+        public void Notifications_CriticalHasItsOwnLane_ShownAtOnce_WithoutCuttingTheTwoOrdinary()
+        {
+            // M15.1: ordinary messages top right (≤ 2), critical in the centre lane, one at a time
+            var q = new NotificationQueue();
+            q.Post("one", false, 9f, 0f);
+            q.Post("two", false, 9f, 0f);
+            q.Post("three waits", false, 9f, 0f);
+            q.Tick(0f);
+            q.Post("death", false, 7f, 1f, critical: true);
+            q.Post("second critical waits", false, 7f, 1f, critical: true);
+            q.Tick(1f);
+            Assert.That(q.Visible.Count(n => n.Critical), Is.EqualTo(1), "one critical at a time, at once");
+            Assert.That(q.Visible.Count(n => !n.Critical), Is.EqualTo(2), "the ordinary two stay");
+            Assert.That(q.Visible.Any(n => n.Text == "three waits"), Is.False);
+        }
+
+        [Test]
         public void Notifications_LongTextsStayLonger_AndTheQueueIsBounded()
         {
             Assert.That(NotificationQueue.ReadingSeconds(new string('а', 160), 4f), Is.GreaterThan(9f));

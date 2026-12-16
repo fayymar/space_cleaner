@@ -92,7 +92,7 @@ namespace SpaceCleaner.Gameplay
         /// <summary>Pieces of at least this many units are taken with both hands.</summary>
         public const long BulkyUnits = 3;
 
-        public enum HandAction { None, Idle, Prepare, Grab, Point, Handle, Scan, Lowered, Recycle, Support }
+        public enum HandAction { None, Idle, Prepare, Grab, Point, Handle, Scan, Lowered, Recycle, Support, Pda }
 
         /// <summary>M13: the tool in hand is held with both hands (winch, gravity collector, net, shredder).</summary>
         public bool TwoHanded => _shown != ToolKind.Hands && _root != null && _root.Session != null
@@ -155,6 +155,15 @@ namespace SpaceCleaner.Gameplay
         private EvaHandRig.Pose _context = EvaHandRig.Pose.Relaxed;
         private float _contextBlend;
         private float _scan = -1f;     // wrist computer timeline 0..1
+        private float _pda;            // M16: 0 lowered … 1 raised for the PDA (real time)
+
+        /// <summary>M16: seconds the wrist takes to come up for the PDA (and to go down again).</summary>
+        public const float PdaRaiseSeconds = 0.22f;
+
+        private static readonly Vector3 PdaLiftOffset = new Vector3(0.03f, -0.035f, 0.02f);
+
+        /// <summary>M16: how far the wrist is raised for the PDA (0–1); the holographic panel fades in with it.</summary>
+        public float PdaRaise => _pda;
         private float _recycle = -1f;
         private long _lastUnits = -1;
         private int _lastPulses = -1;
@@ -506,7 +515,10 @@ namespace SpaceCleaner.Gameplay
 
             // inside the ship / capsule the hands drop while walking and come up for buttons and grabs
             bool inside = _root != null && _root.PlayerInOxygenZone;
-            bool needed = _grab >= 0f || _press >= 0f || _scan >= 0f || _recycle >= 0f || _contextBlend > 0.05f || !bare;
+            // M16: the PDA raises the left wrist (real clock: the world runs slowed while it is open)
+            bool pdaWanted = _root != null && _root.PdaOpen && !hidden;
+            _pda = Mathf.MoveTowards(_pda, pdaWanted ? 1f : 0f, Mathf.Max(1e-4f, Time.unscaledDeltaTime) / PdaRaiseSeconds);
+            bool needed = _grab >= 0f || _press >= 0f || _scan >= 0f || _recycle >= 0f || _contextBlend > 0.05f || !bare || _pda > 0f;
             _lower = Mathf.MoveTowards(_lower, inside && !needed ? 1f : 0f, dt * 3f);
 
             float ease = 1f - (1f - _raise) * (1f - _raise);
@@ -734,10 +746,14 @@ namespace SpaceCleaner.Gameplay
             }
 
             Place(_left, basePos, baseEuler, ease, aspectK);
+            float pdaW = Smooth(_pda);
+            bool pdaLift = pdaW > scanW;
+            scanW = Mathf.Max(scanW, pdaW);
             if (scanW > 0f)
             {
-                // lift the wrist to the eyes and turn the screen towards them
-                Vector3 lifted = LeftScanPosition;
+                // lift the wrist to the eyes and turn the screen towards them (the PDA holds it a little lower and nearer
+                // the middle, where the holographic panel is projected from)
+                Vector3 lifted = pdaLift ? LeftScanPosition + PdaLiftOffset : LeftScanPosition;
                 lifted.x *= aspectK;
                 _left.localPosition = Vector3.Lerp(_left.localPosition, lifted, scanW);
                 Quaternion baseRot = _left.localRotation;
@@ -747,7 +763,7 @@ namespace SpaceCleaner.Gameplay
                 _left.localRotation = Quaternion.Slerp(baseRot, facing, scanW);
             }
 
-            LeftAction = _lower > 0.6f ? HandAction.Lowered : scanW > 0.5f ? HandAction.Scan : grabbing ? HandAction.Grab
+            LeftAction = _lower > 0.6f ? HandAction.Lowered : pdaLift && scanW > 0.5f ? HandAction.Pda : scanW > 0.5f ? HandAction.Scan : grabbing ? HandAction.Grab
                 : _recycle >= 0f ? HandAction.Recycle : !bare && TwoHanded ? HandAction.Support : HandAction.Idle;
         }
 
@@ -775,7 +791,7 @@ namespace SpaceCleaner.Gameplay
 
             if (_rigL != null && _left.gameObject.activeSelf)
             {
-                if (_scan >= 0f)
+                if (_scan >= 0f || _pda > 0f)
                 {
                     _rigL.Apply(EvaHandRig.Pose.Relaxed, EvaHandRig.Pose.Fist, 0.18f, 0f, 0f, sharp); // relaxed, a little closed: the wrist is the point
                 }
@@ -800,7 +816,7 @@ namespace SpaceCleaner.Gameplay
                 _renderer.SetPropertyBlock(_block);
             }
 
-            float handGlow = 2.4f + 0.4f * Mathf.Sin(t * 1.7f) + (_scan >= 0f ? 1.2f : 0f);
+            float handGlow = 2.4f + 0.4f * Mathf.Sin(t * 1.7f) + (_scan >= 0f ? 1.2f : 0f) + 1.6f * _pda; // M16: the projector lights up
             _block.Clear();
             _block.SetColor(EmissionColorId, new Color(handGlow, handGlow, handGlow, 1f));
             if (_rigR != null && _rigR.Renderer != null)

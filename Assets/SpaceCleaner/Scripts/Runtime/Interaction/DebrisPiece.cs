@@ -21,6 +21,61 @@ namespace SpaceCleaner.Gameplay
 
         public int DebrisId => debrisId;
 
+        // ------------------------------------------------------------------ M15.3 near-tier detail LOD
+
+        private MeshRenderer _main;
+        private Renderer[] _fragments;
+        private int _detail = -1;
+
+        /// <summary>M15.3: 2 = model + fragments + shadow, 1 = model + shadow, 0 = model only (projected size decides).</summary>
+        public int DetailLevel => _detail;
+
+        /// <summary>
+        /// Switches what a small piece costs to draw, never what it is: the model stays, so it can always be seen and
+        /// picked up; only its tiny fragments and its shadow go when they would cover a few pixels. No allocation.
+        /// </summary>
+        public void SetDetail(int level)
+        {
+            if (level == _detail)
+            {
+                return;
+            }
+
+            if (_main == null)
+            {
+                _main = GetComponent<MeshRenderer>();
+            }
+
+            var cluster = transform.Find(DebrisCluster.ChildName);
+            if (_fragments == null || (_fragments.Length == 0 && cluster != null))
+            {
+                _fragments = cluster != null ? cluster.GetComponentsInChildren<Renderer>(true) : System.Array.Empty<Renderer>();
+            }
+
+            _detail = level;
+            if (_main != null)
+            {
+                _main.shadowCastingMode = level >= 1 ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+
+            if (cluster != null && cluster.gameObject.activeSelf != (level >= 2))
+            {
+                cluster.gameObject.SetActive(level >= 2);
+            }
+        }
+
+        /// <summary>Pooled reuse: the next <see cref="SetDetail"/> re-reads the renderers and re-applies everything.</summary>
+        public void ResetDetail()
+        {
+            _detail = -1;
+            _fragments = null;
+            var cluster = transform.Find(DebrisCluster.ChildName);
+            if (cluster != null && !cluster.gameObject.activeSelf)
+            {
+                cluster.gameObject.SetActive(true);
+            }
+        }
+
         /// <summary>True while the piece is flying into the suit.</summary>
         public bool IsBeingCollected => _flight != null;
 

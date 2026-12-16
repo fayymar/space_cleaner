@@ -41,6 +41,10 @@ namespace SpaceCleaner.Gameplay
         [Tooltip("Seconds a grabbed piece takes to fly into the suit.")]
         [SerializeField, Range(0.05f, 1.5f)] private float collectFlightSeconds = 0.3f;
 
+        [Header("PDA")]
+        [Tooltip("M16: world time scale while the wrist PDA is open (master plan: five times slower = 0.2).")]
+        [SerializeField, Range(0.05f, 1f)] private float pdaTimeScale = 0.2f;
+
         [Header("Saving")]
         [Tooltip("Autosave interval in seconds (0 = only on events: recycle, purchase, death, quit).")]
         [SerializeField, Min(0f)] private float autosaveIntervalSeconds = 60f;
@@ -53,6 +57,7 @@ namespace SpaceCleaner.Gameplay
         public FlightSettings Flight => flight;
         public WalkSettings Walk => walk;
         public float AutopilotSeconds => autopilotSeconds;
+        public float PdaTimeScale => pdaTimeScale <= 0f ? 0.2f : pdaTimeScale;
         public float AutopilotSecondsPerKm => autopilotSecondsPerKm;
         public int DataVersion => dataVersion;
         public float MouseSensitivity => mouseSensitivity;

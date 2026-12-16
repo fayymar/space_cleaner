@@ -63,6 +63,13 @@ namespace SpaceCleaner.Core
             // employee needs it reported or sold), so "all five in one save" could never be earned.
             new AchievementDefinition("ALL_ENDINGS", "Все финалы", "Every Ending", (s, seen) => seen.Count >= EndingCount),
             new AchievementDefinition("CLEAN_100", "Ни одного болта", "Not a Single Bolt", s => s.CleanedFraction >= 1.0),
+            // M18–M22 (M26 list): industry, assignments, exploration, ship stages
+            new AchievementDefinition("FIRST_MODULE", "Цех заработал", "The Plant Is Running", s => s.InstalledModuleCount >= 1),
+            new AchievementDefinition("ALL_MODULES", "Безотходное производство", "Zero Waste", s => s.InstalledModuleCount >= s.ModuleCatalog.Modules.Count && s.ModuleCatalog.Modules.Count > 0),
+            new AchievementDefinition("FIRST_CONTRACT", "Подпись в контракте", "Signed and Delivered", s => s.QuestCatalog.Quests.Exists(q => q.Category == QuestCategory.Contract && s.GetQuestStatus(q.Id) == QuestStatus.Completed)),
+            new AchievementDefinition("FIRST_SITE", "Кто-то здесь был", "Someone Was Here", s => s.Exploration.Sites.Exists(site => s.IsSiteFound(site.Id))),
+            new AchievementDefinition("CAPSULE_IV", "Мобильная станция", "Mobile Station", s => s.CapsuleStage == CapsuleStage.MobileStation),
+            new AchievementDefinition("MOTHERSHIP_IV", "Орбитальный комплекс", "Orbital Complex", s => s.MothershipStage == MothershipStage.MegaComplex),
         };
 
         public static AchievementDefinition Find(string id)

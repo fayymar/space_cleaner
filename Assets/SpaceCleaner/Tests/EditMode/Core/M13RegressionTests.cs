@@ -192,6 +192,63 @@ namespace SpaceCleaner.Tests.Core
             AssertInvariants(s);
         }
 
+        /// <summary>
+        /// M15.1 (independent review of the M14.1 fixes): a beacon placed on an uncut wreck had the attached part at the
+        /// head of its nearest-first list. The cursor never moved past it, so the gatherer only ever looked at a fixed
+        /// 256-entry window and stopped for good once that window was taken, with hundreds of free pieces in reach.
+        /// </summary>
+        [Test]
+        public void Beacon_OnAnUncutWreck_KeepsGatheringPastTheAttachedPart()
+        {
+            var s = NewSession("beacon_1");
+            BuyAllHolds(s);
+            s.ForceUnlockAllSectors();
+            float r2 = s.BeaconRadius * s.BeaconRadius;
+            int chosenSector = -1, part = -1, inReach = 0;
+            for (int sector = 1; sector < s.SectorCount && part < 0; sector++)
+            {
+                var layout = s.GetSectorLayout(sector);
+                var free = new List<Float3>();
+                for (int c = 0; c < layout.ChunkCount; c++)
+                {
+                    foreach (var spawn in layout.GenerateChunk(c))
+                    {
+                        free.Add(spawn.Position);
+                    }
+                }
+
+                foreach (var w in s.Wrecks.Where(w => w.SectorIndex == sector))
+                {
+                    var at = s.GetSpawn(w.FirstChunkId).Position;
+                    int n = free.Count(p => (p - at).SqrMagnitude <= r2);
+                    if (n > 400 && s.Ledger.GetLocation(w.FirstChunkId) == DebrisLocation.Attached)
+                    {
+                        chosenSector = sector;
+                        part = w.FirstChunkId;
+                        inReach = n;
+                        break;
+                    }
+                }
+            }
+
+            Assume.That(part, Is.GreaterThanOrEqualTo(0), "a wreck with more than 400 free pieces in beacon reach");
+            TestContext.WriteLine($"sector {chosenSector}: wreck part {part}, {inReach} pieces in reach");
+            Assert.That(s.TryDeployBeacon(chosenSector, s.GetSpawn(part).Position), Is.EqualTo(EquipmentOutcome.Ok));
+
+            int gathered = 0;
+            s.PieceGathered += (kind, id) => gathered++;
+            for (int step = 0; step < 4000 && gathered < 320; step++)
+            {
+                s.TickEquipment(5, true);
+                s.TakeFromBeacon(0); // keep the beacon's store empty so only the list can stop it
+                s.RecycleCarried();
+            }
+
+            Assert.That(s.Ledger.GetLocation(part), Is.EqualTo(DebrisLocation.Attached), "the part itself is never pulled off the wreck");
+            Assert.That(gathered, Is.GreaterThanOrEqualTo(320), "the beacon walked past the attached part and the 256-entry window");
+            AssertInvariants(s);
+        }
+
         [Test]
         public void Beacon_TakesAPieceAnotherOwnerReleased()
         {

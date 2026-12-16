@@ -22,15 +22,18 @@ namespace SpaceCleaner.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Journal_OpensWithJ_PausesTheWorld_AndRecordsAnswers()
+        public IEnumerator Journal_OpensWithJ_AsThePdaMail_SlowsTheWorld_AndRecordsAnswers()
         {
+            // M16 (master plan §4): the mail moved into the wrist PDA. J opens it on the Mail tab; the world runs at
+            // the PDA's slow time scale (it used to stop) and answers are recorded exactly once, as before.
             yield return BuildWorld();
             Root.Session.Story.Delivered.Add("corp_survey");
             Press(new PlayerInputFrame { JournalPressed = true });
             yield return null;
             yield return null;
-            Assert.That(Root.JournalOpen, Is.True);
-            Assert.That(Time.timeScale, Is.EqualTo(0f), "The world stands still while reading.");
+            Assert.That(Root.PdaOpen, Is.True, "J opens the PDA");
+            Assert.That(Root.PdaTab, Is.EqualTo(PdaTab.Mail), "on the mail");
+            Assert.That(Time.timeScale, Is.EqualTo(Root.PdaTimeScale).Within(0.001f), "The world runs slowed while reading.");
             Assert.That(Root.Story.PendingChoice.Id, Is.EqualTo("corp_survey"));
 
             Assert.That(Root.ChooseStoryOption("corp_survey", "five_stars"), Is.True);
@@ -40,7 +43,7 @@ namespace SpaceCleaner.Tests.PlayMode
             Press(new PlayerInputFrame { JournalPressed = true });
             yield return null;
             yield return null;
-            Assert.That(Root.JournalOpen, Is.False);
+            Assert.That(Root.PdaOpen, Is.False);
             Assert.That(Time.timeScale, Is.EqualTo(1f));
         }
 

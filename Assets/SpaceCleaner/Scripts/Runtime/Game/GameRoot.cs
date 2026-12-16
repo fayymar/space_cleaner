@@ -580,6 +580,7 @@ namespace SpaceCleaner.Gameplay
 
             if (paused)
             {
+                PdaOpen = false; // M16: pause wins; ApplyTimeScale below sets 0
                 InventoryOpen = false;
                 ShopOpen = false;
                 NavigationOpen = false;
@@ -597,7 +598,8 @@ namespace SpaceCleaner.Gameplay
         /// The world stops while a full-screen panel takes the controls. M11: the F1 panel (development builds) too:
         /// it disables movement, so oxygen and debris streams must not keep hurting the player meanwhile.
         /// </summary>
-        private void ApplyTimeScale() => Time.timeScale = IsPaused || JournalOpen || EndingOpen || TitleOpen || DebugOpen ? 0f : 1f;
+        private void ApplyTimeScale() => Time.timeScale = IsPaused || JournalOpen || EndingOpen || TitleOpen || DebugOpen ? 0f
+            : PdaOpen ? PdaTimeScale : 1f; // M16: the world runs slowed (0.2) while the wrist PDA is up
 
         /// <summary>Leaves the title screen and starts playing (the loaded save or the new game).</summary>
         public void CloseTitle()
@@ -948,6 +950,7 @@ namespace SpaceCleaner.Gameplay
             Session.DebrisCollected += OnDebrisCollected;
             Session.DebrisRecycled += OnDebrisRecycled;
             Session.PlayerDied += OnPlayerDied;
+            ResetPdaState(); // M16
             Session.UpgradePurchased += OnUpgradePurchased;
             Session.OxygenStatusChanged += OnOxygenStatusChanged;
             Session.WreckPartCut += OnWreckPartCut;
@@ -1092,6 +1095,10 @@ namespace SpaceCleaner.Gameplay
                 {
                     // The ending screen closes only with its button.
                 }
+                else if (PdaOpen)
+                {
+                    SetPdaOpen(false); // M16
+                }
                 else if (JournalOpen)
                 {
                     SetJournalOpen(false);
@@ -1134,8 +1141,18 @@ namespace SpaceCleaner.Gameplay
 
             if (frame.JournalPressed && !EndingOpen)
             {
-                SetJournalOpen(!JournalOpen);
+                // M16: the mail lives in the wrist PDA (J = PDA on the Mail tab; J again closes it)
+                bool onMail = PdaOpen && PdaTab == PdaTab.Mail;
+                SetPdaOpen(!onMail, PdaTab.Mail);
             }
+
+            if (frame.PdaPressed && !EndingOpen)
+            {
+                SetPdaOpen(!PdaOpen); // M16
+            }
+
+            TickPdaFavorites();
+            TickM17M21(); // M17 helmet acoustics, M21 quests
 
             if (frame.InventoryPressed)
             {
@@ -1380,6 +1397,7 @@ namespace SpaceCleaner.Gameplay
 
         private void OnPlayerDied(IReadOnlyList<int> returnedIds)
         {
+            ClosePdaQuietly(); // M16: never leave the slowed clock behind after a death
             if (debrisField != null)
             {
                 foreach (int id in returnedIds)
@@ -2010,7 +2028,7 @@ namespace SpaceCleaner.Gameplay
             if (input != null)
             {
                 input.SetGameplayEnabled(!IsPaused && !DebugOpen && !ShopOpen && !NavigationOpen && !JournalOpen && !EndingOpen && !TitleOpen && !MapOpen && !ResearchOpen
-                                         && !EquipmentOpen);
+                                         && !EquipmentOpen && !PdaOpen);
             }
         }
 

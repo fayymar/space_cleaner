@@ -5,7 +5,7 @@ namespace SpaceCleaner.Gameplay
 {
     /// <summary>
     /// Keyboard and mouse bindings from docs/GDD.md, built in code with the Input System package
-    /// (no .inputactions asset to keep in sync). Rebinding is planned for a later milestone.
+    /// (no .inputactions asset to keep in sync). M16: the player's key changes are overrides kept by <see cref="InputBindings"/>.
     ///
     /// Two maps: "Player" (gameplay, disabled while paused) and "System" (Esc, debug key, journal; always on).
     /// </summary>
@@ -35,6 +35,7 @@ namespace SpaceCleaner.Gameplay
         private readonly InputAction _debug;
         private readonly InputAction _journal;
         private readonly InputAction _hideHud;
+        private readonly InputAction _pda;
 
         public InputSystemPlayerInput()
         {
@@ -73,22 +74,88 @@ namespace SpaceCleaner.Gameplay
             _debug = _system.AddAction("Debug", InputActionType.Button, "<Keyboard>/f1");
             _journal = _system.AddAction("Journal", InputActionType.Button, "<Keyboard>/j");
             _hideHud = _system.AddAction("HideHud", InputActionType.Button, "<Keyboard>/f2"); // A12: new key only, existing ones unchanged
+            _pda = _system.AddAction("Pda", InputActionType.Button, "<Keyboard>/q"); // M16: Q was free (F/T/B/E/J/Tab/F1/F2/F9 kept)
 
             _player.Enable();
             _system.Enable();
+            InputBindings.Attach(this);
         }
+
+        internal InputAction FindAction(string name) => _player.FindAction(name) ?? _system.FindAction(name);
+
+        internal string SaveOverrides() => "{\"player\":" + Quote(_player.SaveBindingOverridesAsJson()) + ",\"system\":" + Quote(_system.SaveBindingOverridesAsJson()) + "}";
+
+        internal void LoadOverrides(string json)
+        {
+            var w = JsonUtility.FromJson<Wrapper>(json);
+            if (w == null)
+            {
+                return;
+            }
+
+            if (!string.IsNullOrEmpty(w.player))
+            {
+                _player.LoadBindingOverridesFromJson(w.player);
+            }
+
+            if (!string.IsNullOrEmpty(w.system))
+            {
+                _system.LoadBindingOverridesFromJson(w.system);
+            }
+        }
+
+        internal void ClearOverrides()
+        {
+            _player.RemoveAllBindingOverrides();
+            _system.RemoveAllBindingOverrides();
+        }
+
+        private bool _wasPlayerEnabled;
+
+        /// <summary>Rebinding: every action is off while the new key is awaited, then the previous state comes back.</summary>
+        internal void SetAllEnabled(bool on)
+        {
+            if (!on)
+            {
+                _wasPlayerEnabled = _player.enabled;
+                _player.Disable();
+                _system.Disable();
+                return;
+            }
+
+            _system.Enable();
+            if (_wasPlayerEnabled)
+            {
+                _player.Enable();
+            }
+        }
+
+        [System.Serializable]
+        private sealed class Wrapper
+        {
+            public string player;
+            public string system;
+        }
+
+        private static string Quote(string s) => "\"" + (s ?? string.Empty).Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
 
         public InputActionMap PlayerMap => _player;
         public InputActionMap SystemMap => _system;
 
         public PlayerInputFrame ReadFrame()
         {
+            if (InputBindings.IsRebinding || InputBindings.LastRebindFrame >= Time.frameCount - 1)
+            {
+                return default; // the key pressed for a rebind (or Esc that cancelled it) is not also a game command
+            }
+
             var f = new PlayerInputFrame
             {
                 PausePressed = _pause.WasPressedThisFrame(),
                 DebugPressed = _debug.WasPressedThisFrame(),
                 JournalPressed = _journal.WasPressedThisFrame(),
                 HideHudPressed = _hideHud.WasPressedThisFrame(),
+                PdaPressed = _pda.WasPressedThisFrame(),
             };
 
             if (!_player.enabled)
@@ -125,6 +192,12 @@ namespace SpaceCleaner.Gameplay
 
         public void SetGameplayEnabled(bool enabled)
         {
+            if (InputBindings.IsRebinding)
+            {
+                _wasPlayerEnabled = enabled; // applied when the rebind ends
+                return;
+            }
+
             if (enabled)
             {
                 _player.Enable();
@@ -137,6 +210,7 @@ namespace SpaceCleaner.Gameplay
 
         public void Dispose()
         {
+            InputBindings.Detach(this);
             _player.Disable();
             _system.Disable();
             _player.Dispose();

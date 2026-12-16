@@ -79,6 +79,11 @@ namespace SpaceCleaner.Gameplay
             Check = RoundRect(32, 6, Orange, Color.white, 0f, 0.2f);
             ToggleOff = ToggleTex(false);
             ToggleOn = ToggleTex(true);
+            ToggleHover = ToggleHoverTex();
+            // M16 PDA hologram: dark translucent glass, cyan edge (reference pack 07_pda_hud)
+            HoloPanel = RoundRect(48, 12, new Color(0.02f, 0.07f, 0.1f, 0.84f), new Color(Cyan.r, Cyan.g, Cyan.b, 0.85f), 1.5f, 0.08f);
+            HoloTab = RoundRect(48, 8, new Color(0.03f, 0.12f, 0.16f, 0.82f), new Color(Cyan.r, Cyan.g, Cyan.b, 0.45f), 1.5f, 0.1f);
+            HoloTabHover = RoundRect(48, 8, new Color(0.05f, 0.2f, 0.25f, 0.9f), Cyan, 2f, 0.12f);
             Gradient = VerticalFade(64);
             IconOxygen = Icon(IconKind.Oxygen);
             IconCargo = Icon(IconKind.Cargo);
@@ -135,6 +140,13 @@ namespace SpaceCleaner.Gameplay
             s.active.background = ButtonActive;
             s.onNormal.background = ButtonActive;
             s.onHover.background = ButtonActive;
+            // M15.1: tab/selector buttons are GUILayout.Toggle; without these the "on" + pressed/focused states
+            // fell back to the default Unity skin art for a frame.
+            s.onActive.background = ButtonActive;
+            s.onFocused.background = ButtonActive;
+            s.onActive.textColor = new Color(0.08f, 0.06f, 0.04f);
+            s.onFocused.textColor = new Color(0.08f, 0.06f, 0.04f);
+            s.onHover.textColor = new Color(0.08f, 0.06f, 0.04f);
             s.normal.textColor = Text;
             s.hover.textColor = Color.white;
             s.focused.textColor = Color.white;
@@ -156,22 +168,55 @@ namespace SpaceCleaner.Gameplay
             s.onNormal.textColor = Text;
             s.hover.textColor = Color.white;
             s.onHover.textColor = Color.white;
-            // themed check box: dark rounded box, orange when on
-            s.normal.background = ToggleOff;
-            s.hover.background = ToggleOff;
-            s.active.background = ToggleOn;
-            s.onNormal.background = ToggleOn;
-            s.onHover.background = ToggleOn;
-            s.onActive.background = ToggleOn;
-            // left 38 px (the box) is never stretched; the transparent right column stretches under the text
-            s.border = new RectOffset(38, 1, 15, 15);
+            s.active.textColor = Color.white;
+            s.onActive.textColor = Color.white;
+            s.focused.textColor = Color.white;
+            s.onFocused.textColor = Color.white;
+            // M15.1: the style draws text only. The box used to be a 9-sliced strip (border 38/1/15/15 on a
+            // 40x32 texture): in a 40 px row its two middle rows stretched, so the box grew taller than wide and
+            // the check mark smeared into a thin "√". The base skin's focused/onFocused states also kept Unity's
+            // default checkbox art. The square box is now drawn separately by DrawCheckBox at a fixed size.
+            s.normal.background = null;
+            s.hover.background = null;
+            s.active.background = null;
+            s.focused.background = null;
+            s.onNormal.background = null;
+            s.onHover.background = null;
+            s.onActive.background = null;
+            s.onFocused.background = null;
+            s.border = new RectOffset(0, 0, 0, 0);
             s.overflow = new RectOffset(0, 0, 0, 0);
-            s.padding = new RectOffset(40, 0, 0, 0);
+            s.padding = new RectOffset(CheckBoxSize + 16, 0, 0, 0);
             s.fixedHeight = 0;
             s.alignment = TextAnchor.MiddleLeft;
             s.imagePosition = ImagePosition.TextOnly;
             return s;
         }
+
+        /// <summary>Box side in GUI pixels (square, never stretched).</summary>
+        public const int CheckBoxSize = 26;
+
+        /// <summary>Square check box at the left of a toggle row; hover gets an orange outline and a faint row tint.</summary>
+        public static void DrawCheckBox(Rect row, bool on, bool hover)
+        {
+            Ensure();
+            if (hover)
+            {
+                GUI.DrawTexture(new Rect(row.x - 4, row.y + 2, row.width + 8, row.height - 4), BarFill, ScaleMode.StretchToFill, true, 0f, new Color(1f, 1f, 1f, 0.05f), 0f, 6f);
+            }
+
+            var box = new Rect(row.x + 4, row.y + Mathf.Round((row.height - CheckBoxSize) * 0.5f), CheckBoxSize, CheckBoxSize);
+            GUI.DrawTexture(box, on ? ToggleOn : ToggleOff, ScaleMode.StretchToFill, true);
+            if (hover && !on)
+            {
+                GUI.DrawTexture(box, ToggleHover, ScaleMode.StretchToFill, true);
+            }
+        }
+
+        public static Texture2D ToggleHover { get; private set; }
+        public static Texture2D HoloPanel { get; private set; }
+        public static Texture2D HoloTab { get; private set; }
+        public static Texture2D HoloTabHover { get; private set; }
 
         /// <summary>Themes the shared skin parts drawn by GUILayout without explicit styles (sliders, scrollbars).</summary>
         public static void ThemeSkin(GUISkin skin)
@@ -274,38 +319,73 @@ namespace SpaceCleaner.Gameplay
             return outside + Mathf.Min(Mathf.Max(qx, qy), 0f) - r;
         }
 
-        /// <summary>Wide strip: a 26 px check box on the left (the rest transparent), 9-sliced on the right edge only.</summary>
+        /// <summary>
+        /// Square check box, 64 px (drawn at 26 px, so it stays crisp at large UI scales). On: orange fill with a
+        /// dark anti-aliased check mark made of two capsule strokes; off: dark fill with a grey outline.
+        /// </summary>
         private static Texture2D ToggleTex(bool on)
         {
-            const int w = 40, h = 32;
-            var t = New(w, h);
-            var px = new Color[w * h];
-            for (int y = 0; y < h; y++)
+            const int n = 64;
+            var t = New(n, n);
+            var px = new Color[n * n];
+            var ink = new Color(0.08f, 0.06f, 0.04f);
+            // texture row 0 is the bottom: points are (u right, v up) in 0..1
+            var p0 = new Vector2(0.24f, 0.52f);
+            var p1 = new Vector2(0.42f, 0.30f);
+            var p2 = new Vector2(0.77f, 0.72f);
+            for (int y = 0; y < n; y++)
             {
-                for (int x = 0; x < w; x++)
+                for (int x = 0; x < n; x++)
                 {
-                    float d = RoundRectDistance(x + 0.5f - 3f, y + 0.5f - 3f, 26f, 26f, 6f);
+                    float d = RoundRectDistance(x + 0.5f, y + 0.5f, n, n, 13f);
                     float inside = Mathf.Clamp01(0.5f - d);
-                    float edge = Mathf.Clamp01(1f - Mathf.Abs(d + 1f) / 1.5f);
+                    float edge = Mathf.Clamp01(1f - Mathf.Abs(d + 2f) / 2.5f);
                     var c = on ? Orange : new Color(0.06f, 0.07f, 0.09f, 0.95f);
                     c = Color.Lerp(c, on ? new Color(1f, 0.75f, 0.5f) : PanelBorder, edge);
                     if (on)
                     {
-                        // check mark
-                        float u = (x - 3f) / 26f, v = (y - 3f) / 26f;
-                        float a = Mathf.Abs((v - 0.25f) - (u - 0.38f) * -1f) < 0.08f && u > 0.2f && u < 0.42f ? 1f : 0f;
-                        float b = Mathf.Abs((v - 0.25f) - (u - 0.38f) * 1.5f) < 0.09f && u > 0.38f && u < 0.8f ? 1f : 0f;
-                        c = Color.Lerp(c, new Color(0.08f, 0.06f, 0.04f), Mathf.Max(a, b));
+                        var p = new Vector2((x + 0.5f) / n, (y + 0.5f) / n);
+                        float s = Mathf.Min(SegmentDistance(p, p0, p1), SegmentDistance(p, p1, p2)) * n;
+                        float mark = Mathf.Clamp01(4.6f - s);
+                        c = Color.Lerp(c, ink, mark);
                     }
 
                     c.a *= inside;
-                    px[y * w + x] = c;
+                    px[y * n + x] = c;
                 }
             }
 
             t.SetPixels(px);
             t.Apply(false, true);
             return t;
+        }
+
+        /// <summary>Orange outline only, laid over an empty box while hovered.</summary>
+        private static Texture2D ToggleHoverTex()
+        {
+            const int n = 64;
+            var t = New(n, n);
+            var px = new Color[n * n];
+            for (int y = 0; y < n; y++)
+            {
+                for (int x = 0; x < n; x++)
+                {
+                    float d = RoundRectDistance(x + 0.5f, y + 0.5f, n, n, 13f);
+                    float edge = Mathf.Clamp01(1f - Mathf.Abs(d + 2.5f) / 3f);
+                    px[y * n + x] = new Color(Orange.r, Orange.g, Orange.b, edge);
+                }
+            }
+
+            t.SetPixels(px);
+            t.Apply(false, true);
+            return t;
+        }
+
+        private static float SegmentDistance(Vector2 p, Vector2 a, Vector2 b)
+        {
+            var ab = b - a;
+            float h = Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude);
+            return (p - a - ab * h).magnitude;
         }
 
         private static Texture2D VerticalGloss(int size)

@@ -47,6 +47,9 @@ namespace SpaceCleaner.Gameplay
         /// <summary>A12: F2 pressed this frame: hide / show the HUD for screenshots.</summary>
         public bool HideHudPressed;
 
+        /// <summary>M16: Q pressed this frame: raise / lower the wrist PDA. Works while the PDA has the controls.</summary>
+        public bool PdaPressed;
+
         /// <summary>1–5 when a tool key was pressed this frame, otherwise 0.</summary>
         public int ToolSlotPressed;
 
@@ -101,6 +104,7 @@ namespace SpaceCleaner.Gameplay
             f.DebugPressed |= _oneShot.DebugPressed;
             f.JournalPressed |= _oneShot.JournalPressed;
             f.HideHudPressed |= _oneShot.HideHudPressed;
+            f.PdaPressed |= _oneShot.PdaPressed;
             if (_oneShot.ToolSlotPressed != 0)
             {
                 f.ToolSlotPressed = _oneShot.ToolSlotPressed;
@@ -120,11 +124,13 @@ namespace SpaceCleaner.Gameplay
                 bool debug = f.DebugPressed;
                 bool journal = f.JournalPressed;
                 bool hud = f.HideHudPressed;
+                bool pda = f.PdaPressed;
                 f = default;
                 f.PausePressed = pause;
                 f.DebugPressed = debug;
                 f.JournalPressed = journal;
                 f.HideHudPressed = hud;
+                f.PdaPressed = pda;
             }
 
             return f;

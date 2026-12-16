@@ -93,12 +93,11 @@ namespace SpaceCleaner.Gameplay
         public void Tick(float now)
         {
             // a waiting critical message (death, oxygen, cargo) pushes an ordinary one off the screen: it fades out now
-            bool importantWaiting = _notes.Exists(n => !n.Shown && n.Important);
-            bool criticalWaiting = _notes.Exists(n => !n.Shown && n.Critical);
-            if (importantWaiting && _notes.FindAll(n => n.Shown).Count >= MaxVisible)
+            // (M15.1: critical ones no longer need a slot here, they have their own lane)
+            bool importantWaiting = _notes.Exists(n => !n.Shown && n.Important && !n.Critical);
+            if (importantWaiting && _notes.FindAll(n => n.Shown && !n.Critical).Count >= MaxVisible)
             {
-                var ordinary = _notes.Find(n => n.Shown && !n.Important && n.EndsAt > now + FadeSeconds)
-                               ?? (criticalWaiting ? _notes.Find(n => n.Shown && !n.Critical && n.EndsAt > now + FadeSeconds) : null);
+                var ordinary = _notes.Find(n => n.Shown && !n.Important && n.EndsAt > now + FadeSeconds);
                 if (ordinary != null)
                 {
                     ordinary.ShownAt = now + FadeSeconds - ordinary.Duration;
@@ -107,20 +106,42 @@ namespace SpaceCleaner.Gameplay
 
             _notes.RemoveAll(n => n.Shown && now > n.EndsAt);
             _visible.Clear();
+            int ordinaryShown = 0;
+            bool criticalShown = false;
             foreach (var n in _notes)
             {
                 if (n.Shown)
                 {
                     _visible.Add(n);
+                    if (n.Critical)
+                    {
+                        criticalShown = true;
+                    }
+                    else
+                    {
+                        ordinaryShown++;
+                    }
                 }
             }
 
-            while (_visible.Count < MaxVisible)
+            // M15.1: critical messages have their own lane in the centre of the HUD: one at a time, shown at once,
+            // never waiting behind the two ordinary slots.
+            if (!criticalShown)
+            {
+                var crit = _notes.Find(n => !n.Shown && n.Critical);
+                if (crit != null)
+                {
+                    crit.ShownAt = now;
+                    _visible.Add(crit);
+                }
+            }
+
+            while (ordinaryShown < MaxVisible)
             {
                 Note next = null;
                 foreach (var n in _notes)
                 {
-                    if (!n.Shown && (next == null || Rank(n) > Rank(next)))
+                    if (!n.Shown && !n.Critical && (next == null || Rank(n) > Rank(next)))
                     {
                         next = n;
                     }
@@ -133,6 +154,7 @@ namespace SpaceCleaner.Gameplay
 
                 next.ShownAt = now;
                 _visible.Add(next);
+                ordinaryShown++;
             }
         }
 

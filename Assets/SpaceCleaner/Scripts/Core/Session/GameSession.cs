@@ -640,6 +640,7 @@ namespace SpaceCleaner.Core
                 return null;
             }
 
+            session.RestorePda(save); // M16
             string equipmentError = session.RestoreEquipment(save);
             if (equipmentError != null)
             {
@@ -661,6 +662,7 @@ namespace SpaceCleaner.Core
             WriteResearch(data);
             double b = sw.Elapsed.TotalMilliseconds;
             WriteEquipment(data);
+            WritePda(data); // M16
             LastSaveBreakdown = $"base {a:0} ms, research {b - a:0} ms, equipment {sw.Elapsed.TotalMilliseconds - b:0} ms";
             return data;
         }
@@ -1249,10 +1251,9 @@ namespace SpaceCleaner.Core
                 }
             }
 
-            if (!SafeMath.TryMultiply(units, _balance.CreditsPerUnit, out long credits)
-                || !SafeMath.TryMultiply(units, _balance.FuelPerUnit, out long fuel)
-                || !Wallet.CanAdd(ResourceKind.Credits, credits)
-                || !Wallet.CanAdd(ResourceKind.Fuel, fuel))
+            var quote = QuotePayout(units, RecycleChannel.Capsule); // M18: the one payout formula
+            long credits = quote.Credits, fuel = quote.Fuel;
+            if (!quote.Ok || !Wallet.CanAdd(ResourceKind.Credits, credits) || !Wallet.CanAdd(ResourceKind.Fuel, fuel))
             {
                 return RecycleResult.Fail("Reward overflow.");
             }
@@ -1263,8 +1264,7 @@ namespace SpaceCleaner.Core
                 Ledger.TryMove(id, DebrisLocation.Carried, DebrisLocation.Recycled);
             }
 
-            Wallet.TryAdd(ResourceKind.Credits, credits);
-            Wallet.TryAdd(ResourceKind.Fuel, fuel);
+            Pay(quote);
             var result = new RecycleResult(true, taken.Count, units, credits, fuel, null);
             DebrisRecycled?.Invoke(result);
             RaiseNewUnlocks();
@@ -1348,7 +1348,12 @@ namespace SpaceCleaner.Core
             return returned;
         }
 
-        public PurchaseOutcome TryPurchaseUpgrade(string upgradeId)
+        /// <summary>
+        /// M15.1/M16: what <see cref="TryPurchaseUpgrade"/> would answer right now, without buying.
+        /// <see cref="PurchaseOutcome.Purchased"/> means "can be bought now". The single authority for the shop, the
+        /// HUD indicator and the PDA catalogue, so they never disagree.
+        /// </summary>
+        public PurchaseOutcome CheckPurchase(string upgradeId)
         {
             var def = _balance.FindUpgrade(upgradeId);
             if (def == null)
@@ -1384,6 +1389,18 @@ namespace SpaceCleaner.Core
                 return PurchaseOutcome.ReservedForEssential;
             }
 
+            return PurchaseOutcome.Purchased;
+        }
+
+        public PurchaseOutcome TryPurchaseUpgrade(string upgradeId)
+        {
+            var check = CheckPurchase(upgradeId);
+            if (check != PurchaseOutcome.Purchased)
+            {
+                return check;
+            }
+
+            var def = _balance.FindUpgrade(upgradeId);
             if (!Wallet.TrySpend(ResourceKind.Credits, def.CostCredits))
             {
                 return PurchaseOutcome.NotEnoughCredits;
@@ -1483,6 +1500,25 @@ namespace SpaceCleaner.Core
             }
 
             return null;
+        }
+
+        /// <summary>
+        /// M15.1 HUD indicator: shop upgrades that <see cref="TryPurchaseUpgrade"/> would sell right now (not owned,
+        /// prerequisite owned, research done, enough credits, not reserved for an essential tool). Same rules, no
+        /// side effects; the purchase itself still happens only at the ship's shop.
+        /// </summary>
+        public int CountPurchasableUpgrades()
+        {
+            int n = 0;
+            foreach (var def in _balance.Upgrades)
+            {
+                if (CheckPurchase(def.Id) == PurchaseOutcome.Purchased)
+                {
+                    n++;
+                }
+            }
+
+            return n;
         }
 
         /// <summary>Full consistency check, used by tests and the debug overlay.</summary>
