@@ -49,6 +49,12 @@ heavy.ps1 -Project <путь> -UnityArgs '-runTests','-testPlatform','EditMode' 
 
 Ниже — исходное описание; пропуск цикла при грязном основном дереве и открытом Unity отменён в v2.
 
+**Проверка хелперов цикла** (лимит попыток, продолжение ветки ревью):
+
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File Tools\Automation\Tests\loop-helpers.tests.ps1
+```
+
 ## Что делает один цикл
 
 1. Проверяет STOP, паузу после лимита и блокировку.

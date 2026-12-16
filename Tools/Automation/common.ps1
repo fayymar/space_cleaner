@@ -81,6 +81,30 @@ function Invoke-Gh([string[]]$GhArgs) {
     }
 }
 
+$script:ClosedStatuses = @('FIXED', 'VERIFIED', 'DISAGREE', 'OWNER_REQUIRED', 'BLOCKED')
+
+# Gate of a review or audit job from its processed.json record: 'run', 'closed' (already answered for good) or
+# 'limit' (max attempts used: hand it to the owner instead of re-running the agent every cycle).
+function Get-JobGate($Prev, [int]$MaxAttempts) {
+    if (-not $Prev) { return 'run' }
+    if ($script:ClosedStatuses -contains [string]$Prev.status) { return 'closed' }
+    if ([int]$Prev.attempts -ge $MaxAttempts) { return 'limit' }
+    return 'run'
+}
+
+# SHA of origin/<Branch> in the given worktree (after a fetch), or '' when the remote branch does not exist.
+function Get-RemoteBranchHead([string]$Worktree, [string]$Branch) {
+    $old = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        $r = & git -C $Worktree rev-parse --verify -q "refs/remotes/origin/$Branch" 2>$null
+        if ($LASTEXITCODE -eq 0 -and $r) { return ([string]@($r)[0]).Trim() }
+        return ''
+    } finally {
+        $ErrorActionPreference = $old
+    }
+}
+
 function Exit-LoopLock {
     if (Test-Path $script:LockFile) {
         $holder = (Get-Content $script:LockFile -Raw).Split("`n")[0].Trim()
