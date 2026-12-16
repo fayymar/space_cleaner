@@ -1,0 +1,3 @@
+0: harvester_mk_1 (1880 tris, 9.50x6.45x12.49 m)
+1: harvester_mk_2 (2180 tris, 12.00x6.45x12.49 m)
+2: harvester_mk_3 (2360 tris, 12.00x6.45x12.49 m)

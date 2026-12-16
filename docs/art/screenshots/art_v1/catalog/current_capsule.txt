@@ -1,0 +1,6 @@
+0: Capsule_Console (2316 tris, 2.12x1.05x0.69 m)
+1: Capsule_Exterior (58288 tris, 4.72x4.79x6.81 m)
+2: Capsule_HatchDoor (11680 tris, 0.44x2.13x1.23 m)
+3: Capsule_Incinerator (2656 tris, 1.22x1.70x0.80 m)
+4: Capsule_Interior (44536 tris, 3.23x2.65x6.03 m)
+5: Capsule_Seat (3752 tris, 0.80x1.54x0.88 m)

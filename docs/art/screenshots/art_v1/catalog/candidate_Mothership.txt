@@ -1,0 +1,4 @@
+0: mothership_stage_01 (1472 tris, 11.40x6.17x13.55 m)
+1: mothership_stage_02 (1772 tris, 14.40x6.17x13.55 m)
+2: mothership_stage_03 (1952 tris, 14.40x6.17x13.55 m)
+3: mothership_stage_04 (2540 tris, 14.49x7.74x14.99 m)

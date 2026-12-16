@@ -1,0 +1,3 @@
+0: Decor_AntennaArray (2344 tris, 7.00x5.88x6.63 m)
+1: Decor_DockingRing (1428 tris, 6.00x0.64x6.00 m)
+2: Decor_StationModule (6356 tris, 9.42x3.79x14.00 m)

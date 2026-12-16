@@ -1,0 +1,149 @@
+[
+  {
+    "path": "References/01_overall_style.png",
+    "source_filename": "Визуальный каталог игры SPACE CLEANER.png",
+    "status": "HISTORICAL_STYLE_SUPPORT",
+    "note": "Общий визуальный каталог. Стиль и композиция, не переутверждение старого HUD/КПК.",
+    "sha256": "672dc3590468b61d5bf923284596d688c4c11ae095fd376c8b1feaa2413fdca7"
+  },
+  {
+    "path": "References/02_material_library.png",
+    "source_filename": "Библиотека материалов космического чистильщика.png",
+    "status": "APPROVED_DIRECTION",
+    "note": "Библиотека материалов, уровни износа.",
+    "sha256": "85a6415326f740c396927d96a1bacc37828710d0e027fb26ac34e594cd63fc22"
+  },
+  {
+    "path": "References/03_suit_equipment.png",
+    "source_filename": "Концепт‑арт скафандра «Космический очиститель».png",
+    "status": "APPROVED_DIRECTION",
+    "note": "Скафандр и экипировка. Для наручного интерфейса приоритет 13.",
+    "sha256": "25d70cc0b9f43a460a62df37eaa8f2b9d2cdeb12c7e33e4555c3088804a60fa8"
+  },
+  {
+    "path": "References/03a_first_person_hands.png",
+    "source_filename": "Space Cleaner: Руки и скафандр.png",
+    "status": "SUPPLEMENTAL_CONFIRM_WITH_EXISTING",
+    "note": "Ранее показанные руки, вариант сверить с уже принятой моделью. Не заменять автоматически.",
+    "sha256": "a499fe184523ee660770137d2510c9447f2e129cdacf59bbdc5d95e97631038b"
+  },
+  {
+    "path": "References/03b_hand_pose_support.png",
+    "source_filename": "Концепт-борд: руки и скафандр уборщика.png",
+    "status": "HISTORICAL_STYLE_SUPPORT",
+    "note": "Дополнительный референс поз рук; не утверждение нового рига.",
+    "sha256": "3b3aea08eb21642034c62e79d8c2ca2069381aeadaecdd74c6baf422718c1988"
+  },
+  {
+    "path": "References/04_tools_05_automation.png",
+    "source_filename": "Космический уборщик: инструменты и оборудование.png",
+    "status": "APPROVED_DIRECTION",
+    "note": "Инструменты и дроны на исходной утверждённой доске.",
+    "sha256": "306ab8b36b77d84296826f0222ccc9db7d0e65da3a90a1d868e91524556bde7b"
+  },
+  {
+    "path": "References/06_mothership.png",
+    "source_filename": "Концепт корабля-базы SPACE CLEANER.png",
+    "status": "APPROVED_DIRECTION",
+    "note": "Корабль-база и интерьеры, I–IV.",
+    "sha256": "0b18d088cc2a8eabf113ea82e5d8bbdb151f9235b5da21d4b7ffb5f1e2458ed3"
+  },
+  {
+    "path": "References/07_derelicts_v1_2.png",
+    "source_filename": "Заброшенные корабли: концепт-доска SPACE CLEANER.png",
+    "status": "APPROVED_DIRECTION",
+    "note": "Последняя выбранная версия 1.2; главный референс заброшенности.",
+    "sha256": "8d441ae6b752551dae953b59a87620168fa97b0ce527202ac838fa2e8bd8a8b9"
+  },
+  {
+    "path": "References/07a_derelicts_v1_1.png",
+    "source_filename": "Заброшенные корабли и станции v1.1.png",
+    "status": "SUPERSEDED_SUPPORT",
+    "note": "Более ранняя уточнённая версия; v1.2 имеет приоритет.",
+    "sha256": "f90fe6ceee14ae6820749174dc8dae6d1ce64f3777279194ecc600cc66850b5a"
+  },
+  {
+    "path": "References/08_capsule.png",
+    "source_filename": "Рабочая капсула: развитие и модули.png",
+    "status": "APPROVED_DIRECTION",
+    "note": "Рабочая капсула I–IV и модули.",
+    "sha256": "1f49f97ed024cf8c1f3b544e52c3d814628cc082828f4f11a882261e80f50690"
+  },
+  {
+    "path": "References/09_debris_64.png",
+    "source_filename": "Каталог космического мусора — 64 семейства(1).png",
+    "status": "APPROVED_DIRECTION",
+    "note": "Концепция 64 семейств, не игровые ID или баланс.",
+    "sha256": "a16d2e7db2d072d6eb84286a42424f532a9dfc8fd9a059c9568c940443820d35"
+  },
+  {
+    "path": "References/10_processing_production.png",
+    "source_filename": "Переработка и производство в космосе.png",
+    "status": "APPROVED_DIRECTION",
+    "note": "Переработка и производство.",
+    "sha256": "e04d71671503d5878dd02a1ea68123293dddf188d0425920daef0211748ec096"
+  },
+  {
+    "path": "References/11_space_environment.png",
+    "source_filename": "Космическое окружение и локации v1.0.png",
+    "status": "APPROVED_DIRECTION",
+    "note": "Космическое окружение и локации.",
+    "sha256": "8cc53a516d3cd2a63e93ecc1fd6bba02b2e2b5d464c07fe8caadbc4c06477c1c"
+  },
+  {
+    "path": "References/12_hud.png",
+    "source_filename": "Концепт HUD SPACE CLEANER: интерфейс в космосе.png",
+    "status": "APPROVED_DIRECTION_WITH_PRIOR_CONSTRAINTS",
+    "note": "HUD; текущие ранее принятые положения/функционал важнее подписей и декоративного минирадарa на доске.",
+    "sha256": "152babccf643237b8bb5526556c64805a4fc3a3ae4c3c594a1a89b1d24021a6c"
+  },
+  {
+    "path": "References/13_pda_holographic.png",
+    "source_filename": "Постер интерфейса КПК «Космический уборщик».png",
+    "status": "APPROVED_DIRECTION",
+    "note": "Голографический КПК вместо прежнего непрозрачного экрана.",
+    "sha256": "e4a5ff0bbd4ff9242c5638a6d7c76220fc07e7e37e910d8d57f86d3ac74c7ca4"
+  },
+  {
+    "path": "References/14_game_menus.png",
+    "source_filename": "Голографические меню SPACE CLEANER.png",
+    "status": "APPROVED_DIRECTION",
+    "note": "Голографические игровые меню, основной лист.",
+    "sha256": "48ef3425e0c62dbb9aaec64d1aa0ec1938e6bb02c710be7b9d690a4020028026"
+  },
+  {
+    "path": "References/14a_menu_previous.png",
+    "source_filename": "image-0.png",
+    "status": "SUPPLEMENTAL",
+    "note": "Предыдущая доска главного меню/паузы/настроек.",
+    "sha256": "b12d304c94b56fc64fbfc4c30a6182e7be4bd36b87e7690a84d2d88b5e9c4181"
+  },
+  {
+    "path": "References/15_icons_resources.png",
+    "source_filename": "Иконки и ресурсы SPACE CLEANER.png",
+    "status": "APPROVED_DIRECTION",
+    "note": "Стиль иконок, компоненты и ресурсы.",
+    "sha256": "e042b16510b95b942735681ccd840bc3f66d8562a7242541c1cc578035edd9c2"
+  },
+  {
+    "path": "References/16_vfx.png",
+    "source_filename": "Библиотека VFX SPACE CLEANER.png",
+    "status": "APPROVED_DIRECTION",
+    "note": "Библиотека эффектов.",
+    "sha256": "46f168f91c906047085fdf672113c5c2a9b66188206b67893f35e7d58e10300a"
+  },
+  {
+    "path": "References/17_harvesters.png",
+    "source_filename": "Автономные харвестеры: эволюция промышленных кораблей.png",
+    "status": "APPROVED_DIRECTION",
+    "note": "Харвестеры Mk I–III.",
+    "sha256": "17a08e3cf87bbe4154cd2240cf1ba83983bd5bf99c1bcb5d7cc98ec9acb46eb9"
+  },
+  {
+    "path": "References/18_brand_provisional.png",
+    "source_filename": "Брендборд SPACE CLEANER: космический стиль.png",
+    "status": "PROVISIONAL_NAME",
+    "note": "Визуальное направление предварительно; название может поменяться.",
+    "sha256": "2bba15a19969bf542b7af64561d36e67dedb3d0d561ac91e4aa023a8062acc15"
+  }
+]

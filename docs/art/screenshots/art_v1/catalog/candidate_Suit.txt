@@ -1,0 +1,5 @@
+0: eva_backpack (300 tris, 0.54x0.52x0.34 m)
+1: glove_left_static (1320 tris, 0.15x0.15x0.33 m)
+2: glove_right_static (1200 tris, 0.15x0.13x0.33 m)
+3: helmet (360 tris, 0.34x0.30x0.34 m)
+4: wrist_projector (180 tris, 0.09x0.05x0.11 m)

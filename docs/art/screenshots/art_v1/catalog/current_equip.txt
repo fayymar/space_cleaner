@@ -1,0 +1,3 @@
+0: Equip_Compactor (8460 tris, 0.51x0.64x0.33 m)
+1: Equip_MagBeacon (13840 tris, 1.85x2.48x1.63 m)
+2: Equip_TowContainer (12476 tris, 1.11x1.03x1.67 m)

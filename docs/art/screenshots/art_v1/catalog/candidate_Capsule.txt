@@ -1,0 +1,4 @@
+0: capsule_stage_01 (1232 tris, 2.83x2.06x4.52 m)
+1: capsule_stage_02 (1412 tris, 3.34x2.06x4.52 m)
+2: capsule_stage_03 (1592 tris, 3.86x2.06x4.52 m)
+3: capsule_stage_04 (1772 tris, 4.36x2.06x4.52 m)

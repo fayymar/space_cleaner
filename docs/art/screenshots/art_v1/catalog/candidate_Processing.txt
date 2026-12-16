@@ -1,0 +1,7 @@
+0: catalytic_reactor (748 tris, 1.93x1.79x2.42 m)
+1: fuel_condenser (748 tris, 1.69x1.51x2.13 m)
+2: material_separator (748 tris, 1.46x1.30x1.83 m)
+3: plasma_furnace (748 tris, 1.69x1.51x2.13 m)
+4: processing_chamber (748 tris, 1.46x1.30x1.83 m)
+5: recycler_basic (748 tris, 1.46x1.30x1.83 m)
+6: spectral_sorter (748 tris, 1.93x1.79x2.42 m)
