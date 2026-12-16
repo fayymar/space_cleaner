@@ -54,7 +54,8 @@ try {
         foreach ($src in @(@{ kind = 'issue'; url = "repos/$($cfg.repo)/issues/$($pr.number)/comments" },
                           @{ kind = 'inline'; url = "repos/$($cfg.repo)/pulls/$($pr.number)/comments" },
                           @{ kind = 'review'; url = "repos/$($cfg.repo)/pulls/$($pr.number)/reviews" })) {
-            $items = @((Invoke-Gh @('api', '--paginate', '--slurp', $src.url) | ConvertFrom-Json) | ForEach-Object { $_ })
+            # --slurp gives an array of pages; PS 5.1 also returns each JSON array as one object: unroll twice
+            $items = @((Invoke-Gh @('api', '--paginate', '--slurp', $src.url) | ConvertFrom-Json) | ForEach-Object { $_ } | ForEach-Object { $_ })
             foreach ($c in $items) {
                 $body = [string]$c.body
                 $login = [string]$c.user.login
