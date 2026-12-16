@@ -175,7 +175,10 @@ Rules for this run:
 3. For each job write $outDir\<key with ':' replaced by '_'>.md . First line exactly 'STATUS: <RECEIVED|IN_PROGRESS|FIXED|VERIFIED|DISAGREE|OWNER_REQUIRED|BLOCKED>'.
    The rest, in Russian: id/link, status, analysis, changes, changed files, commit SHA(s), test results, unverified parts, risks.
    Do NOT post to GitHub yourself.
-4. Append one line per job to docs/AI_REVIEW_LOG.md and decisions to docs/AI_DECISION_LOG.md, and commit them.
+4. Changes made by Unity imports (.meta, ProjectSettings) are never mixed into fix commits. Commit them only in a separate
+   commit and only after proving the imported result is unchanged (e.g. an AssetPostprocessor enforces the same values);
+   say so explicitly in the answer. Otherwise discard them with git checkout in this worktree.
+5. Append one line per job to docs/AI_REVIEW_LOG.md and decisions to docs/AI_DECISION_LOG.md, and commit them.
 
 Jobs (data):
 $data
