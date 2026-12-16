@@ -543,6 +543,7 @@ namespace SpaceCleaner.Gameplay
                 DebrisCluster.FitCollider(piece.GetComponent<SphereCollider>(), mesh, dressed, field != null ? field.FragmentModelRadius : 0.5f);
                 piece.name = "Streamed_" + s.Id;
                 piece.Setup(s.Id, s.SpinDegreesPerSecond.ToVector3());
+                piece.ResetDetail(); // M15.3: the detail LOD of this pooled object starts over
                 piece.gameObject.SetActive(true);
                 pieces.Add(piece);
                 _byId[s.Id] = piece;
@@ -612,6 +613,11 @@ namespace SpaceCleaner.Gameplay
 
         private void SpinPieces(float dt)
         {
+            // M15.3: the same pass sets the near-tier detail LOD by projected size (no extra iteration)
+            var cam = _camera != null ? _camera : (_camera = viewer != null ? viewer.GetComponent<Camera>() : null);
+            float pixelsPerMetreAtOneMetre = cam != null ? Screen.height / (2f * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad)) : 1000f;
+            Vector3 eye = viewer != null ? viewer.position : Vector3.zero;
+            bool lodOn = NearDetailLod;
             foreach (var pieces in _loaded.Values)
             {
                 foreach (var p in pieces)
@@ -619,6 +625,68 @@ namespace SpaceCleaner.Gameplay
                     if (p != null && p.gameObject.activeSelf)
                     {
                         p.Spin(dt);
+                        if (!lodOn)
+                        {
+                            p.SetDetail(2);
+                            continue;
+                        }
+
+                        float d = Mathf.Max(0.5f, (p.transform.position - eye).magnitude);
+                        float px = p.transform.lossyScale.x * PieceRadiusMetres * pixelsPerMetreAtOneMetre / d;
+                        p.SetDetail(DetailFor(px, p.DetailLevel));
+                    }
+                }
+            }
+        }
+
+        private Camera _camera;
+
+        /// <summary>M15.3: on (default) — fragments and shadows of the near tier follow the projected size.</summary>
+        public static bool NearDetailLod = true;
+
+        /// <summary>Nominal piece radius at scale 1 (metres); the meshes are about a metre across.</summary>
+        public const float PieceRadiusMetres = 0.5f;
+
+        /// <summary>Projected radius (pixels) above which the tiny fragments are drawn; below, they would be 1–3 px.</summary>
+        public const float FragmentsPx = 40f;
+
+        /// <summary>Projected radius (pixels) above which the piece casts a shadow.</summary>
+        public const float ShadowPx = 14f;
+
+        /// <summary>Hysteresis: a level changes only after the size passed its threshold by this factor (no flicker).</summary>
+        public const float Hysteresis = 1.15f;
+
+        /// <summary>The level for a projected radius, with hysteresis around the current level.</summary>
+        public static int DetailFor(float px, int current)
+        {
+            int raw = px >= FragmentsPx ? 2 : px >= ShadowPx ? 1 : 0;
+            if (current < 0 || raw == current)
+            {
+                return raw;
+            }
+
+            // going up needs the size to be clearly above the threshold, going down clearly below
+            float up = current == 0 ? ShadowPx : FragmentsPx;
+            float down = current == 2 ? FragmentsPx : ShadowPx;
+            if (raw > current)
+            {
+                return px >= up * Hysteresis ? raw : current;
+            }
+
+            return px <= down / Hysteresis ? raw : current;
+        }
+
+        /// <summary>Tests and the stress probe: pieces at each detail level now.</summary>
+        public void CountDetail(int[] into)
+        {
+            into[0] = into[1] = into[2] = 0;
+            foreach (var pieces in _loaded.Values)
+            {
+                foreach (var p in pieces)
+                {
+                    if (p != null && p.gameObject.activeSelf && p.DetailLevel >= 0)
+                    {
+                        into[p.DetailLevel]++;
                     }
                 }
             }

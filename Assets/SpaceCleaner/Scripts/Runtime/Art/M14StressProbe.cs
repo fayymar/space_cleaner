@@ -82,7 +82,7 @@ namespace SpaceCleaner.Gameplay
 
         private sealed class Row
         {
-            public int Target, Pieces, Active, Far, Outer, Aggregate;
+            public int Target, Pieces, Active, Far, Outer, Aggregate, Deaths;
             public Scenario Mode;
             public float AvgMs, Low1Fps, Low01Fps, P95Ms, P99Ms, MaxMs;
             public float StreamAvgMs, StreamMaxMs, RebuildAvgMs, RebuildMaxMs;
@@ -112,6 +112,12 @@ namespace SpaceCleaner.Gameplay
             }
 
             var s = root.Session;
+            // M15.2: the sample must not include a death. Old runs let the oxygen run out: the player died, respawned and
+            // the interactive objects around the camera were no longer drawn, which made some rows look much faster.
+            // "-sc-stress-o2 drain" reproduces that old behaviour for comparison.
+            SectorStreamer.NearDetailLod = Arg("-sc-near-lod") != "off"; // M15.3 A/B in one build
+            _keepOxygen = Arg("-sc-stress-o2") != "drain"; // keep = no death from oxygen or radiation during the run
+            s.PlayerDied += _ => { _deaths++; Debug.Log($"[Stress] player died ({s.LastDeathCause}) at t {Time.realtimeSinceStartup:0.0}"); };
             root.DebugUnlockAllSectors();
             s.Wallet.TryAdd(ResourceKind.Credits, 10_000_000);
             s.DebugCompleteAllResearch();
@@ -190,14 +196,22 @@ namespace SpaceCleaner.Gameplay
                     for (int i = 0; i < 40; i++)
                     {
                         head.rotation = Quaternion.LookRotation(junk - head.position, Vector3.up);
+                        if (_keepOxygen)
+                        {
+                            s.Oxygen.FillToMax();
+                            s.SetRadiationDose(0);
+                        }
+
                         yield return null; // streaming / rings settle
                     }
 
                     _collected = 0;
                     _maxRebuild = 0f;
                     _streamedChunks = 0;
+                    int deathsBefore = _deaths;
                     var row = new Row { Target = target, Mode = mode, Compass = compassOn };
                     yield return Measure(root, head, player.transform, standAt, junk, otherPos, mode, row);
+                    row.Deaths = _deaths - deathsBefore;
                     row.Active = streamer.ActivePieceCount;
                     row.Far = streamer.FarInstanceCount;
                     row.Outer = streamer.OuterInstanceCount;
@@ -206,7 +220,8 @@ namespace SpaceCleaner.Gameplay
                     row.Note = (mode == Scenario.ToolsAndDrones ? _toolsNote : string.Empty)
                                + (mode == Scenario.MassCollect || mode == Scenario.ToolsAndDrones ? _collected + " collected; " : string.Empty)
                                + "tiers " + streamer.TierChunks[0] + "/" + streamer.TierChunks[1] + "/" + streamer.TierChunks[2] + "; chunks loaded " + _streamedChunks
-                               + "; near r " + streamer.EffectiveNearRadius.ToString("0", CultureInfo.InvariantCulture) + " m";
+                               + "; near r " + streamer.EffectiveNearRadius.ToString("0", CultureInfo.InvariantCulture) + " m"
+                            + "; lod " + LodNote(streamer) + "; deaths " + row.Deaths + "; o2 " + s.Oxygen.Current.ToString("0", CultureInfo.InvariantCulture) + " s";
                     rows.Add(row);
                 }
             }
@@ -254,6 +269,15 @@ namespace SpaceCleaner.Gameplay
             Application.Quit(0);
         }
 
+        private bool _keepOxygen = true;
+        private readonly int[] _lod = new int[3];
+
+        private string LodNote(SectorStreamer streamer)
+        {
+            streamer.CountDetail(_lod);
+            return (SectorStreamer.NearDetailLod ? "on " : "off ") + _lod[2] + "/" + _lod[1] + "/" + _lod[0];
+        }
+        private int _deaths;
         private readonly List<DebrisPiece> _near = new List<DebrisPiece>();
         private string _toolsNote = string.Empty;
         private float _mainSeconds;
@@ -286,6 +310,8 @@ namespace SpaceCleaner.Gameplay
             var timings = new FrameTiming[1];
             double cpu = 0, gpu = 0, physSum = 0, rebuildSum = 0, streamSum = 0;
             int rebuildN = 0;
+            double dcSum = 0;
+            int dcN = 0;
             float streamMax = 0f;
             int timingN = 0, physN = 0;
             long threadStart = System.GC.GetAllocatedBytesForCurrentThread();
@@ -342,8 +368,19 @@ namespace SpaceCleaner.Gameplay
                         break;
                 }
 
+                if (_keepOxygen)
+                {
+                    root.Session.Oxygen.FillToMax();
+                    root.Session.SetRadiationDose(0); // the junkyard is radioactive: a death mid-sample changes what is drawn
+                }
+
                 yield return null;
                 frames.Add(Time.unscaledDeltaTime * 1000f);
+                if (dc.Valid)
+                {
+                    dcSum += dc.LastValue;
+                    dcN++;
+                }
                 if (Time.unscaledDeltaTime > 0.25f)
                 {
                     Debug.Log($"[Stress] hitch {Time.unscaledDeltaTime * 1000f:0} ms at frame {frames.Count}, last save {root.LastSaveMs:0} ms, t {Time.realtimeSinceStartup:0.0}, gc0 {System.GC.CollectionCount(0)}, heap {System.GC.GetTotalMemory(false) / 1048576} MB, mono {UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong() / 1048576} MB, o2 {root.Session.Oxygen.Current:0.0}, traveling {root.IsTraveling}");
@@ -412,7 +449,7 @@ namespace SpaceCleaner.Gameplay
             row.Low1Fps = worstSum > 0f ? 1000f / (worstSum / worst) : 0f;
             row.Cpu = timingN > 0 && cpu > 0 ? (cpu / timingN).ToString("0.00", CultureInfo.InvariantCulture) : "n/a";
             row.Gpu = timingN > 0 && gpu > 0 ? (gpu / timingN).ToString("0.00", CultureInfo.InvariantCulture) : "n/a";
-            row.DrawCalls = dc.Valid ? dc.LastValue.ToString(CultureInfo.InvariantCulture) : "n/a (" + root.Streamer.LastDrawCalls + " instanced)";
+            row.DrawCalls = dcN > 0 ? (dcSum / dcN).ToString("0", CultureInfo.InvariantCulture) + " avg" : "n/a (" + root.Streamer.LastDrawCalls + " instanced)";
             row.Batches = bc.Valid ? bc.LastValue.ToString(CultureInfo.InvariantCulture) : "n/a";
             row.Tris = tr.Valid ? tr.LastValue.ToString(CultureInfo.InvariantCulture) : "n/a";
             long thread = System.GC.GetAllocatedBytesForCurrentThread() - threadStart;

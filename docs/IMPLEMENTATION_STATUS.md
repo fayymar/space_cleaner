@@ -17,6 +17,7 @@ ACCEPTED ставится только после подтверждения в�
 |---|---|---|---|
 | M15.1 Stabilization & UX | TECHNICALLY_VERIFIED · NEEDS_OWNER_PLAYTEST | `M15_1_REPORT.md`, снимки `art/screenshots/m15_m16/` | Визуальная приёмка компаса и подсказки, стартовая плотность A–D |
 | M15.2 Stabilization & Performance | TECHNICALLY_VERIFIED | `M15_2_REPORT.md` §M15.2, `perf/stress_ab_m14_m15.md`, `M15_2RegressionTests` | Повторный замер 1 % low на 10k Static; тяжёлые объекты и покрытие миграции грузов |
+| M15.3 Adaptive World Rendering | IN_PROGRESS | `ADAPTIVE_WORLD_RENDERING.md`, `perf/M15_3_PERFORMANCE_REPORT.md` (шаг 1: 50k свежий вид 50,3 → 58,3 FPS) | Скриншоты ближней зоны; профилирование колец на 100k; impostors для крупных объектов (`IMPOSTOR_SYSTEM.md`); стенд на 250k–1M |
 | M16 PDA (КПК) | IN_PROGRESS (функционально TECHNICALLY_VERIFIED) | `PDA_SYSTEM.md`, `M16PdaTests`, `M16PdaSmokeTests`, `M15_2SmokeTests` (рука, переназначение клавиш) | Перенос на uGUI после утверждения внешнего вида; иконки |
 | M17 Audio | IN_PROGRESS | `AudioMix`, `MusicDirector`, `M15_2SmokeTests.RadioDucksTheMusic_*` | Звук каждого инструмента по фазам; акустика помещений; шаги; материалы; демомаршрут; плейтест на слух |
 | M18 Industrial Progression | TECHNICALLY_VERIFIED · NEEDS_OWNER_PLAYTEST | `M18ModuleTests`, `EconomyValidationTests.VesselChain_*` | Цифры модулей — гипотеза; рекомендация по топливу (`M15_2_REPORT.md` §M18); модели модулей ждут арта |
