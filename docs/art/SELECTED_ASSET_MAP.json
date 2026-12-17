@@ -1,6 +1,6 @@
 {
  "meta": {
-  "generated_utc": "2026-12-17T16:44:17Z",
+  "generated_utc": "2026-12-17T17:21:04Z",
   "registry_count": 542,
   "map_count": 542,
   "new_ids": [],
@@ -396,11 +396,14 @@
    ],
    "parent": [],
    "action": "Старый инструмент, сравнить масштаб и стиль.",
-   "status": "DOWNLOADED",
-   "note": "a free public source is available",
+   "status": "TESTED",
+   "note": "Integrated through ExternalArtOverlay on the local build; EditMode-tested, Unity frames and A/B captured. NOT accepted by the owner (OWNER_ACCEPTED=0).",
    "current_path": "Assets/SpaceCleaner/Art/Models/DebrisVariants/Debris_CrewScrewdriver.fbx",
    "current_purpose": "Debris family variant",
-   "is_new_id": false
+   "is_new_id": false,
+   "selected_source": "S41 Flathead Screwdriver (Dylan Detwiller) + S66 Screwdrivers 02 (BKS), CC0",
+   "selected_part": "flathead_screwdriver, screwdrivers_02_a, screwdrivers_02_b; scaled x4.2 to the 1.1 m game footprint",
+   "target_role": "debrisv:bolt:Debris_CrewScrewdriver"
   },
   {
    "id": "af_debris_crewsqueezetube",
@@ -426,11 +429,14 @@
    ],
    "parent": [],
    "action": "Оптимизировать до бюджета массового мусора.",
-   "status": "DOWNLOADED",
-   "note": "a free public source is available",
+   "status": "TESTED",
+   "note": "Integrated through ExternalArtOverlay on the local build; EditMode-tested, Unity frames and A/B captured. NOT accepted by the owner (OWNER_ACCEPTED=0).",
    "current_path": "Assets/SpaceCleaner/Art/Models/DebrisVariants/Debris_CrewStorageBox.fbx",
    "current_purpose": "Debris family variant",
-   "is_new_id": false
+   "is_new_id": false,
+   "selected_source": "S39 Metal Toolbox (Poly Haven, Mateusz Sadek, CC0)",
+   "selected_part": "whole toolbox (body, tray, lid, handle, latches) joined; terrestrial military-green look, style decision for the owner",
+   "target_role": "debrisv:tank:Debris_CrewStorageBox"
   },
   {
    "id": "af_debris_crewwrench",
@@ -1112,11 +1118,14 @@
    ],
    "parent": [],
    "action": "Готовые фланцы, трубы, клапаны; разделить существующие отдельные меши и сделать LOD.",
-   "status": "DOWNLOADED",
-   "note": "a free public source is available",
+   "status": "TESTED",
+   "note": "Integrated through ExternalArtOverlay on the local build; EditMode-tested, Unity frames and A/B captured. NOT accepted by the owner (OWNER_ACCEPTED=0).",
    "current_path": "Assets/SpaceCleaner/Art/Models/DebrisVariants/Debris_MechFlange.fbx",
    "current_purpose": "Debris family variant",
-   "is_new_id": false
+   "is_new_id": false,
+   "selected_source": "S38 Modular Industrial Pipes 01 (Poly Haven, Jorge Camacho, CC0)",
+   "selected_part": "pipe06 (flanged tee), pipe07 (flanged cross); the pack has no stand-alone flange plate, so these flanged fittings stand in - owner/visual decision",
+   "target_role": "debrisv:bolt:Debris_MechFlange"
   },
   {
    "id": "af_debris_mechgear",
@@ -1177,11 +1186,14 @@
    ],
    "parent": [],
    "action": "Готовые фланцы, трубы, клапаны; разделить существующие отдельные меши и сделать LOD.",
-   "status": "DOWNLOADED",
-   "note": "a free public source is available",
+   "status": "TESTED",
+   "note": "Integrated through ExternalArtOverlay on the local build; EditMode-tested, Unity frames and A/B captured. NOT accepted by the owner (OWNER_ACCEPTED=0).",
    "current_path": "Assets/SpaceCleaner/Art/Models/DebrisVariants/Debris_MechPipe.fbx",
    "current_purpose": "Debris family variant",
-   "is_new_id": false
+   "is_new_id": false,
+   "selected_source": "S38 Modular Industrial Pipes 01 (Poly Haven, Jorge Camacho, CC0)",
+   "selected_part": "pipe01, pipe02, pipe03 (straight short/long, S-offset); LOD 600/350/150",
+   "target_role": "debrisv:wire:Debris_MechPipe"
   },
   {
    "id": "af_debris_mechpiston",
@@ -1209,11 +1221,14 @@
    ],
    "parent": [],
    "action": "Готовые фланцы, трубы, клапаны; разделить существующие отдельные меши и сделать LOD.",
-   "status": "DOWNLOADED",
-   "note": "a free public source is available",
+   "status": "TESTED",
+   "note": "Integrated through ExternalArtOverlay on the local build; EditMode-tested, Unity frames and A/B captured. NOT accepted by the owner (OWNER_ACCEPTED=0).",
    "current_path": "Assets/SpaceCleaner/Art/Models/DebrisVariants/Debris_MechValve.fbx",
    "current_purpose": "Debris family variant",
-   "is_new_id": false
+   "is_new_id": false,
+   "selected_source": "S38 Modular Industrial Pipes 01 (Poly Haven, Jorge Camacho, CC0)",
+   "selected_part": "pipe08 (valve with red handwheel), decimated 5788 -> 999 tris",
+   "target_role": "debrisv:bolt:Debris_MechValve"
   },
   {
    "id": "af_decor_antennaarray",

@@ -109,8 +109,15 @@ namespace SpaceCleaner.Gameplay
                 yield return Frames(20);
                 yield return Shot("sel_a_" + idx.ToString("00") + "_" + e.label + "_" + tag);
                 holder.gameObject.SetActive(false);
-                contextOld.AddRange(olds);
-                contextNew.AddRange(news);
+                if (olds.Count > 0)
+                {
+                    contextOld.Add(olds[0]);
+                }
+
+                if (news.Count > 0)
+                {
+                    contextNew.Add(news[0]);
+                }
             }
 
             System.IO.File.AppendAllText(report, "[SelWave] " + tag + " totals LOD0 tris: old " + oldTotal + ", new " + newTotal + System.Environment.NewLine);
@@ -150,7 +157,11 @@ namespace SpaceCleaner.Gameplay
                 go.transform.SetParent(root, false);
                 go.AddComponent<MeshFilter>().sharedMesh = it.Mesh;
                 go.AddComponent<MeshRenderer>().sharedMaterials = it.Materials;
-                go.transform.rotation = Quaternion.Euler(0f, 32f, 0f);
+                // lay the longest edge along the row (debris tumbles in play; here every item is shown at its best angle, old and new alike)
+                Vector3 sz = it.Mesh.bounds.size;
+                Quaternion lie = sz.y >= sz.x && sz.y >= sz.z && sz.y > 1.25f * Mathf.Max(sz.x, sz.z) ? Quaternion.Euler(0f, 0f, 90f)
+                    : sz.z >= sz.x && sz.z >= sz.y && sz.z > 1.25f * sz.x ? Quaternion.Euler(0f, 90f, 0f) : Quaternion.identity;
+                go.transform.rotation = Quaternion.Euler(0f, 22f, 0f) * lie;
                 var b = Measure(go);
                 float h = Mathf.Abs(axis.x) * b.extents.x + Mathf.Abs(axis.z) * b.extents.z;
                 gos.Add(go);

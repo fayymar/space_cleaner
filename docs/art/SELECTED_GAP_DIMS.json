@@ -1,0 +1,186 @@
+{
+ "Assets/SpaceCleaner/Art/Models/DebrisVariants/Debris_CrewFabric.fbx": {
+  "size_unity_xyz": [
+   1.4,
+   0.316,
+   1.047
+  ],
+  "triangles": 1704
+ },
+ "Assets/SpaceCleaner/Art/Models/DebrisVariants/Debris_CrewPersonal.fbx": {
+  "size_unity_xyz": [
+   1.4,
+   1.4,
+   1.186
+  ],
+  "triangles": 672
+ },
+ "Assets/SpaceCleaner/Art/Models/DebrisVariants/Debris_CrewSqueezeTube.fbx": {
+  "size_unity_xyz": [
+   0.561,
+   0.467,
+   1.4
+  ],
+  "triangles": 1128
+ },
+ "Assets/SpaceCleaner/Art/Models/Equipment/Equip_Compactor.fbx": {
+  "size_unity_xyz": [
+   0.506,
+   0.636,
+   0.326
+  ],
+  "triangles": 27892
+ },
+ "Assets/SpaceCleaner/Art/Models/Tools/Fx_NetPod.fbx": {
+  "size_unity_xyz": [
+   0.055,
+   0.059,
+   0.128
+  ],
+  "triangles": 2310
+ },
+ "Assets/SpaceCleaner/Art/Models/Tools/Tool_Cutter.fbx": {
+  "size_unity_xyz": [
+   0.102,
+   0.475,
+   0.637
+  ],
+  "triangles": 35210
+ },
+ "Assets/SpaceCleaner/Art/Models/Tools/Tool_GravityCollector.fbx": {
+  "size_unity_xyz": [
+   0.268,
+   0.521,
+   0.478
+  ],
+  "triangles": 64822
+ },
+ "Assets/SpaceCleaner/Art/Models/Tools/Tool_Magnet.fbx": {
+  "size_unity_xyz": [
+   0.125,
+   0.537,
+   0.641
+  ],
+  "triangles": 64292
+ },
+ "Assets/SpaceCleaner/Art/Models/Tools/Tool_NetLauncher.fbx": {
+  "size_unity_xyz": [
+   0.211,
+   0.542,
+   0.464
+  ],
+  "triangles": 67098
+ },
+ "Assets/SpaceCleaner/Art/Models/Tools/Tool_Shredder.fbx": {
+  "size_unity_xyz": [
+   0.273,
+   0.572,
+   0.544
+  ],
+  "triangles": 57684
+ },
+ "Assets/SpaceCleaner/Art/Models/Tools/Tool_WinchHead.fbx": {
+  "size_unity_xyz": [
+   0.145,
+   0.145,
+   0.267
+  ],
+  "triangles": 3538
+ },
+ "Assets/SpaceCleaner/Art/Models/Vessels/Capsule_Incinerator.fbx": {
+  "size_unity_xyz": [
+   1.22,
+   1.704,
+   0.804
+  ],
+  "triangles": 2680
+ },
+ "Assets/SpaceCleanerReferenceKit/Models/Processing/material_separator.obj": {
+  "size_unity_xyz": [
+   1.43,
+   1.645,
+   1.02
+  ],
+  "triangles": 3316
+ },
+ "Assets/SpaceCleanerReferenceKit/Models/Processing/plasma_furnace.obj": {
+  "size_unity_xyz": [
+   1.43,
+   1.308,
+   1.07
+  ],
+  "triangles": 2120
+ },
+ "Assets/SpaceCleanerReferenceKit/Models/Processing/fuel_condenser.obj": {
+  "size_unity_xyz": [
+   1.43,
+   1.71,
+   0.992
+  ],
+  "triangles": 1656
+ },
+ "Assets/SpaceCleanerReferenceKit/Models/Processing/spectral_sorter.obj": {
+  "size_unity_xyz": [
+   1.43,
+   1.45,
+   0.992
+  ],
+  "triangles": 984
+ },
+ "Assets/SpaceCleanerReferenceKit/Models/Processing/processing_chamber.obj": {
+  "size_unity_xyz": [
+   1.43,
+   1.308,
+   1.07
+  ],
+  "triangles": 2120
+ },
+ "Assets/SpaceCleanerReferenceKit/Models/Processing/recycler_basic.obj": {
+  "size_unity_xyz": [
+   1.43,
+   1.308,
+   1.07
+  ],
+  "triangles": 2120
+ },
+ "Assets/SpaceCleanerReferenceKit/Models/Props/sample_vial.obj": {
+  "size_unity_xyz": [
+   0.115,
+   0.283,
+   0.115
+  ],
+  "triangles": 400
+ },
+ "Assets/SpaceCleanerReferenceKit/Models/Props/photo_frame.obj": {
+  "size_unity_xyz": [
+   0.3,
+   0.26,
+   0.056
+  ],
+  "triangles": 88
+ },
+ "Assets/SpaceCleanerReferenceKit/Models/Props/wrist_pda.obj": {
+  "size_unity_xyz": [
+   0.22,
+   0.139,
+   0.29
+  ],
+  "triangles": 176
+ },
+ "Assets/SpaceCleanerReferenceKit/Models/Props/drone_dock.obj": {
+  "size_unity_xyz": [
+   1.6,
+   0.29,
+   1.55
+  ],
+  "triangles": 1196
+ },
+ "Assets/SpaceCleanerReferenceKit/Models/Props/radiator.obj": {
+  "size_unity_xyz": [
+   2.8,
+   0.13,
+   1.2
+  ],
+  "triangles": 396
+ }
+}

@@ -60,7 +60,9 @@ def import_parts(src, parts):
         for m in list(o.modifiers):
             if m.type == "ARMATURE":
                 o.modifiers.remove(m)
+        mw = o.matrix_world.copy()  # keep the world transform (parent empties carry scale/offset in some glTF packs)
         o.parent = None
+        o.matrix_world = mw
         bpy.context.view_layer.objects.active = o
         o.select_set(True)
         bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
@@ -164,6 +166,7 @@ def process_family(f, root, cache_root, out_root):
         bpy.context.view_layer.objects.active = ob
         ob.select_set(True)
         bpy.ops.object.material_slot_remove_unused()
+        print("EA_VARIANT %s dims %.3f %.3f %.3f" % (ob.name, ob.dimensions.x, ob.dimensions.y, ob.dimensions.z))
 
     caps = f.get("lod_tris", [1500, 600, 220])
     objs, meta_objs, used = [], [], set()
