@@ -1,0 +1,20 @@
+{
+  "out": "Assets/SpaceCleaner/Art/External",
+  "items": [
+    { "id": "EA-023", "slug": "nasa_cubesat_1ru", "kind": "model", "src": "nasa/3D Models/CubeSat - 1 RU Generic/CubeSat - 1 RU Generic.glb", "longest_m": 0.6, "pivot": "center", "tri_budget": 6000, "tex_size": 1024 },
+    { "id": "EA-002", "slug": "nasa_acrimsat", "kind": "model", "src": "nasa/3D Models/Active Cavity Irradiance Monitor Satellite (AcrimSAT) (A)/Active Cavity Irradiance Monitor Satellite (AcrimSAT) (A).glb", "longest_m": 3.2, "pivot": "center", "tri_budget": 12000, "tex_size": 1024 },
+    { "id": "EA-006", "slug": "nasa_agena", "kind": "model", "src": "nasa/3D Models/Agena Target Vehicle/Agena Target Vehicle.glb", "longest_m": 6.0, "pivot": "center", "tri_budget": 12000, "tex_size": 1024 },
+    { "id": "EA-040", "slug": "portable_generator", "kind": "model", "src": "polyhaven/portable_generator/portable_generator_1k.gltf", "pivot": "bottom", "tri_budget": 12000 },
+    { "id": "EA-043", "slug": "utility_box_02", "kind": "model", "src": "polyhaven/utility_box_02/utility_box_02_1k.gltf", "pivot": "bottom", "tri_budget": 8000 },
+    { "id": "EA-049", "slug": "power_box_01", "kind": "model", "src": "polyhaven/power_box_01/power_box_01_1k.gltf", "pivot": "bottom", "tri_budget": 8000 },
+    { "id": "EA-051", "slug": "modular_industrial_pipes_01", "kind": "model", "src": "polyhaven/modular_industrial_pipes_01/modular_industrial_pipes_01_1k.gltf", "pivot": "bottom", "tri_budget": 12000 },
+    { "id": "EA-054", "slug": "korean_fire_extinguisher_01", "kind": "model", "src": "polyhaven/korean_fire_extinguisher_01/korean_fire_extinguisher_01_1k.gltf", "pivot": "bottom", "tri_budget": 6000 },
+    { "id": "EA-055", "slug": "pliers", "kind": "model", "src": "polyhaven/pliers/pliers_1k.gltf", "pivot": "center", "tri_budget": 6000 },
+    { "id": "EA-057", "slug": "metal_toolbox", "kind": "model", "src": "polyhaven/metal_toolbox/metal_toolbox_1k.gltf", "pivot": "bottom", "tri_budget": 8000 },
+    { "id": "EA-086", "slug": "rusty_metal_02", "kind": "material", "tex_size": 1024 },
+    { "id": "EA-074", "slug": "metal_plate_02", "kind": "material", "tex_size": 1024 },
+    { "id": "EA-073", "slug": "blue_metal_plate", "kind": "material", "tex_size": 1024 },
+    { "id": "EA-088", "slug": "worn_corrugated_iron", "kind": "material", "tex_size": 1024 },
+    { "id": "EA-089", "slug": "painted_metal_shutter", "kind": "material", "tex_size": 1024 }
+  ]
+}

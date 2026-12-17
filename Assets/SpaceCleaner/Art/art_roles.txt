@@ -5,6 +5,9 @@ Capsule_HatchDoor|capsule:hatch_door|Assets/SpaceCleaner/Art/Models/Vessels/Caps
 Capsule_Incinerator|capsule:incinerator|Assets/SpaceCleaner/Art/Models/Vessels/Capsule_Incinerator.fbx
 Capsule_Interior|capsule:interior|Assets/SpaceCleaner/Art/Models/Vessels/Capsule_Interior.fbx
 Capsule_Seat|capsule:seat|Assets/SpaceCleaner/Art/Models/Vessels/Capsule_Seat.fbx
+Capsule_Stage2|capsule:stage2|Assets/SpaceCleaner/Art/Models/Vessels/Capsule_Stage2.fbx
+Capsule_Stage3|capsule:stage3|Assets/SpaceCleaner/Art/Models/Vessels/Capsule_Stage3.fbx
+Capsule_Stage4|capsule:stage4|Assets/SpaceCleaner/Art/Models/Vessels/Capsule_Stage4.fbx
 Component_Container|component:container|Assets/SpaceCleaner/Art/Models/Components/Component_Container.fbx
 Component_DataBlock|component:data_block|Assets/SpaceCleaner/Art/Models/Components/Component_DataBlock.fbx
 Component_EnergyCore|component:energy_core|Assets/SpaceCleaner/Art/Models/Components/Component_EnergyCore.fbx

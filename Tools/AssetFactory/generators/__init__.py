@@ -6,3 +6,4 @@ from generators import a4_a5_gear  # noqa: F401
 from generators import m12_research  # noqa: F401
 from generators import m13_equipment  # noqa: F401
 from generators import m14_debris  # noqa: F401
+from generators import c_capsule_stages  # noqa: F401
