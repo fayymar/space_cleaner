@@ -1014,3 +1014,11 @@ smoke eapilot RU/EN и m16 без исключений. Пилот: 10 моде�
 Вывод: материалы Poly Haven — главная выгода; фотоскан-реквизит тяжёл (5–40× текущего мусора) и «земной»; NASA хуже текущих героев (Agena отклонена: флаг США).
 Ограничения: draw calls, GPU, RAM/VRAM и A/B 50k/100k для пилота не измерялись; Kenney (403), Quaternius, Sketchfab (вход) и ambientCG (сайт недоступен с ПК) требуют ручной загрузки — список в отчёте, папка `D:\sc_art\manual_assets\`.
 Ничего не интегрировано в игру, ничего не принято (`OWNER_ACCEPTED` нет). Остановка перед следующей волной до приёмки владельцем.
+
+
+## Selected External Assets, волна A (2026-12-17, ветка `claude/selected-assets-v1`)
+
+- Полный отчёт: `docs/art/SELECTED_ASSETS_WAVE_A_REPORT.md`. Карта 542 ID: `docs/art/SELECTED_ASSET_MAP.*`, источники: `SELECTED_SOURCES.*`, ручные загрузки: `SELECTED_MANUAL_DOWNLOADS.md`, GAP для ChatGPT: `SELECTED_GAPS_FOR_CHATGPT.md`.
+- Заменено 5 семейств мусора готовыми моделями Poly Haven (CC0) через необязательный `ExternalArtOverlay`; владелец ничего не принимал (`OWNER_ACCEPTED` = 0).
+- Тесты: Core 459/459, EditMode 552/552, PlayMode 115 + 1 прежний skip, Windows build Success, smoke RU/EN чисто. A/B 50k/100k, 3 повтора: разница в пределах шума; 60 FPS на 100k не достигнуто и в базе (36–46 FPS).
+- Не сделано: волны B–E (Sketchfab требует вход, Kenney 403, Solar System Scope CAPTCHA, ambientCG недоступен). Нужен токен `SKETCHFAB_TOKEN` или ZIP в `D:\sc_art\manual_assets\`.

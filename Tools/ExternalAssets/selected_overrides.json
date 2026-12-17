@@ -1,0 +1,65 @@
+{
+    "_comment":  "Hand-kept evidence for SELECTED_ASSET_MAP/SOURCES (Claude\u0027s findings, NOT owner acceptance). Per-ID keys: status, note, selected_source, selected_part, target_role. \u0027_sources\u0027 patches source records.",
+    "_sources":  {
+                     "S09":  {
+                                 "license_status":  "LICENSE_REVIEW",
+                                 "license_note":  "CC BY label, but the author\u0027s text limits use to \u0027personal business projects\u0027; commercial use unclear. Not downloaded or used until the owner decides."
+                             },
+                     "S35":  {
+                                 "license_note":  "CC BY applies to the author\u0027s own models only; the description says the UI elements come from Pinterest. Third-party UI/textures must be excluded; use only clearly original separate models."
+                             },
+                     "S32":  {
+                                 "license_note":  "1.88M faces (not game-ready) and provenance (\u0027no AI\u0027) cannot be verified from metadata; needs a look at the real files."
+                             },
+                     "S54":  {
+                                 "license_note":  "Unity Asset Store EULA: owner-side $0 acquisition only, raw files must not be redistributed; not a mandatory dependency of a clean build."
+                             },
+                     "S55":  {
+                                 "license_note":  "Unity Asset Store EULA: owner-side $0 acquisition only; no camera shake, no third-party scripts."
+                             },
+                     "S58":  {
+                                 "license_note":  "Author\u0027s own licence (commercial use stated, redistribution unverified); ZIP/raw maps must not be published."
+                             },
+                     "S62":  {
+                                 "license_note":  "Unity Asset Store EULA: owner-side $0 acquisition only; URP conversion needed."
+                             },
+                     "S68":  {
+                                 "license_note":  "Unity Asset Store EULA: owner-side $0 acquisition only; import selected effects locally."
+                             }
+                 },
+    "af_debris_mechpipe":  {
+                               "status":  "TESTED",
+                               "selected_source":  "S38 Modular Industrial Pipes 01 (Poly Haven, Jorge Camacho, CC0)",
+                               "selected_part":  "pipe01, pipe02, pipe03 (straight short/long, S-offset); LOD 600/350/150",
+                               "target_role":  "debrisv:wire:Debris_MechPipe",
+                               "note":  "Integrated through ExternalArtOverlay on the local build; EditMode-tested, Unity frames and A/B captured. NOT accepted by the owner (OWNER_ACCEPTED=0)."
+                           },
+    "af_debris_mechflange":  {
+                                 "status":  "TESTED",
+                                 "selected_source":  "S38 Modular Industrial Pipes 01 (Poly Haven, Jorge Camacho, CC0)",
+                                 "selected_part":  "pipe06 (flanged tee), pipe07 (flanged cross); the pack has no stand-alone flange plate, so these flanged fittings stand in - owner/visual decision",
+                                 "target_role":  "debrisv:bolt:Debris_MechFlange",
+                                 "note":  "Integrated through ExternalArtOverlay on the local build; EditMode-tested, Unity frames and A/B captured. NOT accepted by the owner (OWNER_ACCEPTED=0)."
+                             },
+    "af_debris_mechvalve":  {
+                                "status":  "TESTED",
+                                "selected_source":  "S38 Modular Industrial Pipes 01 (Poly Haven, Jorge Camacho, CC0)",
+                                "selected_part":  "pipe08 (valve with red handwheel), decimated 5788 -\u003e 999 tris",
+                                "target_role":  "debrisv:bolt:Debris_MechValve",
+                                "note":  "Integrated through ExternalArtOverlay on the local build; EditMode-tested, Unity frames and A/B captured. NOT accepted by the owner (OWNER_ACCEPTED=0)."
+                            },
+    "af_debris_crewscrewdriver":  {
+                                      "status":  "TESTED",
+                                      "selected_source":  "S41 Flathead Screwdriver (Dylan Detwiller) + S66 Screwdrivers 02 (BKS), CC0",
+                                      "selected_part":  "flathead_screwdriver, screwdrivers_02_a, screwdrivers_02_b; scaled x4.2 to the 1.1 m game footprint",
+                                      "target_role":  "debrisv:bolt:Debris_CrewScrewdriver",
+                                      "note":  "Integrated through ExternalArtOverlay on the local build; EditMode-tested, Unity frames and A/B captured. NOT accepted by the owner (OWNER_ACCEPTED=0)."
+                                  },
+    "af_debris_crewstoragebox":  {
+                                     "status":  "TESTED",
+                                     "selected_source":  "S39 Metal Toolbox (Poly Haven, Mateusz Sadek, CC0)",
+                                     "selected_part":  "whole toolbox (body, tray, lid, handle, latches) joined; terrestrial military-green look, style decision for the owner",
+                                     "target_role":  "debrisv:tank:Debris_CrewStorageBox",
+                                     "note":  "Integrated through ExternalArtOverlay on the local build; EditMode-tested, Unity frames and A/B captured. NOT accepted by the owner (OWNER_ACCEPTED=0)."
+                                 }
+}

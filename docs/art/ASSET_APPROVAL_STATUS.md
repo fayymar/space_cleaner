@@ -45,3 +45,9 @@
 ## External Assets First (17.12.2026)
 Каталог внешних ассетов: docs/art/EXTERNAL_ASSET_CATALOG.csv. Пилот волны A на приёмке: ничего не принято (OWNER_ACCEPTED = 0), 14 позиций IMPORTED локально, 1 REJECTED (EA-006 Agena). Подробности: docs/art/EXTERNAL_ASSET_INTEGRATION_REPORT.md.
 
+
+
+## Selected External Assets, волна A
+
+5 семейств мусора (f_debris_mechpipe, mechflange, mechvalve, crewscrewdriver, crewstoragebox) — TESTED, не приняты владельцем; 314 ID ждут загрузок, 114 — GAP. Подробно: SELECTED_ASSETS_WAVE_A_REPORT.md.
+

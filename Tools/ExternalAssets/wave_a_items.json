@@ -1,0 +1,31 @@
+{
+  "_comment": "Selected External Assets wave A: ready-made Poly Haven (CC0) parts -> debris families. Only existing geometry; no new art.",
+  "out": "Assets/SpaceCleaner/Art/External/WaveA",
+  "families": [
+    {"id": "af_debris_mechpipe", "family": "Debris_MechPipe", "role": "debrisv:wire:Debris_MechPipe", "source_id": "S38", "source_title": "Modular Industrial Pipes 01",
+     "ref_fbx": "Assets/SpaceCleaner/Art/Models/DebrisVariants/Debris_MechPipe.fbx", "tex_size": 512, "lod_tris": [800, 350, 150],
+     "variants": [
+       {"src": "polyhaven/modular_industrial_pipes_01/modular_industrial_pipes_01_1k.gltf", "parts": ["modular_industrial_pipes_01_pipe01"]},
+       {"src": "polyhaven/modular_industrial_pipes_01/modular_industrial_pipes_01_1k.gltf", "parts": ["modular_industrial_pipes_01_pipe02"]},
+       {"src": "polyhaven/modular_industrial_pipes_01/modular_industrial_pipes_01_1k.gltf", "parts": ["modular_industrial_pipes_01_pipe03"]}]},
+    {"id": "af_debris_mechflange", "family": "Debris_MechFlange", "role": "debrisv:bolt:Debris_MechFlange", "source_id": "S38", "source_title": "Modular Industrial Pipes 01",
+     "ref_fbx": "Assets/SpaceCleaner/Art/Models/DebrisVariants/Debris_MechFlange.fbx", "tex_size": 512, "lod_tris": [700, 300, 130],
+     "variants": [
+       {"src": "polyhaven/modular_industrial_pipes_01/modular_industrial_pipes_01_1k.gltf", "parts": ["modular_industrial_pipes_01_pipe06"]},
+       {"src": "polyhaven/modular_industrial_pipes_01/modular_industrial_pipes_01_1k.gltf", "parts": ["modular_industrial_pipes_01_pipe07"]}]},
+    {"id": "af_debris_mechvalve", "family": "Debris_MechValve", "role": "debrisv:bolt:Debris_MechValve", "source_id": "S38", "source_title": "Modular Industrial Pipes 01",
+     "ref_fbx": "Assets/SpaceCleaner/Art/Models/DebrisVariants/Debris_MechValve.fbx", "tex_size": 512, "lod_tris": [1000, 450, 180],
+     "variants": [
+       {"src": "polyhaven/modular_industrial_pipes_01/modular_industrial_pipes_01_1k.gltf", "parts": ["modular_industrial_pipes_01_pipe08"]}]},
+    {"id": "af_debris_crewscrewdriver", "family": "Debris_CrewScrewdriver", "role": "debrisv:bolt:Debris_CrewScrewdriver", "source_id": "S41,S66", "source_title": "Flathead Screwdriver; Screwdrivers 02",
+     "ref_fbx": "Assets/SpaceCleaner/Art/Models/DebrisVariants/Debris_CrewScrewdriver.fbx", "tex_size": 512, "lod_tris": [600, 300, 120],
+     "variants": [
+       {"src": "polyhaven/flathead_screwdriver/flathead_screwdriver_1k.gltf", "parts": ["flathead_screwdriver"]},
+       {"src": "polyhaven/screwdrivers_02/screwdrivers_02_1k.gltf", "parts": ["screwdrivers_02_a"]},
+       {"src": "polyhaven/screwdrivers_02/screwdrivers_02_1k.gltf", "parts": ["screwdrivers_02_b"]}]},
+    {"id": "af_debris_crewstoragebox", "family": "Debris_CrewStorageBox", "role": "debrisv:tank:Debris_CrewStorageBox", "source_id": "S39", "source_title": "Metal Toolbox",
+     "ref_fbx": "Assets/SpaceCleaner/Art/Models/DebrisVariants/Debris_CrewStorageBox.fbx", "tex_size": 512, "lod_tris": [1200, 500, 200],
+     "variants": [
+       {"src": "polyhaven/metal_toolbox/metal_toolbox_1k.gltf", "parts": []}]}
+  ]
+}

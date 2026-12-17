@@ -28,6 +28,9 @@ namespace SpaceCleaner.Gameplay
             [Tooltip("A11: unique baked PBR material of a hero model (null = shared atlas).")]
             public Material Hero;
 
+            [Tooltip("External Assets First: the pack's own PBR materials, one per sub-mesh (null = use Hero/atlas).")]
+            public Material[] Materials;
+
             public Mesh Lod(int level)
             {
                 if (Lods == null || Lods.Length == 0)
@@ -149,7 +152,7 @@ namespace SpaceCleaner.Gameplay
             if (_byRole == null)
             {
                 _byRole = new Dictionary<string, Family>();
-                foreach (var f in Families)
+                foreach (var f in EffectiveFamilies())
                 {
                     if (f != null && !string.IsNullOrEmpty(f.Role) && f.Variants != null && f.Variants.Length > 0)
                     {
@@ -205,7 +208,7 @@ namespace SpaceCleaner.Gameplay
             {
                 string prefix = "debrisv:" + _debrisTypeIds[i] + ":";
                 var extra = new List<Variant>();
-                foreach (var f in Families)
+                foreach (var f in EffectiveFamilies())
                 {
                     if (f?.Role != null && f.Variants != null && f.Role.StartsWith(prefix, StringComparison.Ordinal))
                     {
@@ -234,6 +237,7 @@ namespace SpaceCleaner.Gameplay
 
         public void InvalidateCache()
         {
+            _effective = null;
             _byRole = null;
             _atlasOnly = null;
             _atlasGlass = null;
@@ -312,7 +316,7 @@ namespace SpaceCleaner.Gameplay
             }
 
             _hero = new Dictionary<Mesh, Material[]>();
-            foreach (var f in Families)
+            foreach (var f in EffectiveFamilies())
             {
                 if (f?.Variants == null)
                 {
@@ -321,6 +325,19 @@ namespace SpaceCleaner.Gameplay
 
                 foreach (var v in f.Variants)
                 {
+                    if (v?.Lods != null && v.Materials != null && v.Materials.Length > 0)
+                    {
+                        foreach (var m in v.Lods)
+                        {
+                            if (m != null)
+                            {
+                                _hero[m] = v.Materials;
+                            }
+                        }
+
+                        continue;
+                    }
+
                     if (v?.Hero == null || v.Lods == null)
                     {
                         continue;
@@ -340,6 +357,75 @@ namespace SpaceCleaner.Gameplay
         }
 
         [NonSerialized] private Dictionary<Mesh, Material[]> _hero;
+        [NonSerialized] private List<Family> _effective;
+
+        /// <summary>
+        /// The families the game uses: the built ones, with the roles of the optional <see cref="ExternalArtOverlay"/>
+        /// (ready-made external meshes + their own materials) replacing the Asset Factory family of the same role.
+        /// Without an overlay this is simply <see cref="Families"/>.
+        /// </summary>
+        private List<Family> EffectiveFamilies()
+        {
+            var ov = ExternalArtOverlay.Active;
+            if (ov == null || ov.entries == null || ov.entries.Length == 0)
+            {
+                return Families;
+            }
+
+            if (_effective != null)
+            {
+                return _effective;
+            }
+
+            var replacement = new Dictionary<string, Family>();
+            foreach (var e in ov.entries)
+            {
+                if (e == null || string.IsNullOrEmpty(e.role) || e.variants == null)
+                {
+                    continue;
+                }
+
+                var vs = new List<Variant>();
+                foreach (var v in e.variants)
+                {
+                    if (v != null && v.lods != null && v.lods.Length > 0 && v.lods[0] != null)
+                    {
+                        vs.Add(new Variant { Lods = v.lods, Materials = v.materials });
+                    }
+                }
+
+                if (vs.Count > 0)
+                {
+                    replacement[e.role] = new Family { Name = string.IsNullOrEmpty(e.label) ? e.role : e.label, Role = e.role, Variants = vs.ToArray() };
+                }
+            }
+
+            var list = new List<Family>(Families.Count + replacement.Count);
+            var used = new HashSet<string>();
+            foreach (var f in Families)
+            {
+                if (f != null && f.Role != null && replacement.TryGetValue(f.Role, out var rep))
+                {
+                    list.Add(rep);
+                    used.Add(f.Role);
+                }
+                else
+                {
+                    list.Add(f);
+                }
+            }
+
+            foreach (var kv in replacement)
+            {
+                if (!used.Contains(kv.Key))
+                {
+                    list.Add(kv.Value);
+                }
+            }
+
+            _effective = list;
+            return list;
+        }
 
         public static string DebrisRole(int typeIndex) => "debris:" + typeIndex;
 

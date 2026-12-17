@@ -3,7 +3,7 @@ a = sys.argv[sys.argv.index("--") + 1:]
 src, dst = a[0], a[1]
 os.makedirs(dst, exist_ok=True)
 for f in sorted(os.listdir(src)):
-    if not f.startswith("ea_") or not f.endswith(".png"):
+    if not f.startswith(("ea_", "sel_")) or not f.endswith(".png"):
         continue
     img = bpy.data.images.load(os.path.join(src, f))
     img.file_format = "JPEG"
