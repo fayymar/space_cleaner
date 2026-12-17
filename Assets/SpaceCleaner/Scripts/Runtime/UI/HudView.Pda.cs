@@ -229,7 +229,11 @@ namespace SpaceCleaner.Gameplay
             GUI.color = Color.white;
         }
 
-        private static readonly string[] PdaTabIcons = { "pda_overview", "pda_quests", "pda_signals", "pda_mail", "pda_catalog", "pda_components", "pda_research" };
+        /// <summary>One icon per entry of <see cref="PdaTabs"/>, same order (null-safe: a missing icon texture draws text only).</summary>
+        private static readonly string[] PdaTabIcons = { "pda_overview", "pda_quests", "pda_signals", "pda_mail", "pda_catalog", "pda_equipment", "pda_components", "pda_research", "pda_statistics" };
+
+        /// <summary>Tests: the section list and its icon list stay the same length (an IMGUI-only path no batch test draws).</summary>
+        public static bool PdaTabIconsMatch => PdaTabIcons.Length == PdaTabs.Length && PdaTabs.Length == System.Enum.GetValues(typeof(PdaTab)).Length;
 
         /// <summary>
         /// Art V1 wave B: one section button: chamfered hologram plate (cyan idle, brighter on hover, amber when active),
@@ -244,7 +248,7 @@ namespace SpaceCleaner.Gameplay
             {
                 UiTheme.DrawHolo(r, active ? UiTheme.HoloTabActive : hot ? UiTheme.HoloTabHot : UiTheme.HoloTabIdle, Color.white);
                 int index = System.Array.IndexOf(PdaTabs, tab);
-                var icon = index >= 0 ? UiTheme.UiIcon(PdaTabIcons[index]) : null;
+                var icon = index >= 0 && index < PdaTabIcons.Length ? UiTheme.UiIcon(PdaTabIcons[index]) : null;
                 var tint = active ? new Color(1f, 0.82f, 0.55f) : UiTheme.Cyan;
                 if (icon != null)
                 {
@@ -630,7 +634,7 @@ namespace SpaceCleaner.Gameplay
             GUILayout.BeginHorizontal();
             for (int f = 0; f < 3; f++)
             {
-                if (GUILayout.Toggle(_compFilter == f, UiText.ComponentFilterName(f), _pdaButton, GUILayout.Height(34), GUILayout.Width(170)) && _compFilter != f)
+                if (GUILayout.Toggle(_compFilter == f, UiText.ComponentFilterName(f), _pdaButton, GUILayout.Height(34), GUILayout.Width(140)) && _compFilter != f)
                 {
                     _compFilter = f;
                     GUIUtility.ExitGUI();
@@ -640,7 +644,7 @@ namespace SpaceCleaner.Gameplay
             GUILayout.FlexibleSpace();
             for (int o = 0; o < 3; o++)
             {
-                if (GUILayout.Toggle(_compSort == o, UiText.ComponentSortName(o), _pdaButton, GUILayout.Height(34), GUILayout.Width(150)) && _compSort != o)
+                if (GUILayout.Toggle(_compSort == o, UiText.ComponentSortName(o), _pdaButton, GUILayout.Height(34), GUILayout.Width(168)) && _compSort != o)
                 {
                     _compSort = o;
                     GUIUtility.ExitGUI();

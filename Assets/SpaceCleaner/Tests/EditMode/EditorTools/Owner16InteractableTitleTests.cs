@@ -46,5 +46,13 @@ namespace SpaceCleaner.Tests.EditorTools
 
             Assert.That(checkedTypes, Is.GreaterThanOrEqualTo(12));
         }
+
+        [Test]
+        public void PdaSections_AndTheirIcons_StayInStep()
+        {
+            // regression (found by the RU/EN smoke run of the build): a new PDA section without an icon entry threw in OnGUI,
+            // a path no batch test draws
+            Assert.That(HudView.PdaTabIconsMatch, Is.True);
+        }
     }
 }
