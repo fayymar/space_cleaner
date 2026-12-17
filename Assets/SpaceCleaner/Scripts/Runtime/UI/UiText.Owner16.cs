@@ -1,4 +1,5 @@
 using SpaceCleaner.Core;
+using UnityEngine;
 
 namespace SpaceCleaner.Gameplay
 {
@@ -16,6 +17,20 @@ namespace SpaceCleaner.Gameplay
                 case MailCategory.Personal: return T("Личные", "Personal");
                 default: return T("Перехват", "Intercepted");
             }
+        }
+
+        /// <summary>Owner requirement 11: the quest's sender (VEGA, the company dispatcher, unless the data names another).</summary>
+        public static string QuestSender(QuestDefinition q)
+        {
+            string s = En ? q.SenderEn : q.SenderRu;
+            return string.IsNullOrEmpty(s) ? T("ВЕГА", "VEGA") : s;
+        }
+
+        /// <summary>"Sender: text", without repeating a sender the text already starts with ("ВЕГА: «…»").</summary>
+        public static string QuestLine(QuestDefinition q)
+        {
+            string sender = QuestSender(q), text = QuestText(q) ?? string.Empty;
+            return text.StartsWith(sender + ":", System.StringComparison.Ordinal) ? text : sender + ": " + text;
         }
 
         public static string MailFilterAll => T("Все", "All");
@@ -43,6 +58,56 @@ namespace SpaceCleaner.Gameplay
             return h > 0 ? T(h + " ч " + m.ToString("00") + " мин игры", h + " h " + m.ToString("00") + " min in") : T(m + " мин игры", m + " min in");
         }
 
-        public static string MailImportantMark => "★ ";
+        public static string MailImportantMark => "!"; // a glyph every UI font has
+
+        /// <summary>Owner requirement 3: what a catalogue item does, in the shop's own words (modules: principle + effect).</summary>
+        public static string CatalogEffect(PdaCatalogEntry e, GameSession s)
+        {
+            if (e.IsModule)
+            {
+                var m = s.ModuleCatalog?.Find(e.Id);
+                return ModuleDescription(e.ModuleKind) + (m != null ? " " + ModuleEffect(m) + ". " + ModulePayback(m, s.Balance.CreditsPerUnit) + "." : string.Empty);
+            }
+
+            var u = s.Balance.FindUpgrade(e.Id);
+            return u != null ? UpgradeEffect(u, s.Balance, string.Empty) : string.Empty;
+        }
+
+        public static string ComponentFilterName(int f) => f == 1 ? T("Нужны", "Needed") : f == 2 ? T("Свободные", "Spare") : T("Все", "All");
+
+        public static string ComponentSortName(int o) => o == 1 ? T("По числу", "By count") : o == 2 ? T("По редкости", "By rarity") : T("По имени", "By name");
+
+        public static string RarityName(ComponentRarity r) => r == ComponentRarity.Experimental ? T("экспериментальный", "experimental")
+            : r == ComponentRarity.Rare ? T("редкий", "rare") : T("обычный", "common");
+
+        public static string HaveNeed(long have, int need) => "(" + T("есть", "have") + " " + System.Math.Min(have, need) + "/" + need + ")";
+
+        public static string ComponentRepairPrefix => T("ремонт:", "repair:");
+
+        /// <summary>One line on what the component is and where it comes from (no gameplay numbers; those live in the data).</summary>
+        public static string ComponentAbout(string id)
+        {
+            switch (id)
+            {
+                case "satellite_cpu": return T("Бортовой процессор спутника. Встречается в обломках спутников.", "A satellite's on-board processor. Found in satellite wreckage.");
+                case "magnetic_coil": return T("Обмотка от приводов и магнитных захватов.", "A winding from drives and magnetic grabs.");
+                case "energy_core": return T("Накопитель энергии. Восстанавливает питание заброшенных кораблей.", "An energy store. Brings power back to derelicts.");
+                case "gyroscope": return T("Узел ориентации спутников и станций.", "The attitude unit of satellites and stations.");
+                case "filter_module": return T("Фильтр систем жизнеобеспечения.", "A life-support filter.");
+                case "data_block": return T("Накопитель бортовых данных и журналов.", "An on-board data and log store.");
+                case "hydraulic_drive": return T("Гидравлический привод механизмов и шлюзов.", "A hydraulic drive of mechanisms and airlocks.");
+                case "rare_alloy": return T("Сплав с редкими металлами. Ценен для лаборатории.", "An alloy with rare metals. Valuable to the lab.");
+                case "quantum_module": return T("Экспериментальный модуль неизвестного назначения.", "An experimental module of unknown purpose.");
+                default: return string.Empty;
+            }
+        }
+
+        /// <summary>Owner requirement 10: "4 ед. · 120 кг · ≈ 4 кр" (the value is the capsule payout with the current modules).</summary>
+        public static string DebrisDetail(long units, float kg, long credits)
+        {
+            string mass = kg >= 1000f ? (kg / 1000f).ToString("0.#") + T(" т", " t") : Mathf.RoundToInt(kg) + T(" кг", " kg");
+            string value = credits >= 0 ? " · ≈ " + credits + T(" кр", " cr") : string.Empty;
+            return Units(units) + " · " + mass + value;
+        }
     }
 }

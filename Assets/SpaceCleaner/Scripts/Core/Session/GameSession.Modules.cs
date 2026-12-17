@@ -148,7 +148,55 @@ namespace SpaceCleaner.Core
 
             Wallet.TryAdd(ResourceKind.Credits, p.Credits);
             Wallet.TryAdd(ResourceKind.Fuel, p.Fuel);
+            ExtractRare(p.Units);
             return true;
+        }
+
+        /// <summary>Debug/test aid: pays <paramref name="units"/> through the one payout formula, as the capsule incinerator would.</summary>
+        public bool DebugRecycleUnits(long units) => Pay(QuotePayout(units, RecycleChannel.Capsule));
+
+        private readonly Dictionary<string, long> _rareProgress = new Dictionary<string, long>(StringComparer.Ordinal);
+
+        /// <summary>Owner requirement 15: components made by extraction modules so far (statistics and tests).</summary>
+        public long RareComponentsExtracted { get; private set; }
+
+        /// <summary>Units processed towards the next extracted component of a module (0 when none).</summary>
+        public long RareProgress(string moduleId) => _rareProgress.TryGetValue(moduleId ?? string.Empty, out long v) ? v : 0;
+
+        /// <summary>
+        /// Owner requirement 15: installed extraction modules turn processed units into components — a fixed number of units per
+        /// component, the remainder carried to the next batch (and saved), so batch sizes never change the yield and nothing is lost.
+        /// Called once per payout, i.e. once per recycled unit, by every recycling channel.
+        /// </summary>
+        private void ExtractRare(long units)
+        {
+            if (units <= 0)
+            {
+                return;
+            }
+
+            foreach (var m in _moduleCatalog.Modules)
+            {
+                if (m.UnitsPerComponent <= 0 || !_modules.Contains(m.Id))
+                {
+                    continue;
+                }
+
+                int index = Research.FindComponentIndex(m.ComponentId);
+                if (index < 0)
+                {
+                    continue;
+                }
+
+                long progress = RareProgress(m.Id) + units;
+                long made = progress / m.UnitsPerComponent;
+                _rareProgress[m.Id] = progress % m.UnitsPerComponent;
+                if (made > 0)
+                {
+                    _components[index] += made;
+                    RareComponentsExtracted += made;
+                }
+            }
         }
 
         private void WriteModules(List<string> records)
@@ -159,10 +207,40 @@ namespace SpaceCleaner.Core
                 ids.Sort(StringComparer.Ordinal);
                 records.Add("modules=" + string.Join(";", ids));
             }
+
+            var rare = new List<string>();
+            foreach (var pair in _rareProgress)
+            {
+                if (pair.Value > 0)
+                {
+                    rare.Add(pair.Key + ":" + pair.Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                }
+            }
+
+            if (rare.Count > 0)
+            {
+                rare.Sort(StringComparer.Ordinal);
+                records.Add("modules.rare=" + string.Join(";", rare));
+            }
         }
 
         private void RestoreModules(Dictionary<string, string> records)
         {
+            _rareProgress.Clear();
+            if (records.TryGetValue("modules.rare", out string rare) && !string.IsNullOrEmpty(rare))
+            {
+                foreach (string pair in rare.Split(';'))
+                {
+                    int colon = pair.IndexOf(':');
+                    var def = colon > 0 ? _moduleCatalog.Find(pair.Substring(0, colon)) : null;
+                    if (def != null && def.UnitsPerComponent > 0
+                        && long.TryParse(pair.Substring(colon + 1), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out long v))
+                    {
+                        _rareProgress[def.Id] = Math.Min(v, def.UnitsPerComponent - 1); // never a free component from an edited save
+                    }
+                }
+            }
+
             _modules.Clear();
             if (records.TryGetValue("modules", out string list) && !string.IsNullOrEmpty(list))
             {

@@ -54,7 +54,11 @@ namespace SpaceCleaner.Tests.PlayMode
             {
                 Assert.That(info.Title, Does.Not.Contain("·"), "the volume moved to the detail line");
                 int aimedId = Root.Interactor.Target is DebrisPiece aimed ? aimed.DebrisId : piece.DebrisId;
-                Assert.That(info.Detail, Is.EqualTo(UiText.Units(s.Ledger.GetUnits(aimedId))));
+                // owner requirement 10: the detail line starts with the volume, then mass and the estimated payout
+                long units = s.Ledger.GetUnits(aimedId);
+                var pay = s.QuotePayout(units, SpaceCleaner.Core.RecycleChannel.Capsule);
+                Assert.That(info.Detail, Is.EqualTo(UiText.DebrisDetail(units, s.PieceMassKg(aimedId), pay.Credits)));
+                Assert.That(info.Detail, Does.StartWith(UiText.Units(units)));
                 Assert.That(hud.PromptDetail.enabled, Is.True);
                 Assert.That(hud.PromptDetail.rectTransform.anchoredPosition.y, Is.LessThan(hud.PromptTitle.rectTransform.anchoredPosition.y), "detail under the title");
             }

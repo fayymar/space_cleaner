@@ -881,7 +881,7 @@ namespace SpaceCleaner.Gameplay
 
             // M15.1 lines under the crosshair, top to bottom, no frame: title (white / gold valuable / red hazard),
             // detail (muted, smaller), key cap + action (cyan), reason (muted) or cut progress (orange).
-            float y = -46f;
+            float y = PromptTopY; // owner requirement 10: lower, clear of the centre of the view
             _promptTitle.enabled = aim && !string.IsNullOrEmpty(info.Title);
             _promptTitle.text = info.Title ?? string.Empty;
             _promptTitle.color = info.Tone == AimTone.Valuable ? HudPalette.HazardYellow
@@ -936,6 +936,9 @@ namespace SpaceCleaner.Gameplay
             _promptReason.text = reason ?? string.Empty;
             _promptReason.rectTransform.anchoredPosition = new Vector2(0f, y);
         }
+
+        /// <summary>First prompt line under the crosshair (reference pixels at 1080p); was −46 before the owner's requirement 10.</summary>
+        public const float PromptTopY = -64f;
 
         private readonly List<(string text, Color color, Color accent)> _lines = new List<(string, Color, Color)>();
         public const int MaxNoteLines = NotificationQueue.MaxVisible + 1; // two messages + one hint

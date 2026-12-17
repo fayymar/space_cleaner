@@ -52,7 +52,7 @@ namespace SpaceCleaner.Tests.Core
         public void DefaultCatalogue_IsValid()
         {
             Assert.That(ProcessingModuleCatalog.CreateDefaults().Validate(), Is.Empty);
-            Assert.That(ProcessingModuleCatalog.CreateDefaults().Modules.Select(m => m.Kind).Distinct().Count(), Is.EqualTo(6), "six distinct modules");
+            Assert.That(ProcessingModuleCatalog.CreateDefaults().Modules.Select(m => m.Kind).Distinct().Count(), Is.EqualTo(9), "six M18 modules + recuperator, industrial shredder, rare extractor (owner requirement 15)");
         }
 
         [Test]

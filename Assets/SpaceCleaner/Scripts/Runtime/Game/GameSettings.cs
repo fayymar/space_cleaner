@@ -22,7 +22,7 @@ namespace SpaceCleaner.Gameplay
     /// </summary>
     public static class GameSettings
     {
-        private const string Prefix = "space_cleaner.";
+        public const string Prefix = "space_cleaner.";
 
         public const float MinMouseScale = 0.25f;
         public const float MaxMouseScale = 3f;
@@ -319,6 +319,9 @@ namespace SpaceCleaner.Gameplay
             "highlight_on", "highlight_intensity", "highlight_range",
             "long_press", "scan_fx", "scan_volume", "scan_debris", "reduced_flashes", "hand_motion",
         };
+
+        /// <summary>Every stored key (without <see cref="Prefix"/>); tests snapshot and restore them.</summary>
+        public static System.Collections.Generic.IReadOnlyList<string> StoredKeys => AllKeys;
 
         /// <summary>Restores every value to its default (the tutorial progress is kept).</summary>
         public static void ResetAll()

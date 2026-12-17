@@ -215,6 +215,13 @@ namespace SpaceCleaner.Gameplay
                 return t.Description ?? string.Empty;
             }
 
+            return UpgradeEffect(u, balance, t.Description);
+        }
+
+        /// <summary>What an upgrade gives (shop wording); <paramref name="fallback"/> when the data cannot say more.</summary>
+        public static string UpgradeEffect(UpgradeDefinition u, GameBalance balance, string fallback)
+        {
+            var t = new { Description = fallback ?? string.Empty };
             switch (u.Effect)
             {
                 case UpgradeEffectKind.ScannerTier:

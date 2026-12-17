@@ -28,6 +28,25 @@ namespace SpaceCleaner.Core
                     continue;
                 }
 
+                var siteForQuest = QuestSite(q);
+                if (siteForQuest != null)
+                {
+                    int ss = QuestSector(siteForQuest.SectorId);
+                    bool known = IsSiteFound(siteForQuest.Id) || SiteLocated(siteForQuest.Id);
+                    if (ss == sector && !known)
+                    {
+                        continue; // here, but the place is not known yet: the signal marker (search area) guides instead
+                    }
+
+                    into.Add(new NavTarget
+                    {
+                        Kind = NavTargetKind.Quest, Key = (long)NavTargetKind.Quest * stride + qi,
+                        Position = ss == sector ? new Float3(siteForQuest.X, siteForQuest.Y, siteForQuest.Z) : SectorCentre(ss),
+                        Label = pick(q.TitleRu, q.TitleEn), Remaining = -1f, Urgent = id == _primaryQuest,
+                    });
+                    continue;
+                }
+
                 if (q.Objective != QuestObjectiveKind.ReachSector && q.Objective != QuestObjectiveKind.CleanSector && q.Objective != QuestObjectiveKind.RecycleInSector)
                 {
                     continue;
@@ -87,20 +106,7 @@ namespace SpaceCleaner.Core
         /// <summary>A site is shown once its position is known (found, or its signal located) and while a find is left in it.</summary>
         private bool SiteWorthVisiting(SiteDefinition site)
         {
-            bool known = IsSiteFound(site.Id);
-            if (!known)
-            {
-                foreach (var sig in _exploration.Signals)
-                {
-                    if (sig.SiteId == site.Id && GetSignalStatus(sig.Id) == SignalStatus.Located)
-                    {
-                        known = true;
-                        break;
-                    }
-                }
-            }
-
-            if (!known)
+            if (!IsSiteFound(site.Id) && !SiteLocated(site.Id))
             {
                 return false;
             }
@@ -108,6 +114,45 @@ namespace SpaceCleaner.Core
             foreach (var f in site.Finds)
             {
                 if (!IsFindTaken(f.Id))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>The derelict a field-work quest points to (survey / restore / recover / investigate), or null.</summary>
+        private SiteDefinition QuestSite(QuestDefinition q)
+        {
+            switch (q.Objective)
+            {
+                case QuestObjectiveKind.SurveySite:
+                case QuestObjectiveKind.RestoreSystem:
+                    return _exploration.FindSite(q.TargetId);
+                case QuestObjectiveKind.RecoverFind:
+                    foreach (var site in _exploration.Sites)
+                    {
+                        if (site.Finds.Exists(f => f.Id == q.TargetId))
+                        {
+                            return site;
+                        }
+                    }
+
+                    return null;
+                case QuestObjectiveKind.InvestigateSignal:
+                    var sig = _exploration.FindSignal(q.TargetId);
+                    return sig != null && sig.SiteId != null ? _exploration.FindSite(sig.SiteId) : null;
+                default:
+                    return null;
+            }
+        }
+
+        private bool SiteLocated(string siteId)
+        {
+            foreach (var sig in _exploration.Signals)
+            {
+                if (sig.SiteId == siteId && GetSignalStatus(sig.Id) == SignalStatus.Located)
                 {
                     return true;
                 }

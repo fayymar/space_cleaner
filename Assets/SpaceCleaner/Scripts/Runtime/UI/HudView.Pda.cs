@@ -354,7 +354,7 @@ namespace SpaceCleaner.Gameplay
                 bool waiting = m.HasChoice && !s.Story.Choices.ContainsKey(m.Id);
                 bool important = MailCategories.IsImportant(m);
                 GUI.color = MailTone(waiting, unread, important);
-                string entry = Ellipsize((important ? UiText.MailImportantMark : string.Empty) + "[" + UiText.MailCategoryName(MailCategories.Of(m)) + "] " + UiText.JournalEntry(m, unread || waiting), _journalEntry, 340f);
+                string entry = Ellipsize((important ? UiText.MailImportantMark + " " : string.Empty) + "[" + UiText.MailCategoryName(MailCategories.Of(m)) + "] " + UiText.JournalEntry(m, unread || waiting), _journalEntry, 340f);
                 if (GUILayout.Toggle(_journalSelected == m.Id, entry, _journalEntry, GUILayout.Height(44)) && _journalSelected != m.Id)
                 {
                     _journalTextScroll = Vector2.zero;
@@ -401,6 +401,16 @@ namespace SpaceCleaner.Gameplay
         }
 
         private int _mailFilter = -1;
+        private int _compFilter, _compSort;
+        private readonly List<int> _compOrder = new List<int>();
+        private readonly List<ComponentUse> _compUses = new List<ComponentUse>();
+
+        /// <summary>Owner requirement 9: 0 = by name, 1 = by count (most first), 2 = by rarity (rarest first); ties by name.</summary>
+        public static int ComponentOrder(int sort, string nameA, long countA, int rarityA, string nameB, long countB, int rarityB)
+        {
+            int c = sort == 1 ? countB.CompareTo(countA) : sort == 2 ? rarityB.CompareTo(rarityA) : 0;
+            return c != 0 ? c : string.CompareOrdinal(nameA, nameB);
+        }
 
         /// <summary>Owner requirement 8: which messages the current mailbox filter shows (archived ones only under "Archive").</summary>
         private bool MailVisible(StoryState state, StoryMessage m) => MailFilterAccepts(_mailFilter, state.Archived.Contains(m.Id), MailCategories.Of(m));
@@ -453,8 +463,18 @@ namespace SpaceCleaner.Gameplay
             GUILayout.Label(e.IsModule ? UiText.ModuleName(e.ModuleKind) : e.Name, _pdaRowTitle);
             GUILayout.Label(UiText.PdaLevel(e.Level, e.Levels), _pdaSmall, GUILayout.Width(90));
             GUILayout.EndHorizontal();
+            if (!compact)
+            {
+                string effect = UiText.CatalogEffect(e, s); // owner requirement 3: description / effect of the purchase
+                if (!string.IsNullOrEmpty(effect))
+                {
+                    GUILayout.Label(effect, _pdaSmall);
+                }
+            }
+
+            bool owned = e.Status == PdaItemStatus.Owned || e.Status == PdaItemStatus.MaxLevel;
             GUI.color = e.Status == PdaItemStatus.Available ? UiTheme.Cyan
-                : e.Status == PdaItemStatus.Owned ? UiTheme.Green
+                : owned ? UiTheme.Green
                 : e.Status == PdaItemStatus.NotEnoughCredits ? UiTheme.Yellow
                 : new Color(0.7f, 0.74f, 0.78f);
             GUILayout.Label(UiText.PdaStatus(e), _pdaSmall);
@@ -462,7 +482,7 @@ namespace SpaceCleaner.Gameplay
             GUILayout.EndVertical();
             GUILayout.FlexibleSpace();
             GUILayout.Label(UiText.PdaCost(e.Cost), _labelBold, GUILayout.Width(170));
-            if (e.Status != PdaItemStatus.Owned)
+            if (!owned)
             {
                 if (GUILayout.Button(e.Favorite ? UiText.PdaUntrack : UiText.PdaTrack, _pdaButton, GUILayout.Width(compact ? 200 : 230), GUILayout.Height(40)))
                 {
@@ -485,31 +505,55 @@ namespace SpaceCleaner.Gameplay
         {
             var comps = s.Research.Components;
             bool any = false;
-            _pdaScroll = GUILayout.BeginScrollView(_pdaScroll, GUILayout.ExpandHeight(true));
+            // owner requirement 9: filter (all / still needed / spare) and sort (name / count / rarity); data = the live session
+            GUILayout.BeginHorizontal();
+            for (int f = 0; f < 3; f++)
+            {
+                if (GUILayout.Toggle(_compFilter == f, UiText.ComponentFilterName(f), _pdaButton, GUILayout.Height(34), GUILayout.Width(170)) && _compFilter != f)
+                {
+                    _compFilter = f;
+                    GUIUtility.ExitGUI();
+                }
+            }
+
+            GUILayout.FlexibleSpace();
+            for (int o = 0; o < 3; o++)
+            {
+                if (GUILayout.Toggle(_compSort == o, UiText.ComponentSortName(o), _pdaButton, GUILayout.Height(34), GUILayout.Width(150)) && _compSort != o)
+                {
+                    _compSort = o;
+                    GUIUtility.ExitGUI();
+                }
+            }
+
+            GUILayout.EndHorizontal();
+            _compOrder.Clear();
             for (int i = 0; i < comps.Count; i++)
             {
-                long count = s.GetComponentCount(i);
-                if (count <= 0)
+                if (s.GetComponentCount(i) > 0)
                 {
-                    continue; // undiscovered caches are not revealed: only what the player holds
+                    _compOrder.Add(i); // undiscovered caches are not revealed: only what the player holds
+                }
+            }
+
+            _compOrder.Sort((a, b) => ComponentOrder(_compSort, comps[a].DisplayName, s.GetComponentCount(a), (int)comps[a].Rarity,
+                comps[b].DisplayName, s.GetComponentCount(b), (int)comps[b].Rarity));
+            _pdaScroll = GUILayout.BeginScrollView(_pdaScroll, GUILayout.ExpandHeight(true));
+            foreach (int i in _compOrder)
+            {
+                long count = s.GetComponentCount(i);
+                s.ComponentUses(comps[i].Id, _compUses);
+                if ((_compFilter == 1 && _compUses.Count == 0) || (_compFilter == 2 && _compUses.Count > 0))
+                {
+                    continue;
                 }
 
                 any = true;
                 _needs.Clear();
-                foreach (var tech in s.Research.Techs)
+                foreach (var u in _compUses)
                 {
-                    if (s.IsTechResearched(tech) || IsRunning(s, tech.Id))
-                    {
-                        continue;
-                    }
-
-                    foreach (var c in tech.Components)
-                    {
-                        if (c.ComponentId == comps[i].Id)
-                        {
-                            _needs.Append(_needs.Length > 0 ? ", " : string.Empty).Append(tech.DisplayName).Append(" ×").Append(c.Count);
-                        }
-                    }
+                    _needs.Append(_needs.Length > 0 ? ", " : string.Empty).Append(u.Kind == ComponentUseKind.SiteRepair ? UiText.ComponentRepairPrefix + " " : string.Empty)
+                        .Append(u.Name).Append(' ').Append(UiText.HaveNeed(count, u.Needed));
                 }
 
                 GUILayout.BeginVertical(_pdaRow);
@@ -517,9 +561,16 @@ namespace SpaceCleaner.Gameplay
                 GUI.color = comps[i].Rarity == ComponentRarity.Common ? Color.white : UiTheme.Yellow;
                 GUILayout.Label(comps[i].DisplayName, _pdaRowTitle);
                 GUI.color = Color.white;
+                GUILayout.Label(UiText.RarityName(comps[i].Rarity), _pdaSmall, GUILayout.Width(150));
                 GUILayout.FlexibleSpace();
                 GUILayout.Label("× " + UiText.Number(count), _labelBold, GUILayout.Width(120));
                 GUILayout.EndHorizontal();
+                string about = UiText.ComponentAbout(comps[i].Id);
+                if (!string.IsNullOrEmpty(about))
+                {
+                    GUILayout.Label(about, _pdaSmall);
+                }
+
                 GUILayout.Label(_needs.Length > 0 ? UiText.PdaComponentNeeded + " " + _needs : UiText.PdaComponentSpare, _pdaSmall);
                 GUILayout.EndVertical();
             }

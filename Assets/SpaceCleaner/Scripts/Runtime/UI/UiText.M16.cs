@@ -51,6 +51,7 @@ namespace SpaceCleaner.Gameplay
             {
                 case PdaItemStatus.Available: return T("Доступно", "Available");
                 case PdaItemStatus.Owned: return T("Приобретено", "Owned");
+                case PdaItemStatus.MaxLevel: return T("Максимальный уровень", "Max level");
                 case PdaItemStatus.NotEnoughCredits: return T("Не хватает ", "Short by ") + Number(e.MissingCredits) + T(" кр.", " cr");
                 case PdaItemStatus.ResearchRequired: return T("Нужно исследование: ", "Research needed: ") + (e.RequiredTech ?? "?");
                 case PdaItemStatus.PreviousLevelFirst: return T("Сначала предыдущий уровень", "Previous level first");

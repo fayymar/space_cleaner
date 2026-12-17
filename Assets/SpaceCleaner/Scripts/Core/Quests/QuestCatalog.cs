@@ -45,6 +45,18 @@ namespace SpaceCleaner.Core
 
         /// <summary>Have N fuel in the tanks.</summary>
         HaveFuel = 6,
+
+        /// <summary>Owner requirement 11/13: investigate a radio signal to its source (TargetId = signal id; done when resolved).</summary>
+        InvestigateSignal = 7,
+
+        /// <summary>Owner requirement 11: survey a derelict — reach it (TargetId = site id; done when found).</summary>
+        SurveySite = 8,
+
+        /// <summary>Owner requirement 11: restore a system of a derelict (TargetId = site id, Amount = <see cref="SiteSystems"/> flag).</summary>
+        RestoreSystem = 9,
+
+        /// <summary>Owner requirement 11: recover lost cargo / an object from a derelict (TargetId = find id).</summary>
+        RecoverFind = 10,
     }
 
     public sealed class QuestDefinition
@@ -53,6 +65,9 @@ namespace SpaceCleaner.Core
         public QuestCategory Category;
         public string TitleRu, TitleEn;
         public string TextRu, TextEn;
+
+        /// <summary>Owner requirement 11: who sends it (shown in the PDA); empty = VEGA, the company's dispatcher.</summary>
+        public string SenderRu, SenderEn;
 
         public QuestObjectiveKind Objective;
 
@@ -180,6 +195,36 @@ namespace SpaceCleaner.Core
                 TextRu = "Накопите 100 000 топлива. До Земли — в десять раз больше.",
                 TextEn = "Store 100,000 fuel. Earth takes ten times as much.",
                 RewardCredits = 4_000,
+            });
+
+            // owner requirements 11 and 13: a signal leads to a chain of field work at the derelict (optional, no penalty)
+            c.Quests.Add(new QuestDefinition
+            {
+                Id = "e_kestrel_sos", Category = QuestCategory.Event, Objective = QuestObjectiveKind.InvestigateSignal, TargetId = "sig_kestrel_sos",
+                RequiresQuestId = "q_story_belt",
+                TitleRu = "Сигнал бедствия", TitleEn = "A distress call",
+                TextRu = "ВЕГА: «В поясе работает аварийный маяк. Найдите источник — компания оплатит выезд».",
+                TextEn = "VEGA: “An emergency beacon is calling in the belt. Find the source; the company pays for the trip.”",
+                RewardCredits = 3_000,
+            });
+            c.Quests.Add(new QuestDefinition
+            {
+                Id = "e_kestrel_power", Category = QuestCategory.Event, Objective = QuestObjectiveKind.RestoreSystem, TargetId = "site_kestrel_pod",
+                Amount = (long)SiteSystems.Power, RequiresQuestId = "e_kestrel_sos",
+                TitleRu = "Оживить капсулу", TitleEn = "Bring the pod back to life",
+                SenderRu = "Техотдел «Орбитекса»", SenderEn = "Orbitex engineering",
+                TextRu = "Восстановите питание спасательной капсулы. Понадобится энергетическое ядро.",
+                TextEn = "Restore the escape pod's power. It needs an energy core.",
+                RewardCredits = 2_500, RewardComponentId = "filter_module", RewardComponentCount = 1,
+            });
+            c.Quests.Add(new QuestDefinition
+            {
+                Id = "e_kestrel_locker", Category = QuestCategory.Event, Objective = QuestObjectiveKind.RecoverFind, TargetId = "find_kestrel_locker",
+                RequiresQuestId = "e_kestrel_power",
+                TitleRu = "Пропавший груз", TitleEn = "The missing cargo",
+                TextRu = "ВЕГА: «По манифесту в капсуле остался аварийный шкафчик. Заберите его содержимое».",
+                TextEn = "VEGA: “The manifest lists an emergency locker left in the pod. Recover what is inside.”",
+                RewardCredits = 1_500, RewardFuel = 1_000,
             });
             return c;
         }
