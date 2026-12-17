@@ -191,12 +191,44 @@ def cmd_scan(args):
     print(json.dumps(dict(found=len(out), items=out), ensure_ascii=False, indent=1))
 
 
+TOKEN_FILE = os.path.join(ROOT, "sketchfab_token.dpapi")
+
+
+def dpapi_token():
+    """Token saved by Tools/ExternalAssets/sketchfab_token_setup.ps1 (ConvertFrom-SecureString = DPAPI, current Windows user)."""
+    if not os.path.exists(TOKEN_FILE):
+        return None
+    import ctypes
+    from ctypes import wintypes
+
+    class BLOB(ctypes.Structure):
+        _fields_ = [("cbData", wintypes.DWORD), ("pbData", ctypes.POINTER(ctypes.c_char))]
+
+    raw = bytes.fromhex(open(TOKEN_FILE, "r", encoding="ascii").read().strip())
+    src = BLOB(len(raw), ctypes.cast(ctypes.create_string_buffer(raw, len(raw)), ctypes.POINTER(ctypes.c_char)))
+    out = BLOB()
+    if not ctypes.windll.crypt32.CryptUnprotectData(ctypes.byref(src), None, None, None, None, 0, ctypes.byref(out)):
+        return None
+    data = ctypes.string_at(out.pbData, out.cbData)
+    ctypes.windll.kernel32.LocalFree(out.pbData)
+    return data.decode("utf-16-le").strip()
+
+
+# every licence-verified Sketchfab source of the selection except the conditional S09, in the selection's priority order
+WAVE_ORDER = ["S01", "S02", "S06", "S07", "S08", "S13", "S14", "S19", "S20", "S21", "S22", "S24", "S25", "S26",
+              "S03", "S04", "S05", "S10", "S11", "S12", "S15", "S16", "S17", "S18", "S23", "S27", "S28", "S29", "S30", "S31", "S32",
+              "S33", "S34", "S35", "S36", "S37", "S46", "S57", "S59", "S60", "S61", "S63", "S64", "S65", "S67", "S69", "S70",
+              "S71", "S72", "S73", "S74"]
+
+
 def cmd_sketchfab(args):
-    tok = os.environ.get("SKETCHFAB_TOKEN")
+    tok = os.environ.get("SKETCHFAB_TOKEN") or dpapi_token()
     if not tok:
-        print("SKETCHFAB_TOKEN is not set: this route needs the owner's own free Sketchfab API token (Settings > Password & API).")
+        print("No Sketchfab token: the owner runs Tools/ExternalAssets/sketchfab_token_setup.ps1 once (or sets SKETCHFAB_TOKEN).")
         sys.exit(3)
     sources = {s["source_id"]: s for s in load_sources()}
+    if args == ["WAVE"]:
+        args = [s for s in WAVE_ORDER if not os.path.isdir(os.path.join(MANUAL, s))]
     for sid in args:
         s = sources[sid]
         if s.get("license_status") != "LICENSE_VERIFIED" or "sketchfab.com" not in s.get("host", ""):
