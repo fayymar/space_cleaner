@@ -281,6 +281,7 @@ def main():
             process_material(it, out_root)
 
 
-main()
+if __name__ == "__main__":
+    main()
 
 

@@ -4,10 +4,21 @@ Third-party content used or evaluated by SPACE CLEANER (working title). Source o
 `docs/art/EXTERNAL_ASSET_CATALOG.csv` / `.json` (reproducible downloader and Blender preparation in `Tools/ExternalAssets/`).
 The downloaded payload itself is **not** committed (see `.gitignore`); only prepared files that are actually shipped will be.
 
-## Status of this file (External Assets First, wave A pilot, 2026-12-17)
+## Status of this file (Selected External Assets, wave A, 2026-12-17)
 
-Nothing from the list below is shipped in the game yet. The pilot assets live only in a local, git-ignored folder and in the
-pilot capture scenario. This file will list what ships once the owner accepts it.
+The downloaded payload is a local, git-ignored folder (`Assets/SpaceCleaner/Art/External/`). Since the Selected External Assets
+branch the game can use part of it at run time through the optional `ExternalArtOverlay` (a clean checkout without the payload
+runs on the Asset Factory art unchanged). In a local build the following Poly Haven (CC0) parts replace debris families:
+Modular Industrial Pipes 01 (pipe, flange fitting and valve families), Metal Toolbox (crew storage box), Flathead Screwdriver and
+Screwdrivers 02 (crew screwdriver). Nothing has been accepted by the owner and no build has been published.
+
+## Sketchfab (CC BY 4.0) — credits template for later waves
+
+Every Sketchfab model of the selection is listed as CC Attribution by the public Sketchfab API (`docs/art/SELECTED_SOURCES.csv`).
+None of them has been downloaded yet (Sketchfab downloads need the owner's login). When one is integrated this file gets, per
+model: title, author, source URL, licence (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/) and a statement of the
+changes made (decimation, split into parts, UV/material repack, scale, pivot). CC BY credits must ship with any build that
+contains such a model.
 
 ## Poly Haven (CC0 1.0 Universal) — https://polyhaven.com/license
 
@@ -23,6 +34,8 @@ Poly Haven API at download time):
 | Power Box 01 | Rico Cilliers (modelling, texturing), Yann Kervran (rigging) |
 | Modular Industrial Pipes 01 | Jorge Camacho |
 | Pliers | PierreB3D |
+| Flathead Screwdriver | Dylan Detwiller |
+| Screwdrivers 02 | BKS |
 | Rusty Metal 02, Metal Plate 02, Blue Metal Plate | Rob Tuytel |
 | Worn Corrugated Iron | Jenelle van Heerden (processing), Dimitrios Savva (photography) |
 | Painted Metal Shutter | Dario Barresi (baking), Rico Cilliers (processing), Charlotte Baglioni (photography) |

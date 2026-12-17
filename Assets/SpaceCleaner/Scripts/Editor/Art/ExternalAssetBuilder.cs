@@ -71,27 +71,7 @@ namespace SpaceCleaner.EditorTools.Art
                 return "no " + Root;
             }
 
-            // 1) texture import settings first (all PNGs under External)
-            var pngs = new List<string>();
-            foreach (string f in Directory.GetFiles(Root, "*.png", SearchOption.AllDirectories))
-            {
-                pngs.Add(f.Replace('\\', '/'));
-            }
-
-            AssetDatabase.StartAssetEditing();
-            try
-            {
-                foreach (string p in pngs)
-                {
-                    ConfigureTexture(p);
-                }
-            }
-            finally
-            {
-                AssetDatabase.StopAssetEditing();
-            }
-
-            AssetDatabase.Refresh();
+            ConfigureAllTextures();
 
             var set = ScriptableObject.CreateInstance<ExternalPilotSet>();
             var entries = new List<ExternalPilotSet.Entry>();
@@ -174,6 +154,181 @@ namespace SpaceCleaner.EditorTools.Art
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             log.AppendLine("pilot set: " + entries.Count + " models, " + mats.Count + " materials -> " + setPath);
+            Debug.Log("[ExternalAssetBuilder]\n" + log);
+            return log.ToString();
+        }
+
+        /// <summary>Texture import settings for every PNG under Art/External (idempotent).</summary>
+        private static void ConfigureAllTextures()
+        {
+            var pngs = new List<string>();
+            foreach (string f in Directory.GetFiles(Root, "*.png", SearchOption.AllDirectories))
+            {
+                pngs.Add(f.Replace('\\', '/'));
+            }
+
+            AssetDatabase.StartAssetEditing();
+            try
+            {
+                foreach (string p in pngs)
+                {
+                    ConfigureTexture(p);
+                }
+            }
+            finally
+            {
+                AssetDatabase.StopAssetEditing();
+            }
+
+            AssetDatabase.Refresh();
+        }
+
+        [System.Serializable]
+        private sealed class FamObject
+        {
+            public string name;
+            public int variant, lod, triangles;
+            public string[] materials;
+        }
+
+        [System.Serializable]
+        private sealed class FamRec
+        {
+            public string id, family, role, source_id, source_title, fbx;
+            public float ref_longest_m;
+            public FamObject[] objects;
+            public MatRec[] materials;
+        }
+
+        [MenuItem("Space Cleaner/Art/External Assets/Build Overlay (replaced families)")]
+        public static void BuildOverlayBatch()
+        {
+            BuildOverlay();
+        }
+
+        public static void BuildAllBatch()
+        {
+            Build();
+            BuildOverlay();
+        }
+
+        /// <summary>
+        /// Selected External Assets: every Art/External/**/&lt;Family&gt;.fam.json (written by Tools/ExternalAssets/ea_family.py) becomes
+        /// an entry of the ExternalArtOverlay: the family's variants (LOD0..n meshes) plus the pack's own URP Lit materials.
+        /// </summary>
+        public static string BuildOverlay()
+        {
+            var log = new System.Text.StringBuilder();
+            if (!Directory.Exists(Root))
+            {
+                return "no " + Root;
+            }
+
+            ConfigureAllTextures();
+            var overlay = ScriptableObject.CreateInstance<ExternalArtOverlay>();
+            var entries = new List<ExternalArtOverlay.Entry>();
+            var files = Directory.GetFiles(Root, "*.fam.json", SearchOption.AllDirectories);
+            System.Array.Sort(files, string.CompareOrdinal);
+            foreach (string json in files)
+            {
+                var rec = JsonUtility.FromJson<FamRec>(File.ReadAllText(json));
+                string dir = Path.GetDirectoryName(json).Replace('\\', '/');
+                string fbx = dir + "/" + rec.fbx;
+                var imp = AssetImporter.GetAtPath(fbx) as ModelImporter;
+                if (imp == null)
+                {
+                    log.AppendLine("MISSING FBX " + fbx);
+                    continue;
+                }
+
+                imp.materialImportMode = ModelImporterMaterialImportMode.None;
+                imp.importCameras = false;
+                imp.importLights = false;
+                imp.isReadable = true; // a handful of small meshes: keeps mesh colliders / bounds queries working in players
+                imp.meshCompression = ModelImporterMeshCompression.Off;
+                imp.SaveAndReimport();
+
+                var meshes = new Dictionary<string, Mesh>();
+                foreach (var o in AssetDatabase.LoadAllAssetsAtPath(fbx))
+                {
+                    if (o is Mesh m)
+                    {
+                        meshes[m.name] = m;
+                    }
+                }
+
+                var mats = new Dictionary<string, Material>();
+                foreach (var mr in rec.materials)
+                {
+                    mats[mr.name] = PropMaterial(dir, rec.family, mr);
+                }
+
+                int variantCount = 0;
+                foreach (var ob in rec.objects)
+                {
+                    variantCount = Mathf.Max(variantCount, ob.variant + 1);
+                }
+
+                var variants = new ExternalArtOverlay.VariantRec[variantCount];
+                for (int v = 0; v < variantCount; v++)
+                {
+                    var lods = new List<(int lod, Mesh mesh, string[] mats)>();
+                    foreach (var ob in rec.objects)
+                    {
+                        if (ob.variant != v)
+                        {
+                            continue;
+                        }
+
+                        if (!meshes.TryGetValue(ob.name, out var mesh))
+                        {
+                            log.AppendLine("MISSING MESH " + ob.name + " in " + fbx);
+                            continue;
+                        }
+
+                        lods.Add((ob.lod, mesh, ob.materials));
+                    }
+
+                    lods.Sort((a, b) => a.lod.CompareTo(b.lod));
+                    var vr = new ExternalArtOverlay.VariantRec { lods = new Mesh[lods.Count] };
+                    for (int i = 0; i < lods.Count; i++)
+                    {
+                        vr.lods[i] = lods[i].mesh;
+                    }
+
+                    if (lods.Count > 0)
+                    {
+                        var names = lods[0].mats;
+                        vr.materials = new Material[names.Length];
+                        for (int i = 0; i < names.Length; i++)
+                        {
+                            vr.materials[i] = mats[names[i]];
+                        }
+                    }
+
+                    variants[v] = vr;
+                }
+
+                entries.Add(new ExternalArtOverlay.Entry
+                {
+                    registryId = rec.id, role = rec.role, sourceId = rec.source_id, label = rec.family, variants = variants,
+                });
+                log.AppendLine("overlay " + rec.family + " <- " + rec.source_id + ": " + variantCount + " variants, " + rec.objects.Length + " meshes");
+            }
+
+            overlay.entries = entries.ToArray();
+            PrototypeSceneGenerator.EnsureFolder(ResourcesFolder);
+            string path = ResourcesFolder + "/" + ExternalArtOverlay.ResourceName + ".asset";
+            if (File.Exists(path))
+            {
+                AssetDatabase.DeleteAsset(path);
+            }
+
+            AssetDatabase.CreateAsset(overlay, path);
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            ExternalArtOverlay.ResetActive();
+            log.AppendLine("overlay: " + entries.Count + " families -> " + path);
             Debug.Log("[ExternalAssetBuilder]\n" + log);
             return log.ToString();
         }

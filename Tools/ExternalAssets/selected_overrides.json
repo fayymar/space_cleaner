@@ -1,0 +1,13 @@
+{
+  "_comment": "Hand-kept evidence for SELECTED_ASSET_MAP/SOURCES (Claude's findings, NOT owner acceptance). Per-ID keys: status, note, selected_source, selected_part, target_role. '_sources' patches source records.",
+  "_sources": {
+    "S09": {"license_status": "LICENSE_REVIEW", "license_note": "CC BY label, but the author's text limits use to 'personal business projects'; commercial use unclear. Not downloaded or used until the owner decides."},
+    "S35": {"license_note": "CC BY applies to the author's own models only; the description says the UI elements come from Pinterest. Third-party UI/textures must be excluded; use only clearly original separate models."},
+    "S32": {"license_note": "1.88M faces (not game-ready) and provenance ('no AI') cannot be verified from metadata; needs a look at the real files."},
+    "S54": {"license_note": "Unity Asset Store EULA: owner-side $0 acquisition only, raw files must not be redistributed; not a mandatory dependency of a clean build."},
+    "S55": {"license_note": "Unity Asset Store EULA: owner-side $0 acquisition only; no camera shake, no third-party scripts."},
+    "S58": {"license_note": "Author's own licence (commercial use stated, redistribution unverified); ZIP/raw maps must not be published."},
+    "S62": {"license_note": "Unity Asset Store EULA: owner-side $0 acquisition only; URP conversion needed."},
+    "S68": {"license_note": "Unity Asset Store EULA: owner-side $0 acquisition only; import selected effects locally."}
+  }
+}
