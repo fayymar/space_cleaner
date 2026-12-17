@@ -114,6 +114,14 @@ namespace SpaceCleaner.Gameplay
                 yield break;
             }
 
+            if (Arg("-sc-scenario") == "artv1c")
+            {
+                yield return ArtV1C(root, tag);
+                Debug.Log("[ArtCapture] done: " + _dir);
+                Application.Quit(0);
+                yield break;
+            }
+
             if (Arg("-sc-scenario") == "m16")
             {
                 yield return M16(root, tag);

@@ -456,6 +456,390 @@
     }
    ]
   },
+  "Capsule_Stage2": {
+   "category": "Vessels",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Vessels/Capsule_Stage2.fbx",
+   "name": "Capsule_Stage2",
+   "notes": "Add-on kit drawn over Capsule_Exterior (capsule-local, identity pose) when GameSession.CapsuleStage >= 2 (cargo capsule); cumulative. Nothing beyond x = +1.6 (hatch side / side-on docking), z in [-3.2, 3.2]. Visual only.",
+   "preview": "docs/art/renders/Capsule_Stage2.jpg",
+   "role": "capsule:stage2",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "emissive_red",
+        "hazard_stripes",
+        "hazard_stripes_worn",
+        "marking_chevrons",
+        "marking_panel_lines",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_orange_worn",
+        "paint_red",
+        "paint_white",
+        "paint_white_worn",
+        "paint_yellow",
+        "solar_cell",
+        "steel"
+       ],
+       "name": "Capsule_Stage2_V0_LOD0",
+       "size_unity": [
+        4.281,
+        3.405,
+        5.035
+       ],
+       "tris": 11228,
+       "verts": 5808,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "emissive_red",
+        "hazard_stripes",
+        "hazard_stripes_worn",
+        "marking_chevrons",
+        "marking_panel_lines",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_orange_worn",
+        "paint_red",
+        "paint_white",
+        "paint_white_worn",
+        "paint_yellow",
+        "solar_cell",
+        "steel"
+       ],
+       "name": "Capsule_Stage2_V0_LOD1",
+       "size_unity": [
+        4.281,
+        3.405,
+        5.033
+       ],
+       "tris": 4490,
+       "verts": 2439,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "emissive_red",
+        "hazard_stripes",
+        "hazard_stripes_worn",
+        "marking_chevrons",
+        "marking_panel_lines",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_orange_worn",
+        "paint_red",
+        "paint_white",
+        "paint_white_worn",
+        "paint_yellow",
+        "solar_cell",
+        "steel"
+       ],
+       "name": "Capsule_Stage2_V0_LOD2",
+       "size_unity": [
+        4.286,
+        3.404,
+        5.033
+       ],
+       "tris": 1684,
+       "verts": 1036,
+       "warnings": []
+      }
+     ],
+     "name": "Capsule_Stage2_V0"
+    }
+   ]
+  },
+  "Capsule_Stage3": {
+   "category": "Vessels",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Vessels/Capsule_Stage3.fbx",
+   "name": "Capsule_Stage3",
+   "notes": "Add-on kit drawn over Capsule_Exterior (capsule-local, identity pose) when GameSession.CapsuleStage >= 3 (industrial shuttle); cumulative. Nothing beyond x = +1.6 (hatch side / side-on docking), z in [-3.2, 3.2]. Visual only.",
+   "preview": "docs/art/renders/Capsule_Stage3.jpg",
+   "role": "capsule:stage3",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "burnt_metal",
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "emissive_orange",
+        "emissive_red",
+        "hazard_stripes",
+        "hazard_stripes_worn",
+        "marking_chevrons",
+        "marking_panel_lines",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_orange_worn",
+        "paint_red",
+        "paint_white",
+        "paint_white_worn",
+        "paint_yellow",
+        "rubber",
+        "screen_amber",
+        "solar_cell",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Capsule_Stage3_V0_LOD0",
+       "size_unity": [
+        6.511,
+        5.142,
+        6.332
+       ],
+       "tris": 17814,
+       "verts": 9250,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "burnt_metal",
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "emissive_orange",
+        "emissive_red",
+        "hazard_stripes",
+        "hazard_stripes_worn",
+        "marking_chevrons",
+        "marking_panel_lines",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_orange_worn",
+        "paint_red",
+        "paint_white",
+        "paint_white_worn",
+        "paint_yellow",
+        "rubber",
+        "screen_amber",
+        "solar_cell",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Capsule_Stage3_V0_LOD1",
+       "size_unity": [
+        6.511,
+        5.142,
+        6.332
+       ],
+       "tris": 7124,
+       "verts": 3905,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "burnt_metal",
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "emissive_orange",
+        "emissive_red",
+        "hazard_stripes",
+        "hazard_stripes_worn",
+        "marking_chevrons",
+        "marking_panel_lines",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_orange_worn",
+        "paint_red",
+        "paint_white",
+        "paint_white_worn",
+        "paint_yellow",
+        "rubber",
+        "screen_amber",
+        "solar_cell",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Capsule_Stage3_V0_LOD2",
+       "size_unity": [
+        6.51,
+        5.143,
+        6.323
+       ],
+       "tris": 2672,
+       "verts": 1674,
+       "warnings": []
+      }
+     ],
+     "name": "Capsule_Stage3_V0"
+    }
+   ]
+  },
+  "Capsule_Stage4": {
+   "category": "Vessels",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Vessels/Capsule_Stage4.fbx",
+   "name": "Capsule_Stage4",
+   "notes": "Add-on kit drawn over Capsule_Exterior (capsule-local, identity pose) when GameSession.CapsuleStage >= 4 (mobile work station); cumulative. Nothing beyond x = +1.6 (hatch side / side-on docking), z in [-3.2, 3.2]. Visual only.",
+   "preview": "docs/art/renders/Capsule_Stage4.jpg",
+   "role": "capsule:stage4",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "burnt_metal",
+        "copper",
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "emissive_orange",
+        "emissive_red",
+        "floor_grating",
+        "glass_dark",
+        "hazard_stripes",
+        "hazard_stripes_worn",
+        "marking_chevrons",
+        "marking_panel_lines",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_orange_worn",
+        "paint_red",
+        "paint_white",
+        "paint_white_worn",
+        "paint_yellow",
+        "radiator",
+        "rubber",
+        "screen_amber",
+        "solar_cell",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Capsule_Stage4_V0_LOD0",
+       "size_unity": [
+        6.511,
+        5.142,
+        6.332
+       ],
+       "tris": 27234,
+       "verts": 14204,
+       "warnings": [
+        "48 degenerate faces"
+       ]
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "burnt_metal",
+        "copper",
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "emissive_orange",
+        "emissive_red",
+        "floor_grating",
+        "glass_dark",
+        "hazard_stripes",
+        "hazard_stripes_worn",
+        "marking_chevrons",
+        "marking_panel_lines",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_orange_worn",
+        "paint_red",
+        "paint_white",
+        "paint_white_worn",
+        "paint_yellow",
+        "radiator",
+        "rubber",
+        "screen_amber",
+        "solar_cell",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Capsule_Stage4_V0_LOD1",
+       "size_unity": [
+        6.511,
+        5.142,
+        6.332
+       ],
+       "tris": 10892,
+       "verts": 6033,
+       "warnings": [
+        "96 degenerate faces"
+       ]
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "burnt_metal",
+        "copper",
+        "dark_metal",
+        "emissive_amber",
+        "emissive_cyan",
+        "emissive_orange",
+        "emissive_red",
+        "floor_grating",
+        "glass_dark",
+        "hazard_stripes",
+        "hazard_stripes_worn",
+        "marking_chevrons",
+        "marking_panel_lines",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_orange_worn",
+        "paint_red",
+        "paint_white",
+        "paint_white_worn",
+        "paint_yellow",
+        "radiator",
+        "rubber",
+        "screen_amber",
+        "solar_cell",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Capsule_Stage4_V0_LOD2",
+       "size_unity": [
+        6.51,
+        5.143,
+        6.324
+       ],
+       "tris": 4084,
+       "verts": 2612,
+       "warnings": [
+        "96 degenerate faces"
+       ]
+      }
+     ],
+     "name": "Capsule_Stage4_V0"
+    }
+   ]
+  },
   "Component_Container": {
    "category": "Components",
    "errors": [],

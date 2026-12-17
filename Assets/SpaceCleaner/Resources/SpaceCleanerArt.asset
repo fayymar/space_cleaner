@@ -54,6 +54,30 @@ MonoBehaviour:
     - Lods:
       - {fileID: 2953654646000043475, guid: c76bed4ab33ec794ca32ad1e8f918cb4, type: 3}
       Hero: {fileID: 0}
+  - Name: Capsule_Stage2
+    Role: capsule:stage2
+    Variants:
+    - Lods:
+      - {fileID: -3655891442259345581, guid: d0dc9ad37e2f01345967d356053be990, type: 3}
+      - {fileID: -6333090665689909788, guid: d0dc9ad37e2f01345967d356053be990, type: 3}
+      - {fileID: 1349866115111212106, guid: d0dc9ad37e2f01345967d356053be990, type: 3}
+      Hero: {fileID: 0}
+  - Name: Capsule_Stage3
+    Role: capsule:stage3
+    Variants:
+    - Lods:
+      - {fileID: 1760540231392606797, guid: 65fa0e5bbba5a8f40b7785f01e472e46, type: 3}
+      - {fileID: 2791488342553210013, guid: 65fa0e5bbba5a8f40b7785f01e472e46, type: 3}
+      - {fileID: -4404912603275916547, guid: 65fa0e5bbba5a8f40b7785f01e472e46, type: 3}
+      Hero: {fileID: 0}
+  - Name: Capsule_Stage4
+    Role: capsule:stage4
+    Variants:
+    - Lods:
+      - {fileID: 8191179753922739055, guid: 08cc24709a7d4d446a378f5c1b82ae71, type: 3}
+      - {fileID: -4177036039243309154, guid: 08cc24709a7d4d446a378f5c1b82ae71, type: 3}
+      - {fileID: -4246606186498439500, guid: 08cc24709a7d4d446a378f5c1b82ae71, type: 3}
+      Hero: {fileID: 0}
   - Name: Component_Container
     Role: component:container
     Variants:

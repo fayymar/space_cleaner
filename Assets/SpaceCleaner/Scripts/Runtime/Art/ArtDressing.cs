@@ -100,7 +100,7 @@ namespace SpaceCleaner.Gameplay
             }
         }
 
-        private static GameObject AddModel(Transform parent, ArtLibrary art, string role, Vector3 localPos, Quaternion localRot, bool lods,
+        internal static GameObject AddModel(Transform parent, ArtLibrary art, string role, Vector3 localPos, Quaternion localRot, bool lods,
             bool shadows = true, int variantSeed = 0)
         {
             var go = NewChild(role.Replace(':', '_'), parent);
