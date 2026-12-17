@@ -387,6 +387,9 @@ namespace SpaceCleaner.Gameplay
                 case NavTargetKind.Vessel: return HudIcon.Vessel;
                 case NavTargetKind.Hazard: return HudIcon.Warning;
                 case NavTargetKind.Story: return HudIcon.Data;
+                case NavTargetKind.Quest: return HudIcon.Map;
+                case NavTargetKind.Signal: return HudIcon.Scanner;
+                case NavTargetKind.Site: return HudIcon.Diamond;
                 default: return HudIcon.Container;
             }
         }
@@ -412,7 +415,11 @@ namespace SpaceCleaner.Gameplay
                     return ScannerHud.Violet;
                 case NavTargetKind.Selected:
                 case NavTargetKind.Story:
+                case NavTargetKind.Quest:
+                case NavTargetKind.Site:
                     return HudPalette.OffWhite;
+                case NavTargetKind.Signal:
+                    return HudPalette.EmissiveCyan;
                 default:
                     return HudPalette.WarningRed;
             }

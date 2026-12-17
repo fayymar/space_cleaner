@@ -112,6 +112,9 @@ namespace SpaceCleaner.Gameplay
                 }
             }
 
+            // owner requirement 1: tracked quests, intercepted signals and known exploration sites
+            s.CollectObjectiveTargets(sector, result, UiText.Pick);
+
             if (!GameSettings.CompassEquipment)
             {
                 return;

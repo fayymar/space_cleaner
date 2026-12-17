@@ -83,6 +83,9 @@ namespace SpaceCleaner.Gameplay
 
         /// <summary>M19: the capsule launch lever (ratchet clicks, a heavy latch).</summary>
         LeverPull = 30,
+
+        /// <summary>Owner requirement 7: a new letter arrived (two soft bell tones, quieter than the radio; never ducks the music).</summary>
+        MailChime = 31,
     }
 
     /// <summary>Sounds that play while a tool is working.</summary>
@@ -475,6 +478,10 @@ namespace SpaceCleaner.Gameplay
             _clips[(int)SfxKind.LeverPull] = Make("sfx_lever_pull", 0.7f, t =>
                 (t < 0.45f && (t * 22f) % 1f < 0.12f ? Noise(t) * 0.35f : 0f)
                 + (t > 0.48f ? (Tone(t, Mathf.Lerp(110f, 60f, (t - 0.48f) / 0.2f)) * 0.6f + Noise(t) * 0.3f) * Env(t - 0.48f, 0.22f, 0.002f) : 0f));
+
+            _clips[(int)SfxKind.MailChime] = Make("sfx_mail_chime", 0.6f, t =>
+                Tone(t, 988f) * 0.12f * Env(t, 0.28f, 0.006f)
+                + (t > 0.16f ? Tone(t, 1319f) * 0.10f * Env(t - 0.16f, 0.42f, 0.006f) : 0f));
 
             // Loops: whole number of periods so they repeat without clicks.
             _loopClips = new AudioClip[5];

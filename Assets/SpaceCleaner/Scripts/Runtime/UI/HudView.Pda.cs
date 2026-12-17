@@ -322,21 +322,39 @@ namespace SpaceCleaner.Gameplay
                 _journalSelected = pending != null ? pending.Id : delivered[delivered.Count - 1];
             }
 
+            // owner requirement 8: category filter + archive (filter -1 = all, 0..5 = MailCategory, 6 = archive)
             GUILayout.BeginHorizontal();
+            for (int f = -1; f <= 6; f++)
+            {
+                string label = f < 0 ? UiText.MailFilterAll : f == 6 ? UiText.MailFilterArchive : UiText.MailCategoryName((MailCategory)f);
+                if (GUILayout.Toggle(_mailFilter == f, label, _pdaButton, GUILayout.Height(34)) && _mailFilter != f)
+                {
+                    _mailFilter = f;
+                    _journalListScroll = Vector2.zero;
+                    GUIUtility.ExitGUI();
+                }
+            }
+
+            GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();
+            GUILayout.BeginVertical(GUILayout.Width(400));
             _journalListScroll = GUILayout.BeginScrollView(_journalListScroll, GUILayout.Width(400), GUILayout.ExpandHeight(true));
             _journalEntry ??= new GUIStyle(_button) { fontSize = 19, alignment = TextAnchor.MiddleLeft, clipping = TextClipping.Clip, padding = new RectOffset(14, 10, 4, 4) };
+            int shown = 0;
             for (int i = delivered.Count - 1; i >= 0; i--)
             {
                 var m = story.Database.FindMessage(delivered[i]);
-                if (m == null)
+                if (m == null || !MailVisible(s.Story, m))
                 {
                     continue;
                 }
 
+                shown++;
                 bool unread = !s.Story.Read.Contains(m.Id);
                 bool waiting = m.HasChoice && !s.Story.Choices.ContainsKey(m.Id);
-                GUI.color = waiting ? new Color(1f, 0.8f, 0.3f) : unread ? Color.white : new Color(0.7f, 0.7f, 0.7f);
-                string entry = Ellipsize(UiText.JournalEntry(m, unread || waiting), _journalEntry, 340f);
+                bool important = MailCategories.IsImportant(m);
+                GUI.color = MailTone(waiting, unread, important);
+                string entry = Ellipsize((important ? UiText.MailImportantMark : string.Empty) + "[" + UiText.MailCategoryName(MailCategories.Of(m)) + "] " + UiText.JournalEntry(m, unread || waiting), _journalEntry, 340f);
                 if (GUILayout.Toggle(_journalSelected == m.Id, entry, _journalEntry, GUILayout.Height(44)) && _journalSelected != m.Id)
                 {
                     _journalTextScroll = Vector2.zero;
@@ -347,13 +365,52 @@ namespace SpaceCleaner.Gameplay
             }
 
             GUI.color = Color.white;
+            if (shown == 0)
+            {
+                GUILayout.Label(UiText.MailNothingHere, _pdaSmall);
+            }
+
             GUILayout.EndScrollView();
+            var sel = story.Database.FindMessage(_journalSelected);
+            if (sel != null)
+            {
+                s.Story.DeliveredAt.TryGetValue(sel.Id, out double at);
+                GUILayout.Label(UiText.MailTime(s.Story.DeliveredAt.ContainsKey(sel.Id) ? at : (double?)null), _pdaSmall);
+                bool archived = s.Story.Archived.Contains(sel.Id);
+                if (GUILayout.Button(archived ? UiText.MailFromArchive : UiText.MailToArchive, _pdaButton, GUILayout.Height(36)))
+                {
+                    if (archived)
+                    {
+                        story.Unarchive(sel.Id);
+                    }
+                    else if (!story.Archive(sel.Id))
+                    {
+                        root.PostMessage(UiText.MailArchiveDenied, false, 3f);
+                    }
+
+                    GUIUtility.ExitGUI();
+                }
+            }
+
+            GUILayout.EndVertical();
             GUILayout.Space(12);
             GUILayout.BeginVertical();
             DrawJournalMessage(story, s.Story, story.Database.FindMessage(_journalSelected)); // same read/answer rules as the journal
             GUILayout.EndVertical();
             GUILayout.EndHorizontal();
         }
+
+        private int _mailFilter = -1;
+
+        /// <summary>Owner requirement 8: which messages the current mailbox filter shows (archived ones only under "Archive").</summary>
+        private bool MailVisible(StoryState state, StoryMessage m) => MailFilterAccepts(_mailFilter, state.Archived.Contains(m.Id), MailCategories.Of(m));
+
+        public static bool MailFilterAccepts(int filter, bool archived, MailCategory category)
+            => filter == 6 ? archived : !archived && (filter < 0 || (int)category == filter);
+
+        /// <summary>Waiting for an answer: amber; important unread: orange; unread: white; read: grey.</summary>
+        public static Color MailTone(bool waiting, bool unread, bool important)
+            => waiting ? new Color(1f, 0.8f, 0.3f) : unread && important ? HudPalette.SafetyOrange : unread ? Color.white : important ? new Color(0.85f, 0.72f, 0.6f) : new Color(0.7f, 0.7f, 0.7f);
 
         private void DrawPdaCatalog(GameSession s)
         {

@@ -85,6 +85,7 @@ namespace SpaceCleaner.Gameplay
                 case SfxKind.Purchase:
                 case SfxKind.PdaOpen:
                 case SfxKind.PdaClose:
+                case SfxKind.MailChime:
                     return AudioBus.Ui;
                 case SfxKind.Radio:
                     return AudioBus.Radio;
@@ -121,6 +122,13 @@ namespace SpaceCleaner.Gameplay
                     return 100;
             }
         }
+
+        /// <summary>
+        /// Owner requirement 7: the sound of an arriving story message. Spoken radio keeps the radio chirp (it ducks the music
+        /// for the subtitle); letters, terminal notices and documents get the soft mail chime, which never ducks anything.
+        /// </summary>
+        public static SfxKind StoryArrival(SpaceCleaner.Core.StoryChannel channel)
+            => channel == SpaceCleaner.Core.StoryChannel.Radio || channel == SpaceCleaner.Core.StoryChannel.BlackBox ? SfxKind.Radio : SfxKind.MailChime;
 
         /// <summary>Sounds that make music and ambience step back while they play.</summary>
         public static bool Ducks(SfxKind kind) => kind == SfxKind.Radio || kind == SfxKind.Warning || kind == SfxKind.StormAlarm || kind == SfxKind.Death || kind == SfxKind.Ending;

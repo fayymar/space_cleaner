@@ -1080,7 +1080,8 @@ namespace SpaceCleaner.Gameplay
             {
                 _mailBadge.text = UiText.HudMailBadge(story.UnreadCount, story.PendingChoice != null);
                 float pulse = GameSettings.HudAnimations && !GameSettings.ReducedFlashes ? 0.75f + 0.25f * Pulse(true, 0.8f) : 1f;
-                _mailBadge.color = HudPalette.WithAlpha(HudPalette.WarmAmber, pulse);
+                // owner requirement 7: an unread story / important letter shows in safety orange, ordinary mail in amber
+                _mailBadge.color = HudPalette.WithAlpha(story.UnreadImportantCount > 0 ? HudPalette.SafetyOrange : HudPalette.WarmAmber, pulse);
             }
 
             _badgeTimer -= Time.unscaledDeltaTime;

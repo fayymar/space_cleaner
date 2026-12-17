@@ -1732,7 +1732,7 @@ namespace SpaceCleaner.Gameplay
         private void OnStoryMessage(StoryMessage message)
         {
             PostMessage(UiText.StoryIncoming(message, Story.PendingChoice != null), true, 7f);
-            Play(SfxKind.Radio);
+            Play(AudioMix.StoryArrival(message.Channel));
         }
 
         /// <summary>Marks a journal entry as read (when the player opens it).</summary>

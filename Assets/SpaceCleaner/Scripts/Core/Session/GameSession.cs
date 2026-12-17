@@ -701,6 +701,8 @@ namespace SpaceCleaner.Core
                 StoryChoices = StoryChoicesForSave(),
                 StorySecrets = new List<string>(Story.SecretsFound),
                 StoryEndings = new List<string>(Story.EndingsSeen),
+                StoryTimes = StoryTimesForSave(),
+                StoryArchived = new List<string>(Story.Archived),
             };
         }
 
@@ -716,9 +718,35 @@ namespace SpaceCleaner.Core
             return list;
         }
 
+        private List<string> StoryTimesForSave()
+        {
+            var list = new List<string>();
+            foreach (var pair in Story.DeliveredAt)
+            {
+                list.Add(pair.Key + ":" + ((long)Math.Max(0, Math.Floor(pair.Value))).ToString(System.Globalization.CultureInfo.InvariantCulture));
+            }
+
+            list.Sort(string.CompareOrdinal);
+            return list;
+        }
+
         private void RestoreStory(SaveData save)
         {
             Story.Clear();
+            foreach (var pair in save.StoryTimes ?? new List<string>())
+            {
+                int colon = pair.IndexOf(':');
+                if (colon > 0 && long.TryParse(pair.Substring(colon + 1), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out long sec))
+                {
+                    Story.DeliveredAt[pair.Substring(0, colon)] = sec;
+                }
+            }
+
+            foreach (var id in save.StoryArchived ?? new List<string>())
+            {
+                Story.Archived.Add(id);
+            }
+
             foreach (var id in save.StoryDelivered ?? new List<string>())
             {
                 if (!Story.Delivered.Contains(id))
