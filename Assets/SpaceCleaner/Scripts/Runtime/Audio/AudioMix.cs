@@ -96,6 +96,8 @@ namespace SpaceCleaner.Gameplay
                 case SfxKind.NetCatch:
                 case SfxKind.ShredDone:
                 case SfxKind.CutDone:
+                case SfxKind.ToolStart:
+                case SfxKind.ToolStop:
                     return AudioBus.Tools;
                 default:
                     return AudioBus.Sfx;
@@ -120,6 +122,40 @@ namespace SpaceCleaner.Gameplay
                     return 160;
                 default:
                     return 100;
+            }
+        }
+
+        /// <summary>Owner requirement 2: a repeat of the same effect sooner than this is merged (no stacked volume spike).</summary>
+        public const float MinRepeatSeconds = 0.035f;
+
+        /// <summary>
+        /// Owner requirement 2: small deterministic pitch variation (±5 %, never the same step twice in a row) for physical world and
+        /// tool sounds, so repeated pickups, hits and cuts do not sound like one sample; UI, radio, alarms and chimes stay exact.
+        /// </summary>
+        public static float PitchVariation(SfxKind kind, int playIndex)
+        {
+            var bus = BusOf(kind);
+            if (bus == AudioBus.Ui || bus == AudioBus.Radio || Ducks(kind) || kind == SfxKind.ResearchDone || kind == SfxKind.ScanPing)
+            {
+                return 1f;
+            }
+
+            int step = PitchStep(kind, playIndex);
+            if (step == PitchStep(kind, playIndex - 1))
+            {
+                step = (step + 5) % 10;
+            }
+
+            return 0.95f + step * (0.10f / 9f);
+        }
+
+        private static int PitchStep(SfxKind kind, int playIndex)
+        {
+            unchecked
+            {
+                uint h = (uint)playIndex * 2654435761u ^ (uint)kind * 40503u;
+                h ^= h >> 13;
+                return (int)(h % 10u); // 0..9
             }
         }
 

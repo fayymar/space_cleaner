@@ -92,11 +92,40 @@ namespace SpaceCleaner.Tests.PlayMode
             Assert.That(view.PdaCatalogShown.Count, Is.EqualTo(s.Balance.Upgrades.Count + s.ModuleCatalog.Modules.Count));
             foreach (var e in view.PdaCatalogShown)
             {
-                Assert.That(e.Status, Is.EqualTo(e.IsModule ? GameSession.ToCatalogStatus(s.CheckModule(e.Id)) : GameSession.ToCatalogStatus(s.CheckPurchase(e.Id))), e.Id);
+                var shop = e.IsModule ? GameSession.ToCatalogStatus(s.CheckModule(e.Id)) : GameSession.ToCatalogStatus(s.CheckPurchase(e.Id));
+                // owner requirement 3: an owned top level reads "max level"; everything else is exactly the shop's verdict
+                Assert.That(e.Status, shop == PdaItemStatus.Owned && e.Level == e.Levels && e.Levels > 1 ? Is.EqualTo(PdaItemStatus.MaxLevel) : Is.EqualTo(shop), e.Id);
             }
 
             Assert.That(s.Wallet.Credits, Is.EqualTo(credits));
             Assert.That(s.Upgrades.Owned.Count, Is.EqualTo(owned));
+            Root.SetPdaOpen(false);
+        }
+
+        [UnityTest]
+        public IEnumerator EveryTab_Draws_InBothLanguages_WithoutErrors()
+        {
+            // owner requirements 3, 8, 9: all sections (incl. Equipment and Statistics) draw with real data; any exception or
+            // error log fails the test (Unity Test Framework treats unexpected error logs as failures)
+            yield return BuildWorld();
+            var s = Root.Session;
+            s.Wallet.TryAdd(ResourceKind.Credits, 50_000);
+            s.DebugAddComponents("energy_core", 2);
+            var lang = GameSettings.Language;
+            foreach (var l in new[] { GameLanguage.Russian, GameLanguage.English })
+            {
+                GameSettings.Language = l;
+                foreach (PdaTab tab in System.Enum.GetValues(typeof(PdaTab)))
+                {
+                    Root.SetPdaOpen(true, tab);
+                    yield return null;
+                    yield return null;
+                    Assert.That(Root.PdaOpen, Is.True, tab + " " + l);
+                    Assert.That(Root.PdaTab, Is.EqualTo(tab));
+                }
+            }
+
+            GameSettings.Language = lang;
             Root.SetPdaOpen(false);
         }
     }

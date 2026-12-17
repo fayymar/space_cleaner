@@ -19,6 +19,31 @@ namespace SpaceCleaner.Gameplay
             }
         }
 
+        /// <summary>
+        /// Owner requirement 5: the name line above the [E] action for interactables without their own title (same font, size and
+        /// place for all). Keyed by the component type name; null for unknown types (then only the action shows, as before).
+        /// </summary>
+        public static string InteractableTitle(string typeName)
+        {
+            switch (typeName)
+            {
+                case "ShopTerminal": return T("Магазин корабля", "Ship's shop");
+                case "EquipmentTerminal": return T("Терминал оборудования", "Equipment terminal");
+                case "IncineratorStation": return T("Мусоросжигатель", "Incinerator");
+                case "PilotConsole": return T("Пульт пилота", "Pilot console");
+                case "CapsuleHatch": return T("Шлюз капсулы", "Capsule airlock");
+                case "BlackBox": return T("Бортовой самописец", "Flight recorder");
+                case "ContainerView": return T("Грузовой контейнер", "Cargo container");
+                case "SiteInteractable": return T("Оборудование обломка", "Derelict equipment");
+                case "BeaconInteractable": return T("Магнитный буй", "Magnetic beacon");
+                case "StationIntake": return T("Перерабатывающая станция", "Processing station");
+                default: return T("Оборудование", "Equipment"); // a new type without its own name still gets a neutral line
+            }
+        }
+
+        /// <summary>Tests: whether a type has its own entry in <see cref="InteractableTitle"/> (not the neutral fallback).</summary>
+        public static bool HasInteractableTitle(string typeName) => InteractableTitle(typeName) != InteractableTitle(string.Empty);
+
         /// <summary>Owner requirement 11: the quest's sender (VEGA, the company dispatcher, unless the data names another).</summary>
         public static string QuestSender(QuestDefinition q)
         {
@@ -31,6 +56,26 @@ namespace SpaceCleaner.Gameplay
         {
             string sender = QuestSender(q), text = QuestText(q) ?? string.Empty;
             return text.StartsWith(sender + ":", System.StringComparison.Ordinal) ? text : sender + ": " + text;
+        }
+
+        public static string PdaEquipmentEmpty => T("Оборудования пока нет: его покупают в магазине и терминале корабля.", "No equipment yet: it is bought at the ship's shop and terminal.");
+
+        public static string StatPlayTime => T("Время в игре", "Time played");
+        public static string StatRecycled => T("Переработано", "Recycled");
+        public static string StatCleaned => T("Очищено орбиты", "Orbit cleaned");
+        public static string StatDrones => T("Доставлено дронами", "Delivered by drones");
+        public static string StatQuests => T("Заданий выполнено", "Assignments done");
+        public static string StatResearch => T("Исследований", "Research done");
+        public static string StatSignals => T("Сигналов перехвачено", "Signals intercepted");
+        public static string StatSites => T("Объектов найдено", "Sites found");
+        public static string StatSecrets => T("Самописцев найдено", "Recorders found");
+        public static string StatRareMade => T("Редких компонентов извлечено", "Rare components extracted");
+        public static string StatDeaths => T("Аварийных возвратов", "Emergency returns");
+
+        public static string StatTime(double seconds)
+        {
+            long s = (long)System.Math.Max(0, seconds);
+            return T((s / 3600) + " ч " + (s / 60 % 60).ToString("00") + " мин", (s / 3600) + " h " + (s / 60 % 60).ToString("00") + " min");
         }
 
         public static string MailFilterAll => T("Все", "All");

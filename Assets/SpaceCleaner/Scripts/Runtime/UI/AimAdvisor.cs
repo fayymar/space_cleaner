@@ -81,6 +81,10 @@ namespace SpaceCleaner.Gameplay
                 {
                     info.Title = titled.GetTitle(root); // M12: containers, strategic table, lab terminal
                 }
+                else
+                {
+                    info.Title = UiText.InteractableTitle(target.GetType().Name); // owner requirement 5: every object names itself
+                }
 
                 if (target is ComponentContainer || target is BlackBox)
                 {

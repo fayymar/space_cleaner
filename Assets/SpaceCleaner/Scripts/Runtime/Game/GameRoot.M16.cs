@@ -18,6 +18,12 @@ namespace SpaceCleaner.Gameplay
 
         /// <summary>M21: radio signals intercepted by the helmet.</summary>
         Signals = 6,
+
+        /// <summary>Owner requirement 3: the equipment the player owns (levels and what they give) and the installed modules.</summary>
+        Equipment = 7,
+
+        /// <summary>Owner requirement 3: the run's statistics.</summary>
+        Statistics = 8,
     }
 
     /// <summary>

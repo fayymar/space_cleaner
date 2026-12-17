@@ -86,6 +86,12 @@ namespace SpaceCleaner.Gameplay
 
         /// <summary>Owner requirement 7: a new letter arrived (two soft bell tones, quieter than the radio; never ducks the music).</summary>
         MailChime = 31,
+
+        /// <summary>Owner requirement 2: a tool spins up (start phase before its working loop).</summary>
+        ToolStart = 32,
+
+        /// <summary>Owner requirement 2: a tool winds down (stop phase after its working loop).</summary>
+        ToolStop = 33,
     }
 
     /// <summary>Sounds that play while a tool is working.</summary>
@@ -151,6 +157,21 @@ namespace SpaceCleaner.Gameplay
                 return;
             }
 
+            // owner requirement 2: the same sound started again within a few milliseconds would only stack into a volume spike
+            _lastStart ??= new float[_clips.Length];
+            float now = Time.unscaledTime;
+            if (now - _lastStart[(int)kind] < AudioMix.MinRepeatSeconds && _lastStart[(int)kind] > 0f)
+            {
+                Merged++;
+                if (AudioMix.Ducks(kind))
+                {
+                    AudioMix.RequestDuck(clip.length); // the merged repeat still keeps the music down for its whole length
+                }
+
+                return;
+            }
+
+            _lastStart[(int)kind] = now;
             var bus = AudioMix.BusOf(kind);
             int priority = AudioMix.PriorityOf(kind);
             var voice = TakeVoice(bus, priority);
@@ -166,6 +187,7 @@ namespace SpaceCleaner.Gameplay
             v.Started = Time.unscaledTime;
             v.Base = volume * Mathf.Clamp01(extraVolume);
             v.Source.clip = clip;
+            v.Source.pitch = AudioMix.PitchVariation(kind, ++_plays); // owner requirement 2: no machine-gun repetition
             v.Source.volume = v.Base * AudioMix.Gain(bus);
             v.Filter.cutoffFrequency = AudioMix.CutoffHz(bus, InAir);
             v.Source.Play();
@@ -185,6 +207,12 @@ namespace SpaceCleaner.Gameplay
             public float Started;
             public float Base;
         }
+
+        private float[] _lastStart;
+        private int _plays;
+
+        /// <summary>Tests: repeats merged into the sound already playing (started within <see cref="AudioMix.MinRepeatSeconds"/>).</summary>
+        public int Merged { get; private set; }
 
         private const int VoiceCount = 24;
         private Voice[] _voices;
@@ -387,11 +415,13 @@ namespace SpaceCleaner.Gameplay
             var source = _loops[(int)loop];
             if (playing && !source.isPlaying)
             {
+                Play(SfxKind.ToolStart); // owner requirement 2: start → working loop → stop
                 source.Play();
             }
             else if (!playing && source.isPlaying)
             {
                 source.Stop();
+                Play(SfxKind.ToolStop);
             }
         }
 
@@ -479,6 +509,12 @@ namespace SpaceCleaner.Gameplay
                 (t < 0.45f && (t * 22f) % 1f < 0.12f ? Noise(t) * 0.35f : 0f)
                 + (t > 0.48f ? (Tone(t, Mathf.Lerp(110f, 60f, (t - 0.48f) / 0.2f)) * 0.6f + Noise(t) * 0.3f) * Env(t - 0.48f, 0.22f, 0.002f) : 0f));
 
+            // owner requirement 2: tool phases — a short motor spin-up and a falling wind-down with a relay click
+            _clips[(int)SfxKind.ToolStart] = Make("sfx_tool_start", 0.22f, t =>
+                (Square(t, Mathf.Lerp(70f, 220f, t / 0.22f)) * 0.08f + Tone(t, Mathf.Lerp(140f, 440f, t / 0.22f)) * 0.14f) * Mathf.Clamp01(t / 0.03f) * Mathf.Clamp01((0.22f - t) / 0.05f));
+            _clips[(int)SfxKind.ToolStop] = Make("sfx_tool_stop", 0.3f, t =>
+                Tone(t, Mathf.Lerp(420f, 90f, t / 0.26f)) * 0.12f * Mathf.Clamp01(1f - t / 0.26f)
+                + (t > 0.26f ? Noise(t) * 0.18f * Env(t - 0.26f, 0.04f, 0.001f) : 0f));
             _clips[(int)SfxKind.MailChime] = Make("sfx_mail_chime", 0.6f, t =>
                 Tone(t, 988f) * 0.12f * Env(t, 0.28f, 0.006f)
                 + (t > 0.16f ? Tone(t, 1319f) * 0.10f * Env(t - 0.16f, 0.42f, 0.006f) : 0f));

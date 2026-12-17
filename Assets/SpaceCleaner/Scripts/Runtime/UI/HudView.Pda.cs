@@ -26,7 +26,7 @@ namespace SpaceCleaner.Gameplay
 
         private float _pdaDataTimer;
         private int _pdaPurchasable;
-        private static readonly PdaTab[] PdaTabs = { PdaTab.Overview, PdaTab.Quests, PdaTab.Signals, PdaTab.Mail, PdaTab.Catalog, PdaTab.Components, PdaTab.Research };
+        private static readonly PdaTab[] PdaTabs = { PdaTab.Overview, PdaTab.Quests, PdaTab.Signals, PdaTab.Mail, PdaTab.Catalog, PdaTab.Equipment, PdaTab.Components, PdaTab.Research, PdaTab.Statistics };
         private static readonly CatalogFilter[] CatalogFilters = { CatalogFilter.All, CatalogFilter.Available, CatalogFilter.Tracked };
 
         /// <summary>
@@ -210,6 +210,12 @@ namespace SpaceCleaner.Gameplay
                     break;
                 case PdaTab.Signals:
                     DrawPdaSignals(s);
+                    break;
+                case PdaTab.Equipment:
+                    DrawPdaEquipment(s);
+                    break;
+                case PdaTab.Statistics:
+                    DrawPdaStatistics(s);
                     break;
                 default:
                     DrawPdaOverview(s);
@@ -397,6 +403,121 @@ namespace SpaceCleaner.Gameplay
             GUILayout.BeginVertical();
             DrawJournalMessage(story, s.Story, story.Database.FindMessage(_journalSelected)); // same read/answer rules as the journal
             GUILayout.EndVertical();
+            GUILayout.EndHorizontal();
+        }
+
+        /// <summary>Owner requirement 3: owned equipment per shop branch (level and what the top owned level gives) + installed modules.</summary>
+        private void DrawPdaEquipment(GameSession s)
+        {
+            _pdaScroll = GUILayout.BeginScrollView(_pdaScroll, GUILayout.ExpandHeight(true));
+            bool any = false;
+            _seenBranches.Clear();
+            foreach (var u in s.Balance.Upgrades)
+            {
+                if (!_seenBranches.Add(u.Effect))
+                {
+                    continue;
+                }
+
+                int owned = s.OwnedLevels(u.Effect);
+                if (owned <= 0)
+                {
+                    continue;
+                }
+
+                UpgradeDefinition top = null;
+                int total = 0;
+                foreach (var v in s.Balance.Upgrades)
+                {
+                    if (v.Effect == u.Effect)
+                    {
+                        total++;
+                        if (s.Upgrades.IsOwned(v.Id))
+                        {
+                            top = v;
+                        }
+                    }
+                }
+
+                any = true;
+                GUILayout.BeginVertical(_pdaRow);
+                GUILayout.BeginHorizontal();
+                GUILayout.Label(UiText.BranchName(u.Effect), _pdaRowTitle);
+                GUILayout.FlexibleSpace();
+                GUILayout.Label(UiText.PdaLevel(owned, total), _pdaSmall, GUILayout.Width(110));
+                GUILayout.EndHorizontal();
+                if (top != null)
+                {
+                    GUILayout.Label(top.DisplayName + " — " + UiText.UpgradeEffect(top, s.Balance, string.Empty), _pdaSmall);
+                }
+
+                GUILayout.EndVertical();
+            }
+
+            foreach (var m in s.ModuleCatalog.Modules)
+            {
+                if (s.IsModuleInstalled(m.Id))
+                {
+                    any = true;
+                    GUILayout.BeginVertical(_pdaRow);
+                    GUILayout.Label(UiText.ModuleName(m.Kind), _pdaRowTitle);
+                    GUILayout.Label(UiText.ModuleEffect(m), _pdaSmall);
+                    GUILayout.EndVertical();
+                }
+            }
+
+            if (!any)
+            {
+                GUILayout.Label(UiText.PdaEquipmentEmpty, _label);
+            }
+
+            GUILayout.EndScrollView();
+        }
+
+        private readonly HashSet<UpgradeEffectKind> _seenBranches = new HashSet<UpgradeEffectKind>();
+        private readonly List<QuestDefinition> _statQuests = new List<QuestDefinition>();
+
+        /// <summary>Owner requirement 3: the run in numbers (all read from the authoritative session).</summary>
+        private void DrawPdaStatistics(GameSession s)
+        {
+            _pdaScroll = GUILayout.BeginScrollView(_pdaScroll, GUILayout.ExpandHeight(true));
+            s.QuestsWithStatus(QuestStatus.Completed, _statQuests);
+            int signals = 0, sites = 0, research = 0;
+            foreach (var sig in s.Exploration.Signals)
+            {
+                signals += s.GetSignalStatus(sig.Id) != SignalStatus.NotHeard ? 1 : 0;
+            }
+
+            foreach (var site in s.Exploration.Sites)
+            {
+                sites += s.IsSiteFound(site.Id) ? 1 : 0;
+            }
+
+            foreach (var t in s.Research.Techs)
+            {
+                research += s.IsTechResearched(t) ? 1 : 0;
+            }
+
+            StatRow(UiText.StatPlayTime, UiText.StatTime(s.PlayTimeSeconds));
+            StatRow(UiText.StatRecycled, UiText.Units(s.Ledger.RecycledUnits));
+            StatRow(UiText.StatCleaned, (s.CleanedFraction * 100.0).ToString("0.0") + " %");
+            StatRow(UiText.StatDrones, UiText.Units(s.DroneDeliveredUnits));
+            StatRow(UiText.StatQuests, _statQuests.Count.ToString());
+            StatRow(UiText.StatResearch, research + " / " + s.Research.Techs.Count);
+            StatRow(UiText.StatSignals, signals + " / " + s.Exploration.Signals.Count);
+            StatRow(UiText.StatSites, sites + " / " + s.Exploration.Sites.Count);
+            StatRow(UiText.StatSecrets, s.Story.SecretsFound.Count.ToString());
+            StatRow(UiText.StatRareMade, s.RareComponentsExtracted.ToString());
+            StatRow(UiText.StatDeaths, s.Deaths.ToString());
+            GUILayout.EndScrollView();
+        }
+
+        private void StatRow(string name, string value)
+        {
+            GUILayout.BeginHorizontal(_pdaRow);
+            GUILayout.Label(name, _pdaRowTitle);
+            GUILayout.FlexibleSpace();
+            GUILayout.Label(value, _labelBold, GUILayout.Width(260));
             GUILayout.EndHorizontal();
         }
 
