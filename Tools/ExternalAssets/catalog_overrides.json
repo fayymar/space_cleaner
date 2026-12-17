@@ -1,0 +1,83 @@
+﻿{
+    "_comment":  "Claude\u0027s pilot assessment (wave A), 2026-12-17. Scores use the brief\u0027s rubric (style 30, geometry 25, PBR 15, game fit 15, optimisation 10, adaptation 5). Estimates from the Unity screenshots in docs/art/external/pilot_a/ - NOT owner acceptance.",
+    "EA-002":  {
+                   "pilot_score":  "44/100 (style 11, geo 12, PBR 2, fit 7, opt 8, adapt 4)",
+                   "pilot_verdict":  "KEEP CURRENT: existing baked hero Wreck_Satellite scores higher (~74); NASA AcrimSAT is flat colour atlas, no PBR",
+                   "blocker":  "NASA licence is conditional (see report); not integrated",
+                   "target_game_ids":  "wreck_body:0 (Wreck_Satellite)"
+               },
+    "EA-006":  {
+                   "status":  "REJECTED",
+                   "pilot_score":  "41/100",
+                   "pilot_verdict":  "REJECTED: texture shows a US flag insignia (brief: exclude logos/identifiable marks); existing Wreck_RocketStage is better",
+                   "blocker":  "insignia in texture + licence conditional",
+                   "target_game_ids":  "wreck_body:2 (Wreck_RocketStage)"
+               },
+    "EA-023":  {
+                   "pilot_score":  "46/100 (style 13, geo 10, PBR 2, fit 8, opt 9, adapt 4)",
+                   "pilot_verdict":  "KEEP CURRENT: open-frame PCB look does not read as a CubeSat at game scale; 16 material slots would cost draw calls",
+                   "blocker":  "NASA licence is conditional; not integrated",
+                   "target_game_ids":  "debrisv:board:Debris_ElecModule"
+               },
+    "EA-040":  {
+                   "pilot_score":  "61/100 (style 12, geo 20, PBR 14, fit 5, opt 6, adapt 4)",
+                   "pilot_verdict":  "CANDIDATE for abandoned-interior dressing only (wave D) after removing the printed \u0027EN2500\u0027 brand text; too terrestrial for debris/equipment",
+                   "target_game_ids":  "equip:compactor (candidate only)"
+               },
+    "EA-043":  {
+                   "pilot_score":  "52/100 (style 8, geo 14, PBR 14, fit 4, opt 9, adapt 4)",
+                   "pilot_verdict":  "HOLD: green outdoor cabinet with English \u0027DANGER KEEP OUT\u0027 + number plate; unlocalised text baked into the texture",
+                   "target_game_ids":  "gear:cargo (candidate only)"
+               },
+    "EA-049":  {
+                   "pilot_score":  "62/100 (style 12, geo 17, PBR 13, fit 9, opt 7, adapt 4)",
+                   "pilot_verdict":  "CANDIDATE for station/interior dressing (open breaker cabinet reads well); recolour/decal pass needed",
+                   "target_game_ids":  "debris:3 / interior dressing"
+               },
+    "EA-051":  {
+                   "pilot_score":  "74/100 (style 21, geo 20, PBR 14, fit 10, opt 6, adapt 3)",
+                   "pilot_verdict":  "BEST CANDIDATE of the pilot: dark industrial, no text, modular; for interiors/abandoned station (waves C/D)",
+                   "target_game_ids":  "debrisv:wire:Debris_MechPipe / interior dressing"
+               },
+    "EA-054":  {
+                   "pilot_score":  "55/100 (style 10, geo 17, PBR 13, fit 7, opt 5, adapt 3)",
+                   "pilot_verdict":  "CANDIDATE with edits: Korean label text and off-palette red; replaceable by a decal pass",
+                   "target_game_ids":  "debrisv:tank:Debris_HwOxygenBottle"
+               },
+    "EA-055":  {
+                   "pilot_score":  "58/100 (style 14, geo 18, PBR 13, fit 6, opt 5, adapt 2)",
+                   "pilot_verdict":  "OWNER QUESTION: real scale (0.18 m) is tiny next to the game\u0027s exaggerated debris (current wrench 1.1 m)",
+                   "target_game_ids":  "debrisv:bolt:Debris_CrewWrench"
+               },
+    "EA-057":  {
+                   "pilot_score":  "63/100 (style 14, geo 18, PBR 13, fit 9, opt 6, adapt 3)",
+                   "pilot_verdict":  "CANDIDATE for interior/workshop dressing; terrestrial look",
+                   "target_game_ids":  "debrisv:tank:Debris_CrewStorageBox"
+               },
+    "EA-073":  {
+                   "pilot_score":  "70/100",
+                   "pilot_verdict":  "MATERIAL BASE candidate (trim sheet, painted plate)",
+                   "target_game_ids":  "trim-sheet material base"
+               },
+    "EA-074":  {
+                   "pilot_score":  "72/100",
+                   "pilot_verdict":  "MATERIAL BASE candidate (dark worn plate, best fit)",
+                   "target_game_ids":  "trim-sheet material base"
+               },
+    "EA-086":  {
+                   "pilot_score":  "48/100",
+                   "pilot_verdict":  "USE SPARINGLY: heavy orange rust is wrong for vacuum; only for derelict/abandoned wear",
+                   "target_game_ids":  "derelict wear material"
+               },
+    "EA-088":  {
+                   "pilot_score":  "60/100",
+                   "pilot_verdict":  "MATERIAL candidate for cargo/container walls",
+                   "target_game_ids":  "container/cargo wall material"
+               },
+    "EA-089":  {
+                   "pilot_score":  "58/100",
+                   "pilot_verdict":  "MATERIAL candidate for hatches/shutters",
+                   "target_game_ids":  "hatch/shutter material"
+               }
+}
+

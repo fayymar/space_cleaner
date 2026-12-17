@@ -40,3 +40,8 @@
 2. Финальный вид КПК: голограмма или экран.
 3. Модули переработки, харвестеры, интерьеры, заброшенные корабли. Сейчас стоят заглушки из Reference Kit.
 4. Брендинг «Орбитекс» и аватар ВЕГА.
+
+
+## External Assets First (17.12.2026)
+Каталог внешних ассетов: docs/art/EXTERNAL_ASSET_CATALOG.csv. Пилот волны A на приёмке: ничего не принято (OWNER_ACCEPTED = 0), 14 позиций IMPORTED локально, 1 REJECTED (EA-006 Agena). Подробности: docs/art/EXTERNAL_ASSET_INTEGRATION_REPORT.md.
+

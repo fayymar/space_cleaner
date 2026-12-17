@@ -54,3 +54,7 @@ __pycache__/
 /Assets/SpaceCleanerArtV1/
 /Assets/SpaceCleanerArtV1.meta
 
+
+# External Assets First: third-party payload is reproduced by Tools/ExternalAssets (downloader + Blender prepare), not committed
+/Assets/SpaceCleaner/Art/External/
+/Assets/SpaceCleaner/Art/External.meta
