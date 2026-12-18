@@ -122,6 +122,14 @@ namespace SpaceCleaner.Gameplay
                 yield break;
             }
 
+            if (Arg("-sc-scenario") == "credits")
+            {
+                yield return CreditsShots(root, tag);
+                Debug.Log("[ArtCapture] done: " + _dir);
+                Application.Quit(0);
+                yield break;
+            }
+
             if (Arg("-sc-scenario") == "selwa")
             {
                 yield return SelWave(root, tag);

@@ -12,13 +12,21 @@ runs on the Asset Factory art unchanged). In a local build the following Poly Ha
 Modular Industrial Pipes 01 (pipe, flange fitting and valve families), Metal Toolbox (crew storage box), Flathead Screwdriver and
 Screwdrivers 02 (crew screwdriver). Nothing has been accepted by the owner and no build has been published.
 
-## Sketchfab (CC BY 4.0) — credits template for later waves
+## In-game Credits screen (2026-12-18)
 
-Every Sketchfab model of the selection is listed as CC Attribution by the public Sketchfab API (`docs/art/SELECTED_SOURCES.csv`).
-None of them has been downloaded yet (Sketchfab downloads need the owner's login). When one is integrated this file gets, per
-model: title, author, source URL, licence (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/) and a statement of the
-changes made (decimation, split into parts, UV/material repack, scale, pivot). CC BY credits must ship with any build that
-contains such a model.
+Title screen and pause menu → «Титры / Credits». Data: `Assets/SpaceCleaner/Resources/Credits.txt` (id|title|author|licence|url).
+The screen lists the font and every model source the build's external-art overlay actually uses, with author, licence, link,
+the list of changes and a no-endorsement line. `BuildScript` refuses to build when an overlay source has no credits line, and
+moves the evaluation-only pilot set (NASA and other evaluated models) out of `Resources` for the duration of the build, so it
+never ships.
+
+## Sketchfab (CC BY 4.0) — wave A2
+
+Downloaded with the owner's API token on 2026-12-18; per-archive attributions in `docs/art/THIRD_PARTY_CREDITS_SKETCHFAB.md`.
+Shipped in a local build (wave A2 overlay): S01, S02 (SebastianSosnowski), S30 (Davide Specchi), S31 (Cécile Amstad),
+S37 (Blender3D), S59 (fatih3105), S64 (jorgenix), S65 (andreas9343), S69 (Netiks), S72 (Michael Makivic) — all CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). Changes: individual parts extracted, decimated to a triangle budget, scaled and
+re-pivoted, textures downsized and repacked for URP Lit.
 
 ## Poly Haven (CC0 1.0 Universal) — https://polyhaven.com/license
 
