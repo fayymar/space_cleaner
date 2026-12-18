@@ -575,6 +575,7 @@ namespace SpaceCleaner.Gameplay
             {
                 SettingsOpen = false;
                 ControlsOpen = false;
+                CreditsOpen = false;
                 NewGameConfirmOpen = false;
             }
 
@@ -612,6 +613,7 @@ namespace SpaceCleaner.Gameplay
             TitleOpen = false;
             SettingsOpen = false;
             ControlsOpen = false;
+            CreditsOpen = false;
             NewGameConfirmOpen = false;
             RestartMessageTimers();
             Play(SfxKind.Click);
@@ -751,6 +753,15 @@ namespace SpaceCleaner.Gameplay
         public void SetControlsOpen(bool open)
         {
             ControlsOpen = open && (TitleOpen || IsPaused);
+            Play(SfxKind.Click);
+        }
+
+        /// <summary>Credits (title screen and pause menu): authors and licences of third-party content. Esc closes it.</summary>
+        public bool CreditsOpen { get; private set; }
+
+        public void SetCreditsOpen(bool open)
+        {
+            CreditsOpen = open && (TitleOpen || IsPaused);
             Play(SfxKind.Click);
         }
 
@@ -1060,6 +1071,10 @@ namespace SpaceCleaner.Gameplay
                     {
                         CancelNewGame();
                     }
+                    else if (CreditsOpen)
+                    {
+                        SetCreditsOpen(false);
+                    }
                     else if (ControlsOpen)
                     {
                         SetControlsOpen(false);
@@ -1078,6 +1093,10 @@ namespace SpaceCleaner.Gameplay
                 if (NewGameConfirmOpen)
                 {
                     CancelNewGame(); // A12: Esc cancels the dialog, the game stays paused
+                }
+                else if (CreditsOpen)
+                {
+                    SetCreditsOpen(false);
                 }
                 else if (ControlsOpen)
                 {

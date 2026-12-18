@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
+using SpaceCleaner.Gameplay;
 using UnityEngine;
 
 namespace SpaceCleaner.EditorTools
@@ -63,8 +64,19 @@ namespace SpaceCleaner.EditorTools
                     extraScriptingDefines = defines,
                 };
 
+                CheckCredits();
                 Debug.Log("[SpaceCleaner] Building Windows x64 to " + output + " with scenes: " + string.Join(", ", scenes));
-                BuildReport report = BuildPipeline.BuildPlayer(options);
+                BuildReport report;
+                string parked = ParkEvaluationOnlyAssets();
+                try
+                {
+                    report = BuildPipeline.BuildPlayer(options);
+                }
+                finally
+                {
+                    UnparkEvaluationOnlyAssets(parked);
+                }
+
                 var summary = report.summary;
                 Debug.Log($"[SpaceCleaner] Build result: {summary.result}, size {summary.totalSize} bytes, errors {summary.totalErrors}, time {summary.totalTime}");
                 exitCode = summary.result == BuildResult.Succeeded ? 0 : 1;
@@ -86,6 +98,68 @@ namespace SpaceCleaner.EditorTools
             else
             {
                 EditorUtility.DisplayDialog("Space Cleaner", "Сборка не удалась. Подробности в Console.", "OK");
+            }
+        }
+
+        public const string OverlayAssetPath = "Assets/SpaceCleaner/Art/External/Resources/SpaceCleanerExternalArt.asset";
+
+        /// <summary>
+        /// Local evaluation set of the External Assets pilot (includes NASA models cleared for evaluation only). It lives in
+        /// a Resources folder for the QA capture, so it is moved out for the duration of a player build and never ships.
+        /// </summary>
+        public const string PilotAssetPath = "Assets/SpaceCleaner/Art/External/Resources/SpaceCleanerExternalPilot.asset";
+        public const string PilotParkFolder = "Assets/SpaceCleaner/Art/External/PilotNotShipped";
+
+        /// <summary>CC BY: every model source the overlay ships must have a line in Resources/Credits.txt.</summary>
+        public static void CheckCredits()
+        {
+            var overlay = AssetDatabase.LoadAssetAtPath<ExternalArtOverlay>(OverlayAssetPath);
+            var text = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/SpaceCleaner/Resources/Credits.txt");
+            var catalog = CreditsCatalog.Parse(text != null ? text.text : string.Empty);
+            var missing = CreditsCatalog.MissingFor(overlay, catalog);
+            if (missing.Count > 0)
+            {
+                throw new InvalidOperationException("Credits.txt has no attribution for overlay sources: " + string.Join(", ", missing) +
+                                                    ". Add them before building (CC BY requires credits).");
+            }
+
+            Debug.Log("[SpaceCleaner] Credits check: " + CreditsCatalog.SourcesOf(overlay).Count + " overlay sources, all credited.");
+        }
+
+        private static string ParkEvaluationOnlyAssets()
+        {
+            if (AssetDatabase.LoadMainAssetAtPath(PilotAssetPath) == null)
+            {
+                return null;
+            }
+
+            if (!AssetDatabase.IsValidFolder(PilotParkFolder))
+            {
+                AssetDatabase.CreateFolder("Assets/SpaceCleaner/Art/External", "PilotNotShipped");
+            }
+
+            string to = PilotParkFolder + "/SpaceCleanerExternalPilot.asset";
+            string err = AssetDatabase.MoveAsset(PilotAssetPath, to);
+            if (!string.IsNullOrEmpty(err))
+            {
+                throw new InvalidOperationException("Could not keep the evaluation-only pilot set out of the build: " + err);
+            }
+
+            Debug.Log("[SpaceCleaner] Evaluation-only pilot set moved out of Resources for this build.");
+            return to;
+        }
+
+        private static void UnparkEvaluationOnlyAssets(string parked)
+        {
+            if (parked == null)
+            {
+                return;
+            }
+
+            string err = AssetDatabase.MoveAsset(parked, PilotAssetPath);
+            if (!string.IsNullOrEmpty(err))
+            {
+                Debug.LogError("[SpaceCleaner] Pilot set stayed in " + parked + ": " + err);
             }
         }
 

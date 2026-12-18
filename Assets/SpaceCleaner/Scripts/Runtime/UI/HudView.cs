@@ -115,11 +115,20 @@ namespace SpaceCleaner.Gameplay
             float width = Screen.width / scale;
             var s = root.Session;
 
+            if (!root.CreditsOpen)
+            {
+                _creditsItems = null; // re-read the shipped list on the next open
+            }
+
             if (root.TitleOpen)
             {
                 if (root.SettingsOpen)
                 {
                     DrawSettings(width, true);
+                }
+                else if (root.CreditsOpen)
+                {
+                    DrawCredits(width, true);
                 }
                 else if (root.ControlsOpen)
                 {
@@ -203,6 +212,10 @@ namespace SpaceCleaner.Gameplay
                 if (root.SettingsOpen)
                 {
                     DrawSettings(width, false);
+                }
+                else if (root.CreditsOpen)
+                {
+                    DrawCredits(width, false);
                 }
                 else if (root.ControlsOpen)
                 {
@@ -990,7 +1003,7 @@ namespace SpaceCleaner.Gameplay
 
             // A12: the long controls text moved to its own "Controls" page; the buttons stay inactive behind a dialog.
             bool dialog = root.NewGameConfirmOpen;
-            var rect = new Rect(width * 0.5f - 280, 200, 560, 500); // Art V1: fits the six entries + header (was 560)
+            var rect = new Rect(width * 0.5f - 280, 180, 560, 560); // seven entries + header (Credits added; was 200/500)
             GUI.Box(rect, GUIContent.none, _box);
             GUILayout.BeginArea(new Rect(rect.x + 30, rect.y + 25, rect.width - 60, rect.height - 50));
             // Art V1 (board 14): centred cyan "// PAUSED //" header with an amber rule
@@ -1024,6 +1037,11 @@ namespace SpaceCleaner.Gameplay
             if (MenuButton(UiText.PauseControls, "menu_controls", 54))
             {
                 root.SetControlsOpen(true);
+            }
+
+            if (MenuButton(UiText.MenuCredits, "pda_catalog", 54))
+            {
+                root.SetCreditsOpen(true);
             }
 
             if (MenuButton(UiText.TitleNewGame, "menu_new", 54))
@@ -1246,6 +1264,11 @@ namespace SpaceCleaner.Gameplay
             if (MenuButton(UiText.PauseControls, "menu_controls", 60))
             {
                 root.SetControlsOpen(true);
+            }
+
+            if (MenuButton(UiText.MenuCredits, "pda_catalog", 60))
+            {
+                root.SetCreditsOpen(true);
             }
 
             if (MenuButton(UiText.Quit, "menu_quit", 60))

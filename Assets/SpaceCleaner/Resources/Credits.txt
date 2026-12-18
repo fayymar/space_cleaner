@@ -1,0 +1,20 @@
+# Third-party content shown on the in-game Credits screen (CreditsCatalog).
+# Line format: id|title|author|licence|url   (lines starting with # are comments)
+# "FONT" lines are always shown. Model lines (S..) are shown when the build's external-art overlay uses that source;
+# a build without the overlay shows none of them. The licence lines come from each archive's license.txt
+# (docs/art/THIRD_PARTY_CREDITS_SKETCHFAB.md) and the Poly Haven API (THIRD_PARTY_NOTICES.md).
+FONT|Play|Jonas Hecksher|SIL Open Font License 1.1|https://fonts.google.com/specimen/Play
+S01|SpaceShips Junk Yard ASSET (part1)|SebastianSosnowski|CC BY 4.0|https://sketchfab.com/3d-models/spaceships-junk-yard-asset-part1-c962c07f89c34e2a9d6714b3d408b878
+S02|SpaceShips Junk Yard ASSET (part2)|SebastianSosnowski|CC BY 4.0|https://sketchfab.com/3d-models/spaceships-junk-yard-asset-part2-f8fc1c20073448ccb4803335703c9129
+S30|BOLT & NUT|Davide Specchi|CC BY 4.0|https://sketchfab.com/3d-models/bolt-nut-33b7c89624114b8ea8adf6d194e98525
+S31|Gears|Cécile Amstad|CC BY 4.0|https://sketchfab.com/3d-models/gears-2426c5d9478142789e08f0c0e170dc53
+S37|Simple Oxygen Tank|Blender3D|CC BY 4.0|https://sketchfab.com/3d-models/simple-oxygen-tank-b549fd81fdae40948cfb4c36df8c230e
+S59|Mechanical Gears|fatih3105|CC BY 4.0|https://sketchfab.com/3d-models/mechanical-gears-df3bba07d9d548738d5d0777f95886a4
+S64|Sci-fi Battery|jorgenix|CC BY 4.0|https://sketchfab.com/3d-models/sci-fi-battery-0f239c137e2f4af9ba7e3efed603b671
+S65|Sci-fi Battery|andreas9343|CC BY 4.0|https://sketchfab.com/3d-models/sci-fi-battery-3057f7bfa48e42d2aa1bf213db6ee4e0
+S69|An old metal cup|Netiks|CC BY 4.0|https://sketchfab.com/3d-models/an-old-metal-cup-880d9ae0c16b4b59a3af97c93e0627a2
+S72|Weathered Wrench (Game Model)|Michael Makivic|CC BY 4.0|https://sketchfab.com/3d-models/weathered-wrench-game-model-66b29c557ce04bb0b14bdde2cc204a2f
+S38|Modular Industrial Pipes 01|Jorge Camacho (Poly Haven)|CC0 1.0|https://polyhaven.com/a/modular_industrial_pipes_01
+S39|Metal Toolbox|Mateusz Sadek (Poly Haven)|CC0 1.0|https://polyhaven.com/a/metal_toolbox
+S41|Flathead Screwdriver|Dylan Detwiller (Poly Haven)|CC0 1.0|https://polyhaven.com/a/flathead_screwdriver
+S66|Screwdrivers 02|BKS (Poly Haven)|CC0 1.0|https://polyhaven.com/a/screwdrivers_02
