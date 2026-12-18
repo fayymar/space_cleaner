@@ -157,6 +157,13 @@ namespace SpaceCleaner.Gameplay
                 // A12: no permanent controls text any more (context hints + pause menu → Controls).
             }
 
+            if (root.IntroOpen)
+            {
+                DrawIntro(width); // owner requirement 4: nothing else is drawn over the intro cards
+                GUI.matrix = Matrix4x4.identity;
+                return;
+            }
+
             DrawAutopilot(width);
 
             if (root.ShopOpen)

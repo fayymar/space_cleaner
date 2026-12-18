@@ -51,7 +51,7 @@ namespace SpaceCleaner.Gameplay
         public void SetPdaOpen(bool open, PdaTab? tab = null)
         {
             bool was = PdaOpen;
-            PdaOpen = open && Session != null && !IsPaused && !TitleOpen && !EndingOpen && !_traveling;
+            PdaOpen = open && Session != null && !IsPaused && !TitleOpen && !EndingOpen && !IntroOpen && !_traveling;
             if (PdaOpen)
             {
                 if (tab.HasValue)

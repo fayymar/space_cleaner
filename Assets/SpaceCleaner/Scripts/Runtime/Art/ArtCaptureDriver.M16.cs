@@ -98,6 +98,19 @@ namespace SpaceCleaner.Gameplay
 
             root.SetPdaOpen(false);
             yield return Frames(10);
+
+            // 6. owner requirement 4: the intro cards of a new game (forced on: the capture runs with a sandbox save folder)
+            GameRoot.ForceIntro = true;
+            root.OpenIntro();
+            for (int page = 0; page < GameRoot.IntroPageCount && root.IntroOpen; page++)
+            {
+                yield return Frames(10);
+                yield return Shot("m16_06_intro_" + (page + 1) + "_" + tag);
+                root.NextIntroPage();
+            }
+
+            GameRoot.ForceIntro = false;
+            yield return Frames(10);
         }
     }
 }

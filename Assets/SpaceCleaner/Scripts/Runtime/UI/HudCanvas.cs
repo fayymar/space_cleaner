@@ -589,9 +589,9 @@ namespace SpaceCleaner.Gameplay
                 _safe.gameObject.SetActive(visible);
             }
 
-            if (s == null || _root.TitleOpen)
+            if (s == null || _root.TitleOpen || _root.IntroOpen)
             {
-                _hintTracker.ResetClock();
+                _hintTracker.ResetClock(); // owner requirement 4: the tutorial starts after the intro cards
                 return;
             }
 
