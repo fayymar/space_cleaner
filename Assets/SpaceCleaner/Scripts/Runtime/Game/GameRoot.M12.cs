@@ -24,7 +24,7 @@ namespace SpaceCleaner.Gameplay
         public bool ResearchOpen { get; private set; }
 
         /// <summary>Any full-screen panel that takes the controls (the HUD hides, the scanner sleeps).</summary>
-        public bool IsModalOpen => PdaOpen || ShopOpen || NavigationOpen || JournalOpen || EndingOpen || MapOpen || ResearchOpen || InventoryOpen || DebugOpen;
+        public bool IsModalOpen => PdaOpen || ShopOpen || NavigationOpen || JournalOpen || EndingOpen || MapOpen || ResearchOpen || InventoryOpen || DebugOpen || IntroOpen;
 
         public void PlaySound(SfxKind kind, float extraVolume)
         {

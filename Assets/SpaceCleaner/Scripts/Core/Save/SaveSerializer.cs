@@ -61,6 +61,8 @@ namespace SpaceCleaner.Core
             Line(sb, "story.choices", JoinIds(data.StoryChoices));
             Line(sb, "story.secrets", JoinIds(data.StorySecrets));
             Line(sb, "story.endings", JoinIds(data.StoryEndings));
+            Line(sb, "story.times", JoinIds(data.StoryTimes));
+            Line(sb, "story.archived", JoinIds(data.StoryArchived));
             Line(sb, "destination", data.HasDestination ? "1;" + (IsSafeId(data.DestinationSectorId) ? data.DestinationSectorId : string.Empty) : "0;");
             Line(sb, "research.components", JoinPairs(data.ResearchComponents));
             Line(sb, "research.done", JoinPairs(data.ResearchDone));
@@ -208,6 +210,8 @@ namespace SpaceCleaner.Core
                 d.StoryChoices = StoryIds(values, "story.choices");
                 d.StorySecrets = StoryIds(values, "story.secrets");
                 d.StoryEndings = StoryIds(values, "story.endings");
+                d.StoryTimes = StoryIds(values, "story.times"); // optional: absent in saves made before the mailbox times
+                d.StoryArchived = StoryIds(values, "story.archived");
                 d.PdaFavorites = StoryIds(values, "pda.favorites"); // M16; missing = none
 
                 // M12 (schema 6). Missing keys = a save from before M12 (migrated by the session).

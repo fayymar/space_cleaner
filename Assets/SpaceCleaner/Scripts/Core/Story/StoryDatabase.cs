@@ -63,6 +63,12 @@ namespace SpaceCleaner.Core
         public bool OnlyFromSecret;
 
         public bool HasChoice => Options.Count > 0;
+
+        /// <summary>Owner requirement 8: mailbox category from the file ("category:"); null = derived from channel and sender.</summary>
+        public MailCategory? Category;
+
+        /// <summary>Owner requirement 7: marked important in the file ("important: yes"); messages with a choice are always important.</summary>
+        public bool Important;
     }
 
     /// <summary>A hidden object in space (black box). Picking it up delivers its message.</summary>
@@ -296,6 +302,18 @@ namespace SpaceCleaner.Core
                             return;
                         case "from": m.From = value; return;
                         case "title": m.Title = value; return;
+                        case "category":
+                            if (!MailCategories.TryParse(value, out var cat))
+                            {
+                                errors.Add($"line {lineNo}: unknown category '{value}' (vega, story, technical, system, personal, intercepted).");
+                            }
+                            else
+                            {
+                                m.Category = cat;
+                            }
+
+                            return;
+                        case "important": m.Important = value == "yes" || value == "true" || value == "1"; return;
                         case "when": ParseConditions(value, m.When, lineNo, errors); return;
                     }
 

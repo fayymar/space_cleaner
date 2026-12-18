@@ -19,6 +19,15 @@ namespace SpaceCleaner.Core
         Hazard = 10,
         Story = 11,
         Container = 12,
+
+        /// <summary>A tracked quest pointing to another sector.</summary>
+        Quest = 13,
+
+        /// <summary>The search area of an intercepted SOS / mysterious signal.</summary>
+        Signal = 14,
+
+        /// <summary>A located or found exploration site that still holds a find.</summary>
+        Site = 15,
     }
 
     /// <summary>One navigation target in world space (plain data, filled by the runtime from existing registries).</summary>
@@ -116,7 +125,10 @@ namespace SpaceCleaner.Core
             {
                 case NavTargetKind.Capsule: return urgent ? 120 : 100;
                 case NavTargetKind.Selected: return 95;
+                case NavTargetKind.Quest: return urgent ? 93 : 88;
                 case NavTargetKind.Hazard: return 90;
+                case NavTargetKind.Site: return 86;
+                case NavTargetKind.Signal: return 78;
                 case NavTargetKind.Experimental: return 85;
                 case NavTargetKind.Component: return 80;
                 case NavTargetKind.Story: return 75;
@@ -133,7 +145,8 @@ namespace SpaceCleaner.Core
         /// <summary>Kinds whose name is worth a label on the strip.</summary>
         public static bool Important(NavTargetKind k)
             => k == NavTargetKind.Capsule || k == NavTargetKind.Selected || k == NavTargetKind.Component || k == NavTargetKind.Experimental
-               || k == NavTargetKind.Story || k == NavTargetKind.MotherShip || k == NavTargetKind.Hazard;
+               || k == NavTargetKind.Story || k == NavTargetKind.MotherShip || k == NavTargetKind.Hazard
+               || k == NavTargetKind.Quest || k == NavTargetKind.Signal || k == NavTargetKind.Site;
 
         /// <summary>
         /// Places targets on a strip that shows ±<paramref name="halfSpan"/> degrees around the heading. Targets beyond

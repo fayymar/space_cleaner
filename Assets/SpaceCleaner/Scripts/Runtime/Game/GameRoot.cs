@@ -599,7 +599,7 @@ namespace SpaceCleaner.Gameplay
         /// The world stops while a full-screen panel takes the controls. M11: the F1 panel (development builds) too:
         /// it disables movement, so oxygen and debris streams must not keep hurting the player meanwhile.
         /// </summary>
-        private void ApplyTimeScale() => Time.timeScale = IsPaused || JournalOpen || EndingOpen || TitleOpen || DebugOpen ? 0f
+        private void ApplyTimeScale() => Time.timeScale = IsPaused || JournalOpen || EndingOpen || TitleOpen || DebugOpen || IntroOpen ? 0f
             : PdaOpen ? PdaTimeScale : 1f; // M16: the world runs slowed (0.2) while the wrist PDA is up
 
         /// <summary>Leaves the title screen and starts playing (the loaded save or the new game).</summary>
@@ -717,6 +717,7 @@ namespace SpaceCleaner.Gameplay
                 if (TitleOpen)
                 {
                     CloseTitle();
+                    OpenIntro(); // owner requirement 4: the first new game of a fresh install
                 }
                 else
                 {
@@ -782,6 +783,7 @@ namespace SpaceCleaner.Gameplay
             TitleOpen = false;
             SettingsOpen = false;
             SetPaused(false);
+            OpenIntro(); // owner requirement 4
         }
 
         public void QuitGame()
@@ -1088,6 +1090,11 @@ namespace SpaceCleaner.Gameplay
                 return;
             }
 
+            if (TickIntro(frame))
+            {
+                return; // owner requirement 4: the world waits for the intro cards
+            }
+
             if (frame.PausePressed)
             {
                 if (NewGameConfirmOpen)
@@ -1237,7 +1244,7 @@ namespace SpaceCleaner.Gameplay
         {
             GameSettings.Changed -= ApplySettings;
             Unsubscribe();
-            if (IsPaused || JournalOpen || EndingOpen || TitleOpen)
+            if (IsPaused || JournalOpen || EndingOpen || TitleOpen || IntroOpen)
             {
                 Time.timeScale = 1f;
             }
@@ -1751,7 +1758,7 @@ namespace SpaceCleaner.Gameplay
         private void OnStoryMessage(StoryMessage message)
         {
             PostMessage(UiText.StoryIncoming(message, Story.PendingChoice != null), true, 7f);
-            Play(SfxKind.Radio);
+            Play(AudioMix.StoryArrival(message.Channel));
         }
 
         /// <summary>Marks a journal entry as read (when the player opens it).</summary>
@@ -2054,7 +2061,7 @@ namespace SpaceCleaner.Gameplay
             if (input != null)
             {
                 input.SetGameplayEnabled(!IsPaused && !DebugOpen && !ShopOpen && !NavigationOpen && !JournalOpen && !EndingOpen && !TitleOpen && !MapOpen && !ResearchOpen
-                                         && !EquipmentOpen && !PdaOpen);
+                                         && !EquipmentOpen && !PdaOpen && !IntroOpen);
             }
         }
 

@@ -26,6 +26,8 @@ namespace SpaceCleaner.Gameplay
                 GUILayout.Label(UiText.ModuleDescription(m.Kind), _labelSmallShop);
                 GUI.color = UiTheme.Cyan;
                 GUILayout.Label(UiText.ModuleEffect(m), _labelSmallShop);
+                GUI.color = new Color(0.75f, 0.78f, 0.82f);
+                GUILayout.Label(UiText.ModulePayback(m, s.Balance.CreditsPerUnit), _labelSmallShop); // owner requirement 15
                 GUI.color = state == ModuleOutcome.AlreadyInstalled ? UiTheme.Green : state == ModuleOutcome.Installed ? Color.white : UiTheme.Yellow;
                 GUILayout.Label(UiText.ModuleState(state, m, s), _labelSmallShop);
                 GUI.color = Color.white;

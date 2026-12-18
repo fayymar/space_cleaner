@@ -250,6 +250,10 @@ namespace SpaceCleaner.Core
             {
                 case QuestObjectiveKind.ResearchTech:
                 case QuestObjectiveKind.ReachSector:
+                case QuestObjectiveKind.InvestigateSignal:
+                case QuestObjectiveKind.SurveySite:
+                case QuestObjectiveKind.RestoreSystem:
+                case QuestObjectiveKind.RecoverFind:
                     return 1;
                 default:
                     return Math.Max(1, q.Amount);
@@ -278,6 +282,15 @@ namespace SpaceCleaner.Core
                     return ss >= 0 && IsSectorUnlocked(ss) ? 1 : 0;
                 case QuestObjectiveKind.HaveFuel:
                     return Wallet.Fuel;
+                case QuestObjectiveKind.InvestigateSignal:
+                    return GetSignalStatus(q.TargetId) == SignalStatus.Resolved ? 1 : 0;
+                case QuestObjectiveKind.SurveySite:
+                    return IsSiteFound(q.TargetId) ? 1 : 0;
+                case QuestObjectiveKind.RestoreSystem:
+                    var need = (SiteSystems)q.Amount;
+                    return need != SiteSystems.None && (GetSiteSystems(q.TargetId) & need) == need ? 1 : 0;
+                case QuestObjectiveKind.RecoverFind:
+                    return IsFindTaken(q.TargetId) ? 1 : 0;
                 default:
                     return 0;
             }
@@ -315,10 +328,31 @@ namespace SpaceCleaner.Core
                 case QuestObjectiveKind.CleanSector:
                 case QuestObjectiveKind.ReachSector:
                     return QuestSector(q.SectorId) >= 0;
+                case QuestObjectiveKind.InvestigateSignal:
+                    var sig = _exploration.FindSignal(q.TargetId);
+                    return sig != null && (sig.SiteId != null || sig.Category == SignalCategory.Archive);
+                case QuestObjectiveKind.SurveySite:
+                case QuestObjectiveKind.RestoreSystem:
+                    return _exploration.FindSite(q.TargetId) != null;
+                case QuestObjectiveKind.RecoverFind:
+                    return FindExists(q.TargetId);
                 default:
                     return true;
             }
         }
+        private bool FindExists(string findId)
+        {
+            foreach (var site in _exploration.Sites)
+            {
+                if (site.Finds.Exists(f => f.Id == findId))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         private int QuestSector(string id)
         {
             if (string.IsNullOrEmpty(id) || id == StoryDatabase.LandingSectorId)
