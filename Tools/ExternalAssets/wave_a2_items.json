@@ -1,0 +1,263 @@
+﻿{
+    "_comment":  "Selected External Assets wave A2: Sketchfab CC BY models (owner\u0027s API token, 2026-12-18) -\u003e debris families. Only existing geometry of the packs, parts named exactly as Blender imports them (\u0027=\u0027 = exact object). No new art. Every family is a HYPOTHESIS until the owner accepts it.",
+    "out":  "Assets/SpaceCleaner/Art/External/WaveA2",
+    "families":  [
+                     {
+                         "id":  "af_debris_hullplatewhite",
+                         "family":  "Debris_HullPlateWhite",
+                         "role":  "debrisv:panel:Debris_HullPlateWhite",
+                         "source_id":  "S01",
+                         "source_title":  "SpaceShips Junk Yard Part 1",
+                         "ref_fbx":  "Assets/SpaceCleaner/Art/Models/DebrisVariants/Debris_HullPlateWhite.fbx",
+                         "tex_size":  512,
+                         "lod_tris":  [
+                                          1300,
+                                          550,
+                                          200
+                                      ],
+                         "variants":  [
+                                          {
+                                              "src":  "manual/S01/scene.gltf",
+                                              "parts":  [
+                                                            "=Panel01a 000_Material #0_0"
+                                                        ]
+                                          },
+                                          {
+                                              "src":  "manual/S01/scene.gltf",
+                                              "parts":  [
+                                                            "=Panel01b 000_Material #0_0"
+                                                        ]
+                                          },
+                                          {
+                                              "src":  "manual/S01/scene.gltf",
+                                              "parts":  [
+                                                            "=Panel01c 000_Material #0_0"
+                                                        ]
+                                          }
+                                      ]
+                     },
+                     {
+                         "id":  "af_debris_hwproptank",
+                         "family":  "Debris_HwPropTank",
+                         "role":  "debrisv:tank:Debris_HwPropTank",
+                         "source_id":  "S02,S01",
+                         "source_title":  "SpaceShips Junk Yard Part 2; Part 1",
+                         "ref_fbx":  "Assets/SpaceCleaner/Art/Models/DebrisVariants/Debris_HwPropTank.fbx",
+                         "tex_size":  512,
+                         "lod_tris":  [
+                                          1600,
+                                          700,
+                                          250
+                                      ],
+                         "variants":  [
+                                          {
+                                              "src":  "manual/S02/scene.gltf",
+                                              "parts":  [
+                                                            "=Tank01v2 001_2_0"
+                                                        ]
+                                          },
+                                          {
+                                              "src":  "manual/S01/scene.gltf",
+                                              "parts":  [
+                                                            "=Tank01 000_Material #0_0"
+                                                        ]
+                                          }
+                                      ]
+                     },
+                     {
+                         "id":  "af_debris_elecmodule",
+                         "family":  "Debris_ElecModule",
+                         "role":  "debrisv:board:Debris_ElecModule",
+                         "source_id":  "S01",
+                         "source_title":  "SpaceShips Junk Yard Part 1",
+                         "ref_fbx":  "Assets/SpaceCleaner/Art/Models/DebrisVariants/Debris_ElecModule.fbx",
+                         "tex_size":  512,
+                         "lod_tris":  [
+                                          900,
+                                          400,
+                                          150
+                                      ],
+                         "variants":  [
+                                          {
+                                              "src":  "manual/S01/scene.gltf",
+                                              "parts":  [
+                                                            "=Techbox01 000_Material #0_0"
+                                                        ]
+                                          },
+                                          {
+                                              "src":  "manual/S01/scene.gltf",
+                                              "parts":  [
+                                                            "=Techbox02 000_Material #0_0"
+                                                        ]
+                                          }
+                                      ]
+                     },
+                     {
+                         "id":  "af_debris_fastenernut",
+                         "family":  "Debris_FastenerNut",
+                         "role":  "debrisv:bolt:Debris_FastenerNut",
+                         "source_id":  "S30",
+                         "source_title":  "BOLT \u0026 NUT",
+                         "ref_fbx":  "Assets/SpaceCleaner/Art/Models/DebrisVariants/Debris_FastenerNut.fbx",
+                         "tex_size":  512,
+                         "lod_tris":  [
+                                          900,
+                                          400,
+                                          150
+                                      ],
+                         "variants":  [
+                                          {
+                                              "src":  "manual/S30/scene.gltf",
+                                              "parts":  [
+                                                            "=Nut__0"
+                                                        ]
+                                          }
+                                      ]
+                     },
+                     {
+                         "id":  "af_debris_mechgear",
+                         "family":  "Debris_MechGear",
+                         "role":  "debrisv:bolt:Debris_MechGear",
+                         "source_id":  "S31,S59",
+                         "source_title":  "Gears; Mechanical Gears",
+                         "ref_fbx":  "Assets/SpaceCleaner/Art/Models/DebrisVariants/Debris_MechGear.fbx",
+                         "tex_size":  512,
+                         "lod_tris":  [
+                                          900,
+                                          400,
+                                          150
+                                      ],
+                         "variants":  [
+                                          {
+                                              "src":  "manual/S31/scene.gltf",
+                                              "parts":  [
+                                                            "=defaultMaterial"
+                                                        ]
+                                          },
+                                          {
+                                              "src":  "manual/S31/scene.gltf",
+                                              "parts":  [
+                                                            "=defaultMaterial.002"
+                                                        ]
+                                          },
+                                          {
+                                              "src":  "manual/S31/scene.gltf",
+                                              "parts":  [
+                                                            "=defaultMaterial.004"
+                                                        ]
+                                          },
+                                          {
+                                              "src":  "manual/S59/scene.gltf",
+                                              "parts":  [
+                                                            "=Gear1_Gear_0"
+                                                        ]
+                                          }
+                                      ]
+                     },
+                     {
+                         "id":  "af_debris_elecbattery",
+                         "family":  "Debris_ElecBattery",
+                         "role":  "debrisv:board:Debris_ElecBattery",
+                         "source_id":  "S65,S64",
+                         "source_title":  "Sci-fi Battery (two models)",
+                         "ref_fbx":  "Assets/SpaceCleaner/Art/Models/DebrisVariants/Debris_ElecBattery.fbx",
+                         "tex_size":  512,
+                         "lod_tris":  [
+                                          900,
+                                          400,
+                                          150
+                                      ],
+                         "variants":  [
+                                          {
+                                              "src":  "manual/S65/scene.gltf",
+                                              "parts":  [
+                                                            "=Battery001_Battery_0",
+                                                            "=Handle001_Battery_0"
+                                                        ]
+                                          },
+                                          {
+                                              "src":  "manual/S64/scene.gltf",
+                                              "parts":  [
+
+                                                        ]
+                                          }
+                                      ]
+                     },
+                     {
+                         "id":  "af_debris_hwoxygenbottle",
+                         "family":  "Debris_HwOxygenBottle",
+                         "role":  "debrisv:tank:Debris_HwOxygenBottle",
+                         "source_id":  "S37",
+                         "source_title":  "Simple Oxygen Tank",
+                         "ref_fbx":  "Assets/SpaceCleaner/Art/Models/DebrisVariants/Debris_HwOxygenBottle.fbx",
+                         "tex_size":  512,
+                         "lod_tris":  [
+                                          1600,
+                                          700,
+                                          250
+                                      ],
+                         "variants":  [
+                                          {
+                                              "src":  "manual/S37/scene.gltf",
+                                              "parts":  [
+
+                                                        ]
+                                          }
+                                      ]
+                     },
+                     {
+                         "id":  "af_debris_crewcup",
+                         "family":  "Debris_CrewCup",
+                         "role":  "debrisv:wire:Debris_CrewCup",
+                         "source_id":  "S69",
+                         "source_title":  "An Old Metal Cup",
+                         "ref_fbx":  "Assets/SpaceCleaner/Art/Models/DebrisVariants/Debris_CrewCup.fbx",
+                         "tex_size":  512,
+                         "lod_tris":  [
+                                          900,
+                                          400,
+                                          150
+                                      ],
+                         "variants":  [
+                                          {
+                                              "src":  "manual/S69/scene.gltf",
+                                              "parts":  [
+                                                            "=Object_4"
+                                                        ]
+                                          }
+                                      ]
+                     },
+                     {
+                         "id":  "af_debris_crewwrench",
+                         "family":  "Debris_CrewWrench",
+                         "role":  "debrisv:bolt:Debris_CrewWrench",
+                         "source_id":  "S72",
+                         "source_title":  "Weathered Wrench (Game Model)",
+                         "ref_fbx":  "Assets/SpaceCleaner/Art/Models/DebrisVariants/Debris_CrewWrench.fbx",
+                         "tex_size":  512,
+                         "lod_tris":  [
+                                          900,
+                                          400,
+                                          150
+                                      ],
+                         "variants":  [
+                                          {
+                                              "src":  "manual/S72/scene.gltf",
+                                              "parts":  [
+                                                            "=wrench_low__0"
+                                                        ]
+                                          }
+                                      ]
+                     }
+                 ],
+    "_rejected_after_render_check_2026_12_18":  {
+                                                    "Debris_CrewFoodPack":  "S71 121k tris: Decimate cannot reach the budget without breaking the mesh (holes)",
+                                                    "Debris_CrewGlove":  "S21: variant 2 broken after decimation, variant 1 reads dark and flat",
+                                                    "Debris_CrewNotebook":  "S70: ring decimation artefacts",
+                                                    "Debris_ElecChip":  "S27 chips: flat untextured boxes, worse than current",
+                                                    "Debris_FastenerHexBolt":  "S30 bolt 10k tris: noisy thread after decimation; S29 part reads as a lump",
+                                                    "Debris_HwAntennaDish":  "S02 U_Antenna: dark flat shape at debris scale",
+                                                    "Debris_HwNozzle":  "S02 engine parts: dark, unreadable at debris scale",
+                                                    "Debris_HwSensorHead":  "S02 U_Headmodule: tiny body, thin rods"
+                                                }
+}
