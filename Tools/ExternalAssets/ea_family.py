@@ -50,7 +50,9 @@ def import_parts(src, parts):
     for o in list(added):
         if o.type != "MESH":
             bpy.data.objects.remove(o, do_unlink=True)
-    sel = [o for o in meshes if (not parts) or any(o.name == p or o.name.rsplit(".", 1)[0] == p for p in parts)]
+    # "=Name" matches that object only; plain "Name" also takes Blender's duplicates "Name.001", "Name.002"...
+    sel = [o for o in meshes if (not parts) or any(
+        (o.name == p[1:]) if p.startswith("=") else (o.name == p or o.name.rsplit(".", 1)[0] == p) for p in parts)]
     for o in meshes:
         if o not in sel:
             bpy.data.objects.remove(o, do_unlink=True)
@@ -108,7 +110,7 @@ def lod_copy(ob, name, cap):
     bpy.context.scene.collection.objects.link(cp)
     if t0 > cap:
         dm = cp.modifiers.new("dec", "DECIMATE")
-        dm.ratio = max(0.02, cap / t0)
+        dm.ratio = max(0.001, cap / t0)
         dm.use_collapse_triangulate = True
         bpy.context.view_layer.objects.active = cp
         bpy.ops.object.modifier_apply(modifier=dm.name)
@@ -179,7 +181,7 @@ def process_family(f, root, cache_root, out_root):
             cp = ob if li == 0 else lod_copy(ob, name, min(cap, base_tris))
             if li == 0 and base_tris > cap:
                 dm = ob.modifiers.new("dec", "DECIMATE")
-                dm.ratio = max(0.02, cap / base_tris)
+                dm.ratio = max(0.001, cap / base_tris)
                 dm.use_collapse_triangulate = True
                 bpy.context.view_layer.objects.active = ob
                 bpy.ops.object.modifier_apply(modifier=dm.name)
