@@ -20,6 +20,8 @@ namespace SpaceCleaner.Gameplay
                 case PdaTab.Research: return T("Исследования", "Research");
                 case PdaTab.Quests: return T("Задания", "Assignments");
                 case PdaTab.Signals: return T("Сигналы", "Signals");
+                case PdaTab.Equipment: return T("Оборудование", "Equipment");
+                case PdaTab.Statistics: return T("Статистика", "Statistics");
                 default: return T("Обзор", "Overview");
             }
         }
@@ -51,6 +53,7 @@ namespace SpaceCleaner.Gameplay
             {
                 case PdaItemStatus.Available: return T("Доступно", "Available");
                 case PdaItemStatus.Owned: return T("Приобретено", "Owned");
+                case PdaItemStatus.MaxLevel: return T("Максимальный уровень", "Max level");
                 case PdaItemStatus.NotEnoughCredits: return T("Не хватает ", "Short by ") + Number(e.MissingCredits) + T(" кр.", " cr");
                 case PdaItemStatus.ResearchRequired: return T("Нужно исследование: ", "Research needed: ") + (e.RequiredTech ?? "?");
                 case PdaItemStatus.PreviousLevelFirst: return T("Сначала предыдущий уровень", "Previous level first");

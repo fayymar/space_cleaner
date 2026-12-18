@@ -25,6 +25,9 @@ namespace SpaceCleaner.Gameplay
                 case ProcessingModuleKind.FuelCondenser: return T("Топливный конденсатор", "Fuel condenser");
                 case ProcessingModuleKind.CatalyticReactor: return T("Каталитический реактор", "Catalytic reactor");
                 case ProcessingModuleKind.SpectralSorter: return T("Спектральный сортировщик", "Spectral sorter");
+                case ProcessingModuleKind.Recuperator: return T("Система рекуперации тепла", "Heat recuperation system");
+                case ProcessingModuleKind.IndustrialShredder: return T("Промышленный измельчитель", "Industrial shredder");
+                case ProcessingModuleKind.RareExtractor: return T("Установка извлечения редких материалов", "Rare-material extractor");
                 default: return T("Улучшенная камера переработки", "Improved processing chamber");
             }
         }
@@ -38,12 +41,33 @@ namespace SpaceCleaner.Gameplay
                 case ProcessingModuleKind.FuelCondenser: return T("Конденсирует летучие фракции в топливо.", "Condenses volatile fractions into fuel.");
                 case ProcessingModuleKind.CatalyticReactor: return T("Перерабатывает конденсат в дополнительное топливо.", "Cracks the condensate into more fuel.");
                 case ProcessingModuleKind.SpectralSorter: return T("Точная сортировка: меньше потерь в смешанных партиях.", "Precise sorting: less is lost in mixed batches.");
+                case ProcessingModuleKind.Recuperator: return T("Тепло печи, которое раньше уходило в радиаторы, греет конденсатор: больше топлива.", "The furnace heat that used to go to the radiators drives the condenser: more fuel.");
+                case ProcessingModuleKind.IndustrialShredder: return T("Мелкая фракция горит и разделяется лучше: немного кредитов и топлива.", "A finer feed burns and separates better: a little more credits and fuel.");
+                case ProcessingModuleKind.RareExtractor: return T("Улавливает редкие металлы из шлака сортировщика и отливает их в слитки.", "Catches rare metals in the sorter's slag and casts them into ingots.");
                 default: return T("Станция перерабатывает быстрее.", "The station processes faster.");
             }
         }
 
+        /// <summary>Owner requirement 15: when the module pays back its price, in processed units at the base rate.</summary>
+        public static string ModulePayback(ProcessingModuleDefinition m, long creditsPerUnit)
+        {
+            long units = m.PaybackUnits(creditsPerUnit);
+            return units > 0 ? T("Окупится после ≈ ", "Pays back after ≈ ") + Number(units) + T(" ед. переработки", " processed units")
+                : T("Окупается топливом и ресурсами, не кредитами", "Pays back in fuel and materials, not credits");
+        }
+
         public static string ModuleEffect(ProcessingModuleDefinition m)
         {
+            if (m.UnitsPerComponent > 0)
+            {
+                return T("1 компонент на ", "1 component per ") + Number(m.UnitsPerComponent) + T(" ед.", " units");
+            }
+
+            if (m.CreditsPercent > 0 && m.FuelPercent > 0)
+            {
+                return T("Кредиты +", "Credits +") + m.CreditsPercent + T(" %, топливо +", " %, fuel +") + m.FuelPercent + " %";
+            }
+
             if (m.ThroughputPercent > 0)
             {
                 return T("Скорость станции +", "Station speed +") + m.ThroughputPercent + " %";

@@ -15,6 +15,23 @@ Good morning, cleaning operator! This is VEGA, your corporate assistant and best
 A reminder of your contract: collect debris, burn it in the capsule, save up fuel. Once you have the fuel, you fly home. Everything is fair and transparent, like the glass of our new office!
 Oxygen outside is limited. Please do not die: it spoils the department's statistics.
 
+# Owner requirement 4 (intro, steps 5-6): the contract terms change. DRAFT.
+@message contract_update
+channel = terminal
+from = Orbitex Legal Department
+title = Contract amendment
+category = vega
+important = yes
+when = minutes >= 0.4
+text:
+Dear operator!
+To optimise costs, amendment No. 4 has been added to your contract.
+1. The return flight at the corporation's expense is cancelled. The operator returns to Earth in their own capsule.
+2. The operator obtains the fuel for the return by processing the debris they collect.
+3. Credits from processing can be spent in the mother ship's shop on equipment that improves work efficiency.
+4. No signature is required: consent is deemed given when the original contract was signed.
+We wish you a productive shift!
+
 @message first_burn
 channel = radio
 from = VEGA dispatcher

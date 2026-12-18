@@ -413,6 +413,11 @@ namespace SpaceCleaner.Core
                 Wallet.TryAdd(ResourceKind.Fuel, fuel);
             }
 
+            if (quote.Ok)
+            {
+                ExtractRare(units); // owner requirement 15: the drone channel feeds extraction like every other
+            }
+
             DroneDeliveredUnits = SafeMath.TryAdd(DroneDeliveredUnits, units, out long total) ? total : long.MaxValue;
             DroneDeliveredPieces++;
             DroneDelivered?.Invoke(new DroneDelivery(i, id, units, credits, fuel));

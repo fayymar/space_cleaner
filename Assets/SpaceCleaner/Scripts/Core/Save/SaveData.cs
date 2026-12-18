@@ -75,6 +75,12 @@ namespace SpaceCleaner.Core
         public List<string> StorySecrets = new List<string>();
         public List<string> StoryEndings = new List<string>();
 
+        /// <summary>Owner requirement 8: "messageId:seconds" arrival times (empty in older saves: the time shows as unknown).</summary>
+        public List<string> StoryTimes = new List<string>();
+
+        /// <summary>Owner requirement 8: archived message ids.</summary>
+        public List<string> StoryArchived = new List<string>();
+
         /// <summary>M16: upgrade ids the player marked as favourites (tracked) in the PDA catalogue.</summary>
         public List<string> PdaFavorites = new List<string>();
 

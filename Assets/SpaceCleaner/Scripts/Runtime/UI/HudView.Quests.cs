@@ -54,7 +54,7 @@ namespace SpaceCleaner.Gameplay
                 }
 
                 GUILayout.EndHorizontal();
-                GUILayout.Label(UiText.QuestText(q), _pdaSmall);
+                GUILayout.Label(UiText.QuestLine(q), _pdaSmall);
                 var bar = GUILayoutUtility.GetRect(10, 18, GUILayout.ExpandWidth(true));
                 if (Event.current.type == EventType.Repaint)
                 {
@@ -76,7 +76,7 @@ namespace SpaceCleaner.Gameplay
             {
                 GUILayout.BeginVertical(_pdaRow);
                 GUILayout.Label(UiText.QuestTitle(q), _pdaRowTitle);
-                GUILayout.Label(UiText.QuestText(q), _pdaSmall);
+                GUILayout.Label(UiText.QuestLine(q), _pdaSmall);
                 GUILayout.Label(UiText.QuestReward(q, s), _pdaSmall);
                 GUILayout.BeginHorizontal();
                 if (GUILayout.Button(UiText.QuestAccept, _pdaButton, GUILayout.Width(220), GUILayout.Height(38)))

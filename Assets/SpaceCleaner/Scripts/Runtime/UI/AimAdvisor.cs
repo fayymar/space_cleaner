@@ -81,6 +81,10 @@ namespace SpaceCleaner.Gameplay
                 {
                     info.Title = titled.GetTitle(root); // M12: containers, strategic table, lab terminal
                 }
+                else
+                {
+                    info.Title = UiText.InteractableTitle(target.GetType().Name); // owner requirement 5: every object names itself
+                }
 
                 if (target is ComponentContainer || target is BlackBox)
                 {
@@ -147,8 +151,10 @@ namespace SpaceCleaner.Gameplay
             var info = new AimInfo { Target = AimTarget.Debris };
             int id = piece.DebrisId;
             long units = s.Ledger.IsValidId(id) ? s.Ledger.GetUnits(id) : 0;
-            info.Title = root.GetDebrisDisplayName(id);
-            info.Detail = UiText.Units(units);
+            info.Title = Shorten(root.GetDebrisDisplayName(id), MaxTitleChars);
+            // owner requirement 10: one compact line: volume, mass and the estimated payout at the capsule (real formula)
+            var pay = s.QuotePayout(units, RecycleChannel.Capsule);
+            info.Detail = UiText.DebrisDetail(units, s.Ledger.IsValidId(id) ? s.PieceMassKg(id) : 0f, pay.Ok ? pay.Credits : -1);
             if (!s.IsSectorUnlocked(s.SectorOf(id)))
             {
                 info.State = AimState.Blocked;
@@ -206,6 +212,12 @@ namespace SpaceCleaner.Gameplay
 
             return info;
         }
+
+        /// <summary>Owner requirement 10: long names never run across the view.</summary>
+        public const int MaxTitleChars = 42;
+
+        public static string Shorten(string text, int max)
+            => string.IsNullOrEmpty(text) || text.Length <= max ? text : text.Substring(0, max - 1).TrimEnd() + "…";
 
         /// <summary>"[E] Burn the cargo (3 u.)" → key "E", action "Burn the cargo (3 u.)".</summary>
         public static void SplitPrompt(string prompt, out string key, out string action)

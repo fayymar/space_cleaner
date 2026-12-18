@@ -589,9 +589,9 @@ namespace SpaceCleaner.Gameplay
                 _safe.gameObject.SetActive(visible);
             }
 
-            if (s == null || _root.TitleOpen)
+            if (s == null || _root.TitleOpen || _root.IntroOpen)
             {
-                _hintTracker.ResetClock();
+                _hintTracker.ResetClock(); // owner requirement 4: the tutorial starts after the intro cards
                 return;
             }
 
@@ -881,7 +881,7 @@ namespace SpaceCleaner.Gameplay
 
             // M15.1 lines under the crosshair, top to bottom, no frame: title (white / gold valuable / red hazard),
             // detail (muted, smaller), key cap + action (cyan), reason (muted) or cut progress (orange).
-            float y = -46f;
+            float y = PromptTopY; // owner requirement 10: lower, clear of the centre of the view
             _promptTitle.enabled = aim && !string.IsNullOrEmpty(info.Title);
             _promptTitle.text = info.Title ?? string.Empty;
             _promptTitle.color = info.Tone == AimTone.Valuable ? HudPalette.HazardYellow
@@ -936,6 +936,9 @@ namespace SpaceCleaner.Gameplay
             _promptReason.text = reason ?? string.Empty;
             _promptReason.rectTransform.anchoredPosition = new Vector2(0f, y);
         }
+
+        /// <summary>First prompt line under the crosshair (reference pixels at 1080p); was −46 before the owner's requirement 10.</summary>
+        public const float PromptTopY = -64f;
 
         private readonly List<(string text, Color color, Color accent)> _lines = new List<(string, Color, Color)>();
         public const int MaxNoteLines = NotificationQueue.MaxVisible + 1; // two messages + one hint
@@ -1080,7 +1083,8 @@ namespace SpaceCleaner.Gameplay
             {
                 _mailBadge.text = UiText.HudMailBadge(story.UnreadCount, story.PendingChoice != null);
                 float pulse = GameSettings.HudAnimations && !GameSettings.ReducedFlashes ? 0.75f + 0.25f * Pulse(true, 0.8f) : 1f;
-                _mailBadge.color = HudPalette.WithAlpha(HudPalette.WarmAmber, pulse);
+                // owner requirement 7: an unread story / important letter shows in safety orange, ordinary mail in amber
+                _mailBadge.color = HudPalette.WithAlpha(story.UnreadImportantCount > 0 ? HudPalette.SafetyOrange : HudPalette.WarmAmber, pulse);
             }
 
             _badgeTimer -= Time.unscaledDeltaTime;

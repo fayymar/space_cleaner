@@ -23,6 +23,15 @@ namespace SpaceCleaner.Core
 
         /// <summary>Improved processing chamber: the station processes faster (throughput, not money per unit).</summary>
         ImprovedChamber = 5,
+
+        /// <summary>Owner requirement 15: heat recuperation — the furnace's waste heat drives the condenser (fuel).</summary>
+        Recuperator = 6,
+
+        /// <summary>Owner requirement 15: industrial shredder — finer feed burns and separates better (a little of both).</summary>
+        IndustrialShredder = 7,
+
+        /// <summary>Owner requirement 15: rare-material extraction — every so many processed units yield one rare component.</summary>
+        RareExtractor = 8,
     }
 
     /// <summary>One module: data only (cost, prerequisite, effect). Numbers are M18 hypotheses for playtest.</summary>
@@ -46,6 +55,28 @@ namespace SpaceCleaner.Core
 
         /// <summary>Extra processing speed of the station, percent.</summary>
         public int ThroughputPercent;
+
+        /// <summary>Rare extraction: the component produced (null = none).</summary>
+        public string ComponentId;
+
+        /// <summary>Rare extraction: processed units per produced component (0 = none). Progress is kept between batches and saved.</summary>
+        public long UnitsPerComponent;
+
+        /// <summary>
+        /// Owner requirement 15 (payback): processed units after which the module has paid back its price in credits at the base
+        /// rate (rounded up); -1 when it does not pay in credits (fuel / throughput / components only).
+        /// </summary>
+        public long PaybackUnits(long creditsPerUnit)
+        {
+            if (CreditsPercent <= 0 || creditsPerUnit <= 0)
+            {
+                return -1;
+            }
+
+            // extra credits per unit = creditsPerUnit * CreditsPercent / 100
+            long perHundred = creditsPerUnit * CreditsPercent;
+            return (CostCredits * 100 + perHundred - 1) / perHundred;
+        }
     }
 
     /// <summary>
@@ -69,6 +100,15 @@ namespace SpaceCleaner.Core
             c.Modules.Add(new ProcessingModuleDefinition { Id = "mod_chamber", Kind = ProcessingModuleKind.ImprovedChamber, CostCredits = 25_000, ThroughputPercent = 40, RequiresUpgradeId = "station_1" });
             c.Modules.Add(new ProcessingModuleDefinition { Id = "mod_reactor", Kind = ProcessingModuleKind.CatalyticReactor, CostCredits = 30_000, FuelPercent = 20, RequiresModuleId = "mod_condenser" });
             c.Modules.Add(new ProcessingModuleDefinition { Id = "mod_sorter", Kind = ProcessingModuleKind.SpectralSorter, CostCredits = 45_000, CreditsPercent = 15, RequiresModuleId = "mod_furnace" });
+
+            // owner requirement 15 (hypotheses for playtest, docs/OWNER_16_REQUIREMENTS_REPORT.md §15): physical equipment, small steps
+            c.Modules.Add(new ProcessingModuleDefinition { Id = "mod_shredder", Kind = ProcessingModuleKind.IndustrialShredder, CostCredits = 12_000, CreditsPercent = 4, FuelPercent = 4 });
+            c.Modules.Add(new ProcessingModuleDefinition { Id = "mod_recuperator", Kind = ProcessingModuleKind.Recuperator, CostCredits = 22_000, FuelPercent = 10, RequiresModuleId = "mod_condenser" });
+            c.Modules.Add(new ProcessingModuleDefinition
+            {
+                Id = "mod_rare_extractor", Kind = ProcessingModuleKind.RareExtractor, CostCredits = 60_000, RequiresModuleId = "mod_sorter",
+                ComponentId = "rare_alloy", UnitsPerComponent = 25_000,
+            });
             return c;
         }
 
@@ -107,6 +147,11 @@ namespace SpaceCleaner.Core
                     || m.CreditsPercent > 500 || m.FuelPercent > 500 || m.ThroughputPercent > 1000)
                 {
                     problems.Add("Module " + m.Id + " has a negative or absurd value.");
+                }
+
+                if (m.UnitsPerComponent < 0 || (m.UnitsPerComponent > 0 && string.IsNullOrEmpty(m.ComponentId)) || (m.UnitsPerComponent > 0 && m.UnitsPerComponent < 100))
+                {
+                    problems.Add("Module " + m.Id + " has an invalid component extraction (needs a component id and at least 100 units per component).");
                 }
 
                 if (m.RequiresModuleId != null && Find(m.RequiresModuleId) == null)

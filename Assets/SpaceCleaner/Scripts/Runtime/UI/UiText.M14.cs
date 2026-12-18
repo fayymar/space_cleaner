@@ -31,6 +31,9 @@ namespace SpaceCleaner.Gameplay
         public static string CompassExperimental => T("Эксп. технология", "Experimental tech");
         public static string CompassSelected => T("Цель", "Target");
         public static string CompassStory => T("Сигнал", "Signal");
+
+        /// <summary>The RU or EN text of data that carries both (quest, signal and site titles).</summary>
+        public static string Pick(string ru, string en) => T(ru, en);
         public static string CompassHazard => T("Опасно", "Danger");
         public static string SettingsCompassTitle => T("Навигационный компас", "Navigation compass");
         public static string SettingsCompass => T("Показывать компас", "Show the compass");

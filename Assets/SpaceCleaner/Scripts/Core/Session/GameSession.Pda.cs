@@ -73,6 +73,17 @@ namespace SpaceCleaner.Core
                 });
             }
 
+            // owner requirement 3: the last owned level of a branch reads "max level"
+            for (int i = 0; i < into.Count; i++)
+            {
+                var e = into[i];
+                if (e.Status == PdaItemStatus.Owned && e.Levels > 1 && e.Level == e.Levels)
+                {
+                    e.Status = PdaItemStatus.MaxLevel;
+                    into[i] = e;
+                }
+            }
+
             // M18: processing modules (bought at the ship's equipment terminal) follow the shop items
             int moduleIndex = 0;
             foreach (var m in _moduleCatalog.Modules)
@@ -166,6 +177,9 @@ namespace SpaceCleaner.Core
         Owned = 4,
         ReservedForEssential = 5,
         Unavailable = 6,
+
+        /// <summary>Owner requirement 3: owned, and it is the top level of its branch (nothing more to buy there).</summary>
+        MaxLevel = 7,
     }
 
     public struct PdaCatalogEntry

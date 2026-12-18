@@ -16,10 +16,18 @@ namespace SpaceCleaner.Core
         public readonly List<string> SecretsFound = new List<string>();
         public readonly List<string> EndingsSeen = new List<string>();
 
+        /// <summary>Owner requirement 8: play time (seconds) at which each message arrived; missing for saves made before it.</summary>
+        public readonly Dictionary<string, double> DeliveredAt = new Dictionary<string, double>();
+
+        /// <summary>Owner requirement 8: read messages the player moved to the archive (still delivered, still read).</summary>
+        public readonly HashSet<string> Archived = new HashSet<string>();
+
         public bool IsDelivered(string id) => Delivered.Contains(id);
 
         public void Clear()
         {
+            DeliveredAt.Clear();
+            Archived.Clear();
             Delivered.Clear();
             Read.Clear();
             Choices.Clear();
@@ -279,8 +287,45 @@ namespace SpaceCleaner.Core
             }
         }
 
+        /// <summary>
+        /// Moves a read message to the archive. Refused while it is unread or still waits for an answer, so archiving can never
+        /// hide a story decision. Archived mail stays delivered and read (conditions on "read" are unaffected).
+        /// </summary>
+        public bool Archive(string id)
+        {
+            var m = Database.FindMessage(id);
+            if (m == null || !State.IsDelivered(id) || !State.Read.Contains(id) || (m.HasChoice && !State.Choices.ContainsKey(id)))
+            {
+                return false;
+            }
+
+            return State.Archived.Add(id);
+        }
+
+        public bool Unarchive(string id) => State.Archived.Remove(id);
+
+        /// <summary>Unread messages that are not archived (the HUD badge and counter).</summary>
+        public int UnreadImportantCount
+        {
+            get
+            {
+                int n = 0;
+                foreach (var id in State.Delivered)
+                {
+                    var m = Database.FindMessage(id);
+                    if (m != null && !State.Read.Contains(id) && MailCategories.IsImportant(m))
+                    {
+                        n++;
+                    }
+                }
+
+                return n;
+            }
+        }
+
         private void Deliver(StoryMessage m)
         {
+            State.DeliveredAt[m.Id] = _session.PlayTimeSeconds;
             State.Delivered.Add(m.Id);
             MessageDelivered?.Invoke(m);
         }

@@ -87,6 +87,33 @@ namespace SpaceCleaner.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator PilotConsole_MashedE_PullsTheLeverOnce_AndDuplicatesNothing()
+        {
+            // owner requirement 6: the direct launch is protected against repeated activation; cargo, fuel and credits are untouched
+            yield return BuildWorld(autopilotSeconds: ShortFlight);
+            var s = Root.Session;
+            s.Wallet.TryAdd(SpaceCleaner.Core.ResourceKind.Credits, 1234);
+            long credits = s.Wallet.Credits, fuel = s.Wallet.Fuel, cargo = s.Inventory.UsedUnits;
+            var console = Object.FindAnyObjectByType<PilotConsole>();
+            for (int i = 0; i < 5; i++)
+            {
+                console.Interact(Root);
+            }
+
+            yield return null;
+            console.Interact(Root);
+            Assert.That(console.LeverPulls, Is.EqualTo(1), "one pull however often E is pressed");
+            var from = s.CapsuleLocation;
+            yield return WaitSeconds(PilotConsole.LeverSeconds + 0.1f);
+            Assert.That(Root.IsTraveling || s.CapsuleLocation != from, Is.True, "the one pull launched the flight");
+            console.Interact(Root);
+            Assert.That(console.LeverPulls, Is.EqualTo(1), "no second launch while flying or right after (relaunch lock)");
+            Assert.That(s.Wallet.Credits, Is.EqualTo(credits), "credits");
+            Assert.That(s.Wallet.Fuel, Is.EqualTo(fuel), "fuel");
+            Assert.That(s.Inventory.UsedUnits, Is.EqualTo(cargo), "cargo");
+        }
+
+        [UnityTest]
         public IEnumerator PilotConsole_AtTheShipWithoutAChosenSector_RefusesAndStays()
         {
             // M15.1: the direct launch keeps the flight rules: from the ship only to the sector chosen on the table.

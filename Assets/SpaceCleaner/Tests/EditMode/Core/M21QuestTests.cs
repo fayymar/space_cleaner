@@ -45,9 +45,30 @@ namespace SpaceCleaner.Tests.Core
                     Assert.That(s.FindSector(q.SectorId), Is.GreaterThan(0), q.Id + " sector");
                 }
 
-                if (q.Objective == QuestObjectiveKind.HoldComponents || q.RewardComponentId != null)
+                if (q.Objective == QuestObjectiveKind.HoldComponents)
                 {
-                    Assert.That(s.Research.FindComponentIndex(q.TargetId ?? q.RewardComponentId), Is.GreaterThanOrEqualTo(0), q.Id + " component");
+                    Assert.That(s.Research.FindComponentIndex(q.TargetId), Is.GreaterThanOrEqualTo(0), q.Id + " component");
+                }
+
+                if (q.RewardComponentId != null)
+                {
+                    Assert.That(s.Research.FindComponentIndex(q.RewardComponentId), Is.GreaterThanOrEqualTo(0), q.Id + " reward component");
+                }
+
+                // owner requirement 11: field-work quests reference real signals, sites and finds
+                if (q.Objective == QuestObjectiveKind.InvestigateSignal)
+                {
+                    Assert.That(s.Exploration.FindSignal(q.TargetId), Is.Not.Null, q.Id + " signal");
+                }
+
+                if (q.Objective == QuestObjectiveKind.SurveySite || q.Objective == QuestObjectiveKind.RestoreSystem)
+                {
+                    Assert.That(s.Exploration.FindSite(q.TargetId), Is.Not.Null, q.Id + " site");
+                }
+
+                if (q.Objective == QuestObjectiveKind.RecoverFind)
+                {
+                    Assert.That(s.Exploration.Sites.Exists(site => site.Finds.Exists(f => f.Id == q.TargetId)), Is.True, q.Id + " find");
                 }
 
                 if (q.Objective == QuestObjectiveKind.ResearchTech)
