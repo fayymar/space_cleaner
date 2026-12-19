@@ -49,9 +49,14 @@ namespace SpaceCleaner.Gameplay
 
             bool anyModel = false, anyCcBy = false;
             DrawCreditsSection(UiText.CreditsFonts, it => it.Id == CreditsCatalog.AlwaysId);
+            if (_creditsItems.Exists(CreditsCatalog.IsSound))
+            {
+                DrawCreditsSection(UiText.CreditsSounds, CreditsCatalog.IsSound);
+            }
+
             foreach (var it in _creditsItems)
             {
-                if (it.Id != CreditsCatalog.AlwaysId)
+                if (it.Id != CreditsCatalog.AlwaysId && !CreditsCatalog.IsSound(it))
                 {
                     anyModel = true;
                     anyCcBy |= it.Licence.StartsWith("CC BY");
@@ -60,7 +65,7 @@ namespace SpaceCleaner.Gameplay
 
             if (anyModel)
             {
-                DrawCreditsSection(UiText.CreditsModels, it => it.Id != CreditsCatalog.AlwaysId);
+                DrawCreditsSection(UiText.CreditsModels, it => it.Id != CreditsCatalog.AlwaysId && !CreditsCatalog.IsSound(it));
                 GUILayout.Space(10);
                 GUILayout.Label(UiText.CreditsChanges, _creditsSmall);
                 if (anyCcBy)

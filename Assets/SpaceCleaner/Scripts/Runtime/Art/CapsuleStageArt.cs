@@ -61,6 +61,7 @@ namespace SpaceCleaner.Gameplay
                 var kit = ArtDressing.AddModel(holder.transform, art, KitRole(stage), Vector3.zero, Quaternion.identity, true);
                 kit.SetActive(false);
                 view._kits[stage - 2] = kit;
+                ArtDressing.RegisterWithCulling(capsule, kit);
             }
 
             view.Refresh();

@@ -7,6 +7,7 @@ namespace SpaceCleaner.Gameplay
         public static string CreditsGame => T("Игра в разработке. Сторонние материалы используются по их лицензиям:",
             "A game in development. Third-party content is used under its licences:");
         public static string CreditsFonts => T("Шрифт", "Font");
+        public static string CreditsSounds => T("Звуки", "Sounds");
         public static string CreditsModels => T("3D-модели", "3D models");
         public static string CreditsBy => T("автор", "by");
         public static string CreditsChanges => T(

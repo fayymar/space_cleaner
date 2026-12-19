@@ -19,7 +19,10 @@ namespace SpaceCleaner.Gameplay
             public Material[] Materials;
         }
 
-        private IEnumerator SelWave(GameRoot root, string tag)
+        private IEnumerator SelWave(GameRoot root, string tag) => SelWave(root, tag, null);
+
+        /// <param name="only">null = every overlay family; otherwise only the families whose registry id it accepts.</param>
+        private IEnumerator SelWave(GameRoot root, string tag, System.Func<string, bool> only)
         {
             if (root.TitleOpen)
             {
@@ -60,6 +63,11 @@ namespace SpaceCleaner.Gameplay
             long oldTotal = 0, newTotal = 0;
             foreach (var e in overlay.entries)
             {
+                if (only != null && !only(e.registryId ?? string.Empty))
+                {
+                    continue;
+                }
+
                 idx++;
                 // OLD: switch the overlay off so the library answers with the Asset Factory art, keep mesh + material refs
                 var olds = new List<SelSide>();

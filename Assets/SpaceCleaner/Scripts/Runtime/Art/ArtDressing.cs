@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using System.Collections.Generic;
+using UnityEngine;
 using UnityEngine.Rendering;
 
 namespace SpaceCleaner.Gameplay
@@ -25,8 +26,12 @@ namespace SpaceCleaner.Gameplay
             }
 
             var root = NewChild(ArtChildName, capsule).transform;
-            AddModel(root, art, "capsule:exterior", Vector3.zero, Quaternion.identity, true);
-            AddModel(root, art, "capsule:interior", Vector3.zero, Quaternion.identity, false, shadows: false);
+            var hull = AddModel(root, art, "capsule:exterior", Vector3.zero, Quaternion.identity, true);
+            var cabin = AddModel(root, art, "capsule:interior", Vector3.zero, Quaternion.identity, false, shadows: false);
+            if (HullHidesFromInside("capsule:exterior"))
+            {
+                ExteriorCulling.Attach(capsule, hull, new[] { ExteriorCulling.LocalBounds(capsule, cabin.transform, 0.35f) });
+            }
             AddModel(root, art, "capsule:console", Vector3.zero, Quaternion.identity, false);
             AddModel(root, art, "capsule:seat", Vector3.zero, Quaternion.identity, false);
             // Spare EVA gear on the left wall and a cargo bin by the hatch: decoration only, out of the walkway.
@@ -64,9 +69,25 @@ namespace SpaceCleaner.Gameplay
             }
 
             var root = NewChild(ArtChildName, ship).transform;
-            AddModel(root, art, "ship:interior", Vector3.zero, Quaternion.identity, false, shadows: false);
-            AddModel(root, art, "ship:exterior", Vector3.zero, Quaternion.identity, true);
-            Hide(ship, "Corridor");
+            var hallArt = AddModel(root, art, "ship:interior", Vector3.zero, Quaternion.identity, false, shadows: false);
+            var hull = AddModel(root, art, "ship:exterior", Vector3.zero, Quaternion.identity, true);
+            if (HullHidesFromInside("ship:exterior"))
+            {
+                // the ready-made hull has no docking tube: keep the prototype corridor visible and treat it as interior too
+                var volumes = new List<Bounds> { ExteriorCulling.LocalBounds(ship, hallArt.transform, 0.5f) };
+                var corridor = ship.Find("Corridor");
+                if (corridor != null)
+                {
+                    volumes.Add(ExteriorCulling.LocalBounds(ship, corridor, 0.5f));
+                }
+
+                ExteriorCulling.Attach(ship, hull, volumes);
+            }
+            else
+            {
+                Hide(ship, "Corridor");
+            }
+
             Hide(ship, "Exterior");
             var hall = ship.Find("Hall");
             if (hall != null)
@@ -97,6 +118,52 @@ namespace SpaceCleaner.Gameplay
                 {
                     AddModel(root, art, "ship:terminal", Vector3.zero, Quaternion.identity, false);
                 }
+            }
+        }
+
+        /// <summary>Does this role's art come from the external overlay (ready-made third-party model)?</summary>
+        public static bool IsExternal(string role) => ExternalEntry(role) != null;
+
+        /// <summary>The overlay entry that supplies this role (null = Asset Factory art).</summary>
+        public static ExternalArtOverlay.Entry ExternalEntry(string role)
+        {
+            var ov = ExternalArtOverlay.Active;
+            if (ov == null || ov.entries == null)
+            {
+                return null;
+            }
+
+            foreach (var e in ov.entries)
+            {
+                if (e != null && e.role == role && ExternalArtOverlay.Allows(e))
+                {
+                    return e;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// A hull that crosses the interior hides from inside (ExteriorCulling); a hull fitted around the interior
+        /// (hideFromInside false) is drawn normally everywhere: from inside only its back faces would face the camera.
+        /// </summary>
+        public static bool HullHidesFromInside(string role)
+        {
+            var e = ExternalEntry(role);
+            return e != null && e.hideFromInside;
+        }
+
+        /// <summary>
+        /// Stage art (capsule / ship stages II–IV) joins the hull's ExteriorCulling, so a stage module never shows
+        /// inside the cabin or the hall either (AI review 87c9ff8, P1).
+        /// </summary>
+        public static void RegisterWithCulling(Transform vessel, GameObject stageArt)
+        {
+            var c = vessel != null ? vessel.GetComponent<ExteriorCulling>() : null;
+            if (c != null && stageArt != null)
+            {
+                c.AddRenderers(stageArt.GetComponentsInChildren<Renderer>(true));
             }
         }
 
