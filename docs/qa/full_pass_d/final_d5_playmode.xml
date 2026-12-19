@@ -1,0 +1,988 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="122" result="Passed" total="122" passed="121" failed="0" inconclusive="0" skipped="1" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-19 17:38:40Z" end-time="2026-12-19 17:43:31Z" duration="290.6880348">
+  <test-suite type="TestSuite" id="1154" name="SPACE CLEANER" fullname="SPACE CLEANER" runstate="Runnable" testcasecount="122" result="Passed" start-time="2026-12-19 17:38:40Z" end-time="2026-12-19 17:43:31Z" duration="290.688035" total="122" passed="121" failed="0" inconclusive="0" skipped="1" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1147" name="SpaceCleaner.Tests.PlayMode.dll" fullname="D:/games/space cleaner/space_cleaner/Library/ScriptAssemblies/SpaceCleaner.Tests.PlayMode.dll" runstate="Runnable" testcasecount="122" result="Passed" start-time="2026-12-19 17:38:40Z" end-time="2026-12-19 17:43:31Z" duration="290.674281" total="122" passed="121" failed="0" inconclusive="0" skipped="1" asserts="0">
+      <properties>
+        <property name="_PID" value="26096" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestSuite" id="1148" name="SpaceCleaner" fullname="SpaceCleaner" runstate="Runnable" testcasecount="122" result="Passed" start-time="2026-12-19 17:38:40Z" end-time="2026-12-19 17:43:31Z" duration="290.671916" total="122" passed="121" failed="0" inconclusive="0" skipped="1" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1149" name="Tests" fullname="SpaceCleaner.Tests" runstate="Runnable" testcasecount="122" result="Passed" start-time="2026-12-19 17:38:40Z" end-time="2026-12-19 17:43:31Z" duration="290.670025" total="122" passed="121" failed="0" inconclusive="0" skipped="1" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1150" name="PlayMode" fullname="SpaceCleaner.Tests.PlayMode" runstate="Runnable" testcasecount="122" result="Passed" start-time="2026-12-19 17:38:40Z" end-time="2026-12-19 17:43:31Z" duration="290.667808" total="122" passed="121" failed="0" inconclusive="0" skipped="1" asserts="0">
+            <properties />
+            <test-suite type="TestFixture" id="1001" name="A12SmokeTests" fullname="SpaceCleaner.Tests.PlayMode.A12SmokeTests" classname="SpaceCleaner.Tests.PlayMode.A12SmokeTests" runstate="Runnable" testcasecount="8" result="Passed" start-time="2026-12-19 17:38:40Z" end-time="2026-12-19 17:38:53Z" duration="13.560104" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1003" name="AimingAtAFragment_TargetsItsPiece_AndCollectingRemovesEverything" fullname="SpaceCleaner.Tests.PlayMode.A12SmokeTests.AimingAtAFragment_TargetsItsPiece_AndCollectingRemovesEverything" methodname="AimingAtAFragment_TargetsItsPiece_AndCollectingRemovesEverything" classname="SpaceCleaner.Tests.PlayMode.A12SmokeTests" runstate="Runnable" seed="492517954" result="Passed" start-time="2026-12-19 17:38:40Z" end-time="2026-12-19 17:38:43Z" duration="3.192317" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1006" name="CleanedLandingZone_LeavesNoDebrisLookingObjects" fullname="SpaceCleaner.Tests.PlayMode.A12SmokeTests.CleanedLandingZone_LeavesNoDebrisLookingObjects" methodname="CleanedLandingZone_LeavesNoDebrisLookingObjects" classname="SpaceCleaner.Tests.PlayMode.A12SmokeTests" runstate="Runnable" seed="82070378" result="Passed" start-time="2026-12-19 17:38:43Z" end-time="2026-12-19 17:38:45Z" duration="1.736706" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1004" name="FarDebris_ExplainsFlyCloser_AndFullHoldExplainsWhy" fullname="SpaceCleaner.Tests.PlayMode.A12SmokeTests.FarDebris_ExplainsFlyCloser_AndFullHoldExplainsWhy" methodname="FarDebris_ExplainsFlyCloser_AndFullHoldExplainsWhy" classname="SpaceCleaner.Tests.PlayMode.A12SmokeTests" runstate="Runnable" seed="1505390647" result="Passed" start-time="2026-12-19 17:38:45Z" end-time="2026-12-19 17:38:46Z" duration="1.168761" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1009" name="HelmetHud_ShowsLiveData_WarningsAndHides" fullname="SpaceCleaner.Tests.PlayMode.A12SmokeTests.HelmetHud_ShowsLiveData_WarningsAndHides" methodname="HelmetHud_ShowsLiveData_WarningsAndHides" classname="SpaceCleaner.Tests.PlayMode.A12SmokeTests" runstate="Runnable" seed="1960266295" result="Passed" start-time="2026-12-19 17:38:46Z" end-time="2026-12-19 17:38:47Z" duration="1.189559" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1005" name="Highlight_OnlyOnRealWorldDebris_AndOffWhenDisabled" fullname="SpaceCleaner.Tests.PlayMode.A12SmokeTests.Highlight_OnlyOnRealWorldDebris_AndOffWhenDisabled" methodname="Highlight_OnlyOnRealWorldDebris_AndOffWhenDisabled" classname="SpaceCleaner.Tests.PlayMode.A12SmokeTests" runstate="Runnable" seed="2137357795" result="Passed" start-time="2026-12-19 17:38:47Z" end-time="2026-12-19 17:38:49Z" duration="1.586837" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1007" name="NewGame_WithASave_AsksFirst_EscCancelsWithoutLosingTheSave" fullname="SpaceCleaner.Tests.PlayMode.A12SmokeTests.NewGame_WithASave_AsksFirst_EscCancelsWithoutLosingTheSave" methodname="NewGame_WithASave_AsksFirst_EscCancelsWithoutLosingTheSave" classname="SpaceCleaner.Tests.PlayMode.A12SmokeTests" runstate="Runnable" seed="485814588" result="Passed" start-time="2026-12-19 17:38:49Z" end-time="2026-12-19 17:38:50Z" duration="1.435949" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1008" name="OldSavePose_InsideTheOldDockedCabin_IsRescued" fullname="SpaceCleaner.Tests.PlayMode.A12SmokeTests.OldSavePose_InsideTheOldDockedCabin_IsRescued" methodname="OldSavePose_InsideTheOldDockedCabin_IsRescued" classname="SpaceCleaner.Tests.PlayMode.A12SmokeTests" runstate="Runnable" seed="1937783970" result="Passed" start-time="2026-12-19 17:38:50Z" end-time="2026-12-19 17:38:52Z" duration="1.595448" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1002" name="StreamedDebris_EveryWorldPieceNearby_IsARealGrabbableObject" fullname="SpaceCleaner.Tests.PlayMode.A12SmokeTests.StreamedDebris_EveryWorldPieceNearby_IsARealGrabbableObject" methodname="StreamedDebris_EveryWorldPieceNearby_IsARealGrabbableObject" classname="SpaceCleaner.Tests.PlayMode.A12SmokeTests" runstate="Runnable" seed="81825737" result="Passed" start-time="2026-12-19 17:38:52Z" end-time="2026-12-19 17:38:53Z" duration="1.633141" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1010" name="ArtIntegrityTests" fullname="SpaceCleaner.Tests.PlayMode.ArtIntegrityTests" classname="SpaceCleaner.Tests.PlayMode.ArtIntegrityTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-19 17:38:53Z" end-time="2026-12-19 17:38:55Z" duration="1.671760" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1011" name="BuildScene_WithArt_HasNoBrokenMaterialsOrScripts" fullname="SpaceCleaner.Tests.PlayMode.ArtIntegrityTests.BuildScene_WithArt_HasNoBrokenMaterialsOrScripts" methodname="BuildScene_WithArt_HasNoBrokenMaterialsOrScripts" classname="SpaceCleaner.Tests.PlayMode.ArtIntegrityTests" runstate="Runnable" seed="460082407" result="Passed" start-time="2026-12-19 17:38:53Z" end-time="2026-12-19 17:38:55Z" duration="1.668769" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1012" name="ArtScreenshotCapture" fullname="SpaceCleaner.Tests.PlayMode.ArtScreenshotCapture" classname="SpaceCleaner.Tests.PlayMode.ArtScreenshotCapture" runstate="Explicit" testcasecount="1" result="Skipped" label="Explicit" site="SetUp" start-time="2026-12-19 17:38:55Z" end-time="2026-12-19 17:38:55Z" duration="0.002319" total="1" passed="0" failed="0" inconclusive="0" skipped="1" asserts="0">
+              <properties>
+                <property name="_SKIPREASON" value="Art screenshots; run on demand" />
+                <property name="Category" value="ArtCapture" />
+              </properties>
+              <reason>
+                <message><![CDATA[Art screenshots; run on demand]]></message>
+              </reason>
+              <test-case id="1013" name="CaptureFixedViews" fullname="SpaceCleaner.Tests.PlayMode.ArtScreenshotCapture.CaptureFixedViews" methodname="CaptureFixedViews" classname="SpaceCleaner.Tests.PlayMode.ArtScreenshotCapture" runstate="Runnable" seed="701536727" result="Skipped" label="Explicit" site="Parent" start-time="0001-01-01 00:00:00Z" end-time="0001-01-01 00:00:00Z" duration="0.000000" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="Timeout" value="240000" />
+                </properties>
+                <reason>
+                  <message><![CDATA[Art screenshots; run on demand]]></message>
+                </reason>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1014" name="CreditsSmokeTests" fullname="SpaceCleaner.Tests.PlayMode.CreditsSmokeTests" classname="SpaceCleaner.Tests.PlayMode.CreditsSmokeTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-19 17:38:55Z" end-time="2026-12-19 17:38:56Z" duration="1.177495" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1015" name="Credits_OpenFromPause_EscReturnsToPauseMenu" fullname="SpaceCleaner.Tests.PlayMode.CreditsSmokeTests.Credits_OpenFromPause_EscReturnsToPauseMenu" methodname="Credits_OpenFromPause_EscReturnsToPauseMenu" classname="SpaceCleaner.Tests.PlayMode.CreditsSmokeTests" runstate="Runnable" seed="1327089560" result="Passed" start-time="2026-12-19 17:38:55Z" end-time="2026-12-19 17:38:56Z" duration="1.174958" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1016" name="DisplaySettingsTests" fullname="SpaceCleaner.Tests.PlayMode.DisplaySettingsTests" classname="SpaceCleaner.Tests.PlayMode.DisplaySettingsTests" runstate="Runnable" testcasecount="7" result="Passed" start-time="2026-12-19 17:38:56Z" end-time="2026-12-19 17:39:13Z" duration="16.814830" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1017" name="FirstStart_StoresTheDesktopResolution_Borderless_With60FpsCap" fullname="SpaceCleaner.Tests.PlayMode.DisplaySettingsTests.FirstStart_StoresTheDesktopResolution_Borderless_With60FpsCap" methodname="FirstStart_StoresTheDesktopResolution_Borderless_With60FpsCap" classname="SpaceCleaner.Tests.PlayMode.DisplaySettingsTests" runstate="Runnable" seed="306118341" result="Passed" start-time="2026-12-19 17:38:56Z" end-time="2026-12-19 17:38:56Z" duration="0.006514" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1022" name="FpsCap_AndVSync_ReachTheEngine" fullname="SpaceCleaner.Tests.PlayMode.DisplaySettingsTests.FpsCap_AndVSync_ReachTheEngine" methodname="FpsCap_AndVSync_ReachTheEngine" classname="SpaceCleaner.Tests.PlayMode.DisplaySettingsTests" runstate="Runnable" seed="1363911210" result="Passed" start-time="2026-12-19 17:38:56Z" end-time="2026-12-19 17:38:56Z" duration="0.003394" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1023" name="GraphicsTab_ShowsTheSystemLists_AppliesWithConfirmation_EscCancels_ProgressUntouched" fullname="SpaceCleaner.Tests.PlayMode.DisplaySettingsTests.GraphicsTab_ShowsTheSystemLists_AppliesWithConfirmation_EscCancels_ProgressUntouched" methodname="GraphicsTab_ShowsTheSystemLists_AppliesWithConfirmation_EscCancels_ProgressUntouched" classname="SpaceCleaner.Tests.PlayMode.DisplaySettingsTests" runstate="Runnable" seed="1176695908" result="Passed" start-time="2026-12-19 17:38:56Z" end-time="2026-12-19 17:38:57Z" duration="1.174516" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[Display] apply 1920x1080 Windowed
+[Display] apply 3440x1440 Borderless
+[Display] apply 2560x1080 Windowed
+[Display] apply 1280x720 Windowed
+[Display] apply 2560x1080 Windowed
+]]></output>
+              </test-case>
+              <test-case id="1019" name="KeptChange_IsStored_AndRestoredOnTheNextStart" fullname="SpaceCleaner.Tests.PlayMode.DisplaySettingsTests.KeptChange_IsStored_AndRestoredOnTheNextStart" methodname="KeptChange_IsStored_AndRestoredOnTheNextStart" classname="SpaceCleaner.Tests.PlayMode.DisplaySettingsTests" runstate="Runnable" seed="1918822626" result="Passed" start-time="2026-12-19 17:38:57Z" end-time="2026-12-19 17:38:57Z" duration="0.008667" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[Display] apply 2560x1440 ExclusiveFullscreen @144Hz
+[Display] apply 2560x1440 ExclusiveFullscreen @144Hz
+]]></output>
+              </test-case>
+              <test-case id="1020" name="NewMonitor_WithoutTheStoredMode_GetsSafeSettings_AndANotice" fullname="SpaceCleaner.Tests.PlayMode.DisplaySettingsTests.NewMonitor_WithoutTheStoredMode_GetsSafeSettings_AndANotice" methodname="NewMonitor_WithoutTheStoredMode_GetsSafeSettings_AndANotice" classname="SpaceCleaner.Tests.PlayMode.DisplaySettingsTests" runstate="Runnable" seed="859337919" result="Passed" start-time="2026-12-19 17:38:57Z" end-time="2026-12-19 17:38:57Z" duration="0.006242" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[Display] stored 3440x1440 ExclusiveFullscreen @144Hz is not supported by 'FAKE-FHD' (size); using 1920x1080 Borderless
+]]></output>
+              </test-case>
+              <test-case id="1021" name="RefusedMode_StoresWhatIsReallyOnScreen" fullname="SpaceCleaner.Tests.PlayMode.DisplaySettingsTests.RefusedMode_StoresWhatIsReallyOnScreen" methodname="RefusedMode_StoresWhatIsReallyOnScreen" classname="SpaceCleaner.Tests.PlayMode.DisplaySettingsTests" runstate="Runnable" seed="1044743358" result="Passed" start-time="2026-12-19 17:38:57Z" end-time="2026-12-19 17:38:57Z" duration="0.004480" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[Display] apply 2560x1440 ExclusiveFullscreen @144Hz
+[Display] asked for 2560x1440 ExclusiveFullscreen @144Hz, the system shows 3440x1440 Borderless: keeping what is on screen
+]]></output>
+              </test-case>
+              <test-case id="1018" name="UnconfirmedChange_RollsBackAfter15Seconds" fullname="SpaceCleaner.Tests.PlayMode.DisplaySettingsTests.UnconfirmedChange_RollsBackAfter15Seconds" methodname="UnconfirmedChange_RollsBackAfter15Seconds" classname="SpaceCleaner.Tests.PlayMode.DisplaySettingsTests" runstate="Runnable" seed="388505111" result="Passed" start-time="2026-12-19 17:38:57Z" end-time="2026-12-19 17:39:13Z" duration="15.604930" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[Display] apply 1920x1080 ExclusiveFullscreen @144Hz
+[Display] not confirmed in 15 s: rolling back to 3440x1440 Borderless
+[Display] apply 3440x1440 Borderless
+]]></output>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1024" name="InputBindingTests" fullname="SpaceCleaner.Tests.PlayMode.InputBindingTests" classname="SpaceCleaner.Tests.PlayMode.InputBindingTests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-12-19 17:39:13Z" end-time="2026-12-19 17:39:13Z" duration="0.193804" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1027" name="ActionKeys_ArePressedOncePerPress" fullname="SpaceCleaner.Tests.PlayMode.InputBindingTests.ActionKeys_ArePressedOncePerPress" methodname="ActionKeys_ArePressedOncePerPress" classname="SpaceCleaner.Tests.PlayMode.InputBindingTests" runstate="Runnable" seed="1741168043" result="Passed" start-time="2026-12-19 17:39:13Z" end-time="2026-12-19 17:39:13Z" duration="0.158529" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1030" name="GameplayDisabled_IgnoresMovement_ButPauseStillWorks" fullname="SpaceCleaner.Tests.PlayMode.InputBindingTests.GameplayDisabled_IgnoresMovement_ButPauseStillWorks" methodname="GameplayDisabled_IgnoresMovement_ButPauseStillWorks" classname="SpaceCleaner.Tests.PlayMode.InputBindingTests" runstate="Runnable" seed="1216264106" result="Passed" start-time="2026-12-19 17:39:13Z" end-time="2026-12-19 17:39:13Z" duration="0.011498" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1029" name="HeldLeftButton_StaysHeld_UntilReleased" fullname="SpaceCleaner.Tests.PlayMode.InputBindingTests.HeldLeftButton_StaysHeld_UntilReleased" methodname="HeldLeftButton_StaysHeld_UntilReleased" classname="SpaceCleaner.Tests.PlayMode.InputBindingTests" runstate="Runnable" seed="1507864038" result="Passed" start-time="2026-12-19 17:39:13Z" end-time="2026-12-19 17:39:13Z" duration="0.004000" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1028" name="HoldingAnActionKey_FiresOnlyOnce" fullname="SpaceCleaner.Tests.PlayMode.InputBindingTests.HoldingAnActionKey_FiresOnlyOnce" methodname="HoldingAnActionKey_FiresOnlyOnce" classname="SpaceCleaner.Tests.PlayMode.InputBindingTests" runstate="Runnable" seed="1200644929" result="Passed" start-time="2026-12-19 17:39:13Z" end-time="2026-12-19 17:39:13Z" duration="0.004731" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1026" name="SpaceAndCtrl_MapToVertical_ShiftToBoost" fullname="SpaceCleaner.Tests.PlayMode.InputBindingTests.SpaceAndCtrl_MapToVertical_ShiftToBoost" methodname="SpaceAndCtrl_MapToVertical_ShiftToBoost" classname="SpaceCleaner.Tests.PlayMode.InputBindingTests" runstate="Runnable" seed="1875737662" result="Passed" start-time="2026-12-19 17:39:13Z" end-time="2026-12-19 17:39:13Z" duration="0.006496" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1025" name="WASD_MapsToMoveAxes" fullname="SpaceCleaner.Tests.PlayMode.InputBindingTests.WASD_MapsToMoveAxes" methodname="WASD_MapsToMoveAxes" classname="SpaceCleaner.Tests.PlayMode.InputBindingTests" runstate="Runnable" seed="314666833" result="Passed" start-time="2026-12-19 17:39:13Z" end-time="2026-12-19 17:39:13Z" duration="0.005821" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1031" name="M10SmokeTests" fullname="SpaceCleaner.Tests.PlayMode.M10SmokeTests" classname="SpaceCleaner.Tests.PlayMode.M10SmokeTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-19 17:39:13Z" end-time="2026-12-19 17:39:17Z" duration="3.469892" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1032" name="Achievements_AreReportedOnce" fullname="SpaceCleaner.Tests.PlayMode.M10SmokeTests.Achievements_AreReportedOnce" methodname="Achievements_AreReportedOnce" classname="SpaceCleaner.Tests.PlayMode.M10SmokeTests" runstate="Runnable" seed="140988395" result="Passed" start-time="2026-12-19 17:39:13Z" end-time="2026-12-19 17:39:14Z" duration="1.139988" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[SpaceCleaner] Achievement unlocked: FIRST_BURN
+]]></output>
+              </test-case>
+              <test-case id="1033" name="EveryEnding_CountsEndingsOfEarlierGames" fullname="SpaceCleaner.Tests.PlayMode.M10SmokeTests.EveryEnding_CountsEndingsOfEarlierGames" methodname="EveryEnding_CountsEndingsOfEarlierGames" classname="SpaceCleaner.Tests.PlayMode.M10SmokeTests" runstate="Runnable" seed="2141732986" result="Passed" start-time="2026-12-19 17:39:14Z" end-time="2026-12-19 17:39:17Z" duration="2.328247" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[SpaceCleaner] Achievement unlocked: ENDING_ANY
+[SpaceCleaner] Achievement unlocked: ENDING_CLEAN_SKY
+[SpaceCleaner] Achievement unlocked: ENDING_EXPOSURE
+[SpaceCleaner] Achievement unlocked: ENDING_FAMILY
+[SpaceCleaner] Achievement unlocked: ENDING_EMPLOYEE
+[SpaceCleaner] Achievement unlocked: ALL_ENDINGS
+]]></output>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1034" name="M12SmokeTests" fullname="SpaceCleaner.Tests.PlayMode.M12SmokeTests" classname="SpaceCleaner.Tests.PlayMode.M12SmokeTests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-12-19 17:39:17Z" end-time="2026-12-19 17:39:33Z" duration="16.622067" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1039" name="Lab_StartsAResearch_ThatGoesOnDuringAFlight_AndSurvivesARestart" fullname="SpaceCleaner.Tests.PlayMode.M12SmokeTests.Lab_StartsAResearch_ThatGoesOnDuringAFlight_AndSurvivesARestart" methodname="Lab_StartsAResearch_ThatGoesOnDuringAFlight_AndSurvivesARestart" classname="SpaceCleaner.Tests.PlayMode.M12SmokeTests" runstate="Runnable" seed="1275753436" result="Passed" start-time="2026-12-19 17:39:17Z" end-time="2026-12-19 17:39:21Z" duration="4.342411" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1036" name="Pulse_MarksTheContainerInRange_AndTheMarkerGoesWhenItIsOpened" fullname="SpaceCleaner.Tests.PlayMode.M12SmokeTests.Pulse_MarksTheContainerInRange_AndTheMarkerGoesWhenItIsOpened" methodname="Pulse_MarksTheContainerInRange_AndTheMarkerGoesWhenItIsOpened" classname="SpaceCleaner.Tests.PlayMode.M12SmokeTests" runstate="Runnable" seed="1745693771" result="Passed" start-time="2026-12-19 17:39:21Z" end-time="2026-12-19 17:39:24Z" duration="2.708496" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1037" name="Pulse_NeverReachesBeyondItsRadius" fullname="SpaceCleaner.Tests.PlayMode.M12SmokeTests.Pulse_NeverReachesBeyondItsRadius" methodname="Pulse_NeverReachesBeyondItsRadius" classname="SpaceCleaner.Tests.PlayMode.M12SmokeTests" runstate="Runnable" seed="761846805" result="Passed" start-time="2026-12-19 17:39:24Z" end-time="2026-12-19 17:39:26Z" duration="2.117766" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1040" name="ScreensOpen_AndHideTheHud" fullname="SpaceCleaner.Tests.PlayMode.M12SmokeTests.ScreensOpen_AndHideTheHud" methodname="ScreensOpen_AndHideTheHud" classname="SpaceCleaner.Tests.PlayMode.M12SmokeTests" runstate="Runnable" seed="1953862408" result="Passed" start-time="2026-12-19 17:39:26Z" end-time="2026-12-19 17:39:29Z" duration="3.271798" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[Reduced additional punctual light shadows resolution by 2 to make 6 shadow maps fit in the 2048x2048 shadow atlas. To avoid this, increase shadow atlas size, decrease big shadow resolutions, or reduce the number of shadow maps active in the same frame
+]]></output>
+              </test-case>
+              <test-case id="1038" name="Ship_HasTheTableAndTheLab_TheTableSetsTheDestination" fullname="SpaceCleaner.Tests.PlayMode.M12SmokeTests.Ship_HasTheTableAndTheLab_TheTableSetsTheDestination" methodname="Ship_HasTheTableAndTheLab_TheTableSetsTheDestination" classname="SpaceCleaner.Tests.PlayMode.M12SmokeTests" runstate="Runnable" seed="1676352397" result="Passed" start-time="2026-12-19 17:39:29Z" end-time="2026-12-19 17:39:31Z" duration="2.265210" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[Reduced additional punctual light shadows resolution by 2 to make 6 shadow maps fit in the 2048x2048 shadow atlas. To avoid this, increase shadow atlas size, decrease big shadow resolutions, or reduce the number of shadow maps active in the same frame
+]]></output>
+              </test-case>
+              <test-case id="1035" name="ShortF_FiresTheScanner_WithoutTheLamp_LongF_TogglesOnlyTheLamp" fullname="SpaceCleaner.Tests.PlayMode.M12SmokeTests.ShortF_FiresTheScanner_WithoutTheLamp_LongF_TogglesOnlyTheLamp" methodname="ShortF_FiresTheScanner_WithoutTheLamp_LongF_TogglesOnlyTheLamp" classname="SpaceCleaner.Tests.PlayMode.M12SmokeTests" runstate="Runnable" seed="1967509837" result="Passed" start-time="2026-12-19 17:39:31Z" end-time="2026-12-19 17:39:33Z" duration="1.911959" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1041" name="M13PlayTests" fullname="SpaceCleaner.Tests.PlayMode.M13PlayTests" classname="SpaceCleaner.Tests.PlayMode.M13PlayTests" runstate="Runnable" testcasecount="8" result="Passed" start-time="2026-12-19 17:39:33Z" end-time="2026-12-19 17:40:03Z" duration="29.471212" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1048" name="BeaconKey_DeploysABeacon_ThatGathersVisibly" fullname="SpaceCleaner.Tests.PlayMode.M13PlayTests.BeaconKey_DeploysABeacon_ThatGathersVisibly" methodname="BeaconKey_DeploysABeacon_ThatGathersVisibly" classname="SpaceCleaner.Tests.PlayMode.M13PlayTests" runstate="Runnable" seed="1404157626" result="Passed" start-time="2026-12-19 17:39:33Z" end-time="2026-12-19 17:39:40Z" duration="6.669196" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1047" name="DeathWhileTheNetIsBack_ReleasesTheBundle" fullname="SpaceCleaner.Tests.PlayMode.M13PlayTests.DeathWhileTheNetIsBack_ReleasesTheBundle" methodname="DeathWhileTheNetIsBack_ReleasesTheBundle" classname="SpaceCleaner.Tests.PlayMode.M13PlayTests" runstate="Runnable" seed="1852190996" result="Passed" start-time="2026-12-19 17:39:40Z" end-time="2026-12-19 17:39:42Z" duration="2.369211" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1044" name="Gravity_DrawsAStream_OnlyAhead_AndFillsTheHold" fullname="SpaceCleaner.Tests.PlayMode.M13PlayTests.Gravity_DrawsAStream_OnlyAhead_AndFillsTheHold" methodname="Gravity_DrawsAStream_OnlyAhead_AndFillsTheHold" classname="SpaceCleaner.Tests.PlayMode.M13PlayTests" runstate="Runnable" seed="627849259" result="Passed" start-time="2026-12-19 17:39:42Z" end-time="2026-12-19 17:39:45Z" duration="2.766258" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1049" name="MouseWheel_CyclesTheOwnedLoadoutTools" fullname="SpaceCleaner.Tests.PlayMode.M13PlayTests.MouseWheel_CyclesTheOwnedLoadoutTools" methodname="MouseWheel_CyclesTheOwnedLoadoutTools" classname="SpaceCleaner.Tests.PlayMode.M13PlayTests" runstate="Runnable" seed="2039901068" result="Passed" start-time="2026-12-19 17:39:45Z" end-time="2026-12-19 17:39:46Z" duration="1.187272" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1045" name="Net_CapturesACluster_AndDeliversIt" fullname="SpaceCleaner.Tests.PlayMode.M13PlayTests.Net_CapturesACluster_AndDeliversIt" methodname="Net_CapturesACluster_AndDeliversIt" classname="SpaceCleaner.Tests.PlayMode.M13PlayTests" runstate="Runnable" seed="526759586" result="Passed" start-time="2026-12-19 17:39:46Z" end-time="2026-12-19 17:39:50Z" duration="3.378903" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1046" name="Shredder_GrindsAHeavyPiece_IntoPressedCargo" fullname="SpaceCleaner.Tests.PlayMode.M13PlayTests.Shredder_GrindsAHeavyPiece_IntoPressedCargo" methodname="Shredder_GrindsAHeavyPiece_IntoPressedCargo" classname="SpaceCleaner.Tests.PlayMode.M13PlayTests" runstate="Runnable" seed="580931707" result="Passed" start-time="2026-12-19 17:39:50Z" end-time="2026-12-19 17:39:52Z" duration="2.405495" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1042" name="Winch_HooksAHeavyPiece_AndReelsItIntoTheHold" fullname="SpaceCleaner.Tests.PlayMode.M13PlayTests.Winch_HooksAHeavyPiece_AndReelsItIntoTheHold" methodname="Winch_HooksAHeavyPiece_AndReelsItIntoTheHold" classname="SpaceCleaner.Tests.PlayMode.M13PlayTests" runstate="Runnable" seed="1524143856" result="Passed" start-time="2026-12-19 17:39:52Z" end-time="2026-12-19 17:40:01Z" duration="8.694175" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1043" name="Winch_LinkLost_LetsThePieceGo_NothingIsLost" fullname="SpaceCleaner.Tests.PlayMode.M13PlayTests.Winch_LinkLost_LetsThePieceGo_NothingIsLost" methodname="Winch_LinkLost_LetsThePieceGo_NothingIsLost" classname="SpaceCleaner.Tests.PlayMode.M13PlayTests" runstate="Runnable" seed="37139597" result="Passed" start-time="2026-12-19 17:40:01Z" end-time="2026-12-19 17:40:03Z" duration="1.995581" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1056" name="M15_2SmokeTests" fullname="SpaceCleaner.Tests.PlayMode.M15_2SmokeTests" classname="SpaceCleaner.Tests.PlayMode.M15_2SmokeTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-19 17:40:03Z" end-time="2026-12-19 17:40:13Z" duration="10.264838" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1061" name="ExplorationSite_AppearsOnlyAfterItsSignal" fullname="SpaceCleaner.Tests.PlayMode.M15_2SmokeTests.ExplorationSite_AppearsOnlyAfterItsSignal" methodname="ExplorationSite_AppearsOnlyAfterItsSignal" classname="SpaceCleaner.Tests.PlayMode.M15_2SmokeTests" runstate="Runnable" seed="1640629215" result="Passed" start-time="2026-12-19 17:40:03Z" end-time="2026-12-19 17:40:05Z" duration="1.907044" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1057" name="Pda_RaisesTheLeftWrist_OnTheRealClock" fullname="SpaceCleaner.Tests.PlayMode.M15_2SmokeTests.Pda_RaisesTheLeftWrist_OnTheRealClock" methodname="Pda_RaisesTheLeftWrist_OnTheRealClock" classname="SpaceCleaner.Tests.PlayMode.M15_2SmokeTests" runstate="Runnable" seed="976845699" result="Passed" start-time="2026-12-19 17:40:05Z" end-time="2026-12-19 17:40:06Z" duration="1.564499" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1059" name="Quests_TickInTheRunningGame" fullname="SpaceCleaner.Tests.PlayMode.M15_2SmokeTests.Quests_TickInTheRunningGame" methodname="Quests_TickInTheRunningGame" classname="SpaceCleaner.Tests.PlayMode.M15_2SmokeTests" runstate="Runnable" seed="1626543852" result="Passed" start-time="2026-12-19 17:40:06Z" end-time="2026-12-19 17:40:08Z" duration="1.711556" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1060" name="RadioDucksTheMusic_AndRestoresIt" fullname="SpaceCleaner.Tests.PlayMode.M15_2SmokeTests.RadioDucksTheMusic_AndRestoresIt" methodname="RadioDucksTheMusic_AndRestoresIt" classname="SpaceCleaner.Tests.PlayMode.M15_2SmokeTests" runstate="Runnable" seed="368471529" result="Passed" start-time="2026-12-19 17:40:08Z" end-time="2026-12-19 17:40:12Z" duration="3.912079" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1058" name="Rebinding_ChangesTheHints_AndResetRestoresThem" fullname="SpaceCleaner.Tests.PlayMode.M15_2SmokeTests.Rebinding_ChangesTheHints_AndResetRestoresThem" methodname="Rebinding_ChangesTheHints_AndResetRestoresThem" classname="SpaceCleaner.Tests.PlayMode.M15_2SmokeTests" runstate="Runnable" seed="676439682" result="Passed" start-time="2026-12-19 17:40:12Z" end-time="2026-12-19 17:40:13Z" duration="1.165655" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1050" name="M15SmokeTests" fullname="SpaceCleaner.Tests.PlayMode.M15SmokeTests" classname="SpaceCleaner.Tests.PlayMode.M15SmokeTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-19 17:40:13Z" end-time="2026-12-19 17:40:19Z" duration="6.401578" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1052" name="Compass_IsSmallerByDefault" fullname="SpaceCleaner.Tests.PlayMode.M15SmokeTests.Compass_IsSmallerByDefault" methodname="Compass_IsSmallerByDefault" classname="SpaceCleaner.Tests.PlayMode.M15SmokeTests" runstate="Runnable" seed="2078741744" result="Passed" start-time="2026-12-19 17:40:13Z" end-time="2026-12-19 17:40:14Z" duration="1.156007" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1053" name="Notifications_UseLanes_TwoOrdinaryTopRight_CriticalInTheCentre" fullname="SpaceCleaner.Tests.PlayMode.M15SmokeTests.Notifications_UseLanes_TwoOrdinaryTopRight_CriticalInTheCentre" methodname="Notifications_UseLanes_TwoOrdinaryTopRight_CriticalInTheCentre" classname="SpaceCleaner.Tests.PlayMode.M15SmokeTests" runstate="Runnable" seed="248133912" result="Passed" start-time="2026-12-19 17:40:14Z" end-time="2026-12-19 17:40:15Z" duration="1.188926" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1051" name="Prompt_UnderTheCrosshair_HasNoSharedFrame_AndSmallerType" fullname="SpaceCleaner.Tests.PlayMode.M15SmokeTests.Prompt_UnderTheCrosshair_HasNoSharedFrame_AndSmallerType" methodname="Prompt_UnderTheCrosshair_HasNoSharedFrame_AndSmallerType" classname="SpaceCleaner.Tests.PlayMode.M15SmokeTests" runstate="Runnable" seed="971275766" result="Passed" start-time="2026-12-19 17:40:15Z" end-time="2026-12-19 17:40:17Z" duration="1.143539" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1055" name="SettingsCheckBoxes_ThemeDrawsAFixedSquare_NotTheStretchedStrip" fullname="SpaceCleaner.Tests.PlayMode.M15SmokeTests.SettingsCheckBoxes_ThemeDrawsAFixedSquare_NotTheStretchedStrip" methodname="SettingsCheckBoxes_ThemeDrawsAFixedSquare_NotTheStretchedStrip" classname="SpaceCleaner.Tests.PlayMode.M15SmokeTests" runstate="Runnable" seed="1980859757" result="Passed" start-time="2026-12-19 17:40:17Z" end-time="2026-12-19 17:40:18Z" duration="1.131770" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1054" name="ShopBadge_ShowsWhenSomethingIsAffordable" fullname="SpaceCleaner.Tests.PlayMode.M15SmokeTests.ShopBadge_ShowsWhenSomethingIsAffordable" methodname="ShopBadge_ShowsWhenSomethingIsAffordable" classname="SpaceCleaner.Tests.PlayMode.M15SmokeTests" runstate="Runnable" seed="220289917" result="Passed" start-time="2026-12-19 17:40:18Z" end-time="2026-12-19 17:40:19Z" duration="1.777649" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1062" name="M16PdaSmokeTests" fullname="SpaceCleaner.Tests.PlayMode.M16PdaSmokeTests" classname="SpaceCleaner.Tests.PlayMode.M16PdaSmokeTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-19 17:40:19Z" end-time="2026-12-19 17:40:27Z" duration="7.915770" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1066" name="Catalogue_ShowsTheShopsVerdict_AndNeverBuys" fullname="SpaceCleaner.Tests.PlayMode.M16PdaSmokeTests.Catalogue_ShowsTheShopsVerdict_AndNeverBuys" methodname="Catalogue_ShowsTheShopsVerdict_AndNeverBuys" classname="SpaceCleaner.Tests.PlayMode.M16PdaSmokeTests" runstate="Runnable" seed="631613986" result="Passed" start-time="2026-12-19 17:40:19Z" end-time="2026-12-19 17:40:21Z" duration="1.147975" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1067" name="EveryTab_Draws_InBothLanguages_WithoutErrors" fullname="SpaceCleaner.Tests.PlayMode.M16PdaSmokeTests.EveryTab_Draws_InBothLanguages_WithoutErrors" methodname="EveryTab_Draws_InBothLanguages_WithoutErrors" classname="SpaceCleaner.Tests.PlayMode.M16PdaSmokeTests" runstate="Runnable" seed="1042845654" result="Passed" start-time="2026-12-19 17:40:21Z" end-time="2026-12-19 17:40:22Z" duration="1.281857" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1065" name="Oxygen_DrainsSlower_WhileThePdaIsOpen" fullname="SpaceCleaner.Tests.PlayMode.M16PdaSmokeTests.Oxygen_DrainsSlower_WhileThePdaIsOpen" methodname="Oxygen_DrainsSlower_WhileThePdaIsOpen" classname="SpaceCleaner.Tests.PlayMode.M16PdaSmokeTests" runstate="Runnable" seed="2127637895" result="Passed" start-time="2026-12-19 17:40:22Z" end-time="2026-12-19 17:40:25Z" duration="3.146215" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1064" name="PauseAndDeath_CloseThePda_WithoutAWrongTimeScale" fullname="SpaceCleaner.Tests.PlayMode.M16PdaSmokeTests.PauseAndDeath_CloseThePda_WithoutAWrongTimeScale" methodname="PauseAndDeath_CloseThePda_WithoutAWrongTimeScale" classname="SpaceCleaner.Tests.PlayMode.M16PdaSmokeTests" runstate="Runnable" seed="1859375110" result="Passed" start-time="2026-12-19 17:40:25Z" end-time="2026-12-19 17:40:26Z" duration="1.175473" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1063" name="Q_OpensThePda_SlowsTheWorld_EscRestoresIt" fullname="SpaceCleaner.Tests.PlayMode.M16PdaSmokeTests.Q_OpensThePda_SlowsTheWorld_EscRestoresIt" methodname="Q_OpensThePda_SlowsTheWorld_EscRestoresIt" classname="SpaceCleaner.Tests.PlayMode.M16PdaSmokeTests" runstate="Runnable" seed="703743613" result="Passed" start-time="2026-12-19 17:40:26Z" end-time="2026-12-19 17:40:27Z" duration="1.160010" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1068" name="M2SmokeTests" fullname="SpaceCleaner.Tests.PlayMode.M2SmokeTests" classname="SpaceCleaner.Tests.PlayMode.M2SmokeTests" runstate="Runnable" testcasecount="13" result="Passed" start-time="2026-12-19 17:40:27Z" end-time="2026-12-19 17:41:14Z" duration="46.432373" total="13" passed="13" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1069" name="Autopilot_FliesToTheShip_Docks_AndFliesBack" fullname="SpaceCleaner.Tests.PlayMode.M2SmokeTests.Autopilot_FliesToTheShip_Docks_AndFliesBack" methodname="Autopilot_FliesToTheShip_Docks_AndFliesBack" classname="SpaceCleaner.Tests.PlayMode.M2SmokeTests" runstate="Runnable" seed="1774238045" result="Passed" start-time="2026-12-19 17:40:27Z" end-time="2026-12-19 17:40:32Z" duration="4.141973" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1073" name="CapsuleCabin_WallsHold_AndTheHatchLetsYouOut" fullname="SpaceCleaner.Tests.PlayMode.M2SmokeTests.CapsuleCabin_WallsHold_AndTheHatchLetsYouOut" methodname="CapsuleCabin_WallsHold_AndTheHatchLetsYouOut" classname="SpaceCleaner.Tests.PlayMode.M2SmokeTests" runstate="Runnable" seed="769516194" result="Passed" start-time="2026-12-19 17:40:32Z" end-time="2026-12-19 17:40:42Z" duration="10.873388" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1076" name="JetpackUpgrade_MakesFlightFaster" fullname="SpaceCleaner.Tests.PlayMode.M2SmokeTests.JetpackUpgrade_MakesFlightFaster" methodname="JetpackUpgrade_MakesFlightFaster" classname="SpaceCleaner.Tests.PlayMode.M2SmokeTests" runstate="Runnable" seed="697866680" result="Passed" start-time="2026-12-19 17:40:42Z" end-time="2026-12-19 17:40:48Z" duration="5.112457" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1080" name="NewGame_DuringTheFlight_PutsTheCapsuleBackAtTheField" fullname="SpaceCleaner.Tests.PlayMode.M2SmokeTests.NewGame_DuringTheFlight_PutsTheCapsuleBackAtTheField" methodname="NewGame_DuringTheFlight_PutsTheCapsuleBackAtTheField" classname="SpaceCleaner.Tests.PlayMode.M2SmokeTests" runstate="Runnable" seed="1848629407" result="Passed" start-time="2026-12-19 17:40:48Z" end-time="2026-12-19 17:40:49Z" duration="1.914180" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1079" name="OutOfOxygen_WhileDockedAtTheShip_RespawnsInTheDockedCapsule" fullname="SpaceCleaner.Tests.PlayMode.M2SmokeTests.OutOfOxygen_WhileDockedAtTheShip_RespawnsInTheDockedCapsule" methodname="OutOfOxygen_WhileDockedAtTheShip_RespawnsInTheDockedCapsule" classname="SpaceCleaner.Tests.PlayMode.M2SmokeTests" runstate="Runnable" seed="1665303266" result="Passed" start-time="2026-12-19 17:40:49Z" end-time="2026-12-19 17:40:52Z" duration="2.548140" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1081" name="Pause_FreezesTheAutopilot" fullname="SpaceCleaner.Tests.PlayMode.M2SmokeTests.Pause_FreezesTheAutopilot" methodname="Pause_FreezesTheAutopilot" classname="SpaceCleaner.Tests.PlayMode.M2SmokeTests" runstate="Runnable" seed="1858881575" result="Passed" start-time="2026-12-19 17:40:52Z" end-time="2026-12-19 17:40:54Z" duration="1.900916" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1072" name="PilotConsole_AtTheShipWithoutAChosenSector_RefusesAndStays" fullname="SpaceCleaner.Tests.PlayMode.M2SmokeTests.PilotConsole_AtTheShipWithoutAChosenSector_RefusesAndStays" methodname="PilotConsole_AtTheShipWithoutAChosenSector_RefusesAndStays" classname="SpaceCleaner.Tests.PlayMode.M2SmokeTests" runstate="Runnable" seed="1522679322" result="Passed" start-time="2026-12-19 17:40:54Z" end-time="2026-12-19 17:40:56Z" duration="2.570448" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1070" name="PilotConsole_E_LaunchesStraightToTheNamedDestination_WithoutAMenu" fullname="SpaceCleaner.Tests.PlayMode.M2SmokeTests.PilotConsole_E_LaunchesStraightToTheNamedDestination_WithoutAMenu" methodname="PilotConsole_E_LaunchesStraightToTheNamedDestination_WithoutAMenu" classname="SpaceCleaner.Tests.PlayMode.M2SmokeTests" runstate="Runnable" seed="1410733236" result="Passed" start-time="2026-12-19 17:40:56Z" end-time="2026-12-19 17:40:59Z" duration="2.042976" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1071" name="PilotConsole_MashedE_PullsTheLeverOnce_AndDuplicatesNothing" fullname="SpaceCleaner.Tests.PlayMode.M2SmokeTests.PilotConsole_MashedE_PullsTheLeverOnce_AndDuplicatesNothing" methodname="PilotConsole_MashedE_PullsTheLeverOnce_AndDuplicatesNothing" classname="SpaceCleaner.Tests.PlayMode.M2SmokeTests" runstate="Runnable" seed="1098126866" result="Passed" start-time="2026-12-19 17:40:59Z" end-time="2026-12-19 17:41:00Z" duration="1.786261" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1078" name="SaveDuringTheFlight_LoadsDocked_WithThePlayerInTheSeat" fullname="SpaceCleaner.Tests.PlayMode.M2SmokeTests.SaveDuringTheFlight_LoadsDocked_WithThePlayerInTheSeat" methodname="SaveDuringTheFlight_LoadsDocked_WithThePlayerInTheSeat" classname="SpaceCleaner.Tests.PlayMode.M2SmokeTests" runstate="Runnable" seed="879830512" result="Passed" start-time="2026-12-19 17:41:00Z" end-time="2026-12-19 17:41:03Z" duration="2.949681" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1077" name="SaveOnTheShip_LoadsWithTheCapsuleDocked" fullname="SpaceCleaner.Tests.PlayMode.M2SmokeTests.SaveOnTheShip_LoadsWithTheCapsuleDocked" methodname="SaveOnTheShip_LoadsWithTheCapsuleDocked" classname="SpaceCleaner.Tests.PlayMode.M2SmokeTests" runstate="Runnable" seed="971105072" result="Passed" start-time="2026-12-19 17:41:03Z" end-time="2026-12-19 17:41:07Z" duration="3.478933" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1074" name="Ship_HasGravityAndAir_PlayerWalksAndJumps" fullname="SpaceCleaner.Tests.PlayMode.M2SmokeTests.Ship_HasGravityAndAir_PlayerWalksAndJumps" methodname="Ship_HasGravityAndAir_PlayerWalksAndJumps" classname="SpaceCleaner.Tests.PlayMode.M2SmokeTests" runstate="Runnable" seed="1949391639" result="Passed" start-time="2026-12-19 17:41:07Z" end-time="2026-12-19 17:41:13Z" duration="5.871160" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1075" name="Shop_OpensFromTheTerminal_SellsLevels_AndClosesWithEsc" fullname="SpaceCleaner.Tests.PlayMode.M2SmokeTests.Shop_OpensFromTheTerminal_SellsLevels_AndClosesWithEsc" methodname="Shop_OpensFromTheTerminal_SellsLevels_AndClosesWithEsc" classname="SpaceCleaner.Tests.PlayMode.M2SmokeTests" runstate="Runnable" seed="1111785769" result="Passed" start-time="2026-12-19 17:41:13Z" end-time="2026-12-19 17:41:14Z" duration="1.235380" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1082" name="M3SmokeTests" fullname="SpaceCleaner.Tests.PlayMode.M3SmokeTests" classname="SpaceCleaner.Tests.PlayMode.M3SmokeTests" runstate="Runnable" testcasecount="7" result="Passed" start-time="2026-12-19 17:41:14Z" end-time="2026-12-19 17:41:28Z" duration="14.525722" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1087" name="Cutter_CutsTheAimedPoint_AndThePartFloatsFree" fullname="SpaceCleaner.Tests.PlayMode.M3SmokeTests.Cutter_CutsTheAimedPoint_AndThePartFloatsFree" methodname="Cutter_CutsTheAimedPoint_AndThePartFloatsFree" classname="SpaceCleaner.Tests.PlayMode.M3SmokeTests" runstate="Runnable" seed="2096360559" result="Passed" start-time="2026-12-19 17:41:14Z" end-time="2026-12-19 17:41:18Z" duration="4.591194" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1089" name="LastCut_WreckFallsApart_AndStaysApartAfterRestart" fullname="SpaceCleaner.Tests.PlayMode.M3SmokeTests.LastCut_WreckFallsApart_AndStaysApartAfterRestart" methodname="LastCut_WreckFallsApart_AndStaysApartAfterRestart" classname="SpaceCleaner.Tests.PlayMode.M3SmokeTests" runstate="Runnable" seed="243002974" result="Passed" start-time="2026-12-19 17:41:18Z" end-time="2026-12-19 17:41:21Z" duration="2.389872" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1088" name="LeftButton_WithCutterInHand_DoesNotGrabDebris" fullname="SpaceCleaner.Tests.PlayMode.M3SmokeTests.LeftButton_WithCutterInHand_DoesNotGrabDebris" methodname="LeftButton_WithCutterInHand_DoesNotGrabDebris" classname="SpaceCleaner.Tests.PlayMode.M3SmokeTests" runstate="Runnable" seed="576898478" result="Passed" start-time="2026-12-19 17:41:21Z" end-time="2026-12-19 17:41:22Z" duration="1.221867" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1086" name="Magnet_DoesNothing_InsideTheCapsule" fullname="SpaceCleaner.Tests.PlayMode.M3SmokeTests.Magnet_DoesNothing_InsideTheCapsule" methodname="Magnet_DoesNothing_InsideTheCapsule" classname="SpaceCleaner.Tests.PlayMode.M3SmokeTests" runstate="Runnable" seed="322634693" result="Passed" start-time="2026-12-19 17:41:22Z" end-time="2026-12-19 17:41:24Z" duration="1.457484" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1085" name="Magnet_PullsTheDebrisInFront_IntoTheCargo" fullname="SpaceCleaner.Tests.PlayMode.M3SmokeTests.Magnet_PullsTheDebrisInFront_IntoTheCargo" methodname="Magnet_PullsTheDebrisInFront_IntoTheCargo" classname="SpaceCleaner.Tests.PlayMode.M3SmokeTests" runstate="Runnable" seed="1525608280" result="Passed" start-time="2026-12-19 17:41:24Z" end-time="2026-12-19 17:41:26Z" duration="2.229447" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1084" name="ToolKeys_SelectOnlyBoughtTools" fullname="SpaceCleaner.Tests.PlayMode.M3SmokeTests.ToolKeys_SelectOnlyBoughtTools" methodname="ToolKeys_SelectOnlyBoughtTools" classname="SpaceCleaner.Tests.PlayMode.M3SmokeTests" runstate="Runnable" seed="30440407" result="Passed" start-time="2026-12-19 17:41:26Z" end-time="2026-12-19 17:41:27Z" duration="1.287532" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1083" name="World_HasTenWrecks_WithGlowingPoints_PartsHidden" fullname="SpaceCleaner.Tests.PlayMode.M3SmokeTests.World_HasTenWrecks_WithGlowingPoints_PartsHidden" methodname="World_HasTenWrecks_WithGlowingPoints_PartsHidden" classname="SpaceCleaner.Tests.PlayMode.M3SmokeTests" runstate="Runnable" seed="835441841" result="Passed" start-time="2026-12-19 17:41:27Z" end-time="2026-12-19 17:41:28Z" duration="1.343552" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1090" name="M4SmokeTests" fullname="SpaceCleaner.Tests.PlayMode.M4SmokeTests" classname="SpaceCleaner.Tests.PlayMode.M4SmokeTests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-12-19 17:41:28Z" end-time="2026-12-19 17:41:40Z" duration="11.768183" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1094" name="Autopilot_FliesOnlyToOpenSectors_AndDocksAtTheCentre" fullname="SpaceCleaner.Tests.PlayMode.M4SmokeTests.Autopilot_FliesOnlyToOpenSectors_AndDocksAtTheCentre" methodname="Autopilot_FliesOnlyToOpenSectors_AndDocksAtTheCentre" classname="SpaceCleaner.Tests.PlayMode.M4SmokeTests" runstate="Runnable" seed="1695132381" result="Passed" start-time="2026-12-19 17:41:28Z" end-time="2026-12-19 17:41:33Z" duration="4.658242" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1096" name="FlightMap_BlocksGameplay_AndEscClosesIt" fullname="SpaceCleaner.Tests.PlayMode.M4SmokeTests.FlightMap_BlocksGameplay_AndEscClosesIt" methodname="FlightMap_BlocksGameplay_AndEscClosesIt" classname="SpaceCleaner.Tests.PlayMode.M4SmokeTests" runstate="Runnable" seed="1906116133" result="Passed" start-time="2026-12-19 17:41:33Z" end-time="2026-12-19 17:41:34Z" duration="1.155141" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1095" name="FlightTime_GrowsWithDistance" fullname="SpaceCleaner.Tests.PlayMode.M4SmokeTests.FlightTime_GrowsWithDistance" methodname="FlightTime_GrowsWithDistance" classname="SpaceCleaner.Tests.PlayMode.M4SmokeTests" runstate="Runnable" seed="251927057" result="Passed" start-time="2026-12-19 17:41:34Z" end-time="2026-12-19 17:41:35Z" duration="1.158344" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1092" name="OpenSector_IsStreamed_AndItsDebrisCanBeCollected" fullname="SpaceCleaner.Tests.PlayMode.M4SmokeTests.OpenSector_IsStreamed_AndItsDebrisCanBeCollected" methodname="OpenSector_IsStreamed_AndItsDebrisCanBeCollected" classname="SpaceCleaner.Tests.PlayMode.M4SmokeTests" runstate="Runnable" seed="161277861" result="Passed" start-time="2026-12-19 17:41:35Z" end-time="2026-12-19 17:41:37Z" duration="2.042489" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1093" name="Streaming_UnloadsBehindThePlayer_AndReusesObjects" fullname="SpaceCleaner.Tests.PlayMode.M4SmokeTests.Streaming_UnloadsBehindThePlayer_AndReusesObjects" methodname="Streaming_UnloadsBehindThePlayer_AndReusesObjects" classname="SpaceCleaner.Tests.PlayMode.M4SmokeTests" runstate="Runnable" seed="1050212735" result="Passed" start-time="2026-12-19 17:41:37Z" end-time="2026-12-19 17:41:39Z" duration="1.571623" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1091" name="World_HasSectorBeacons_AndClosedSectorsAreNotStreamed" fullname="SpaceCleaner.Tests.PlayMode.M4SmokeTests.World_HasSectorBeacons_AndClosedSectorsAreNotStreamed" methodname="World_HasSectorBeacons_AndClosedSectorsAreNotStreamed" classname="SpaceCleaner.Tests.PlayMode.M4SmokeTests" runstate="Runnable" seed="1070875031" result="Passed" start-time="2026-12-19 17:41:39Z" end-time="2026-12-19 17:41:40Z" duration="1.177895" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1097" name="M5SmokeTests" fullname="SpaceCleaner.Tests.PlayMode.M5SmokeTests" classname="SpaceCleaner.Tests.PlayMode.M5SmokeTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-19 17:41:40Z" end-time="2026-12-19 17:41:46Z" duration="5.679790" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1099" name="Autopilot_RecallsTheDrones" fullname="SpaceCleaner.Tests.PlayMode.M5SmokeTests.Autopilot_RecallsTheDrones" methodname="Autopilot_RecallsTheDrones" classname="SpaceCleaner.Tests.PlayMode.M5SmokeTests" runstate="Runnable" seed="1468768244" result="Passed" start-time="2026-12-19 17:41:40Z" end-time="2026-12-19 17:41:41Z" duration="1.170349" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1098" name="Drones_FlyOut_TakeAPiece_AndBurnIt" fullname="SpaceCleaner.Tests.PlayMode.M5SmokeTests.Drones_FlyOut_TakeAPiece_AndBurnIt" methodname="Drones_FlyOut_TakeAPiece_AndBurnIt" classname="SpaceCleaner.Tests.PlayMode.M5SmokeTests" runstate="Runnable" seed="2127331155" result="Passed" start-time="2026-12-19 17:41:41Z" end-time="2026-12-19 17:41:45Z" duration="3.363609" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1100" name="Shop_HasADronesTab" fullname="SpaceCleaner.Tests.PlayMode.M5SmokeTests.Shop_HasADronesTab" methodname="Shop_HasADronesTab" classname="SpaceCleaner.Tests.PlayMode.M5SmokeTests" runstate="Runnable" seed="548896974" result="Passed" start-time="2026-12-19 17:41:45Z" end-time="2026-12-19 17:41:46Z" duration="1.142159" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1101" name="M6SmokeTests" fullname="SpaceCleaner.Tests.PlayMode.M6SmokeTests" classname="SpaceCleaner.Tests.PlayMode.M6SmokeTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-19 17:41:46Z" end-time="2026-12-19 17:41:53Z" duration="7.667362" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1102" name="Belt_IsDark_AndRadioactive" fullname="SpaceCleaner.Tests.PlayMode.M6SmokeTests.Belt_IsDark_AndRadioactive" methodname="Belt_IsDark_AndRadioactive" classname="SpaceCleaner.Tests.PlayMode.M6SmokeTests" runstate="Runnable" seed="1578822470" result="Passed" start-time="2026-12-19 17:41:46Z" end-time="2026-12-19 17:41:48Z" duration="2.178556" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1104" name="DebrisStream_ShowsStreaks_AndWarns" fullname="SpaceCleaner.Tests.PlayMode.M6SmokeTests.DebrisStream_ShowsStreaks_AndWarns" methodname="DebrisStream_ShowsStreaks_AndWarns" classname="SpaceCleaner.Tests.PlayMode.M6SmokeTests" runstate="Runnable" seed="1255307870" result="Passed" start-time="2026-12-19 17:41:48Z" end-time="2026-12-19 17:41:51Z" duration="2.736438" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1105" name="LampUpgrade_ReachesFurther" fullname="SpaceCleaner.Tests.PlayMode.M6SmokeTests.LampUpgrade_ReachesFurther" methodname="LampUpgrade_ReachesFurther" classname="SpaceCleaner.Tests.PlayMode.M6SmokeTests" runstate="Runnable" seed="33247495" result="Passed" start-time="2026-12-19 17:41:51Z" end-time="2026-12-19 17:41:52Z" duration="1.282124" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1103" name="RadiationDeath_RespawnsInTheCapsule_WithTheRightMessage" fullname="SpaceCleaner.Tests.PlayMode.M6SmokeTests.RadiationDeath_RespawnsInTheCapsule_WithTheRightMessage" methodname="RadiationDeath_RespawnsInTheCapsule_WithTheRightMessage" classname="SpaceCleaner.Tests.PlayMode.M6SmokeTests" runstate="Runnable" seed="860306019" result="Passed" start-time="2026-12-19 17:41:52Z" end-time="2026-12-19 17:41:53Z" duration="1.466453" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1106" name="M7SmokeTests" fullname="SpaceCleaner.Tests.PlayMode.M7SmokeTests" classname="SpaceCleaner.Tests.PlayMode.M7SmokeTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-19 17:41:53Z" end-time="2026-12-19 17:41:58Z" duration="4.988347" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1109" name="BlackBox_InTheLandingZone_CanBeTakenWithE" fullname="SpaceCleaner.Tests.PlayMode.M7SmokeTests.BlackBox_InTheLandingZone_CanBeTakenWithE" methodname="BlackBox_InTheLandingZone_CanBeTakenWithE" classname="SpaceCleaner.Tests.PlayMode.M7SmokeTests" runstate="Runnable" seed="1047450015" result="Passed" start-time="2026-12-19 17:41:53Z" end-time="2026-12-19 17:41:55Z" duration="1.181549" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1108" name="Journal_OpensWithJ_AsThePdaMail_SlowsTheWorld_AndRecordsAnswers" fullname="SpaceCleaner.Tests.PlayMode.M7SmokeTests.Journal_OpensWithJ_AsThePdaMail_SlowsTheWorld_AndRecordsAnswers" methodname="Journal_OpensWithJ_AsThePdaMail_SlowsTheWorld_AndRecordsAnswers" classname="SpaceCleaner.Tests.PlayMode.M7SmokeTests" runstate="Runnable" seed="882397702" result="Passed" start-time="2026-12-19 17:41:55Z" end-time="2026-12-19 17:41:56Z" duration="1.173005" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1110" name="ReturnHome_ShowsAnEnding_ThenTheGameGoesOn" fullname="SpaceCleaner.Tests.PlayMode.M7SmokeTests.ReturnHome_ShowsAnEnding_ThenTheGameGoesOn" methodname="ReturnHome_ShowsAnEnding_ThenTheGameGoesOn" classname="SpaceCleaner.Tests.PlayMode.M7SmokeTests" runstate="Runnable" seed="591012985" result="Passed" start-time="2026-12-19 17:41:56Z" end-time="2026-12-19 17:41:57Z" duration="1.162328" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1107" name="StoryFile_Loads_AndTheFirstRadioMessageArrives" fullname="SpaceCleaner.Tests.PlayMode.M7SmokeTests.StoryFile_Loads_AndTheFirstRadioMessageArrives" methodname="StoryFile_Loads_AndTheFirstRadioMessageArrives" classname="SpaceCleaner.Tests.PlayMode.M7SmokeTests" runstate="Runnable" seed="1106693850" result="Passed" start-time="2026-12-19 17:41:57Z" end-time="2026-12-19 17:41:58Z" duration="1.467401" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1111" name="M8SmokeTests" fullname="SpaceCleaner.Tests.PlayMode.M8SmokeTests" classname="SpaceCleaner.Tests.PlayMode.M8SmokeTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-19 17:41:58Z" end-time="2026-12-19 17:42:04Z" duration="5.139618" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1115" name="FieldOfView_AndPauseSettings_Apply" fullname="SpaceCleaner.Tests.PlayMode.M8SmokeTests.FieldOfView_AndPauseSettings_Apply" methodname="FieldOfView_AndPauseSettings_Apply" classname="SpaceCleaner.Tests.PlayMode.M8SmokeTests" runstate="Runnable" seed="1390386946" result="Passed" start-time="2026-12-19 17:41:58Z" end-time="2026-12-19 17:42:00Z" duration="1.149295" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1113" name="Language_SwitchesNamesAndStory_AndBack" fullname="SpaceCleaner.Tests.PlayMode.M8SmokeTests.Language_SwitchesNamesAndStory_AndBack" methodname="Language_SwitchesNamesAndStory_AndBack" classname="SpaceCleaner.Tests.PlayMode.M8SmokeTests" runstate="Runnable" seed="550385092" result="Passed" start-time="2026-12-19 17:42:00Z" end-time="2026-12-19 17:42:01Z" duration="1.168273" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1114" name="StoryProgress_SurvivesALanguageSwitch" fullname="SpaceCleaner.Tests.PlayMode.M8SmokeTests.StoryProgress_SurvivesALanguageSwitch" methodname="StoryProgress_SurvivesALanguageSwitch" classname="SpaceCleaner.Tests.PlayMode.M8SmokeTests" runstate="Runnable" seed="1401641161" result="Passed" start-time="2026-12-19 17:42:01Z" end-time="2026-12-19 17:42:02Z" duration="1.149653" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1112" name="Tests_SkipTheTitleScreen_AndMusicPlays" fullname="SpaceCleaner.Tests.PlayMode.M8SmokeTests.Tests_SkipTheTitleScreen_AndMusicPlays" methodname="Tests_SkipTheTitleScreen_AndMusicPlays" classname="SpaceCleaner.Tests.PlayMode.M8SmokeTests" runstate="Runnable" seed="1890118397" result="Passed" start-time="2026-12-19 17:42:02Z" end-time="2026-12-19 17:42:04Z" duration="1.668441" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1116" name="M9SmokeTests" fullname="SpaceCleaner.Tests.PlayMode.M9SmokeTests" classname="SpaceCleaner.Tests.PlayMode.M9SmokeTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-19 17:42:04Z" end-time="2026-12-19 17:42:13Z" duration="9.342090" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1117" name="FullCargo_SlowsThePlayersJetpack" fullname="SpaceCleaner.Tests.PlayMode.M9SmokeTests.FullCargo_SlowsThePlayersJetpack" methodname="FullCargo_SlowsThePlayersJetpack" classname="SpaceCleaner.Tests.PlayMode.M9SmokeTests" runstate="Runnable" seed="293247699" result="Passed" start-time="2026-12-19 17:42:04Z" end-time="2026-12-19 17:42:05Z" duration="1.155827" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1118" name="HeavySector_ShowsBiggerPieces_AndThePromptShowsTheWeight" fullname="SpaceCleaner.Tests.PlayMode.M9SmokeTests.HeavySector_ShowsBiggerPieces_AndThePromptShowsTheWeight" methodname="HeavySector_ShowsBiggerPieces_AndThePromptShowsTheWeight" classname="SpaceCleaner.Tests.PlayMode.M9SmokeTests" runstate="Runnable" seed="636241607" result="Passed" start-time="2026-12-19 17:42:05Z" end-time="2026-12-19 17:42:06Z" duration="1.489613" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1119" name="Performance_InTheSatelliteBelt_IsMeasured" fullname="SpaceCleaner.Tests.PlayMode.M9SmokeTests.Performance_InTheSatelliteBelt_IsMeasured" methodname="Performance_InTheSatelliteBelt_IsMeasured" classname="SpaceCleaner.Tests.PlayMode.M9SmokeTests" runstate="Runnable" seed="1427129775" result="Passed" start-time="2026-12-19 17:42:06Z" end-time="2026-12-19 17:42:13Z" duration="6.693318" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[SpaceCleaner][Perf] Satellite belt: FPS 75 (avg 13.3 ms, worst 27.6 ms, 300 frames)   GC/frame 28.0 KB   chunks 60, objects 1200, far 22000
+]]></output>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1120" name="MagnetLockPlayTests" fullname="SpaceCleaner.Tests.PlayMode.MagnetLockPlayTests" classname="SpaceCleaner.Tests.PlayMode.MagnetLockPlayTests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-12-19 17:42:13Z" end-time="2026-12-19 17:42:25Z" duration="12.218437" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1125" name="ADroneTakingALockedPiece_EndsTheLock_NoDoubleCollection" fullname="SpaceCleaner.Tests.PlayMode.MagnetLockPlayTests.ADroneTakingALockedPiece_EndsTheLock_NoDoubleCollection" methodname="ADroneTakingALockedPiece_EndsTheLock_NoDoubleCollection" classname="SpaceCleaner.Tests.PlayMode.MagnetLockPlayTests" runstate="Runnable" seed="495230236" result="Passed" start-time="2026-12-19 17:42:13Z" end-time="2026-12-19 17:42:14Z" duration="1.197745" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1123" name="FastFlightPast_CapturesWhatTheConeSweptOver_AndItCatchesUp" fullname="SpaceCleaner.Tests.PlayMode.MagnetLockPlayTests.FastFlightPast_CapturesWhatTheConeSweptOver_AndItCatchesUp" methodname="FastFlightPast_CapturesWhatTheConeSweptOver_AndItCatchesUp" classname="SpaceCleaner.Tests.PlayMode.MagnetLockPlayTests" runstate="Runnable" seed="625465255" result="Passed" start-time="2026-12-19 17:42:14Z" end-time="2026-12-19 17:42:17Z" duration="3.078529" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1126" name="FullCargo_ReservesRoom_AndNeverOverfills" fullname="SpaceCleaner.Tests.PlayMode.MagnetLockPlayTests.FullCargo_ReservesRoom_AndNeverOverfills" methodname="FullCargo_ReservesRoom_AndNeverOverfills" classname="SpaceCleaner.Tests.PlayMode.MagnetLockPlayTests" runstate="Runnable" seed="504470889" result="Passed" start-time="2026-12-19 17:42:17Z" end-time="2026-12-19 17:42:19Z" duration="1.674698" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1121" name="LockedPiece_KeepsComing_AfterTheCameraTurnsAway" fullname="SpaceCleaner.Tests.PlayMode.MagnetLockPlayTests.LockedPiece_KeepsComing_AfterTheCameraTurnsAway" methodname="LockedPiece_KeepsComing_AfterTheCameraTurnsAway" classname="SpaceCleaner.Tests.PlayMode.MagnetLockPlayTests" runstate="Runnable" seed="1061683933" result="Passed" start-time="2026-12-19 17:42:19Z" end-time="2026-12-19 17:42:21Z" duration="2.572552" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1122" name="PieceBehindThePlayer_IsNeverCaptured" fullname="SpaceCleaner.Tests.PlayMode.MagnetLockPlayTests.PieceBehindThePlayer_IsNeverCaptured" methodname="PieceBehindThePlayer_IsNeverCaptured" classname="SpaceCleaner.Tests.PlayMode.MagnetLockPlayTests" runstate="Runnable" seed="262100817" result="Passed" start-time="2026-12-19 17:42:21Z" end-time="2026-12-19 17:42:24Z" duration="2.372180" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1124" name="ReleasingTheButton_OrSwitchingTool_LetsGo_WithoutLosingAnything" fullname="SpaceCleaner.Tests.PlayMode.MagnetLockPlayTests.ReleasingTheButton_OrSwitchingTool_LetsGo_WithoutLosingAnything" methodname="ReleasingTheButton_OrSwitchingTool_LetsGo_WithoutLosingAnything" classname="SpaceCleaner.Tests.PlayMode.MagnetLockPlayTests" runstate="Runnable" seed="1378059488" result="Passed" start-time="2026-12-19 17:42:24Z" end-time="2026-12-19 17:42:25Z" duration="1.317870" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1127" name="Owner16IntroSmokeTests" fullname="SpaceCleaner.Tests.PlayMode.Owner16IntroSmokeTests" classname="SpaceCleaner.Tests.PlayMode.Owner16IntroSmokeTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-19 17:42:25Z" end-time="2026-12-19 17:42:57Z" duration="31.643117" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1130" name="Esc_SkipsTheIntro_AndTheStoryStillFollows" fullname="SpaceCleaner.Tests.PlayMode.Owner16IntroSmokeTests.Esc_SkipsTheIntro_AndTheStoryStillFollows" methodname="Esc_SkipsTheIntro_AndTheStoryStillFollows" classname="SpaceCleaner.Tests.PlayMode.Owner16IntroSmokeTests" runstate="Runnable" seed="873167609" result="Passed" start-time="2026-12-19 17:42:25Z" end-time="2026-12-19 17:42:51Z" duration="25.741424" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1129" name="NewGame_ShowsTheCards_FreezesTheWorld_AndReadingThemThroughHandsOverControl" fullname="SpaceCleaner.Tests.PlayMode.Owner16IntroSmokeTests.NewGame_ShowsTheCards_FreezesTheWorld_AndReadingThemThroughHandsOverControl" methodname="NewGame_ShowsTheCards_FreezesTheWorld_AndReadingThemThroughHandsOverControl" classname="SpaceCleaner.Tests.PlayMode.Owner16IntroSmokeTests" runstate="Runnable" seed="1010060111" result="Passed" start-time="2026-12-19 17:42:51Z" end-time="2026-12-19 17:42:55Z" duration="4.439456" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1128" name="SandboxRuns_NeverShowTheIntro" fullname="SpaceCleaner.Tests.PlayMode.Owner16IntroSmokeTests.SandboxRuns_NeverShowTheIntro" methodname="SandboxRuns_NeverShowTheIntro" classname="SpaceCleaner.Tests.PlayMode.Owner16IntroSmokeTests" runstate="Runnable" seed="1802674220" result="Passed" start-time="2026-12-19 17:42:55Z" end-time="2026-12-19 17:42:57Z" duration="1.454632" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1131" name="PrototypeSmokeTests" fullname="SpaceCleaner.Tests.PlayMode.PrototypeSmokeTests" classname="SpaceCleaner.Tests.PlayMode.PrototypeSmokeTests" runstate="Runnable" testcasecount="13" result="Passed" start-time="2026-12-19 17:42:57Z" end-time="2026-12-19 17:43:29Z" duration="32.176642" total="13" passed="13" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1136" name="Flashlight_TogglesWithF" fullname="SpaceCleaner.Tests.PlayMode.PrototypeSmokeTests.Flashlight_TogglesWithF" methodname="Flashlight_TogglesWithF" classname="SpaceCleaner.Tests.PlayMode.PrototypeSmokeTests" runstate="Runnable" seed="1267846149" result="Passed" start-time="2026-12-19 17:42:57Z" end-time="2026-12-19 17:42:59Z" duration="2.433503" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1138" name="FullLoop_CollectToLimit_Recycle_BuyUpgrade" fullname="SpaceCleaner.Tests.PlayMode.PrototypeSmokeTests.FullLoop_CollectToLimit_Recycle_BuyUpgrade" methodname="FullLoop_CollectToLimit_Recycle_BuyUpgrade" classname="SpaceCleaner.Tests.PlayMode.PrototypeSmokeTests" runstate="Runnable" seed="362107221" result="Passed" start-time="2026-12-19 17:42:59Z" end-time="2026-12-19 17:43:01Z" duration="1.719566" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1137" name="LookingAtDebris_AndPressingE_CollectsIt" fullname="SpaceCleaner.Tests.PlayMode.PrototypeSmokeTests.LookingAtDebris_AndPressingE_CollectsIt" methodname="LookingAtDebris_AndPressingE_CollectsIt" classname="SpaceCleaner.Tests.PlayMode.PrototypeSmokeTests" runstate="Runnable" seed="237169028" result="Passed" start-time="2026-12-19 17:43:01Z" end-time="2026-12-19 17:43:03Z" duration="1.658153" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1134" name="MouseLook_ChangesYawAndPitch_WithoutRoll" fullname="SpaceCleaner.Tests.PlayMode.PrototypeSmokeTests.MouseLook_ChangesYawAndPitch_WithoutRoll" methodname="MouseLook_ChangesYawAndPitch_WithoutRoll" classname="SpaceCleaner.Tests.PlayMode.PrototypeSmokeTests" runstate="Runnable" seed="1038957822" result="Passed" start-time="2026-12-19 17:43:03Z" end-time="2026-12-19 17:43:04Z" duration="1.155061" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1143" name="NewGame_FromPauseMenu_ResetsEverything" fullname="SpaceCleaner.Tests.PlayMode.PrototypeSmokeTests.NewGame_FromPauseMenu_ResetsEverything" methodname="NewGame_FromPauseMenu_ResetsEverything" classname="SpaceCleaner.Tests.PlayMode.PrototypeSmokeTests" runstate="Runnable" seed="1336304900" result="Passed" start-time="2026-12-19 17:43:04Z" end-time="2026-12-19 17:43:05Z" duration="1.460682" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1141" name="Oxygen_DrainsOutside_AndRefillsInCapsule" fullname="SpaceCleaner.Tests.PlayMode.PrototypeSmokeTests.Oxygen_DrainsOutside_AndRefillsInCapsule" methodname="Oxygen_DrainsOutside_AndRefillsInCapsule" classname="SpaceCleaner.Tests.PlayMode.PrototypeSmokeTests" runstate="Runnable" seed="1305627100" result="Passed" start-time="2026-12-19 17:43:05Z" end-time="2026-12-19 17:43:08Z" duration="2.607275" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1140" name="OxygenRunsOut_PlayerRespawnsInCapsule_CarriedDebrisReturns" fullname="SpaceCleaner.Tests.PlayMode.PrototypeSmokeTests.OxygenRunsOut_PlayerRespawnsInCapsule_CarriedDebrisReturns" methodname="OxygenRunsOut_PlayerRespawnsInCapsule_CarriedDebrisReturns" classname="SpaceCleaner.Tests.PlayMode.PrototypeSmokeTests" runstate="Runnable" seed="1156318685" result="Passed" start-time="2026-12-19 17:43:08Z" end-time="2026-12-19 17:43:10Z" duration="2.413499" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1144" name="Pause_StopsOxygenAndMovement" fullname="SpaceCleaner.Tests.PlayMode.PrototypeSmokeTests.Pause_StopsOxygenAndMovement" methodname="Pause_StopsOxygenAndMovement" classname="SpaceCleaner.Tests.PlayMode.PrototypeSmokeTests" runstate="Runnable" seed="214290973" result="Passed" start-time="2026-12-19 17:43:10Z" end-time="2026-12-19 17:43:12Z" duration="1.705008" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1142" name="SaveAndRestart_RestoresProgress_WithoutRegeneratingCleanedDebris" fullname="SpaceCleaner.Tests.PlayMode.PrototypeSmokeTests.SaveAndRestart_RestoresProgress_WithoutRegeneratingCleanedDebris" methodname="SaveAndRestart_RestoresProgress_WithoutRegeneratingCleanedDebris" classname="SpaceCleaner.Tests.PlayMode.PrototypeSmokeTests" runstate="Runnable" seed="1459222422" result="Passed" start-time="2026-12-19 17:43:12Z" end-time="2026-12-19 17:43:14Z" duration="2.287585" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1135" name="SpaceAndCtrl_MoveVertically" fullname="SpaceCleaner.Tests.PlayMode.PrototypeSmokeTests.SpaceAndCtrl_MoveVertically" methodname="SpaceAndCtrl_MoveVertically" classname="SpaceCleaner.Tests.PlayMode.PrototypeSmokeTests" runstate="Runnable" seed="959274805" result="Passed" start-time="2026-12-19 17:43:14Z" end-time="2026-12-19 17:43:19Z" duration="4.604722" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1139" name="UsingTheIncineratorStation_WithE_RecyclesCargo" fullname="SpaceCleaner.Tests.PlayMode.PrototypeSmokeTests.UsingTheIncineratorStation_WithE_RecyclesCargo" methodname="UsingTheIncineratorStation_WithE_RecyclesCargo" classname="SpaceCleaner.Tests.PlayMode.PrototypeSmokeTests" runstate="Runnable" seed="2096060349" result="Passed" start-time="2026-12-19 17:43:19Z" end-time="2026-12-19 17:43:20Z" duration="1.164521" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1133" name="W_FlyesAlongLookDirection_ThenStabilizesWhenReleased" fullname="SpaceCleaner.Tests.PlayMode.PrototypeSmokeTests.W_FlyesAlongLookDirection_ThenStabilizesWhenReleased" methodname="W_FlyesAlongLookDirection_ThenStabilizesWhenReleased" classname="SpaceCleaner.Tests.PlayMode.PrototypeSmokeTests" runstate="Runnable" seed="54123046" result="Passed" start-time="2026-12-19 17:43:20Z" end-time="2026-12-19 17:43:28Z" duration="7.818301" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1132" name="World_StartsWith300Debris_AndAllCoreObjects" fullname="SpaceCleaner.Tests.PlayMode.PrototypeSmokeTests.World_StartsWith300Debris_AndAllCoreObjects" methodname="World_StartsWith300Debris_AndAllCoreObjects" classname="SpaceCleaner.Tests.PlayMode.PrototypeSmokeTests" runstate="Runnable" seed="1233634778" result="Passed" start-time="2026-12-19 17:43:28Z" end-time="2026-12-19 17:43:29Z" duration="1.136969" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1145" name="RealSceneSmokeTests" fullname="SpaceCleaner.Tests.PlayMode.RealSceneSmokeTests" classname="SpaceCleaner.Tests.PlayMode.RealSceneSmokeTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-19 17:43:29Z" end-time="2026-12-19 17:43:31Z" duration="1.512217" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1146" name="BuildScene_UsesTheCommittedConfig_AndTheCoreLoopWorks" fullname="SpaceCleaner.Tests.PlayMode.RealSceneSmokeTests.BuildScene_UsesTheCommittedConfig_AndTheCoreLoopWorks" methodname="BuildScene_UsesTheCommittedConfig_AndTheCoreLoopWorks" classname="SpaceCleaner.Tests.PlayMode.RealSceneSmokeTests" runstate="Runnable" seed="1278073533" result="Passed" start-time="2026-12-19 17:43:29Z" end-time="2026-12-19 17:43:31Z" duration="1.509565" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[Saving results to: C:/Users/pirne/AppData/LocalLow/SpaceCleanerTeam/SPACE CLEANER\TestResults.xml
+]]></output>
+              </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>
