@@ -6,11 +6,7 @@
 FONT|Play|Jonas Hecksher|SIL Open Font License 1.1|https://fonts.google.com/specimen/Play
 S01|SpaceShips Junk Yard ASSET (part1)|SebastianSosnowski|CC BY 4.0|https://sketchfab.com/3d-models/spaceships-junk-yard-asset-part1-c962c07f89c34e2a9d6714b3d408b878
 S02|SpaceShips Junk Yard ASSET (part2)|SebastianSosnowski|CC BY 4.0|https://sketchfab.com/3d-models/spaceships-junk-yard-asset-part2-f8fc1c20073448ccb4803335703c9129
-S30|BOLT & NUT|Davide Specchi|CC BY 4.0|https://sketchfab.com/3d-models/bolt-nut-33b7c89624114b8ea8adf6d194e98525
-S31|Gears|Cécile Amstad|CC BY 4.0|https://sketchfab.com/3d-models/gears-2426c5d9478142789e08f0c0e170dc53
 S37|Simple Oxygen Tank|Blender3D|CC BY 4.0|https://sketchfab.com/3d-models/simple-oxygen-tank-b549fd81fdae40948cfb4c36df8c230e
-S59|Mechanical Gears|fatih3105|CC BY 4.0|https://sketchfab.com/3d-models/mechanical-gears-df3bba07d9d548738d5d0777f95886a4
-S64|Sci-fi Battery|jorgenix|CC BY 4.0|https://sketchfab.com/3d-models/sci-fi-battery-0f239c137e2f4af9ba7e3efed603b671
 S65|Sci-fi Battery|andreas9343|CC BY 4.0|https://sketchfab.com/3d-models/sci-fi-battery-3057f7bfa48e42d2aa1bf213db6ee4e0
 S69|An old metal cup|Netiks|CC BY 4.0|https://sketchfab.com/3d-models/an-old-metal-cup-880d9ae0c16b4b59a3af97c93e0627a2
 S72|Weathered Wrench (Game Model)|Michael Makivic|CC BY 4.0|https://sketchfab.com/3d-models/weathered-wrench-game-model-66b29c557ce04bb0b14bdde2cc204a2f
@@ -34,8 +30,13 @@ S33|Sci-Fi Chair|Darren McNerney 3D|CC BY 4.0|https://sketchfab.com/3d-models/sc
 S63|Scifi Jetpack|iZnoGouD|CC BY 4.0|https://sketchfab.com/3d-models/scifi-jetpack-504eea572c214d9b92bc7d890a9a82ef
 S05|Simple 72 Cell Solar Panel|MechanicalOnion|CC BY 4.0|https://sketchfab.com/3d-models/simple-72-cell-solar-panel-a969548b7e3643f59bad10c7dd18199c
 S08|Sci-fi Space Transport Shuttle|Jungle Jim|CC BY 4.0|https://sketchfab.com/3d-models/sci-fi-space-transport-shuttle-e59fa8e5af4b4661a8f893ea0f612952
+# Full pass C - processing bay of the mother ship (proposal), 2026-12-19
+S36|Sci-Fi Reactor Core|Yewon Kim|CC BY 4.0|https://sketchfab.com/3d-models/sci-fi-reactor-core-a996292bc068406590b4ddd045f7bd19
+# First-person hands (owner-approved model), 2026-12-19
+RH01|Sci-Fi Robo Hand|erebus3d|CC BY 4.0|https://sketchfab.com/3d-models/sci-fi-robo-hand-fa86d3d3c2c9458ab47ae2238cf6dac2
 
 # Recorded sound effects (CC0 1.0, attribution not required, credited voluntarily), 2026-12-19
 SFX1|Sci-Fi Sounds|Kenney|CC0 1.0|https://opengameart.org/content/sci-fi-sounds
 SFX2|Interface Sounds|Kenney|CC0 1.0|https://opengameart.org/content/interface-sounds
+SFX3|Metal footsteps on concrete|Thimras|CC0 1.0|https://opengameart.org/content/metal-footsteps-on-concrete
 S15|Industrial Asset Pack (Free)|ForevereQ|CC BY 4.0|https://sketchfab.com/3d-models/industrial-asset-pack-free-94c5011772a84e8791779b342467f245

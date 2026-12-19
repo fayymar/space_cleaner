@@ -39,7 +39,7 @@ namespace SpaceCleaner.EditorTools.Art
             m.importTangents = ModelImporterTangents.CalculateMikk;
             m.generateSecondaryUV = false;
             m.weldVertices = true;
-            if (assetPath.Contains("/Models/Rigged/"))
+            if (assetPath.Contains("/Models/Rigged/") || assetPath.Contains("/Art/External/Hands/"))
             {
                 // A11: skinned EVA gloves. Bones are driven from code (ToolViewModel), no clips, no Animator.
                 m.animationType = ModelImporterAnimationType.Generic;

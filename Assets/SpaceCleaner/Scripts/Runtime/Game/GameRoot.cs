@@ -1512,6 +1512,12 @@ namespace SpaceCleaner.Gameplay
             _stageArt = CapsuleStageArt.Install(capsule != null ? capsule.transform : null, this);
             // full pass B: the mother ship's stage kits (visual only, follows GameSession.MothershipStage)
             _shipStageArt = ShipStageArt.Install(motherShip != null ? motherShip.transform : null, this);
+            // full pass C: the processing bay under the ship (proposal; equipment appears per installed module)
+            ProcessingBayView.Install(motherShip != null ? motherShip.transform : null, this);
+            // full pass C: recorded footsteps while walking under the ship's artificial gravity; room acoustics
+            Footsteps.Install(player, sfx);
+            SfxCompareBoard.Install(sfx); // only with -sc-sfx-ab (the owner's listening board)
+            RoomAcoustics.Install(capsule != null ? capsule.transform : null, motherShip != null ? motherShip.transform : null);
             // A12: side hatch (converts the walls of older scenes) and the side-on docking pose at the ship
             _hatch = CapsuleHatch.Install(capsule, this);
             if (motherShip != null && motherShip.DockPoint != null)

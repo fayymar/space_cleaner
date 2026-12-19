@@ -23,10 +23,12 @@ never ships.
 ## Sketchfab (CC BY 4.0) — wave A2
 
 Downloaded with the owner's API token on 2026-12-18; per-archive attributions in `docs/art/THIRD_PARTY_CREDITS_SKETCHFAB.md`.
-Shipped in a local build (wave A2 overlay): S01, S02 (SebastianSosnowski), S30 (Davide Specchi), S31 (Cécile Amstad),
-S37 (Blender3D), S59 (fatih3105), S64 (jorgenix), S65 (andreas9343), S69 (Netiks), S72 (Michael Makivic) — all CC BY 4.0
+Shipped in a local build (wave A2 overlay): S01, S02 (SebastianSosnowski),
+S37 (Blender3D), S65 (andreas9343), S69 (Netiks), S72 (Michael Makivic) — all CC BY 4.0
 (https://creativecommons.org/licenses/by/4.0/). Changes: individual parts extracted, decimated to a triangle budget, scaled and
-re-pivoted, textures downsized and repacked for URP Lit.
+re-pivoted, textures downsized and repacked for URP Lit. S64 (Sci-fi Battery, jorgenix) is on disk but excluded from the overlay
+since 2026-12-19 (three materials without texture maps); it is not shipped. For the same reason (materials with colour
+factors only) S30 (nut), S31 and S59 (gears) were excluded on 2026-12-19 (full pass C): those families use the Asset Factory models.
 
 ## Sketchfab (CC BY 4.0) — wave B (2026-12-19, branch `claude/full-pass-b`)
 
@@ -39,12 +41,25 @@ S24 (3dsofsan), S25 (Doverlock), S26 (Sheneigan), S33 (Darren McNerney 3D), S63 
 to the game's models; capsule and mother ship stage kits are placements of these unmodified parts; textures downsized and
 repacked for URP Lit. S35 (Sci-fi lab) is on disk but NOT used: its terms are conditional (third-party UI images on screens).
 
+## Sketchfab (CC BY 4.0) — first-person hands (2026-12-19)
+
+"Sci-Fi Robo Hand" by erebus3d (https://sketchfab.com/erebus3d),
+https://sketchfab.com/3d-models/sci-fi-robo-hand-fa86d3d3c2c9458ab47ae2238cf6dac2, CC BY 4.0
+(http://creativecommons.org/licenses/by/4.0/). Owner-approved model, downloaded with the owner's token through the official
+Sketchfab Download API. Changes (Tools/ExternalAssets/ea_robohand.py): forearm shortened, parts under 2.5 mm removed, decimated
+from 455k to 26k triangles, rescaled and re-framed, a skeleton and skin weights added, the right hand made as a mirror of the
+left, colours of the base map adjusted to the game's palette (the original map is kept alongside), maps repacked for URP Lit.
+
 ## Kenney sound packs (CC0 1.0) — recorded sound effects (2026-12-19)
 
 "Sci-Fi Sounds" and "Interface Sounds" by Kenney (www.kenney.nl), CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/),
 downloaded from OpenGameArt (https://opengameart.org/content/sci-fi-sounds, https://opengameart.org/content/interface-sounds;
 kenney.nl answered HTTP 403 to the download, not bypassed). 40 clips in `Assets/SpaceCleaner/Resources/Sfx/` with the original
-License.txt files. Attribution is not required; credited voluntarily.
+License.txt files. Attribution is not required; credited voluntarily. Full pass C adds two more clips of the same pack
+(spaceEngineSmall_000 = drone hum, spaceEngine_001 = station hum).
+
+"Metal footsteps on concrete" by Thimras, CC0 1.0, https://opengameart.org/content/metal-footsteps-on-concrete — 12 of the
+25 recordings unchanged in `Assets/SpaceCleaner/Resources/Sfx/Footstep/` (licence note alongside), credited voluntarily.
 
 ## Poly Haven (CC0 1.0 Universal) — https://polyhaven.com/license
 

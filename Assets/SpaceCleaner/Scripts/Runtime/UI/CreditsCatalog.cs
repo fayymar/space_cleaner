@@ -101,6 +101,28 @@ namespace SpaceCleaner.Gameplay
                 }
             }
 
+            foreach (var e in overlay.extras ?? new ExternalArtOverlay.Entry[0])
+            {
+                foreach (string id in SplitSourceIds(e?.sourceId))
+                {
+                    if (!ids.Contains(id))
+                    {
+                        ids.Add(id);
+                    }
+                }
+            }
+
+            if (overlay.hands != null && overlay.hands.right != null)
+            {
+                foreach (string id in SplitSourceIds(overlay.hands.sourceId))
+                {
+                    if (!ids.Contains(id))
+                    {
+                        ids.Add(id);
+                    }
+                }
+            }
+
             return ids;
         }
 

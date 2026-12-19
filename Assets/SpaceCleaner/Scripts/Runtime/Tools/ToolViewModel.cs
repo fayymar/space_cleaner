@@ -237,8 +237,8 @@ namespace SpaceCleaner.Gameplay
             _leftModel.localScale = Vector3.one * ViewScale;
 
             var art = ArtLibrary.Active;
-            _rigR = art != null ? EvaHandRig.Create(art.HandRightRig, _model, true, art) : null;
-            _rigL = art != null ? EvaHandRig.Create(art.HandLeftRig, _leftModel, false, art) : null;
+            _rigR = EvaHandRig.CreatePreferred(_model, true, art);
+            _rigL = EvaHandRig.CreatePreferred(_leftModel, false, art);
             PlaceRightRig(false);
             BuildWristScreen();
             BuildFillLight();

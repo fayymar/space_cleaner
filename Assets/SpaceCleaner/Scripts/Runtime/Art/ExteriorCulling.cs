@@ -34,6 +34,25 @@ namespace SpaceCleaner.Gameplay
             return c;
         }
 
+        /// <summary>More renderers that follow the hull (stage modules installed after the hull).</summary>
+        public void AddRenderers(IEnumerable<Renderer> more)
+        {
+            var list = new List<Renderer>(_hull);
+            foreach (var r in more)
+            {
+                if (r != null && !list.Contains(r))
+                {
+                    list.Add(r);
+                }
+            }
+
+            _hull = list.ToArray();
+            _applied = false;
+        }
+
+        /// <summary>Renderers currently switched by this component (tests).</summary>
+        public int RendererCount => _hull.Length;
+
         /// <summary>Local-space bounds of all renderers under <paramref name="t"/> (as seen from <paramref name="space"/>).</summary>
         public static Bounds LocalBounds(Transform space, Transform t, float pad)
         {

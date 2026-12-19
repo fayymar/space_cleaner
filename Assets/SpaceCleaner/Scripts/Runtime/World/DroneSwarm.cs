@@ -240,6 +240,8 @@ namespace SpaceCleaner.Gameplay
                     bodyRenderer.sharedMaterial = _droneMaterial;
                 }
 
+                SpatialHum.Attach(body, "Sfx/Loop_Drone", 0.32f, 1.55f + 0.05f * (_visuals.Count % 4), 28f); // full pass C: 3D rotor hum
+
                 var cargo = new GameObject("Cargo");
                 cargo.transform.SetParent(root.transform, false);
                 cargo.transform.localPosition = new Vector3(0f, -0.45f, 0f);

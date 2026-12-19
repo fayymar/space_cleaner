@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using SpaceCleaner.Core;
 using UnityEngine;
 
@@ -237,6 +237,7 @@ namespace SpaceCleaner.Gameplay
             _station = MakeModel("station:recycler", 0, "RecyclingStation", new Vector3(40f, 18f, 40f), collider: true);
             _station.transform.position = st.Position.ToVector3();
             _station.AddComponent<StationIntake>().Setup(_root);
+            SpatialHum.Attach(_station, "Sfx/Loop_Station", 0.5f, 0.85f, 120f); // full pass C: furnace and pumps at work
             var ringModel = MakeModel("station:recycler_ring", 0, "Ring", Vector3.zero, parent: _station.transform, fallback: false);
             _stationRing = ringModel != null ? ringModel.transform : null;
             _furnaceLights.Clear();
@@ -300,6 +301,7 @@ namespace SpaceCleaner.Gameplay
             if (_vessel == null)
             {
                 _vessel = MakeModel("vessel:salvage", 0, "SalvageVessel", new Vector3(24f, 14f, 70f), collider: true);
+                SpatialHum.Attach(_vessel, "Sfx/Amb_Engine", 0.45f, 0.7f, 150f); // full pass C: the vessel's engines
                 var lgo = new GameObject("EngineGlow");
                 lgo.transform.SetParent(_vessel.transform, false);
                 lgo.transform.localPosition = new Vector3(0f, 0f, -44f); // engine nozzles at z -41

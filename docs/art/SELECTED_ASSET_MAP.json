@@ -9,7 +9,7 @@
                  "registry_ids_missing_in_map":  [
 
                                                  ],
-                 "synced_utc":  "2026-12-19T06:26:35Z",
+                 "synced_utc":  "2026-12-19T09:26:45Z",
                  "synced_by":  "Tools/ExternalAssets/ea_registry_sync.ps1"
              },
     "entries":  [
@@ -564,7 +564,7 @@
                         "is_new_id":  false,
                         "status":  "INTEGRATED",
                         "note":  "WAVEA2: overlay family Debris_ElecBattery (hypothesis until the owner accepts it; OWNER_ACCEPTED 0)",
-                        "selected_source":  "S65,S64"
+                        "selected_source":  "S65"
                     },
                     {
                         "id":  "af_debris_elecchip",
@@ -1961,8 +1961,8 @@
                         "current_purpose":  "Capsule / mother-ship part",
                         "is_new_id":  false,
                         "status":  "INTEGRATED",
-                        "note":  "WAVEB: overlay family Capsule_Exterior (hypothesis until the owner accepts it; OWNER_ACCEPTED 0)",
-                        "selected_source":  "S07"
+                        "note":  "WAVEB: overlay family Capsule_Exterior_S08 (hypothesis until the owner accepts it; OWNER_ACCEPTED 0)",
+                        "selected_source":  "S08"
                     },
                     {
                         "id":  "af_capsule_hatchdoor",
@@ -2020,9 +2020,9 @@
                         "current_path":  "Assets/SpaceCleaner/Art/Models/Vessels/Capsule_Interior.fbx",
                         "current_purpose":  "Capsule / mother-ship part",
                         "is_new_id":  false,
-                        "status":  "DOWNLOADED",
-                        "note":  "candidates downloaded (S13;S14;S61); not integrated: no exact ready part of this type in the packs, or left for the owner\u0027s visual decision (see docs/FULL_PASS_B_REPORT.md)",
-                        "selected_source":  ""
+                        "status":  "INTEGRATED",
+                        "note":  "WAVED: overlay family Capsule_Interior (hypothesis until the owner accepts it; OWNER_ACCEPTED 0)",
+                        "selected_source":  "S13"
                     },
                     {
                         "id":  "af_capsule_seat",
@@ -2121,9 +2121,9 @@
                         "current_path":  "Assets/SpaceCleaner/Art/Models/Vessels/Ship_Interior.fbx",
                         "current_purpose":  "Capsule / mother-ship part",
                         "is_new_id":  false,
-                        "status":  "DOWNLOADED",
-                        "note":  "candidates downloaded (S13;S14;S61); not integrated: no exact ready part of this type in the packs, or left for the owner\u0027s visual decision (see docs/FULL_PASS_B_REPORT.md)",
-                        "selected_source":  ""
+                        "status":  "INTEGRATED",
+                        "note":  "WAVED: overlay family Ship_Interior (hypothesis until the owner accepts it; OWNER_ACCEPTED 0)",
+                        "selected_source":  "S13"
                     },
                     {
                         "id":  "af_ship_lab",
@@ -2202,8 +2202,8 @@
                         "current_purpose":  "M19 capsule stage I hull",
                         "is_new_id":  false,
                         "status":  "INTEGRATED",
-                        "note":  "WAVEB: overlay family Capsule_Exterior (hypothesis until the owner accepts it; OWNER_ACCEPTED 0)",
-                        "selected_source":  "S07"
+                        "note":  "WAVEB: overlay family Capsule_Exterior_S08 (hypothesis until the owner accepts it; OWNER_ACCEPTED 0)",
+                        "selected_source":  "S08"
                     },
                     {
                         "id":  "capsule_stage_2",
@@ -2841,8 +2841,8 @@
                         "current_purpose":  "Texture",
                         "is_new_id":  false,
                         "status":  "INTEGRATED",
-                        "note":  "WAVEB: overlay family Capsule_Exterior (hypothesis until the owner accepts it; OWNER_ACCEPTED 0)",
-                        "selected_source":  "S07"
+                        "note":  "WAVEB: overlay family Capsule_Exterior_S08 (hypothesis until the owner accepts it; OWNER_ACCEPTED 0)",
+                        "selected_source":  "S08"
                     },
                     {
                         "id":  "tex_capsule_exterior_emission",
@@ -2861,8 +2861,8 @@
                         "current_purpose":  "Texture",
                         "is_new_id":  false,
                         "status":  "INTEGRATED",
-                        "note":  "WAVEB: overlay family Capsule_Exterior (hypothesis until the owner accepts it; OWNER_ACCEPTED 0)",
-                        "selected_source":  "S07"
+                        "note":  "WAVEB: overlay family Capsule_Exterior_S08 (hypothesis until the owner accepts it; OWNER_ACCEPTED 0)",
+                        "selected_source":  "S08"
                     },
                     {
                         "id":  "tex_capsule_exterior_metallicsmoothness",
@@ -2881,8 +2881,8 @@
                         "current_purpose":  "Texture",
                         "is_new_id":  false,
                         "status":  "INTEGRATED",
-                        "note":  "WAVEB: overlay family Capsule_Exterior (hypothesis until the owner accepts it; OWNER_ACCEPTED 0)",
-                        "selected_source":  "S07"
+                        "note":  "WAVEB: overlay family Capsule_Exterior_S08 (hypothesis until the owner accepts it; OWNER_ACCEPTED 0)",
+                        "selected_source":  "S08"
                     },
                     {
                         "id":  "tex_capsule_exterior_normal",
@@ -2901,8 +2901,8 @@
                         "current_purpose":  "Texture",
                         "is_new_id":  false,
                         "status":  "INTEGRATED",
-                        "note":  "WAVEB: overlay family Capsule_Exterior (hypothesis until the owner accepts it; OWNER_ACCEPTED 0)",
-                        "selected_source":  "S07"
+                        "note":  "WAVEB: overlay family Capsule_Exterior_S08 (hypothesis until the owner accepts it; OWNER_ACCEPTED 0)",
+                        "selected_source":  "S08"
                     },
                     {
                         "id":  "tex_capsule_exterior_occlusion",
@@ -2921,8 +2921,8 @@
                         "current_purpose":  "Texture",
                         "is_new_id":  false,
                         "status":  "INTEGRATED",
-                        "note":  "WAVEB: overlay family Capsule_Exterior (hypothesis until the owner accepts it; OWNER_ACCEPTED 0)",
-                        "selected_source":  "S07"
+                        "note":  "WAVEB: overlay family Capsule_Exterior_S08 (hypothesis until the owner accepts it; OWNER_ACCEPTED 0)",
+                        "selected_source":  "S08"
                     },
                     {
                         "id":  "tex_capsule_hatchdoor_basecolor",
@@ -6351,8 +6351,8 @@
                         "current_purpose":  "Material",
                         "is_new_id":  false,
                         "status":  "INTEGRATED",
-                        "note":  "WAVEB: overlay family Capsule_Exterior (hypothesis until the owner accepts it; OWNER_ACCEPTED 0)",
-                        "selected_source":  "S07"
+                        "note":  "WAVEB: overlay family Capsule_Exterior_S08 (hypothesis until the owner accepts it; OWNER_ACCEPTED 0)",
+                        "selected_source":  "S08"
                     },
                     {
                         "id":  "mat_sc_hero_capsule_hatchdoor_0",
@@ -8496,8 +8496,8 @@
                         "current_purpose":  "Внешний блокинг капсулы, не интерьер и не коллайдер.",
                         "is_new_id":  false,
                         "status":  "INTEGRATED",
-                        "note":  "WAVEB: overlay family Capsule_Exterior (hypothesis until the owner accepts it; OWNER_ACCEPTED 0)",
-                        "selected_source":  "S07"
+                        "note":  "WAVEB: overlay family Capsule_Exterior_S08 (hypothesis until the owner accepts it; OWNER_ACCEPTED 0)",
+                        "selected_source":  "S08"
                     },
                     {
                         "id":  "kit_capsule_stage_02",

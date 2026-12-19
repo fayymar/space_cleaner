@@ -48,21 +48,81 @@ REF_BOX = None
 MAT_SRC = {}  # Blender material name -> the glTF it came from (kits mix several packs in one mesh)
 
 
-def build_pieces(pieces, cache_root, mats_json_by_src, name):
+def hull_bvh(fbx_path):
+    """BVH of the LOD0 mesh(es) of a vessel hull FBX (Blender axes), for snapping kit pieces onto it."""
+    from mathutils.bvhtree import BVHTree
+    before = set(bpy.context.scene.objects)
+    bpy.ops.import_scene.fbx(filepath=fbx_path)
+    new = [o for o in bpy.context.scene.objects if o not in before]
+    meshes = [o for o in new if o.type == "MESH" and ("LOD0" in o.name or "LOD" not in o.name)]
+    verts, polys = [], []
+    for o in meshes:
+        base = len(verts)
+        verts.extend([o.matrix_world @ v.co for v in o.data.vertices])
+        polys.extend([tuple(base + i for i in p.vertices) for p in o.data.polygons])
+    for o in new:
+        bpy.data.objects.remove(o, do_unlink=True)
+    print("EA_SNAP_HULL %s: %d meshes, %d tris" % (os.path.basename(fbx_path), len(meshes), len(polys)))
+    return BVHTree.FromPolygons(verts, polys) if polys else None
+
+
+def snap_onto(part, bvh, direction, gap=0.02, max_dist=60.0):
+    """Moves a placed piece along `direction` until it touches the hull (the nearest hit of rays cast from its vertices).
+    Returns the distance moved, or None when nothing is hit (the piece stays where it was)."""
+    d = Vector(direction).normalized()
+    vs = part.data.vertices
+    step = max(1, len(vs) // 3000)
+    best = None
+    for i in range(0, len(vs), step):
+        hit = bvh.ray_cast(part.matrix_world @ vs[i].co + d * 1e-4, d, max_dist)
+        if hit[0] is not None and (best is None or hit[3] < best):
+            best = hit[3]
+    if best is None:
+        return None
+    move = max(0.0, best - gap)
+    part.data.transform(Matrix.Translation(d * move))
+    part.data.update()
+    return move
+
+
+def build_pieces(pieces, cache_root, mats_json_by_src, name, snap_hull=None):
     """A kit variant: several ready-made parts, each scaled to `size` (longest edge, m), rotated by `rot` and placed at
-    `pos` (Blender axes, in the space of the vessel the kit is mounted on), joined into one mesh. Only placement of
-    existing geometry; nothing is modelled."""
+    `pos` (Blender axes, in the space of the vessel the kit is mounted on), joined into one mesh. A piece with `snap`
+    (a direction) is then moved along it until it touches the vessel's hull (`snap_hull` = that hull's FBX), so no
+    module floats free of the hull. Only placement of existing geometry; nothing is modelled."""
     objs = []
+    templates = {}
+    bvh = hull_bvh(snap_hull) if snap_hull and any(pc.get("snap") for pc in pieces) else None
     for i, pc in enumerate(pieces):
         src = os.path.join(cache_root, pc["src"].replace("/", os.sep))
         if src not in mats_json_by_src:
             mats_json_by_src[src] = P.gltf_materials(src)
-        part = join(import_parts(src, pc.get("parts")), "%s_piece%d" % (name, i))
+        key = (src, tuple(pc.get("parts") or []))
+        if key not in templates:   # tiled kits reuse one part hundreds of times: import it once
+            templates[key] = join(import_parts(src, pc.get("parts")), "%s_tpl%d" % (name, len(templates)))
+        tpl = templates[key]
+        part = tpl.copy()
+        part.data = tpl.data.copy()
+        part.name = part.data.name = "%s_piece%d" % (name, i)
+        bpy.context.scene.collection.objects.link(part)
         rotate(part, pc.get("rot"))
-        apply_scale(part, pc["size"] / max(part.dimensions))
+        if pc.get("box"):
+            # modular panels: fitted to an exact rectangle (wall / floor tiling); a stretch of a flat ready-made panel
+            mn, mx = world_box(part)
+            d = mx - mn
+            bx = pc["box"]
+            part.data.transform(Matrix.Diagonal(Vector((bx[0] / max(d.x, 1e-6), bx[1] / max(d.y, 1e-6), bx[2] / max(d.z, 1e-6), 1.0))))
+            part.data.update()
+        else:
+            apply_scale(part, pc["size"] / max(part.dimensions))
         mn, mx = world_box(part)
         part.data.transform(Matrix.Translation(Vector(pc["pos"]) - (mn + mx) / 2.0))
         part.data.update()
+        if pc.get("snap") and bvh is not None:
+            moved = snap_onto(part, bvh, pc["snap"])
+            mn, mx = world_box(part)
+            print("EA_SNAP %s piece%d %s: moved %s -> centre %s" % (name, i, pc["src"].split("/")[1],
+                  "%.2f m" % moved if moved is not None else "NOTHING HIT (left in place)", tuple(round(c, 2) for c in (mn + mx) / 2)))
         objs.append(part)
         if pc.get("mirror_x"):  # the same part again on the other side (X mirrored)
             cp = part.copy()
@@ -72,6 +132,8 @@ def build_pieces(pieces, cache_root, mats_json_by_src, name):
             cp.data.flip_normals()
             cp.data.update()
             objs.append(cp)
+    for tpl in templates.values():
+        bpy.data.objects.remove(tpl, do_unlink=True)
     ob = join(objs, name)
     ob["src_path"] = os.path.join(cache_root, pieces[0]["src"].replace("/", os.sep))
     return ob
@@ -210,7 +272,30 @@ def lod_copy(ob, name, cap):
     return cp
 
 
-def convert_materials(fam, cache_root, out_dir, used, mats_json_by_src, size):
+def restyle_base(path, style):
+    """Full pass C, owner requirement 3 (one visual language): recolour a copied base map in place.
+    'orbitex_light' = active Orbitex equipment: dark neutral surfaces -> light grey panels (detail kept through luminance),
+    saturated light lines kept (blue functional lighting). 'derelict' = abandoned: darker, warmer, desaturated grime."""
+    import numpy as np
+    img, px = P.load_pixels(path)
+    rgb = px[..., :3]
+    lum = rgb @ np.array([0.299, 0.587, 0.114])
+    mx, mn = rgb.max(-1), rgb.min(-1)
+    sat = np.where(mx > 1e-4, (mx - mn) / np.maximum(mx, 1e-4), 0)
+    out = rgb.copy()
+    if style == "orbitex_light":
+        neutral = sat < 0.3
+        g = np.clip(0.62 + 0.9 * lum, 0, 0.86)
+        out[neutral] = np.stack([g, g, g * 1.015], -1)[neutral]
+    elif style == "derelict":
+        grey = lum[..., None]
+        out = (rgb * 0.45 + grey * 0.55) * np.array([0.62, 0.56, 0.48])
+    px[..., :3] = np.clip(out, 0, 1)
+    P.save_px(px, path, srgb=True)
+    bpy.data.images.remove(img)
+
+
+def convert_materials(fam, cache_root, out_dir, used, mats_json_by_src, size, style=None):
     recs = {}
     for (src, name) in sorted(used):
         info = mats_json_by_src[src].get(name) or mats_json_by_src[src].get(name.split(".")[0])
@@ -222,6 +307,8 @@ def convert_materials(fam, cache_root, out_dir, used, mats_json_by_src, size):
             if info["base"]:
                 rec["base"] = tag + "_BaseMap.png"
                 P.copy_as_png(info["base"], os.path.join(out_dir, rec["base"]), size, True)
+                if style:
+                    restyle_base(os.path.join(out_dir, rec["base"]), style)
             if info["normal"]:
                 rec["normal"] = tag + "_Normal.png"
                 P.copy_as_png(info["normal"], os.path.join(out_dir, rec["normal"]), size, False)
@@ -243,7 +330,9 @@ def process_family(f, root, cache_root, out_root):
     variants = []
     for vi, v in enumerate(f["variants"]):
         if "pieces" in v:
-            variants.append(build_pieces(v["pieces"], cache_root, mats_json_by_src, "%s_V%d_LOD0" % (fam, vi)))
+            hull = f.get("snap_hull")
+            variants.append(build_pieces(v["pieces"], cache_root, mats_json_by_src, "%s_V%d_LOD0" % (fam, vi),
+                                         os.path.join(root, hull.replace("/", os.sep)) if hull else None))
             continue
         src = os.path.join(cache_root, v["src"].replace("/", os.sep))
         if src not in mats_json_by_src:
@@ -297,7 +386,7 @@ def process_family(f, root, cache_root, out_root):
                 used.add((MAT_SRC.get(n, src), n))
             objs.append(cp)
             meta_objs.append(dict(name=cp.name, variant=vi, lod=li, triangles=t, materials=names, part=f["variants"][vi].get("parts")))
-    recs = convert_materials(fam, cache_root, out_dir, used, mats_json_by_src, f.get("tex_size", 512))
+    recs = convert_materials(fam, cache_root, out_dir, used, mats_json_by_src, f.get("tex_size", 512), f.get("style"))
     # side-file material list in a stable order; objects reference by name
     mats_out = [recs[k2] for k2 in sorted(recs)]
     bpy.ops.object.select_all(action="DESELECT")
@@ -311,7 +400,8 @@ def process_family(f, root, cache_root, out_root):
         use_mesh_modifiers=True, use_tspace=False, use_triangles=True, use_custom_props=False, add_leaf_bones=False,
         bake_anim=False, path_mode="STRIP", embed_textures=False)
     dims0 = variants[0].dimensions
-    meta = dict(id=f["id"], family=fam, role=f["role"], source_id=f["source_id"], source_title=f.get("source_title", ""),
+    meta = dict(id=f["id"], family=fam, label=f.get("label", fam), hide_from_inside=bool(f.get("hide_from_inside", False)),
+                extra=bool(f.get("extra", False)), role=f["role"], source_id=f["source_id"], source_title=f.get("source_title", ""),
                 fbx=fam + ".fbx", ref_model=ref_name, ref_longest_m=round(ref_len, 4), ref_triangles=ref_tris, scale_k=round(k, 5),
                 v0_size_unity_xyz=[round(dims0.x, 4), round(dims0.z, 4), round(dims0.y, 4)], tex_size=f.get("tex_size", 512),
                 objects=meta_objs, materials=mats_out)

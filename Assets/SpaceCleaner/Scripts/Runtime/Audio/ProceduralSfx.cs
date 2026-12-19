@@ -92,6 +92,9 @@ namespace SpaceCleaner.Gameplay
 
         /// <summary>Owner requirement 2: a tool winds down (stop phase after its working loop).</summary>
         ToolStop = 33,
+
+        /// <summary>Full pass C: one footstep on the ship's deck (recorded: Resources/Sfx/Footstep).</summary>
+        Footstep = 34,
     }
 
     /// <summary>Sounds that play while a tool is working.</summary>
@@ -516,6 +519,9 @@ namespace SpaceCleaner.Gameplay
             _clips[(int)SfxKind.ToolStop] = Make("sfx_tool_stop", 0.3f, t =>
                 Tone(t, Mathf.Lerp(420f, 90f, t / 0.26f)) * 0.12f * Mathf.Clamp01(1f - t / 0.26f)
                 + (t > 0.26f ? Noise(t) * 0.18f * Env(t - 0.26f, 0.04f, 0.001f) : 0f));
+            // full pass C: a soft boot thud on metal (fallback when the recorded steps are absent or -sc-sfx-synth)
+            _clips[(int)SfxKind.Footstep] = Make("sfx_footstep", 0.14f, t =>
+                (Tone(t, Mathf.Lerp(150f, 70f, t / 0.12f)) * 0.3f + Noise(t) * 0.12f) * Env(t, 0.1f, 0.003f));
             _clips[(int)SfxKind.MailChime] = Make("sfx_mail_chime", 0.6f, t =>
                 Tone(t, 988f) * 0.12f * Env(t, 0.28f, 0.006f)
                 + (t > 0.16f ? Tone(t, 1319f) * 0.10f * Env(t - 0.16f, 0.42f, 0.006f) : 0f));
@@ -592,6 +598,43 @@ namespace SpaceCleaner.Gameplay
 
             return src;
         }
+
+        /// <summary>
+        /// Full pass C: the owner's A/B listening board (-sc-sfx-ab): plays the synthesised clip or the recorded variant
+        /// <paramref name="variant"/> of a kind directly (no bus limits, no merging). Returns the clip name, or null.
+        /// </summary>
+        public string PlayForComparison(SfxKind kind, bool recorded, int variant)
+        {
+            EnsureClips();
+            AudioClip clip;
+            if (recorded)
+            {
+                var set = Resources.LoadAll<AudioClip>("Sfx/" + kind);
+                if (set == null || set.Length == 0)
+                {
+                    return null;
+                }
+
+                System.Array.Sort(set, (a, b) => string.CompareOrdinal(a.name, b.name));
+                clip = set[Mathf.Abs(variant) % set.Length];
+            }
+            else
+            {
+                clip = _clips[(int)kind];
+            }
+
+            if (clip == null)
+            {
+                return null;
+            }
+
+            _source = _source != null ? _source : GetComponent<AudioSource>();
+            _source.PlayOneShot(clip, volume * AudioMix.Gain(AudioMix.BusOf(kind)));
+            return clip.name;
+        }
+
+        /// <summary>Recorded files available for a kind in Resources (whatever -sc-sfx-synth says).</summary>
+        public static int RecordedFiles(SfxKind kind) => Resources.LoadAll<AudioClip>("Sfx/" + kind).Length;
 
         /// <summary>Tests: recorded variants loaded for a kind (0 = the synthesised clip is used).</summary>
         public int RecordedCount(SfxKind kind)

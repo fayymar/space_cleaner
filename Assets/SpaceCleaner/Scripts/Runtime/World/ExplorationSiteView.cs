@@ -68,7 +68,56 @@ namespace SpaceCleaner.Gameplay
                     l.enabled = siteId != null && (s.GetSiteSystems(siteId) & SiteSystems.Lights) != 0;
                 }
             }
+
+            // full pass C: the walkable pod follows its systems too (emergency red on power, air on pressure)
+            foreach (var p in _pods)
+            {
+                if (p.Root == null)
+                {
+                    continue;
+                }
+
+                var sys = s.GetSiteSystems(p.SiteId);
+                bool power = (sys & SiteSystems.Power) != 0, lights = (sys & SiteSystems.Lights) != 0;
+                foreach (var e in p.Emergency)
+                {
+                    if (e != null)
+                    {
+                        e.enabled = power && !lights;
+                    }
+                }
+
+                foreach (var c in p.Cabin)
+                {
+                    if (c != null)
+                    {
+                        c.enabled = lights;
+                    }
+                }
+
+                if (p.Air != null)
+                {
+                    p.Air.enabled = (sys & SiteSystems.Pressure) != 0;
+                }
+            }
+
+            _pods.RemoveAll(p => p.Root == null);
         }
+
+        /// <summary>A walkable derelict pod: its lights and air, switched from the session's site systems.</summary>
+        public sealed class PodState
+        {
+            public string SiteId;
+            public GameObject Root;
+            public readonly List<Light> Emergency = new List<Light>();
+            public readonly List<Light> Cabin = new List<Light>();
+            public OxygenZone Air;
+        }
+
+        private readonly List<PodState> _pods = new List<PodState>();
+
+        /// <summary>Tests and capture tools: the pod of a site, or null.</summary>
+        public PodState Pod(string siteId) => _pods.Find(p => p.SiteId == siteId && p.Root != null);
 
         /// <summary>Art role of the derelict hulk of an exploration site (optional; placeholder primitives without it).</summary>
         public const string HulkRole = "site:hulk";
@@ -79,6 +128,11 @@ namespace SpaceCleaner.Gameplay
             root.transform.SetParent(transform, false);
             root.transform.position = new Vector3(site.X, site.Y, site.Z);
             root.transform.rotation = Quaternion.Euler(12f, 35f, 8f); // adrift
+            if (site.Kind == SiteKind.EscapePod)
+            {
+                _pods.Add(ExplorationPodBuilder.Build(site, root.transform));
+                return root;
+            }
 
             // placeholder hulk: a dented cylinder with an open hatch ring (PLACEHOLDER, not final art)
             var hull = Primitive(PrimitiveType.Capsule, root.transform, "Placeholder_Hull", new Vector3(0f, 0f, 0f), new Vector3(2.2f, 1.7f, 2.2f), new Color(0.45f, 0.42f, 0.38f));

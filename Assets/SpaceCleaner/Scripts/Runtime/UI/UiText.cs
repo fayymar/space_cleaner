@@ -93,6 +93,9 @@ namespace SpaceCleaner.Gameplay
         public static string ShopNow(string effect) => T("сейчас: ", "now: ") + effect;
         public static string ShipZoneLabel => T("Корабль", "Ship");
         public static string CapsuleZoneLabel => T("Капсула", "Capsule");
+
+        /// <summary>Full pass C: the pressurised cabin of a derelict once its pressure is restored.</summary>
+        public static string SiteZoneLabel => T("Отсек «Пустельги-4»", "Kestrel-4 cabin");
         public static string InventoryTitle => T("Грузовой отсек", "Cargo hold");
         public static string InventoryEmpty => T("Пусто", "Empty");
         public static string UpgradesTitle => T("Улучшения", "Upgrades");
