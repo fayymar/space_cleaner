@@ -14,6 +14,14 @@ namespace SpaceCleaner.Gameplay
     {
         private IEnumerator PassC(GameRoot root, string tag)
         {
+            if (root.TitleOpen)
+            {
+                root.CloseTitle();
+            }
+
+            _input = new ScriptedInputSource();
+            root.Input.SetSource(_input);
+            yield return Frames(60);
             var cap = root.Capsule.transform;
             Vector3 c = cap.position;
             ExternalArtOverlay.SetEnabled(true);

@@ -63,6 +63,7 @@ function Run-Game([string]$api, [string]$step) {
         $args2 = @("-force-$api", '-sc-stress', $sd, '-sc-stress-targets', '1000', '-sc-stress-seconds', '1', '-sc-stress-label', $step,
             '-screen-width', '1280', '-screen-height', '720', '-screen-fullscreen', '0', '-logFile', $log)
     }
+    $args2 = @($args2 | ForEach-Object { if ($_ -match ' ') { '"' + $_ + '"' } else { $_ } })   # Start-Process does not quote paths with spaces
     $t0 = Get-Date
     $p = Start-Process -FilePath (Join-Path $install 'SpaceCleaner.exe') -ArgumentList $args2 -PassThru
     if (-not $p.WaitForExit(600000)) { $p.Kill(); $code = 'TIMEOUT' } else { $code = $p.ExitCode }
