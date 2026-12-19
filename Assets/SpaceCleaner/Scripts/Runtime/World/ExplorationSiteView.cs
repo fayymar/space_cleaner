@@ -70,6 +70,9 @@ namespace SpaceCleaner.Gameplay
             }
         }
 
+        /// <summary>Art role of the derelict hulk of an exploration site (optional; placeholder primitives without it).</summary>
+        public const string HulkRole = "site:hulk";
+
         private GameObject Build(SiteDefinition site)
         {
             var root = new GameObject(site.Id);
@@ -80,8 +83,18 @@ namespace SpaceCleaner.Gameplay
             // placeholder hulk: a dented cylinder with an open hatch ring (PLACEHOLDER, not final art)
             var hull = Primitive(PrimitiveType.Capsule, root.transform, "Placeholder_Hull", new Vector3(0f, 0f, 0f), new Vector3(2.2f, 1.7f, 2.2f), new Color(0.45f, 0.42f, 0.38f));
             hull.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            Primitive(PrimitiveType.Cylinder, root.transform, "Placeholder_HatchRing", new Vector3(0f, 0f, 1.75f), new Vector3(1.1f, 0.06f, 1.1f), new Color(0.85f, 0.45f, 0.1f))
-                .transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            var ring = Primitive(PrimitiveType.Cylinder, root.transform, "Placeholder_HatchRing", new Vector3(0f, 0f, 1.75f), new Vector3(1.1f, 0.06f, 1.1f), new Color(0.85f, 0.45f, 0.1f));
+            ring.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+
+            // full pass B: a ready-made derelict (external overlay role "site:hulk") replaces the placeholder's look;
+            // the placeholder keeps its colliders, the repair panels and finds stay where they are
+            var art = ArtLibrary.Active;
+            if (art != null && art.Find(HulkRole) != null)
+            {
+                ArtDressing.AddModel(root.transform, art, HulkRole, Vector3.zero, Quaternion.identity, true).name = "Hulk";
+                hull.GetComponent<Renderer>().enabled = false;
+                ring.GetComponent<Renderer>().enabled = false;
+            }
 
             int i = 0;
             foreach (var repair in site.Repairs)

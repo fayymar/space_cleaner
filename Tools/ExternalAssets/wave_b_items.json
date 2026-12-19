@@ -36,33 +36,6 @@
                                       ]
                      },
                      {
-                         "id":  "af_capsule_console",
-                         "family":  "Capsule_Console",
-                         "role":  "capsule:console",
-                         "source_id":  "S35",
-                         "source_title":  "Sci-fi lab",
-                         "ref_fbx":  "Assets/SpaceCleaner/Art/Models/Vessels/Capsule_Console.fbx",
-                         "fit":  "box",
-                         "anchor":  "ref_bottom",
-                         "rot":  [
-                                     0,
-                                     0,
-                                     90
-                                 ],
-                         "tex_size":  1024,
-                         "lod_tris":  [
-                                          6000
-                                      ],
-                         "variants":  [
-                                          {
-                                              "src":  "manual/S35/scene.gltf",
-                                              "parts":  [
-                                                            "=Object_3"
-                                                        ]
-                                          }
-                                      ]
-                     },
-                     {
                          "id":  "af_capsule_seat",
                          "family":  "Capsule_Seat",
                          "role":  "capsule:seat",
@@ -87,28 +60,6 @@
                                                             "!=Wheels_low__0",
                                                             "!=Baselow_low__0",
                                                             "!=Adjust_low__0"
-                                                        ]
-                                          }
-                                      ]
-                     },
-                     {
-                         "id":  "af_capsule_incinerator",
-                         "family":  "Capsule_Incinerator",
-                         "role":  "capsule:incinerator",
-                         "source_id":  "S36",
-                         "source_title":  "Sci-Fi Reactor Core",
-                         "ref_fbx":  "Assets/SpaceCleaner/Art/Models/Vessels/Capsule_Incinerator.fbx",
-                         "fit":  "box",
-                         "anchor":  "ref_center",
-                         "tex_size":  1024,
-                         "lod_tris":  [
-                                          6000
-                                      ],
-                         "variants":  [
-                                          {
-                                              "src":  "manual/S36/scene.gltf",
-                                              "parts":  [
-                                                            "=defaultMaterial.001"
                                                         ]
                                           }
                                       ]
@@ -420,6 +371,94 @@
                                       ]
                      },
                      {
+                         "id":  "af_site_hulk",
+                         "family":  "Site_Hulk",
+                         "role":  "site:hulk",
+                         "source_id":  "S08",
+                         "source_title":  "Sci-fi Space Transport Shuttle",
+                         "ref_fbx":  "Assets/SpaceCleaner/Art/Models/Wrecks/Wreck_FuelTank.fbx",
+                         "fit":  "longest",
+                         "size_factor":  1.1,
+                         "anchor":  "centre",
+                         "rot":  [
+                                     0,
+                                     0,
+                                     90
+                                 ],
+                         "tex_size":  1024,
+                         "lod_tris":  [
+                                          14000,
+                                          5000,
+                                          1800
+                                      ],
+                         "variants":  [
+                                          {
+                                              "src":  "manual/S08/scene.gltf",
+                                              "parts":  [
+
+                                                        ]
+                                          }
+                                      ]
+                     },
+                     {
+                         "id":  "af_equip_towcontainer",
+                         "family":  "Equip_TowContainer",
+                         "role":  "equip:tow_container",
+                         "source_id":  "S17",
+                         "source_title":  "Sci-Fi Container",
+                         "ref_fbx":  "Assets/SpaceCleaner/Art/Models/Equipment/Equip_TowContainer.fbx",
+                         "fit":  "box",
+                         "anchor":  "ref_center",
+                         "rot":  [
+                                     0,
+                                     0,
+                                     90
+                                 ],
+                         "tex_size":  1024,
+                         "lod_tris":  [
+                                          9000,
+                                          4000,
+                                          1500
+                                      ],
+                         "variants":  [
+                                          {
+                                              "src":  "manual/S17/scene.gltf",
+                                              "parts":  [
+
+                                                        ]
+                                          }
+                                      ]
+                     },
+                     {
+                         "id":  "af_wreck_fueltank",
+                         "family":  "Wreck_FuelTank",
+                         "role":  "wreck_body:1",
+                         "source_id":  "S01",
+                         "source_title":  "SpaceShips Junk Yard Part 1",
+                         "ref_fbx":  "Assets/SpaceCleaner/Art/Models/Wrecks/Wreck_FuelTank.fbx",
+                         "fit":  "longest",
+                         "anchor":  "centre",
+                         "tex_size":  1024,
+                         "lod_tris":  [
+                                          480,
+                                          300
+                                      ],
+                         "variants":  [
+                                          {
+                                              "src":  "manual/S01/scene.gltf",
+                                              "parts":  [
+                                                            "=Tank01 000_Material #0_0"
+                                                        ]
+                                          },
+                                          {
+                                              "src":  "manual/S01/scene.gltf",
+                                              "parts":  [
+                                                            "=Tank01 051_Material #0_0"
+                                                        ]
+                                          }
+                                      ]
+                     },
+                     {
                          "id":  "af_capsule_stage2",
                          "family":  "Capsule_Stage2",
                          "role":  "capsule:stage2",
@@ -429,30 +468,46 @@
                          "fit":  "kit",
                          "tex_size":  1024,
                          "lod_tris":  [
-                                          9000,
-                                          3500,
-                                          1300
+                                          2600,
+                                          1200,
+                                          500
                                       ],
                          "variants":  [
                                           {
                                               "pieces":  [
                                                              {
-                                                                 "mirror_x":  true,
-                                                                 "src":  "manual/S01/scene.gltf",
                                                                  "pos":  [
                                                                              -3.95,
                                                                              0.1,
                                                                              -0.8
                                                                          ],
-                                                                 "parts":  [
-                                                                               "=Tank01 000_Material #0_0"
-                                                                           ],
+                                                                 "size":  3.2,
                                                                  "rot":  [
                                                                              90,
                                                                              0,
                                                                              0
                                                                          ],
-                                                                 "size":  3.2
+                                                                 "parts":  [
+                                                                               "=Tank01 000_Material #0_0"
+                                                                           ],
+                                                                 "src":  "manual/S01/scene.gltf"
+                                                             },
+                                                             {
+                                                                 "pos":  [
+                                                                             -2.9,
+                                                                             0.3,
+                                                                             2.6
+                                                                         ],
+                                                                 "size":  2.4,
+                                                                 "rot":  [
+                                                                             90,
+                                                                             0,
+                                                                             0
+                                                                         ],
+                                                                 "parts":  [
+                                                                               "=Tank01 000_Material #0_0"
+                                                                           ],
+                                                                 "src":  "manual/S01/scene.gltf"
                                                              },
                                                              {
                                                                  "pos":  [
@@ -488,22 +543,38 @@
                                           {
                                               "pieces":  [
                                                              {
-                                                                 "mirror_x":  true,
-                                                                 "src":  "manual/S01/scene.gltf",
                                                                  "pos":  [
                                                                              -3.95,
                                                                              0.1,
                                                                              -0.8
                                                                          ],
-                                                                 "parts":  [
-                                                                               "=Tank01 000_Material #0_0"
-                                                                           ],
+                                                                 "size":  3.2,
                                                                  "rot":  [
                                                                              90,
                                                                              0,
                                                                              0
                                                                          ],
-                                                                 "size":  3.2
+                                                                 "parts":  [
+                                                                               "=Tank01 000_Material #0_0"
+                                                                           ],
+                                                                 "src":  "manual/S01/scene.gltf"
+                                                             },
+                                                             {
+                                                                 "pos":  [
+                                                                             -2.9,
+                                                                             0.3,
+                                                                             2.6
+                                                                         ],
+                                                                 "size":  2.4,
+                                                                 "rot":  [
+                                                                             90,
+                                                                             0,
+                                                                             0
+                                                                         ],
+                                                                 "parts":  [
+                                                                               "=Tank01 000_Material #0_0"
+                                                                           ],
+                                                                 "src":  "manual/S01/scene.gltf"
                                                              },
                                                              {
                                                                  "pos":  [
@@ -530,22 +601,38 @@
                                                                  "src":  "manual/S17/scene.gltf"
                                                              },
                                                              {
-                                                                 "mirror_x":  true,
-                                                                 "src":  "manual/S02/scene.gltf",
                                                                  "pos":  [
-                                                                             -1.5,
-                                                                             -4.25,
-                                                                             0.4
+                                                                             -1.4,
+                                                                             -2.4,
+                                                                             -2.9
                                                                          ],
-                                                                 "parts":  [
-                                                                               "=Engine01 002_2_0"
-                                                                           ],
+                                                                 "size":  1.3,
                                                                  "rot":  [
                                                                              0,
                                                                              0,
                                                                              90
                                                                          ],
-                                                                 "size":  1.3
+                                                                 "parts":  [
+                                                                               "=Engine01 002_2_0"
+                                                                           ],
+                                                                 "src":  "manual/S02/scene.gltf"
+                                                             },
+                                                             {
+                                                                 "pos":  [
+                                                                             -2.9,
+                                                                             -2.4,
+                                                                             -2
+                                                                         ],
+                                                                 "size":  1.3,
+                                                                 "rot":  [
+                                                                             0,
+                                                                             0,
+                                                                             90
+                                                                         ],
+                                                                 "parts":  [
+                                                                               "=Engine01 003_2_0"
+                                                                           ],
+                                                                 "src":  "manual/S02/scene.gltf"
                                                              }
                                                          ]
                                           }
@@ -561,30 +648,46 @@
                          "fit":  "kit",
                          "tex_size":  1024,
                          "lod_tris":  [
-                                          9000,
-                                          3500,
-                                          1300
+                                          12000,
+                                          4500,
+                                          1800
                                       ],
                          "variants":  [
                                           {
                                               "pieces":  [
                                                              {
-                                                                 "mirror_x":  true,
-                                                                 "src":  "manual/S01/scene.gltf",
                                                                  "pos":  [
                                                                              -3.95,
                                                                              0.1,
                                                                              -0.8
                                                                          ],
-                                                                 "parts":  [
-                                                                               "=Tank01 000_Material #0_0"
-                                                                           ],
+                                                                 "size":  3.2,
                                                                  "rot":  [
                                                                              90,
                                                                              0,
                                                                              0
                                                                          ],
-                                                                 "size":  3.2
+                                                                 "parts":  [
+                                                                               "=Tank01 000_Material #0_0"
+                                                                           ],
+                                                                 "src":  "manual/S01/scene.gltf"
+                                                             },
+                                                             {
+                                                                 "pos":  [
+                                                                             -2.9,
+                                                                             0.3,
+                                                                             2.6
+                                                                         ],
+                                                                 "size":  2.4,
+                                                                 "rot":  [
+                                                                             90,
+                                                                             0,
+                                                                             0
+                                                                         ],
+                                                                 "parts":  [
+                                                                               "=Tank01 000_Material #0_0"
+                                                                           ],
+                                                                 "src":  "manual/S01/scene.gltf"
                                                              },
                                                              {
                                                                  "pos":  [
@@ -611,22 +714,38 @@
                                                                  "src":  "manual/S17/scene.gltf"
                                                              },
                                                              {
-                                                                 "mirror_x":  true,
-                                                                 "src":  "manual/S02/scene.gltf",
                                                                  "pos":  [
-                                                                             -1.5,
-                                                                             -4.25,
-                                                                             0.4
+                                                                             -1.4,
+                                                                             -2.4,
+                                                                             -2.9
                                                                          ],
-                                                                 "parts":  [
-                                                                               "=Engine01 002_2_0"
-                                                                           ],
+                                                                 "size":  1.3,
                                                                  "rot":  [
                                                                              0,
                                                                              0,
                                                                              90
                                                                          ],
-                                                                 "size":  1.3
+                                                                 "parts":  [
+                                                                               "=Engine01 002_2_0"
+                                                                           ],
+                                                                 "src":  "manual/S02/scene.gltf"
+                                                             },
+                                                             {
+                                                                 "pos":  [
+                                                                             -2.9,
+                                                                             -2.4,
+                                                                             -2
+                                                                         ],
+                                                                 "size":  1.3,
+                                                                 "rot":  [
+                                                                             0,
+                                                                             0,
+                                                                             90
+                                                                         ],
+                                                                 "parts":  [
+                                                                               "=Engine01 003_2_0"
+                                                                           ],
+                                                                 "src":  "manual/S02/scene.gltf"
                                                              },
                                                              {
                                                                  "pos":  [
@@ -635,7 +754,18 @@
                                                                              1.2
                                                                          ],
                                                                  "size":  3.6,
-                                                                 "mirror_x":  true,
+                                                                 "parts":  [
+
+                                                                           ],
+                                                                 "src":  "manual/S05/scene.gltf"
+                                                             },
+                                                             {
+                                                                 "pos":  [
+                                                                             -1.2,
+                                                                             1.2,
+                                                                             4.6
+                                                                         ],
+                                                                 "size":  3,
                                                                  "parts":  [
 
                                                                            ],
@@ -656,6 +786,224 @@
                                                          ]
                                           }
                                       ]
+                     },
+                     {
+                         "id":  "af_ship_stage2",
+                         "family":  "Ship_Stage2",
+                         "role":  "ship:stage2",
+                         "source_id":  "S17,S04",
+                         "source_title":  "kit of ready-made parts (Sci-Fi Container, satellite, Industrial Asset Pack, SpaceShips Junk Yard, Solar Panel, Space Station)",
+                         "ref_fbx":  "Assets/SpaceCleaner/Art/Models/Vessels/Ship_Exterior.fbx",
+                         "fit":  "kit",
+                         "tex_size":  1024,
+                         "lod_tris":  [
+                                          9000,
+                                          3500,
+                                          1300
+                                      ],
+                         "variants":  [
+                                          {
+                                              "pieces":  [
+                                                             {
+                                                                 "pos":  [
+                                                                             -6,
+                                                                             12,
+                                                                             19.6
+                                                                         ],
+                                                                 "size":  9,
+                                                                 "mirror_x":  true,
+                                                                 "parts":  [
+
+                                                                           ],
+                                                                 "src":  "manual/S17/scene.gltf"
+                                                             },
+                                                             {
+                                                                 "pos":  [
+                                                                             10,
+                                                                             20,
+                                                                             19
+                                                                         ],
+                                                                 "size":  10,
+                                                                 "parts":  [
+
+                                                                           ],
+                                                                 "src":  "manual/S04/scene.gltf"
+                                                             }
+                                                         ]
+                                          }
+                                      ]
+                     },
+                     {
+                         "id":  "af_ship_stage3",
+                         "family":  "Ship_Stage3",
+                         "role":  "ship:stage3",
+                         "source_id":  "S17,S04,S15,S01",
+                         "source_title":  "kit of ready-made parts (Sci-Fi Container, satellite, Industrial Asset Pack, SpaceShips Junk Yard, Solar Panel, Space Station)",
+                         "ref_fbx":  "Assets/SpaceCleaner/Art/Models/Vessels/Ship_Exterior.fbx",
+                         "fit":  "kit",
+                         "tex_size":  1024,
+                         "lod_tris":  [
+                                          20000,
+                                          8000,
+                                          3000
+                                      ],
+                         "variants":  [
+                                          {
+                                              "pieces":  [
+                                                             {
+                                                                 "pos":  [
+                                                                             -6,
+                                                                             12,
+                                                                             19.6
+                                                                         ],
+                                                                 "size":  9,
+                                                                 "mirror_x":  true,
+                                                                 "parts":  [
+
+                                                                           ],
+                                                                 "src":  "manual/S17/scene.gltf"
+                                                             },
+                                                             {
+                                                                 "pos":  [
+                                                                             10,
+                                                                             20,
+                                                                             19
+                                                                         ],
+                                                                 "size":  10,
+                                                                 "parts":  [
+
+                                                                           ],
+                                                                 "src":  "manual/S04/scene.gltf"
+                                                             },
+                                                             {
+                                                                 "pos":  [
+                                                                             -19,
+                                                                             14,
+                                                                             2
+                                                                         ],
+                                                                 "size":  13,
+                                                                 "mirror_x":  true,
+                                                                 "parts":  [
+                                                                               "=Cylinder.023_Material.001_0"
+                                                                           ],
+                                                                 "src":  "manual/S15/scene.gltf"
+                                                             },
+                                                             {
+                                                                 "pos":  [
+                                                                             0,
+                                                                             30,
+                                                                             -13
+                                                                         ],
+                                                                 "size":  14,
+                                                                 "parts":  [
+                                                                               "=Scaffold01 062_Material #0_0"
+                                                                           ],
+                                                                 "src":  "manual/S01/scene.gltf"
+                                                             }
+                                                         ]
+                                          }
+                                      ]
+                     },
+                     {
+                         "id":  "af_ship_stage4",
+                         "family":  "Ship_Stage4",
+                         "role":  "ship:stage4",
+                         "source_id":  "S17,S04,S15,S01,S05,S12",
+                         "source_title":  "kit of ready-made parts (Sci-Fi Container, satellite, Industrial Asset Pack, SpaceShips Junk Yard, Solar Panel, Space Station)",
+                         "ref_fbx":  "Assets/SpaceCleaner/Art/Models/Vessels/Ship_Exterior.fbx",
+                         "fit":  "kit",
+                         "tex_size":  1024,
+                         "lod_tris":  [
+                                          24000,
+                                          9000,
+                                          3500
+                                      ],
+                         "variants":  [
+                                          {
+                                              "pieces":  [
+                                                             {
+                                                                 "pos":  [
+                                                                             -6,
+                                                                             12,
+                                                                             19.6
+                                                                         ],
+                                                                 "size":  9,
+                                                                 "mirror_x":  true,
+                                                                 "parts":  [
+
+                                                                           ],
+                                                                 "src":  "manual/S17/scene.gltf"
+                                                             },
+                                                             {
+                                                                 "pos":  [
+                                                                             10,
+                                                                             20,
+                                                                             19
+                                                                         ],
+                                                                 "size":  10,
+                                                                 "parts":  [
+
+                                                                           ],
+                                                                 "src":  "manual/S04/scene.gltf"
+                                                             },
+                                                             {
+                                                                 "pos":  [
+                                                                             -19,
+                                                                             14,
+                                                                             2
+                                                                         ],
+                                                                 "size":  13,
+                                                                 "mirror_x":  true,
+                                                                 "parts":  [
+                                                                               "=Cylinder.023_Material.001_0"
+                                                                           ],
+                                                                 "src":  "manual/S15/scene.gltf"
+                                                             },
+                                                             {
+                                                                 "pos":  [
+                                                                             0,
+                                                                             30,
+                                                                             -13
+                                                                         ],
+                                                                 "size":  14,
+                                                                 "parts":  [
+                                                                               "=Scaffold01 062_Material #0_0"
+                                                                           ],
+                                                                 "src":  "manual/S01/scene.gltf"
+                                                             },
+                                                             {
+                                                                 "pos":  [
+                                                                             -33,
+                                                                             6,
+                                                                             8
+                                                                         ],
+                                                                 "size":  24,
+                                                                 "mirror_x":  true,
+                                                                 "parts":  [
+
+                                                                           ],
+                                                                 "src":  "manual/S05/scene.gltf"
+                                                             },
+                                                             {
+                                                                 "pos":  [
+                                                                             0,
+                                                                             44,
+                                                                             4
+                                                                         ],
+                                                                 "size":  16,
+                                                                 "parts":  [
+                                                                               "=Station_space_station_0"
+                                                                           ],
+                                                                 "src":  "manual/S12/scene.gltf"
+                                                             }
+                                                         ]
+                                          }
+                                      ]
                      }
-                 ]
+                 ],
+    "_removed_2026_12_19":  {
+                                "Capsule_Incinerator":  "GAP in the selection (no ready candidate): a stand-in (S36 reactor core) is not allowed; the Asset Factory incinerator stays",
+                                "Capsule_Console_S35":  "S35 terms are conditional (only the author\u0027s own models; the lab screens use third-party UI images): replaced by S16 terminal",
+                                "Capsule_Console":  "S35 conditional terms; the S16 terminal (only candidate left) is 0.55 m wide against a 2.1 m pilot desk: the Asset Factory console stays"
+                            }
 }

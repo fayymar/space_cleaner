@@ -740,6 +740,13 @@ namespace SpaceCleaner.Gameplay
                 SetStatus(line++, UiText.DroneStatus(s.BusyDroneCount, s.DroneCount, s.DronesCanWork, _root.IsTraveling, s.DroneDeliveredUnits), HudPalette.OffWhite);
             }
 
+            // owner requirement 11: the tracked (primary) assignment and its progress, always in view
+            string tracker = UiText.QuestTracker(s);
+            if (tracker != null)
+            {
+                SetStatus(line++, tracker, HudPalette.OffWhite);
+            }
+
             int hazardSector = _root.CurrentSector;
             var hazardDef = s.GetSectorHazards(hazardSector);
             if (s.RadiationDose > 0 || (hazardDef != null && hazardDef.RadiationPerSecond > 0))

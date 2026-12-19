@@ -151,7 +151,8 @@ namespace SpaceCleaner.Gameplay
         public void Play(SfxKind kind, float extraVolume)
         {
             EnsureClips();
-            var clip = _clips[(int)kind];
+            var rec = _recorded[(int)kind];
+            var clip = rec != null && rec.Length > 0 ? rec[_plays % rec.Length] : _clips[(int)kind];
             if (clip == null)
             {
                 return;
@@ -407,7 +408,7 @@ namespace SpaceCleaner.Gameplay
                     src.loop = true;
                     src.spatialBlend = 0f;
                     src.volume = volume * 0.5f * _scale;
-                    src.clip = _loopClips[i];
+                    src.clip = _recordedLoops != null && _recordedLoops[i] != null ? _recordedLoops[i] : _loopClips[i];
                     _loops[i] = src;
                 }
             }
@@ -526,6 +527,117 @@ namespace SpaceCleaner.Gameplay
             _loopClips[(int)SfxLoop.WinchReel] = Make("loop_winch_reel", 0.5f, t => (Square(t, 180f) * 0.08f + Tone(t, 360f) * 0.18f + Noise(t) * 0.05f) * (0.8f + 0.2f * Tone(t, 12f)));
             _loopClips[(int)SfxLoop.Gravity] = Make("loop_gravity", 1f, t => (Tone(t, 55f) * 0.45f + Tone(t, 110f) * 0.2f + Tone(t, 880f) * 0.04f * Tone(t, 3f)) * (0.7f + 0.3f * Tone(t, 2f)));
             _loopClips[(int)SfxLoop.Shredder] = Make("loop_shredder", 0.5f, t => (Noise(t) * 0.4f * (0.6f + 0.4f * Square(t, 18f)) + Square(t, 70f) * 0.1f) * 0.8f);
+            LoadRecorded();
+        }
+
+        /// <summary>Full pass B: the command line flag <c>-sc-sfx-synth</c> keeps the synthesised sounds only (A/B listening).</summary>
+        public static bool RecordedEnabled = !System.Array.Exists(System.Environment.GetCommandLineArgs(), a => a == "-sc-sfx-synth");
+
+        private AudioClip[][] _recorded;
+        private AudioClip[] _recordedLoops;
+
+        private AudioSource _vent;
+        private AudioSource _engine;
+
+        /// <summary>Tests: the ambience beds that are playing right now.</summary>
+        public bool VentPlaying => _vent != null && _vent.isPlaying;
+
+        public bool EnginePlaying => _engine != null && _engine.isPlaying;
+
+        /// <summary>
+        /// Owner requirement 2 (full pass B): recorded ambience beds — the ventilation hum of a pressurised room (capsule
+        /// cabin, ship) and the capsule engine while the autopilot flies. Quiet, on the effects volume; silent without the
+        /// recorded files (Resources/Sfx/Amb_Vent, Amb_Engine). Cheap to call every frame.
+        /// </summary>
+        public void SetAmbience(bool inAir, bool traveling)
+        {
+            EnsureClips();
+            _vent = Bed(_vent, "Amb_Vent", inAir, 0.22f);
+            _engine = Bed(_engine, "Amb_Engine", traveling, 0.35f);
+        }
+
+        private AudioSource Bed(AudioSource src, string folder, bool on, float level)
+        {
+            if (src == null)
+            {
+                if (!on || !RecordedEnabled)
+                {
+                    return null;
+                }
+
+                var clips = Resources.LoadAll<AudioClip>("Sfx/" + folder);
+                if (clips == null || clips.Length == 0)
+                {
+                    return null;
+                }
+
+                var go = new GameObject(folder);
+                go.transform.SetParent(transform, false);
+                src = go.AddComponent<AudioSource>();
+                src.playOnAwake = false;
+                src.loop = true;
+                src.spatialBlend = 0f;
+                src.clip = clips[0];
+            }
+
+            src.volume = volume * level * _scale;
+            if (on && !src.isPlaying)
+            {
+                src.Play();
+            }
+            else if (!on && src.isPlaying)
+            {
+                src.Stop();
+            }
+
+            return src;
+        }
+
+        /// <summary>Tests: recorded variants loaded for a kind (0 = the synthesised clip is used).</summary>
+        public int RecordedCount(SfxKind kind)
+        {
+            EnsureClips();
+            return _recorded[(int)kind]?.Length ?? 0;
+        }
+
+        /// <summary>
+        /// Full pass B: recorded CC0 sounds (Kenney "Sci-Fi Sounds" and "Interface Sounds", Resources/Sfx/&lt;SfxKind&gt;/ and
+        /// Resources/Sfx/Loop_&lt;SfxLoop&gt;/) replace the synthesised clip of their kind; several files = variants played in turn.
+        /// Kinds without files (alarms, radio, mail chime, ending, scan ping) keep their designed synthetic signal. The
+        /// recorded clips are assets: they are never destroyed with the component (only the generated ones are).
+        /// </summary>
+        private void LoadRecorded()
+        {
+            _recorded = new AudioClip[_clips.Length][];
+            _recordedLoops = new AudioClip[_loopClips.Length];
+            if (!RecordedEnabled)
+            {
+                return;
+            }
+
+            foreach (SfxKind k in System.Enum.GetValues(typeof(SfxKind)))
+            {
+                var found = Resources.LoadAll<AudioClip>("Sfx/" + k);
+                if (found != null && found.Length > 0)
+                {
+                    System.Array.Sort(found, (a, b) => string.CompareOrdinal(a.name, b.name));
+                    _recorded[(int)k] = found;
+                }
+            }
+
+            foreach (SfxLoop l in System.Enum.GetValues(typeof(SfxLoop)))
+            {
+                if (l == SfxLoop.None)
+                {
+                    continue;
+                }
+
+                var found = Resources.LoadAll<AudioClip>("Sfx/Loop_" + l);
+                if (found != null && found.Length > 0)
+                {
+                    _recordedLoops[(int)l] = found[0];
+                }
+            }
         }
 
         /// <summary>M11: the generated clips (about 2 MB) are freed with the component (every PlayMode test made new ones).</summary>

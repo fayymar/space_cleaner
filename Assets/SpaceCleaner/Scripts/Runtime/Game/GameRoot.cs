@@ -1469,6 +1469,11 @@ namespace SpaceCleaner.Gameplay
         /// <summary>Art V1 wave C: the capsule stage kits (null without art).</summary>
         public CapsuleStageArt StageArt => _stageArt;
 
+        private ShipStageArt _shipStageArt;
+
+        /// <summary>Full pass B: the mother ship stage kits (null without them).</summary>
+        public ShipStageArt ShipStageArt => _shipStageArt;
+
         /// <summary>
         /// A12 save compatibility: the capsule's entrance moved from the back to the side, and the capsule now docks
         /// side-on. A saved position that was inside the cabin of the OLD docking pose, or that now overlaps solid
@@ -1505,6 +1510,8 @@ namespace SpaceCleaner.Gameplay
             ArtDressing.DressShip(motherShip != null ? motherShip.transform : null);
             // Art V1 wave C: capsule development stage kits (visual only, follows GameSession.CapsuleStage)
             _stageArt = CapsuleStageArt.Install(capsule != null ? capsule.transform : null, this);
+            // full pass B: the mother ship's stage kits (visual only, follows GameSession.MothershipStage)
+            _shipStageArt = ShipStageArt.Install(motherShip != null ? motherShip.transform : null, this);
             // A12: side hatch (converts the walls of older scenes) and the side-on docking pose at the ship
             _hatch = CapsuleHatch.Install(capsule, this);
             if (motherShip != null && motherShip.DockPoint != null)

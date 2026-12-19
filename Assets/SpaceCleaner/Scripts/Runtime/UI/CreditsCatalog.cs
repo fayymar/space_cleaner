@@ -15,6 +15,11 @@ namespace SpaceCleaner.Gameplay
         public const string ResourceName = "Credits";
         public const string AlwaysId = "FONT";
 
+        /// <summary>Full pass B: recorded sound packs (Resources/Sfx) ship in every build; their ids start with this.</summary>
+        public const string SoundPrefix = "SFX";
+
+        public static bool IsSound(Item it) => it != null && it.Id != null && it.Id.StartsWith(SoundPrefix, System.StringComparison.Ordinal);
+
         public sealed class Item
         {
             public string Id, Title, Author, Licence, Url;
@@ -133,7 +138,7 @@ namespace SpaceCleaner.Gameplay
             var list = new List<Item>();
             foreach (var it in catalog)
             {
-                if (it.Id == AlwaysId)
+                if (it.Id == AlwaysId || IsSound(it))
                 {
                     list.Add(it);
                 }

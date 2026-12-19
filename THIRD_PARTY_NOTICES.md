@@ -28,6 +28,24 @@ S37 (Blender3D), S59 (fatih3105), S64 (jorgenix), S65 (andreas9343), S69 (Netiks
 (https://creativecommons.org/licenses/by/4.0/). Changes: individual parts extracted, decimated to a triangle budget, scaled and
 re-pivoted, textures downsized and repacked for URP Lit.
 
+## Sketchfab (CC BY 4.0) — wave B (2026-12-19, branch `claude/full-pass-b`)
+
+Same archives (owner's token, 2026-12-18). Shipped in a local build (wave B overlay; every line is also in
+`Assets/SpaceCleaner/Resources/Credits.txt` and on the in-game Credits screen):
+S04 (DOM), S05 (MechanicalOnion), S06 (blaice), S07 (kunyong_Chen), S08 (Jungle Jim), S10 (Vaportrash), S12 (FPSunreal),
+S14 (Seesha), S15 (ForevereQ), S16 (skald98), S17 (EdwinCGStudio),
+S24 (3dsofsan), S25 (Doverlock), S26 (Sheneigan), S33 (Darren McNerney 3D), S63 (iZnoGouD) — all CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). Changes: parts extracted or excluded, decimated, rotated, scaled and re-pivoted
+to the game's models; capsule and mother ship stage kits are placements of these unmodified parts; textures downsized and
+repacked for URP Lit. S35 (Sci-fi lab) is on disk but NOT used: its terms are conditional (third-party UI images on screens).
+
+## Kenney sound packs (CC0 1.0) — recorded sound effects (2026-12-19)
+
+"Sci-Fi Sounds" and "Interface Sounds" by Kenney (www.kenney.nl), CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/),
+downloaded from OpenGameArt (https://opengameart.org/content/sci-fi-sounds, https://opengameart.org/content/interface-sounds;
+kenney.nl answered HTTP 403 to the download, not bypassed). 40 clips in `Assets/SpaceCleaner/Resources/Sfx/` with the original
+License.txt files. Attribution is not required; credited voluntarily.
+
 ## Poly Haven (CC0 1.0 Universal) — https://polyhaven.com/license
 
 CC0: no attribution required; credited here voluntarily. Assets evaluated in the pilot (all by the authors named by the

@@ -31,7 +31,11 @@ S24|Sci-Fi Camera Drone|3dsofsan|CC BY 4.0|https://sketchfab.com/3d-models/sci-f
 S25|Scifi Drone|Doverlock|CC BY 4.0|https://sketchfab.com/3d-models/scifi-drone-290de0f82e9e4e4b9a8ae6524311a8db
 S26|Futuristic Cargo Drone|Sheneigan|CC BY 4.0|https://sketchfab.com/3d-models/futuristic-cargo-drone-00ae2c7c273448338d84b45fc35d3f9c
 S33|Sci-Fi Chair|Darren McNerney 3D|CC BY 4.0|https://sketchfab.com/3d-models/sci-fi-chair-9baa114707d9443cbcc7e165c6081c78
-S35|Sci-fi lab|Agata Wilczek|CC BY 4.0|https://sketchfab.com/3d-models/sci-fi-lab-a676e149e343403bb5e57686f3d31da5
-S36|Sci-Fi Reactor Core|Yewon Kim|CC BY 4.0|https://sketchfab.com/3d-models/sci-fi-reactor-core-a996292bc068406590b4ddd045f7bd19
 S63|Scifi Jetpack|iZnoGouD|CC BY 4.0|https://sketchfab.com/3d-models/scifi-jetpack-504eea572c214d9b92bc7d890a9a82ef
 S05|Simple 72 Cell Solar Panel|MechanicalOnion|CC BY 4.0|https://sketchfab.com/3d-models/simple-72-cell-solar-panel-a969548b7e3643f59bad10c7dd18199c
+S08|Sci-fi Space Transport Shuttle|Jungle Jim|CC BY 4.0|https://sketchfab.com/3d-models/sci-fi-space-transport-shuttle-e59fa8e5af4b4661a8f893ea0f612952
+
+# Recorded sound effects (CC0 1.0, attribution not required, credited voluntarily), 2026-12-19
+SFX1|Sci-Fi Sounds|Kenney|CC0 1.0|https://opengameart.org/content/sci-fi-sounds
+SFX2|Interface Sounds|Kenney|CC0 1.0|https://opengameart.org/content/interface-sounds
+S15|Industrial Asset Pack (Free)|ForevereQ|CC BY 4.0|https://sketchfab.com/3d-models/industrial-asset-pack-free-94c5011772a84e8791779b342467f245
