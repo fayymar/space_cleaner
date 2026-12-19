@@ -580,7 +580,7 @@
      ]
     }
    ],
-   "snap_hull": "Assets/SpaceCleaner/Art/Models/Vessels/Capsule_Exterior.fbx",
+   "snap_hull": "Assets/SpaceCleaner/Art/External/PassD/Capsule_Hull_PD/Capsule_Hull_PD.fbx",
    "style": "orbitex_light"
   },
   {
@@ -723,7 +723,7 @@
      ]
     }
    ],
-   "snap_hull": "Assets/SpaceCleaner/Art/Models/Vessels/Capsule_Exterior.fbx",
+   "snap_hull": "Assets/SpaceCleaner/Art/External/PassD/Capsule_Hull_PD/Capsule_Hull_PD.fbx",
    "style": "orbitex_light"
   },
   {
@@ -913,7 +913,7 @@
      ]
     }
    ],
-   "snap_hull": "Assets/SpaceCleaner/Art/Models/Vessels/Capsule_Exterior.fbx",
+   "snap_hull": "Assets/SpaceCleaner/Art/External/PassD/Capsule_Hull_PD/Capsule_Hull_PD.fbx",
    "style": "orbitex_light"
   },
   {
@@ -967,7 +967,7 @@
      ]
     }
    ],
-   "snap_hull": "Assets/SpaceCleaner/Art/Models/Vessels/Ship_Exterior.fbx",
+   "snap_hull": "Assets/SpaceCleaner/Art/External/PassD/Ship_Hull_PD/Ship_Hull_PD.fbx",
    "_note_2026_12_19c": "full pass C: re-placed around the default hull and snapped onto it (no free-floating modules); the docking corridor (Unity z -8..0, |x| < 3) stays clear",
    "style": "orbitex_light"
   },
@@ -1057,7 +1057,7 @@
      ]
     }
    ],
-   "snap_hull": "Assets/SpaceCleaner/Art/Models/Vessels/Ship_Exterior.fbx",
+   "snap_hull": "Assets/SpaceCleaner/Art/External/PassD/Ship_Hull_PD/Ship_Hull_PD.fbx",
    "_note_2026_12_19c": "full pass C: re-placed around the default hull and snapped onto it (no free-floating modules); the docking corridor (Unity z -8..0, |x| < 3) stays clear",
    "style": "orbitex_light"
   },
@@ -1180,7 +1180,7 @@
      ]
     }
    ],
-   "snap_hull": "Assets/SpaceCleaner/Art/Models/Vessels/Ship_Exterior.fbx",
+   "snap_hull": "Assets/SpaceCleaner/Art/External/PassD/Ship_Hull_PD/Ship_Hull_PD.fbx",
    "_note_2026_12_19c": "full pass C: re-placed around the default hull and snapped onto it (no free-floating modules); the docking corridor (Unity z -8..0, |x| < 3) stays clear",
    "style": "orbitex_light"
   },

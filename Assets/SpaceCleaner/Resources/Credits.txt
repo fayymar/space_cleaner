@@ -32,6 +32,10 @@ S05|Simple 72 Cell Solar Panel|MechanicalOnion|CC BY 4.0|https://sketchfab.com/3
 S08|Sci-fi Space Transport Shuttle|Jungle Jim|CC BY 4.0|https://sketchfab.com/3d-models/sci-fi-space-transport-shuttle-e59fa8e5af4b4661a8f893ea0f612952
 # Full pass C - processing bay of the mother ship (proposal), 2026-12-19
 S36|Sci-Fi Reactor Core|Yewon Kim|CC BY 4.0|https://sketchfab.com/3d-models/sci-fi-reactor-core-a996292bc068406590b4ddd045f7bd19
+# Full pass D - capsule and mother-ship hulls assembled from modular sections, 2026-12-19
+D01|Modular Hallway Straight Type 01|Inditrion Dradnon|CC BY 4.0|https://sketchfab.com/3d-models/modular-hallway-straight-type-01-671ccfbf33ad422f85ba382af3238c47
+D02|Modular Hallway Straight Type 03|Inditrion Dradnon|CC BY 4.0|https://sketchfab.com/3d-models/modular-hallway-straight-type-03-75f0a3d95c89423f9cec70c605b32827
+D11|Sci-fi Corridor|Eliu_Villanueva|CC BY 4.0|https://sketchfab.com/3d-models/sci-fi-corridor-f3d033a8f3ad4888acc8c0a16878cf85
 # First-person hands (owner-approved model), 2026-12-19
 RH01|Sci-Fi Robo Hand|erebus3d|CC BY 4.0|https://sketchfab.com/3d-models/sci-fi-robo-hand-fa86d3d3c2c9458ab47ae2238cf6dac2
 

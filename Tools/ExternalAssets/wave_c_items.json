@@ -24,7 +24,7 @@
        "parts": [
         "=Scaffold01 062_Material #0_0"
        ],
-       "size": 22,
+       "box": [22.0, 19.2, 4.0], "_note_pass_d": "a flat 4 m scaffold layer under the hull (was a 22 m cube that reached 5 m into the hall)",
        "pos": [
         0,
         0,

@@ -32,6 +32,8 @@ namespace SpaceCleaner.Gameplay
             {
                 ExteriorCulling.Attach(capsule, hull, new[] { ExteriorCulling.LocalBounds(capsule, cabin.transform, 0.35f) });
             }
+
+            AddHullCollider(hull, "capsule:exterior");
             AddModel(root, art, "capsule:console", Vector3.zero, Quaternion.identity, false);
             AddModel(root, art, "capsule:seat", Vector3.zero, Quaternion.identity, false);
             // Spare EVA gear on the left wall and a cargo bin by the hatch: decoration only, out of the walkway.
@@ -152,6 +154,34 @@ namespace SpaceCleaner.Gameplay
         {
             var e = ExternalEntry(role);
             return e != null && e.hideFromInside;
+        }
+
+        public const string HullColliderName = "HullCollider";
+
+        /// <summary>
+        /// Full pass D: a ready-made hull fitted around the interior (entry.collider) also collides with its LOD0 mesh,
+        /// so the player, tools and debris cannot pass through the visible hull into the void around the cabin / hall.
+        /// The vessels' rigidbodies are kinematic, so a non-convex MeshCollider is allowed. Returns the collider or null.
+        /// </summary>
+        public static MeshCollider AddHullCollider(GameObject hull, string role)
+        {
+            var e = ExternalEntry(role);
+            if (hull == null || e == null || !e.collider || e.variants.Length == 0 || e.variants[0].lods.Length == 0)
+            {
+                return null;
+            }
+
+            var existing = hull.transform.Find(HullColliderName);
+            if (existing != null)
+            {
+                return existing.GetComponent<MeshCollider>();
+            }
+
+            var go = NewChild(HullColliderName, hull.transform);
+            var mc = go.AddComponent<MeshCollider>();
+            mc.convex = false;
+            mc.sharedMesh = e.variants[0].lods[0];
+            return mc;
         }
 
         /// <summary>

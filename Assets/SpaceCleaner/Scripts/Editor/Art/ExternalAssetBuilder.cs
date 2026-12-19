@@ -197,6 +197,8 @@ namespace SpaceCleaner.EditorTools.Art
             public string id, family, label, role, source_id, source_title, fbx;
             public bool hide_from_inside;
             public bool extra;
+            public bool collider;
+            public float dock_face_x, hull_side_x;
             public float ref_longest_m;
             public FamObject[] objects;
             public MatRec[] materials;
@@ -315,7 +317,7 @@ namespace SpaceCleaner.EditorTools.Art
                 (rec.extra ? extras : entries).Add(new ExternalArtOverlay.Entry
                 {
                     registryId = rec.id, role = rec.role, sourceId = rec.source_id, label = string.IsNullOrEmpty(rec.label) ? rec.family : rec.label, variants = variants,
-                    hideFromInside = rec.hide_from_inside,
+                    hideFromInside = rec.hide_from_inside, dockFaceX = rec.dock_face_x, hullSideX = rec.hull_side_x, collider = rec.collider,
                 });
                 log.AppendLine("overlay " + rec.family + " <- " + rec.source_id + ": " + variantCount + " variants, " + rec.objects.Length + " meshes");
             }

@@ -141,13 +141,13 @@ namespace SpaceCleaner.Gameplay
         /// A12: docked capsule in ship space, side-on: the side hatch (capsule +x) faces the corridor end, the
         /// doorway centred on the corridor, floors level, the outer hull face at the corridor's end plane.
         /// </summary>
-        public static readonly Vector3 ShipDockLocal = new Vector3(CapsuleHatch.DoorZCenter, -CabinFloorY, -CorridorLength - CapsuleHullOuterX);
+        public static Vector3 ShipDockLocal => new Vector3(CapsuleHatch.DoorZCenter, -CabinFloorY, -CorridorLength - CapsuleHullOuterX);
 
         /// <summary>A12: capsule +x (side hatch) → ship +z (towards the hall).</summary>
         public static readonly Quaternion ShipDockRotation = Quaternion.Euler(0f, -90f, 0f);
 
-        /// <summary>Outer face of the capsule's side wall at the doorway (capsule local x).</summary>
-        public const float CapsuleHullOuterX = CapsuleHatch.FrameOuterX;
+        /// <summary>Outer face of the capsule's side wall at the doorway (capsule local x); follows the active hull.</summary>
+        public static float CapsuleHullOuterX => CapsuleHatch.FrameOuterX;
 
         /// <summary>Before A12 the capsule docked back hatch first (kept for loading old saves, see GameRoot.PoseNeedsRescue).</summary>
         public static readonly Vector3 LegacyShipDockLocal = new Vector3(0f, -CabinFloorY, -CorridorLength - CabinHalfLength - Wall);

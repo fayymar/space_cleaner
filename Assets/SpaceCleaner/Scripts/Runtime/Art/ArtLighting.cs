@@ -194,6 +194,7 @@ namespace SpaceCleaner.Gameplay
                 main.shadows = LightShadows.Soft;
                 main.shadowStrength = 0.75f;
                 main.shadowNearPlane = 0.1f;
+                _cabinKey = main;
             }
 
             Point("CabinLight_Front", capsule, new Vector3(0f, top - 0.3f, l - 1.0f), Warm, 1.3f, 4.2f);
@@ -202,11 +203,17 @@ namespace SpaceCleaner.Gameplay
             Point("CabinAccent_Floor", capsule, new Vector3(0f, f + 0.15f, 0f), new Color(1f, 0.6f, 0.3f), 0.45f, 3.2f);
             // Real lights at the model's emissive panels (Capsule_Exterior, see ART_DECISIONS A11).
             // A12: the entrance is the side hatch (right wall, doorway centre z = -0.45): floodlight above it outside
-            Point("HatchLamp_Outside", capsule, new Vector3(2.5f, 1.25f, CapsuleHatch.DoorZCenter), Warm, 1.6f, 4.5f);
-            Point("Headlight_L", capsule, new Vector3(-1.48f, -0.88f, 3.75f), new Color(1f, 0.92f, 0.8f), 0.9f, 5f);
-            Point("Headlight_R", capsule, new Vector3(1.48f, -0.88f, 3.75f), new Color(1f, 0.92f, 0.8f), 0.9f, 5f);
-            Point("PodGlow_L", capsule, new Vector3(-2.55f, -0.36f, 0f), Cyan, 0.6f, 3.2f);
-            Point("PodGlow_R", capsule, new Vector3(2.55f, -0.36f, 0f), Cyan, 0.6f, 3.2f);
+            // full pass D: a ready-made hull fitted around the cabin is wider: the outside practicals sit on ITS surface
+            var hb = ExternalHullBounds("capsule:exterior");
+            var hatchEntry = ArtDressing.ExternalEntry("capsule:exterior");
+            float hatchX = hatchEntry != null && hatchEntry.dockFaceX > 0f ? hatchEntry.dockFaceX + 0.3f : 2.5f;
+            float podX = hb.HasValue ? Mathf.Max(2.55f, Mathf.Min(-hb.Value.min.x, hb.Value.max.x) + 0.3f) : 2.55f;
+            float noseZ = hb.HasValue ? Mathf.Max(3.75f, hb.Value.max.z + 0.3f) : 3.75f;
+            Point("HatchLamp_Outside", capsule, new Vector3(hatchX, 1.25f, CapsuleHatch.DoorZCenter), Warm, 1.6f, 4.5f);
+            Point("Headlight_L", capsule, new Vector3(-1.48f, -0.88f, noseZ), new Color(1f, 0.92f, 0.8f), 0.9f, 5f);
+            Point("Headlight_R", capsule, new Vector3(1.48f, -0.88f, noseZ), new Color(1f, 0.92f, 0.8f), 0.9f, 5f);
+            Point("PodGlow_L", capsule, new Vector3(-podX, -0.36f, 0f), Cyan, 0.6f, 3.2f);
+            Point("PodGlow_R", capsule, new Vector3(podX, -0.36f, 0f), Cyan, 0.6f, 3.2f);
             _capsuleProbe = CreateProbe("ReflectionProbe_Cabin", capsule, new Vector3(0f, (f + top) * 0.5f, 0f), new Vector3(w * 2f, top - f, l * 2f), 128, true);
         }
 
@@ -228,6 +235,10 @@ namespace SpaceCleaner.Gameplay
                     hl0.intensity = 2.4f;
                     hl0.range = 11f;
                     hl0.shadows = i == 0 ? LightShadows.Soft : LightShadows.None;
+                    if (i == 0)
+                    {
+                        _hallKey = hl0;
+                    }
                 }
 
                 // Wall wash + terminal glow: warm, cosy, "technological".
@@ -246,10 +257,14 @@ namespace SpaceCleaner.Gameplay
             }
 
             // Exterior practicals of Ship_Exterior: nav lights (red port / cyan starboard), engines, collar.
-            Point("NavLight_Port", ship, new Vector3(-16.9f, 3f, -0.9f), new Color(1f, 0.2f, 0.15f), 2f, 9f);
-            Point("NavLight_Starboard", ship, new Vector3(16.9f, 3f, -0.9f), Cyan, 2f, 9f);
-            Point("EngineGlow_L", ship, new Vector3(-3.6f, 3f, 28.4f), new Color(1f, 0.55f, 0.2f), 3f, 10f);
-            Point("EngineGlow_R", ship, new Vector3(3.6f, 3f, 28.4f), new Color(1f, 0.55f, 0.2f), 3f, 10f);
+            // full pass D: on a ready-made hull the nav lights sit at its sides and the drive glow at its stern face
+            var sb = ExternalHullBounds("ship:exterior");
+            float navX = sb.HasValue ? Mathf.Min(-sb.Value.min.x, sb.Value.max.x) + 0.4f : 16.9f;
+            float sternZ = sb.HasValue ? sb.Value.max.z + 0.6f : 28.4f;
+            Point("NavLight_Port", ship, new Vector3(-navX, 3f, -0.9f), new Color(1f, 0.2f, 0.15f), 2f, 9f);
+            Point("NavLight_Starboard", ship, new Vector3(navX, 3f, -0.9f), Cyan, 2f, 9f);
+            Point("EngineGlow_L", ship, new Vector3(-3.6f, 3f, sternZ), new Color(1f, 0.55f, 0.2f), 3f, 10f);
+            Point("EngineGlow_R", ship, new Vector3(3.6f, 3f, sternZ), new Color(1f, 0.55f, 0.2f), 3f, 10f);
             Point("CollarLamp", ship, new Vector3(0f, 3.9f, -8.4f), Warm, 1.8f, 7f);
             _shipProbe = CreateProbe("ReflectionProbe_Hall", ship, new Vector3(0f, hh * 0.5f, hl * 0.5f), new Vector3(hw * 2f, hh, hl), 128, true);
         }
@@ -298,8 +313,12 @@ namespace SpaceCleaner.Gameplay
         /// <summary>Re-renders the probes (e.g. after the graphics preset changed). Cheap: a few cubemaps once.</summary>
         public void RefreshProbes() => _probeFrames = 2;
 
+        // full pass D: profiler marker (development players only)
+        private static readonly Unity.Profiling.ProfilerMarker PdLateMarker = new Unity.Profiling.ProfilerMarker("SC.ArtLighting.LateUpdate");
+
         private void LateUpdate()
         {
+            using var pdLate = PdLateMarker.Auto();
             if (_probeFrames > 0 && --_probeFrames == 0)
             {
                 _spaceProbe?.RenderProbe();
@@ -329,6 +348,11 @@ namespace SpaceCleaner.Gameplay
 
             if (_camera != null)
             {
+                // full pass D (GPU): a shadowed point light renders 6 cube-face shadow maps every frame it is in view.
+                // The cabin's and the hall's key lights only matter in and around their rooms: shadows on when the
+                // camera is within ShadowNearMetres of the room box, off out in the debris field.
+                GateShadows(_cabinKey, _capsule, CabinCenter, CabinSize);
+                GateShadows(_hallKey, _ship, HallCenter, HallSize);
                 float target = Mathf.Max(Inside(_capsule, CabinCenter, CabinSize), Mathf.Max(Inside(_ship, HallCenter, HallSize), Inside(_ship, CorridorCenter, CorridorSize)));
                 InteriorWeight = Mathf.MoveTowards(InteriorWeight, target, Time.deltaTime * 2.5f);
                 if (_interiorVolume != null)
@@ -344,6 +368,51 @@ namespace SpaceCleaner.Gameplay
         private static Vector3 HallSize => new Vector3(PrototypeWorldBuilder.HallHalfWidth * 2f, PrototypeWorldBuilder.HallHeight, PrototypeWorldBuilder.HallLength);
         private static Vector3 CorridorCenter => new Vector3(0f, PrototypeWorldBuilder.CorridorHeight * 0.5f, -PrototypeWorldBuilder.CorridorLength * 0.5f);
         private static Vector3 CorridorSize => new Vector3(PrototypeWorldBuilder.CorridorHalfWidth * 2f, PrototypeWorldBuilder.CorridorHeight, PrototypeWorldBuilder.CorridorLength);
+
+        /// <summary>Distance from a room box within which its key light keeps its shadows (m).</summary>
+        public const float ShadowNearMetres = 12f;
+
+        private Light _cabinKey, _hallKey;
+
+        /// <summary>Tests: the shadowed key lights (cabin, hall).</summary>
+        public Light CabinKeyLight => _cabinKey;
+
+        public Light HallKeyLight => _hallKey;
+
+        /// <summary>Performance A/B in one build: -sc-perf-legacy turns the full pass D optimisations off.</summary>
+        public static readonly bool LegacyPerf = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-sc-perf-legacy") >= 0;
+
+        private void GateShadows(Light key, Transform room, Vector3 center, Vector3 size)
+        {
+            if (key == null || room == null || LegacyPerf)
+            {
+                return;
+            }
+
+            Vector3 p = room.InverseTransformPoint(_camera.transform.position) - center;
+            Vector3 d = new Vector3(Mathf.Abs(p.x) - size.x * 0.5f, Mathf.Abs(p.y) - size.y * 0.5f, Mathf.Abs(p.z) - size.z * 0.5f);
+            bool near = Mathf.Max(d.x, Mathf.Max(d.y, d.z)) < ShadowNearMetres;
+            var want = near ? LightShadows.Soft : LightShadows.None;
+            if (key.shadows != want)
+            {
+                key.shadows = want;
+            }
+        }
+
+        /// <summary>
+        /// Full pass D: local-space bounds of the hull model the art overlay supplies for a role (null = the Asset
+        /// Factory hull, whose practical-light positions are authored for it).
+        /// </summary>
+        private static Bounds? ExternalHullBounds(string role)
+        {
+            var e = ArtDressing.ExternalEntry(role);
+            if (e == null || e.variants.Length == 0 || e.variants[0].lods.Length == 0 || e.variants[0].lods[0] == null)
+            {
+                return null;
+            }
+
+            return e.variants[0].lods[0].bounds;
+        }
 
         /// <summary>1 when the camera is inside the local box, fading to 0 within 0.6 m outside it.</summary>
         private float Inside(Transform t, Vector3 center, Vector3 size)

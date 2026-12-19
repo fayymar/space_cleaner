@@ -92,6 +92,7 @@ def build_pieces(pieces, cache_root, mats_json_by_src, name, snap_hull=None):
     module floats free of the hull. Only placement of existing geometry; nothing is modelled."""
     objs = []
     templates = {}
+    sources = {}
     bvh = hull_bvh(snap_hull) if snap_hull and any(pc.get("snap") for pc in pieces) else None
     for i, pc in enumerate(pieces):
         src = os.path.join(cache_root, pc["src"].replace("/", os.sep))
@@ -99,7 +100,21 @@ def build_pieces(pieces, cache_root, mats_json_by_src, name, snap_hull=None):
             mats_json_by_src[src] = P.gltf_materials(src)
         key = (src, tuple(pc.get("parts") or []))
         if key not in templates:   # tiled kits reuse one part hundreds of times: import it once
-            templates[key] = join(import_parts(src, pc.get("parts")), "%s_tpl%d" % (name, len(templates)))
+            # full pass D: every source pack is imported ONCE and parts are copied from it. Importing the same pack
+            # again for another part made Blender rename its materials (Material.009 -> Material.021), the glTF
+            # material lookup then failed and the part came out flat white without its textures.
+            if src not in sources:
+                sources[src] = import_parts(src, None)
+            picked = [o for o in sources[src] if part_selected(o, pc.get("parts"))]
+            if not picked:
+                raise RuntimeError("no parts %s in %s" % (pc.get("parts"), src))
+            copies = []
+            for o in picked:
+                cp = o.copy()
+                cp.data = o.data.copy()
+                bpy.context.scene.collection.objects.link(cp)
+                copies.append(cp)
+            templates[key] = join(copies, "%s_tpl%d" % (name, len(templates)))
         tpl = templates[key]
         part = tpl.copy()
         part.data = tpl.data.copy()
@@ -123,6 +138,12 @@ def build_pieces(pieces, cache_root, mats_json_by_src, name, snap_hull=None):
             mn, mx = world_box(part)
             print("EA_SNAP %s piece%d %s: moved %s -> centre %s" % (name, i, pc["src"].split("/")[1],
                   "%.2f m" % moved if moved is not None else "NOTHING HIT (left in place)", tuple(round(c, 2) for c in (mn + mx) / 2)))
+        if pc.get("clip") is not None:
+            # full pass D: an end cap trimmed to the outline of the hull section it closes (convex hull of that piece)
+            clip_to_hull_of(part, objs[pc["clip"]])
+        for box in pc.get("cut") or []:
+            # full pass D: an opening (hatch, window) cut through a ready-made shell: boolean difference with a box
+            cut_box(part, box, open_shell=bool(pc.get("open_shell", False)))
         objs.append(part)
         if pc.get("mirror_x"):  # the same part again on the other side (X mirrored)
             cp = part.copy()
@@ -134,9 +155,84 @@ def build_pieces(pieces, cache_root, mats_json_by_src, name, snap_hull=None):
             objs.append(cp)
     for tpl in templates.values():
         bpy.data.objects.remove(tpl, do_unlink=True)
+    for src_objs in sources.values():
+        for o in src_objs:
+            bpy.data.objects.remove(o, do_unlink=True)
     ob = join(objs, name)
     ob["src_path"] = os.path.join(cache_root, pieces[0]["src"].replace("/", os.sep))
     return ob
+
+
+def _box_object(name, mn, mx):
+    import bmesh
+    me = bpy.data.meshes.new(name)
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1.0)
+    for v in bm.verts:
+        v.co = Vector(((mn[0] + mx[0]) / 2 + v.co.x * (mx[0] - mn[0]), (mn[1] + mx[1]) / 2 + v.co.y * (mx[1] - mn[1]),
+                       (mn[2] + mx[2]) / 2 + v.co.z * (mx[2] - mn[2])))
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
+def _apply_boolean(part, tool, operation):
+    mod = part.modifiers.new("bool", "BOOLEAN")
+    mod.operation = operation
+    mod.solver = "EXACT"
+    mod.object = tool
+    bpy.ops.object.select_all(action="DESELECT")
+    bpy.context.view_layer.objects.active = part
+    part.select_set(True)
+    bpy.ops.object.modifier_apply(modifier=mod.name)
+    bpy.data.objects.remove(tool, do_unlink=True)
+
+
+def cut_box(part, box, open_shell=True):
+    """Boolean difference with an axis-aligned box [x0, y0, z0, x1, y1, z1] (Blender axes, vessel space). The ready-made
+    shells are open surfaces (no volume), so the solver also leaves 'caps' on the box's own faces; those are removed:
+    an opening is a hole, not a box-shaped wall (full pass D: a cap closed the capsule hatch)."""
+    import bmesh
+    t0 = len(part.data.polygons)
+    _apply_boolean(part, _box_object("cut", box[:3], box[3:]), "DIFFERENCE")
+    eps = 1e-3
+    bm = bmesh.new()
+    bm.from_mesh(part.data)
+    caps = []
+    for f in (bm.faces if open_shell else []):  # a solid panel keeps the reveal faces of its opening
+        for axis in range(3):
+            for plane in (box[axis], box[axis + 3]):
+                if all(abs(v.co[axis] - plane) < eps for v in f.verts) and all(
+                        box[a] - eps <= v.co[a] <= box[a + 3] + eps for v in f.verts for a in range(3) if a != axis):
+                    caps.append(f)
+                    break
+            else:
+                continue
+            break
+    bmesh.ops.delete(bm, geom=caps, context="FACES")
+    bm.to_mesh(part.data)
+    bm.free()
+    part.data.update()
+    print("EA_CUT %s box %s: %d -> %d faces (%d cap faces removed)" % (part.name, box, t0, len(part.data.polygons), len(caps)))
+
+
+def clip_to_hull_of(part, other):
+    """Boolean intersection with the convex hull of another (already placed) piece."""
+    import bmesh
+    bm = bmesh.new()
+    for v in other.data.vertices:
+        bm.verts.new(other.matrix_world @ v.co)
+    bmesh.ops.convex_hull(bm, input=bm.verts)
+    me = bpy.data.meshes.new("clip")
+    bm.to_mesh(me)
+    bm.free()
+    tool = bpy.data.objects.new("clip", me)
+    bpy.context.scene.collection.objects.link(tool)
+    t0 = len(part.data.polygons)
+    _apply_boolean(part, tool, "INTERSECT")
+    print("EA_CLIP %s to the hull of %s: %d -> %d faces" % (part.name, other.name, t0, len(part.data.polygons)))
 
 
 def world_box(ob):
@@ -189,11 +285,25 @@ def fit_scale(ob, ref_len, mode):
     return ref_len / max(ob.dimensions)
 
 
+def part_selected(o, parts):
+    """The same rules as import_parts: '=Name' exact, 'Name' with Blender duplicates, '!' excludes."""
+    def hit(p):
+        return (o.name == p[1:]) if p.startswith("=") else (o.name == p or o.name.rsplit(".", 1)[0] == p)
+    parts = parts or []
+    inc = [p for p in parts if not p.startswith("!")]
+    exc = [p[1:] for p in parts if p.startswith("!")]
+    return ((not inc) or any(hit(p) for p in inc)) and not any(hit(p) for p in exc)
+
+
 def import_parts(src, parts):
     before = set(bpy.context.scene.objects)
     bpy.ops.import_scene.gltf(filepath=src)
     added = [o for o in bpy.context.scene.objects if o not in before]
     meshes = [o for o in added if o.type == "MESH"]
+    bpy.context.view_layer.update()
+    # full pass D: the world matrices (parent empties carry scale/offset in some glTF packs) are read while the
+    # empties still exist; removing them first lost their scale for every mesh after the first one
+    world = {o.name: o.matrix_world.copy() for o in meshes}
     for o in list(added):
         if o.type != "MESH":
             bpy.data.objects.remove(o, do_unlink=True)
@@ -210,6 +320,8 @@ def import_parts(src, parts):
             bpy.data.objects.remove(o, do_unlink=True)
     if not sel:
         raise RuntimeError("no parts %s in %s" % (parts, src))
+    # then apply one object at a time: the glTF importer leaves all imported objects selected and transform_apply
+    # works on the whole selection
     for o in sel:
         for s in o.material_slots:
             if s.material:
@@ -217,9 +329,12 @@ def import_parts(src, parts):
         for m in list(o.modifiers):
             if m.type == "ARMATURE":
                 o.modifiers.remove(m)
-        mw = o.matrix_world.copy()  # keep the world transform (parent empties carry scale/offset in some glTF packs)
+    for o in sel:
         o.parent = None
-        o.matrix_world = mw
+        o.matrix_world = world[o.name]
+    bpy.context.view_layer.update()
+    for o in sel:
+        bpy.ops.object.select_all(action="DESELECT")
         bpy.context.view_layer.objects.active = o
         o.select_set(True)
         bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
@@ -303,6 +418,13 @@ def convert_materials(fam, cache_root, out_dir, used, mats_json_by_src, size, st
                    blend=False, color=[1, 1, 1, 1], double_sided=False, metallic=0.0, smoothness=0.5)
         if info:
             rec["blend"], rec["color"], rec["double_sided"] = info["blend"], info["color"], info["double_sided"]
+            if rec["blend"] and GLASS_MODE.get(fam) == "opaque":
+                # full pass D: a hull's near-clear glass would show the void between hull and cabin lining (and the
+                # lining's back faces); on hulls the glazing becomes dark tinted, opaque, glossy panels
+                c = rec["color"]
+                rec["blend"] = False
+                rec["color"] = [c[0] * 0.18 + 0.02, c[1] * 0.18 + 0.03, c[2] * 0.18 + 0.05, 1.0]
+                rec["smoothness"] = 0.9
             tag = "%s_%s" % (fam, name)
             if info["base"]:
                 rec["base"] = tag + "_BaseMap.png"
@@ -320,8 +442,12 @@ def convert_materials(fam, cache_root, out_dir, used, mats_json_by_src, size, st
     return recs
 
 
+GLASS_MODE = {}
+
+
 def process_family(f, root, cache_root, out_root):
     fam = f["family"]
+    GLASS_MODE[fam] = f.get("glass")
     ref_len, ref_name, ref_tris = ref_longest(f["ref_fbx"], fam, root)
     P.reset()
     out_dir = os.path.join(out_root, fam)
@@ -404,7 +530,10 @@ def process_family(f, root, cache_root, out_root):
                 extra=bool(f.get("extra", False)), role=f["role"], source_id=f["source_id"], source_title=f.get("source_title", ""),
                 fbx=fam + ".fbx", ref_model=ref_name, ref_longest_m=round(ref_len, 4), ref_triangles=ref_tris, scale_k=round(k, 5),
                 v0_size_unity_xyz=[round(dims0.x, 4), round(dims0.z, 4), round(dims0.y, 4)], tex_size=f.get("tex_size", 512),
-                objects=meta_objs, materials=mats_out)
+                objects=meta_objs, materials=mats_out,
+                # full pass D: vessel geometry the game must follow (capsule hatch / docking face of this hull)
+                dock_face_x=float(f.get("dock_face_x", 0.0)), hull_side_x=float(f.get("hull_side_x", 0.0)),
+                collider=bool(f.get("collider", False)))
     with open(os.path.join(out_dir, fam + ".fam.json"), "w", encoding="utf-8") as fh:
         json.dump(meta, fh, indent=1)
     print("EA_FAMILY %s ref=%.3fm(%d tris) scale=%.4f variants=%d objects=%d mats=%d lod0tris=%s" % (

@@ -1,0 +1,110 @@
+{
+ "_comment": "Full pass D (2026-12-19): the capsule and mother-ship hulls assembled from ready-made CC BY modules (dradnon 'Modular Hallway' series D01/D02, Eliu_Villanueva 'Sci-fi Corridor' kit D11). Blender axes: x = Unity x, y = Unity z (forward), z = Unity y (up). Only existing geometry: pieces are placed, box-fitted, clipped to the hull outline and cut for openings; nothing is modelled. The cabin and the hall keep their sizes; the hull is fitted AROUND them (no culling).",
+ "out": "Assets/SpaceCleaner/Art/External/PassD",
+ "families": [
+  {
+   "id": "af_capsule_exterior",
+   "family": "Capsule_Hull_PD",
+   "role": "capsule:exterior",
+   "source_id": "D01,D11",
+   "source_title": "Modular Hallway Straight Type 01 (dradnon); Sci-fi Corridor (Eliu_Villanueva)",
+   "ref_fbx": "Assets/SpaceCleaner/Art/Models/Vessels/Capsule_Exterior.fbx",
+   "_fit_note": "D01 inner octagon (x 2.29, top 1.29, floor -1.16, chamfers x+z=2.574 / x-z=2.32) scaled x1.2 z1.713 and lowered 0.1175 encloses the cabin box |x|<1.85, -1.45<y<1.65 (walls included); outer side 2.896, top 2.30, bottom -2.54. The side hatch gets a portal (D11 door frame) out to x=3.0 = the docking face.",
+   "fit": "kit",
+   "glass": "opaque",
+   "dock_face_x": 3.0,
+   "hull_side_x": 2.896,
+   "collider": true,
+   "tex_size": 1024,
+   "lod_tris": [12000, 5000, 1800],
+   "style": "orbitex_light",
+   "variants": [
+    {
+     "pieces": [
+      {
+       "_what": "0: the shell (D01 section), the side hatch opening cut through it",
+       "src": "manual/D01/scene.gltf", "parts": ["!Gang_grade002_SG-LightW_0"],
+       "box": [5.791, 6.635, 4.841], "pos": [0.0, 0.0825, -0.1175],
+       "cut": [[1.9, -1.03, -1.255, 3.4, 0.13, 0.905]], "open_shell": true
+      },
+      {
+       "_what": "1: nose: D11 window wall, trimmed to the octagon; its opening frames the cabin window",
+       "src": "manual/D11/scene.gltf", "parts": ["=Object_37"],
+       "box": [5.791, 0.2, 4.841], "pos": [0.0, 3.3, -0.1175], "clip": 0
+      },
+      {
+       "_what": "2: inner window panel right in front of the cabin wall: plain D11 panel with the cabin window cut out",
+       "src": "manual/D11/scene.gltf", "parts": ["=Object_15"], "rot": [0, 0, 90],
+       "box": [4.6, 0.04, 3.6], "pos": [0.0, 3.215, 0.2], "clip": 0,
+       "cut": [[-1.1, 3.0, -0.3, 1.1, 3.4, 1.0]]
+      },
+      {
+       "_what": "3: back cap: plain D11 panel trimmed to the octagon",
+       "src": "manual/D11/scene.gltf", "parts": ["=Object_15"], "rot": [0, 0, 90],
+       "box": [5.791, 0.2, 4.841], "pos": [0.0, -3.135, -0.1175], "clip": 0
+      },
+      {
+       "_what": "4-7: airlock portal from the cabin wall to the docking face: a rectangular tunnel of four D11 plain panels exactly around the door (1.1 x 2.05 m). The D11 door frame was tried first: its real opening is only 0.85 x 1.65 m (0.65 m at the sill), a suited body (0.7 x 1.8 m) did not fit (PassDHullTests).",
+       "src": "manual/D11/scene.gltf", "parts": ["=Object_15"], "rot": [0, 0, 90],
+       "box": [1.4, 0.06, 2.17], "pos": [2.3, -1.03, -0.175]
+      },
+      {
+       "src": "manual/D11/scene.gltf", "parts": ["=Object_15"], "rot": [0, 0, 90],
+       "box": [1.4, 0.06, 2.17], "pos": [2.3, 0.13, -0.175]
+      },
+      {
+       "src": "manual/D11/scene.gltf", "parts": ["=Object_15"], "rot": [0, 90, 0],
+       "box": [1.4, 1.22, 0.06], "pos": [2.3, -0.45, 0.88]
+      },
+      {
+       "src": "manual/D11/scene.gltf", "parts": ["=Object_15"], "rot": [0, 90, 0],
+       "box": [1.4, 1.22, 0.06], "pos": [2.3, -0.45, -1.23]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "af_ship_exterior",
+   "family": "Ship_Hull_PD",
+   "role": "ship:exterior",
+   "source_id": "D02,D01,D11",
+   "source_title": "Modular Hallway Straight Type 03 / Type 01 (dradnon); Sci-fi Corridor (Eliu_Villanueva)",
+   "ref_fbx": "Assets/SpaceCleaner/Art/Models/Vessels/Ship_Exterior.fbx",
+   "_fit_note": "Hall |x|<8.2, -0.2<y<6.2 (Unity), z 0..16: D02 inner octagon scaled x5.0 z3.965 raised 2.497 encloses it (outer 24.1 x 11.2 m, 16.6 m long); the airlock corridor |x|<1.7, -0.2<y<3.2, z -8..0 sits in a D01 tube (x1.3, z1.4925, raised 1.31) ending 5 cm short of the docking face at z=-8. Back cap: the hall's two windows and the corridor cut out where the interior has them.",
+   "fit": "kit",
+   "glass": "opaque",
+   "collider": true,
+   "tex_size": 2048,
+   "lod_tris": [14000, 6000, 2200],
+   "style": "orbitex_light",
+   "variants": [
+    {
+     "pieces": [
+      {
+       "_what": "0: hall shell (D02 section)",
+       "src": "manual/D02/scene.gltf", "parts": ["!Gang_grade003_SG-LightW_0"],
+       "box": [24.13, 17.0, 11.205], "pos": [0.0, 8.0, 2.497]
+      },
+      {
+       "_what": "1: corridor tube (D01 section) from the hall to the docking face",
+       "src": "manual/D01/scene.gltf", "parts": ["!Gang_grade002_SG-LightW_0"],
+       "box": [6.274, 7.55, 4.218], "pos": [0.0, -4.275, 1.31]
+      },
+      {
+       "_what": "2: back cap of the hall: D11 plain panel trimmed to the octagon, the hall windows and the corridor cut out",
+       "src": "manual/D11/scene.gltf", "parts": ["=Object_15"], "rot": [0, 0, 90],
+       "box": [24.13, 0.3, 11.205], "pos": [0.0, -0.35, 2.497], "clip": 0,
+       "cut": [[-7.0, -0.7, 1.2, -2.5, 0.0, 4.5], [2.5, -0.7, 1.2, 7.0, 0.0, 4.5], [-1.7, -0.7, -0.2, 1.7, 0.0, 3.2]]
+      },
+      {
+       "_what": "3: front cap of the hall: D11 plain panel trimmed to the octagon",
+       "src": "manual/D11/scene.gltf", "parts": ["=Object_15"], "rot": [0, 0, 90],
+       "box": [24.13, 0.3, 11.205], "pos": [0.0, 16.35, 2.497], "clip": 0
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

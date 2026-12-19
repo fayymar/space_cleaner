@@ -33,6 +33,15 @@ namespace SpaceCleaner.Gameplay
 
             [Tooltip("Vessel hulls only: the hull has inner parts that cross the interior, so it draws only its shadow while the camera is inside (ExteriorCulling). False for a hull fitted around the interior (Tools/ExternalAssets/ea_fit_hull.py).")]
             public bool hideFromInside;
+
+            [Tooltip("Capsule hulls only (full pass D): capsule-local x of the docking face (outer face of the side-hatch portal); 0 = the Asset Factory hull's geometry.")]
+            public float dockFaceX;
+
+            [Tooltip("Capsule hulls only: capsule-local x of the hull's flat side next to the hatch (outer lenses / panel sit on it).")]
+            public float hullSideX;
+
+            [Tooltip("Vessel hulls fitted around the interior: the LOD0 mesh also becomes a static MeshCollider, so nothing passes through the visible hull.")]
+            public bool collider;
         }
 
         public Entry[] entries = new Entry[0];
