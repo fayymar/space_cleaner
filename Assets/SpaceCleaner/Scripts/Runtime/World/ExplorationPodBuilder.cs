@@ -41,7 +41,8 @@ namespace SpaceCleaner.Gameplay
             var look = Child("PodArt", root).transform;
             if (art != null && art.Find("capsule:interior") != null && art.Find("capsule:exterior") != null)
             {
-                ArtDressing.AddModel(look, art, "capsule:exterior", Vector3.zero, Quaternion.identity, true);
+                var hull = ArtDressing.AddModel(look, art, "capsule:exterior", Vector3.zero, Quaternion.identity, true);
+                ArtDressing.AddHullCollider(hull, "capsule:exterior"); // a ready-made hull around the cabin is solid too
                 ArtDressing.AddModel(look, art, "capsule:interior", Vector3.zero, Quaternion.identity, false, shadows: false);
                 if (art.Find("capsule:console") != null)
                 {
@@ -72,11 +73,13 @@ namespace SpaceCleaner.Gameplay
             Panel(root, site, SiteSystems.Power, new Vector3(-0.9f, 0.2f, -l + 0.08f), new Vector3(0.45f, 0.35f, 0.1f));          // back wall, left
             Panel(root, site, SiteSystems.Lights, new Vector3(0.95f, f + 1.05f, l - 0.55f), new Vector3(0.3f, 0.2f, 0.1f));       // by the console
             Panel(root, site, SiteSystems.Pressure, new Vector3(w - 0.08f, 0.35f, 0.75f), new Vector3(0.1f, 0.35f, 0.3f));         // next to the torn hatch
+            // every find gets its own place (full pass D: several finds of one kind used to share one point)
+            int storyIndex = 0, regularIndex = 0;
             foreach (var find in site.Finds)
             {
                 bool story = find.StoryItem;
-                var pos = story ? new Vector3(-0.35f, f + 1.08f, l - 0.5f) : new Vector3(-w + 0.3f, f + 0.7f, -1.5f);
-                var size = story ? new Vector3(0.22f, 0.04f, 0.3f) : new Vector3(0.45f, 1.3f, 0.55f);
+                var pos = FindPosition(story, story ? storyIndex++ : regularIndex++);
+                var size = story ? StoryFindSize : RegularFindSize;
                 var item = Box("Find_" + find.Id, root, pos, size, story ? new Color(0.9f, 0.75f, 0.2f) : new Color(0.32f, 0.36f, 0.33f));
                 item.AddComponent<SiteInteractable>().Setup(site.Id, SiteSystems.None, find.Id);
             }
@@ -94,6 +97,38 @@ namespace SpaceCleaner.Gameplay
             air.enabled = false;
             pod.Air = air;
             return pod;
+        }
+
+        public static readonly Vector3 StoryFindSize = new Vector3(0.22f, 0.04f, 0.3f);    // a log / data pad
+        public static readonly Vector3 RegularFindSize = new Vector3(0.45f, 1.3f, 0.55f);  // a locker
+
+        // cabin-local places: story items lie on the console top, lockers stand along the left wall (away from the hatch
+        // on the right, the window ahead and the repair panels); beyond these, deterministic rows that never overlap
+        private static readonly float[] StorySlotX = { -0.35f, -0.85f, 0.3f };
+        private static readonly float[] RegularSlotZ = { -1.5f, -2.25f, -0.75f, 0f, 0.75f };
+
+        /// <summary>Where the <paramref name="index"/>-th story (or regular) find of a site goes, cabin-local.</summary>
+        public static Vector3 FindPosition(bool story, int index)
+        {
+            float w = PrototypeWorldBuilder.CabinHalfWidth, f = PrototypeWorldBuilder.CabinFloorY, l = PrototypeWorldBuilder.CabinHalfLength;
+            if (story)
+            {
+                if (index < StorySlotX.Length)
+                {
+                    return new Vector3(StorySlotX[index], f + 1.08f, l - 0.5f);
+                }
+
+                int k = index - StorySlotX.Length;   // on the floor in front of the seat, 5 per row
+                return new Vector3(-1.0f + (k % 5) * 0.5f, f + StoryFindSize.y * 0.5f + 0.01f, 1.3f + (k / 5) * 0.45f);
+            }
+
+            if (index < RegularSlotZ.Length)
+            {
+                return new Vector3(-w + 0.3f, f + RegularFindSize.y * 0.5f + 0.05f, RegularSlotZ[index]);
+            }
+
+            int j = index - RegularSlotZ.Length;    // rows at the back of the cabin, 3 per row
+            return new Vector3(-0.45f + (j % 3) * 0.6f, f + RegularFindSize.y * 0.5f + 0.05f, -2.3f + (j / 3) * 0.7f);
         }
 
         /// <summary>Darkens every renderer below (property blocks only) and switches its glow off: a dead pod.</summary>

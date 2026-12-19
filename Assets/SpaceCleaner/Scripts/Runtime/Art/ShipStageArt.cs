@@ -15,8 +15,13 @@ namespace SpaceCleaner.Gameplay
         public const string ChildName = "ShipStageKit";
         public const float PollSeconds = 0.5f;
 
-        /// <summary>Capture/QA override: 1..4 shows that stage regardless of the save; 0 = follow the game.</summary>
-        public static int ForcedStage { get; set; }
+        /// <summary>Capture/QA override: 1..4 shows that stage regardless of the save; 0 = follow the game.
+        /// Honoured only in QA mode (<see cref="QaOverrides.Active"/>).</summary>
+        public static int ForcedStage
+        {
+            get => QaOverrides.ShipStage;
+            set => QaOverrides.ShipStage = value;
+        }
 
         private readonly GameObject[] _kits = new GameObject[3];
         private GameRoot _root;

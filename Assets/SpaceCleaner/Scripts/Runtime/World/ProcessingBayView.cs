@@ -18,8 +18,13 @@ namespace SpaceCleaner.Gameplay
         public const string DeckRole = "bay:deck";
         public const float PollSeconds = 0.5f;
 
-        /// <summary>Capture/QA: show this many modules (catalog order) regardless of the save; -1 = follow the game.</summary>
-        public static int ForcedCount { get; set; } = -1;
+        /// <summary>Capture/QA: show this many modules (catalog order) regardless of the save; -1 = follow the game.
+        /// Honoured only in QA mode (<see cref="QaOverrides.Active"/>).</summary>
+        public static int ForcedCount
+        {
+            get => QaOverrides.BayModules;
+            set => QaOverrides.BayModules = value;
+        }
 
         public static readonly Color FuelColor = new Color(0.3f, 0.62f, 1f);
         public static readonly Color CreditsColor = new Color(1f, 0.55f, 0.15f);
@@ -42,16 +47,35 @@ namespace SpaceCleaner.Gameplay
         }
 
         private readonly List<Slot> _slots = new List<Slot>();
-        private GameRoot _root;
+        private System.Func<string, bool> _isInstalled;
         private float _next;
 
         /// <summary>Modules currently shown (tests).</summary>
         public int ShownCount { get; private set; }
 
+        /// <summary>Slots (one per catalog module, up to 9).</summary>
+        public int SlotCount => _slots.Count;
+
+        /// <summary>The fixed deck-local position of slot <paramref name="i"/> (tests, layout checks).</summary>
+        public static Vector3 SlotPosition(int i) => Slots[i];
+
         public static ProcessingBayView Install(Transform ship, GameRoot root)
         {
+            if (root == null)
+            {
+                return null;
+            }
+
+            // the session is read live: a load or a new game replaces it and the bay follows without a re-install
+            var catalog = root.Session != null ? root.Session.ModuleCatalog : ProcessingModuleCatalog.CreateDefaults();
+            return Install(ship, catalog, id => root.Session != null && root.Session.IsModuleInstalled(id));
+        }
+
+        /// <summary>Install with an explicit "is this module installed" source (the game passes the live session).</summary>
+        public static ProcessingBayView Install(Transform ship, ProcessingModuleCatalog catalog, System.Func<string, bool> isInstalled)
+        {
             var deckArt = ExternalArtOverlay.ActiveExtra(DeckRole);
-            if (ship == null || deckArt == null || root == null)
+            if (ship == null || deckArt == null || catalog == null)
             {
                 return null;
             }
@@ -59,7 +83,8 @@ namespace SpaceCleaner.Gameplay
             var existing = ship.Find("ProcessingBay");
             if (existing != null && existing.TryGetComponent(out ProcessingBayView v0))
             {
-                v0._root = root;
+                v0._isInstalled = isInstalled;
+                v0.Refresh();
                 return v0;
             }
 
@@ -68,9 +93,9 @@ namespace SpaceCleaner.Gameplay
             go.transform.SetParent(ship, false);
             go.transform.localPosition = DeckCentre;
             var view = go.AddComponent<ProcessingBayView>();
-            view._root = root;
+            view._isInstalled = isInstalled;
             Model(go.transform, deckArt, "Deck", Vector3.zero, Quaternion.identity);
-            var modules = (root.Session != null ? root.Session.ModuleCatalog : ProcessingModuleCatalog.CreateDefaults()).Modules;
+            var modules = catalog.Modules;
             for (int i = 0; i < modules.Count && i < Slots.Length; i++)
             {
                 var def = modules[i];
@@ -166,12 +191,12 @@ namespace SpaceCleaner.Gameplay
 
         public void Refresh()
         {
-            var s = _root != null ? _root.Session : null;
+            int forced = ForcedCount;
             int shown = 0;
             for (int i = 0; i < _slots.Count; i++)
             {
                 var slot = _slots[i];
-                bool on = ForcedCount >= 0 ? i < ForcedCount : s != null && s.IsModuleInstalled(slot.ModuleId);
+                bool on = forced >= 0 ? i < forced : _isInstalled != null && _isInstalled(slot.ModuleId);
                 if (slot.Model != null)
                 {
                     if (slot.Model.activeSelf != on)

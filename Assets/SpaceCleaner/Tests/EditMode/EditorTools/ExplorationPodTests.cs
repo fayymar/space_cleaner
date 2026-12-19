@@ -88,5 +88,77 @@ namespace SpaceCleaner.Tests.EditorTools
             Assert.AreEqual(_site.Repairs.Count, repairs, "one panel per repairable system");
             Assert.AreEqual(_site.Finds.Count, finds, "one object per find");
         }
+
+        /// <summary>
+        /// Full pass D (AI review): several finds of one kind used to be placed at one point. A site with 5 story items
+        /// and 9 lockers must give every find its own place, inside the cabin, clear of the walls, of each other and of
+        /// the repair panels, and outside the hatch opening.
+        /// </summary>
+        [Test]
+        public void ManyFindsOfOneKind_EachGetsItsOwnPlace_WithoutOverlaps()
+        {
+            var site = new SiteDefinition { Id = "site_probe", Kind = SiteKind.EscapePod, Initial = SiteSystems.None };
+            site.Repairs.AddRange(_site.Repairs);
+            for (int i = 0; i < 5; i++)
+            {
+                site.Finds.Add(new SiteFind { Id = "story_" + i, StoryItem = true });
+            }
+
+            for (int i = 0; i < 9; i++)
+            {
+                site.Finds.Add(new SiteFind { Id = "locker_" + i, Credits = 100 });
+            }
+
+            var root = new GameObject("PodProbe");
+            try
+            {
+                var pod = ExplorationPodBuilder.Build(site, root.transform);
+                Physics.SyncTransforms();
+                var items = root.GetComponentsInChildren<SiteInteractable>(true);
+                Assert.AreEqual(site.Finds.Count + site.Repairs.Count, items.Length);
+                var walls = root.transform.Find("PodShell").GetComponentsInChildren<BoxCollider>();
+                float w = PrototypeWorldBuilder.CabinHalfWidth;
+                for (int a = 0; a < items.Length; a++)
+                {
+                    var ba = Shrunk(items[a].GetComponent<Collider>().bounds);
+                    Assert.IsTrue(pod.Air.Contains(items[a].transform.position), items[a].name + " inside the cabin");
+                    foreach (var wall in walls)
+                    {
+                        Assert.IsFalse(ba.Intersects(Shrunk(wall.bounds)), items[a].name + " intersects " + wall.name);
+                    }
+
+                    if (items[a].FindId != null)
+                    {
+                        Assert.Less(ba.max.x, w - 0.3f, items[a].name + " must not block the torn hatch");
+                    }
+
+                    for (int b = a + 1; b < items.Length; b++)
+                    {
+                        Assert.IsFalse(ba.Intersects(Shrunk(items[b].GetComponent<Collider>().bounds)),
+                            items[a].name + " overlaps " + items[b].name);
+                    }
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
+        public void DefaultSite_KeepsItsFindPlaces()
+        {
+            // the shipped content (1 story item, 1 locker) stays where full pass C put it
+            var story = new Vector3(-0.35f, PrototypeWorldBuilder.CabinFloorY + 1.08f, PrototypeWorldBuilder.CabinHalfLength - 0.5f);
+            var locker = new Vector3(-PrototypeWorldBuilder.CabinHalfWidth + 0.3f, PrototypeWorldBuilder.CabinFloorY + 0.7f, -1.5f);
+            Assert.Less(Vector3.Distance(story, ExplorationPodBuilder.FindPosition(true, 0)), 1e-4f);
+            Assert.Less(Vector3.Distance(locker, ExplorationPodBuilder.FindPosition(false, 0)), 1e-4f);
+        }
+
+        private static Bounds Shrunk(Bounds b)
+        {
+            b.Expand(-0.01f);
+            return b;
+        }
     }
 }
