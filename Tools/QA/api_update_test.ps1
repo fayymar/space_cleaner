@@ -33,14 +33,14 @@ $rows = New-Object System.Collections.Generic.List[object]
 function Backup-Owner {
     New-Item -ItemType Directory -Force $backup | Out-Null
     if (Test-Path $saves) { robocopy $saves (Join-Path $backup 'saves') /MIR /R:2 /W:2 /XF *.log TestResults*.xml /XD Unity /NFL /NDL /NJH /NJS /NP | Out-Null }
-    & reg.exe export $regKey (Join-Path $backup 'prefs.reg') /y 2>$null | Out-Null
+    # via cmd: reg.exe writes to stderr, which PowerShell 5.1 turns into a terminating error under 'Stop'
+    cmd /c ('reg export "{0}" "{1}" /y >nul 2>&1' -f $regKey, (Join-Path $backup 'prefs.reg')) | Out-Null
 }
 
 function Restore-Owner {
     if (Test-Path (Join-Path $backup 'saves')) { robocopy (Join-Path $backup 'saves') $saves /MIR /R:2 /W:2 /XF *.log TestResults*.xml /XD Unity /NFL /NDL /NJH /NJS /NP | Out-Null }
     if (Test-Path (Join-Path $backup 'prefs.reg')) {
-        & reg.exe delete $regKey /f 2>$null | Out-Null
-        & reg.exe import (Join-Path $backup 'prefs.reg') 2>$null | Out-Null
+        cmd /c ('reg delete "{0}" /f >nul 2>&1 & reg import "{1}" >nul 2>&1' -f $regKey, (Join-Path $backup 'prefs.reg')) | Out-Null
     }
 }
 
@@ -106,7 +106,7 @@ try {
     }
 }
 finally {
+    try { $rows | Export-Csv (Join-Path $Out 'api_update_results.csv') -NoTypeInformation -Encoding UTF8 } catch { "results csv: $_" }
     Restore-Owner
-    $rows | Export-Csv (Join-Path $Out 'api_update_results.csv') -NoTypeInformation -Encoding UTF8
-    "RESULTS -> " + (Join-Path $Out 'api_update_results.csv')
+    "RESULTS -> " + (Join-Path $Out 'api_update_results.csv') + " (owner saves and PlayerPrefs restored)"
 }
