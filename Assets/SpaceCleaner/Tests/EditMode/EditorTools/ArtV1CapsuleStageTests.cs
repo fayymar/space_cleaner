@@ -11,8 +11,15 @@ namespace SpaceCleaner.Tests.EditorTools
     /// </summary>
     public class ArtV1CapsuleStageTests
     {
+        [SetUp]
+        public void QaOn() => QaOverrides.Active = true;   // the stage override is a QA tool (full pass D)
+
         [TearDown]
-        public void Reset() => CapsuleStageArt.ForcedStage = 0;
+        public void Reset()
+        {
+            QaOverrides.ResetAll();
+            QaOverrides.Active = false;
+        }
 
         private static ArtLibrary Library()
         {

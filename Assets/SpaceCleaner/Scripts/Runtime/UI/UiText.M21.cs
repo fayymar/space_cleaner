@@ -19,6 +19,26 @@ namespace SpaceCleaner.Gameplay
         public static string QuestTitle(QuestDefinition q) => En ? q.TitleEn : q.TitleRu;
         public static string QuestText(QuestDefinition q) => En ? q.TextEn : q.TextRu;
 
+        /// <summary>Owner requirement 11: HUD line for the primary tracked assignment ("Assignment: title · progress"), or null when none is active.</summary>
+        public static string QuestTracker(GameSession s)
+        {
+            string id = s?.PrimaryQuest;
+            var q = id != null ? s.QuestCatalog.Find(id) : null;
+            if (q == null || s.GetQuestStatus(id) != QuestStatus.Active)
+            {
+                return null;
+            }
+
+            var (cur, target) = s.GetQuestProgress(id);
+            string title = QuestTitle(q);
+            if (title.Length > 34)
+            {
+                title = title.Substring(0, 33) + "…";
+            }
+
+            return T("Задание: ", "Assignment: ") + title + "  ·  " + QuestProgress(q, cur, target);
+        }
+
         public static string QuestProgress(QuestDefinition q, long cur, long target)
         {
             switch (q.Objective)

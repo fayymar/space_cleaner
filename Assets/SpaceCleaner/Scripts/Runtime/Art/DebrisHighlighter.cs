@@ -204,8 +204,12 @@ namespace SpaceCleaner.Gameplay
         /// <summary>Detection range now: the player's setting clamped to the configured maximum.</summary>
         public float Range => Mathf.Min(GameSettings.DebrisHighlightRange, _cfg != null ? _cfg.MaxRange : 140f);
 
+        // full pass D: profiler marker (development players only)
+        private static readonly Unity.Profiling.ProfilerMarker PdLateMarker = new Unity.Profiling.ProfilerMarker("SC.DebrisHighlighter.LateUpdate");
+
         private void LateUpdate()
         {
+            using var pdLate = PdLateMarker.Auto();
             RimCount = HaloCount = 0;
             HighlightedIds.Clear();
             _rimIds.Clear();
@@ -252,9 +256,12 @@ namespace SpaceCleaner.Gameplay
             _rimCandidates.Clear();
             _haloCandidates.Clear();
             _seenFar.Clear();
-            CollectDebris(s, camPos, camFwd, cosView, range);
-            CollectWrecks(s, camPos, camFwd, cosView, range);
-            CollectContainers(s, camPos, camFwd, cosView, range);
+            using (PmCollect.Auto())
+            {
+                CollectDebris(s, camPos, camFwd, cosView, range);
+                CollectWrecks(s, camPos, camFwd, cosView, range);
+                CollectContainers(s, camPos, camFwd, cosView, range);
+            }
 
             foreach (var b in _rimBatches.Values)
             {
@@ -262,8 +269,12 @@ namespace SpaceCleaner.Gameplay
             }
 
             _haloBatch.Count = 0;
-            _rimCandidates.Sort(ByDistance);
             int rimMax = Mathf.Min(_rimCandidates.Count, _cfg.MaxRimObjects);
+            using (PmSelect.Auto())
+            {
+                Nearest(_rimCandidates, rimMax);
+            }
+
             for (int i = 0; i < rimMax; i++)
             {
                 var c = _rimCandidates[i];
@@ -294,8 +305,12 @@ namespace SpaceCleaner.Gameplay
                 }
             }
 
-            _haloCandidates.Sort(ByDistance);
             int haloMax = Mathf.Min(_haloCandidates.Count, _cfg.MaxHalos);
+            using (PmSelect.Auto())
+            {
+                Nearest(_haloCandidates, haloMax);
+            }
+
             for (int i = 0; i < haloMax; i++)
             {
                 var c = _haloCandidates[i];
@@ -322,6 +337,25 @@ namespace SpaceCleaner.Gameplay
             }
 
             Draw(_halo, _haloBatch, bounds);
+        }
+
+        private static readonly Unity.Profiling.ProfilerMarker PmCollect = new Unity.Profiling.ProfilerMarker("SC.DebrisHighlighter.Collect");
+        private static readonly Unity.Profiling.ProfilerMarker PmSelect = new Unity.Profiling.ProfilerMarker("SC.DebrisHighlighter.Select");
+
+        /// <summary>
+        /// Full pass D (CPU): only the nearest <paramref name="k"/> candidates are drawn, and their order does not matter
+        /// (additive contours and halos), so instead of sorting thousands of far pieces every frame the k nearest are
+        /// moved to the front with a quickselect (O(n)). Same set as the full sort; -sc-perf-legacy sorts as before.
+        /// </summary>
+        private static void Nearest(List<Candidate> list, int k)
+        {
+            if (ArtLighting.LegacyPerf)
+            {
+                list.Sort(ByDistance);
+                return;
+            }
+
+            ListSelect.Smallest(list, k, ByDistance);
         }
 
         private void Draw(Material mat, Batch b, Bounds bounds)
@@ -451,7 +485,7 @@ namespace SpaceCleaner.Gameplay
 
             _seenFar.Add(id); // a streamed piece is never also drawn from the far list
             var t = p.transform;
-            var filter = p.GetComponent<MeshFilter>();
+            var filter = ArtLighting.LegacyPerf ? p.GetComponent<MeshFilter>() : p.Filter;
             var mesh = filter != null ? filter.sharedMesh : null;
             float radius = DebrisCluster.MeshRadius(mesh) * t.lossyScale.x;
             Vector3 pos = t.position;

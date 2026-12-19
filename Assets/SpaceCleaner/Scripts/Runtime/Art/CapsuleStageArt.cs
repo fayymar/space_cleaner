@@ -17,8 +17,13 @@ namespace SpaceCleaner.Gameplay
         public const string ChildName = "StageKit";
         public const float PollSeconds = 0.5f;
 
-        /// <summary>Capture/QA override: 1..4 shows that stage regardless of the save; 0 = follow the game.</summary>
-        public static int ForcedStage { get; set; }
+        /// <summary>Capture/QA override: 1..4 shows that stage regardless of the save; 0 = follow the game.
+        /// Honoured only in QA mode (<see cref="QaOverrides.Active"/>).</summary>
+        public static int ForcedStage
+        {
+            get => QaOverrides.CapsuleStage;
+            set => QaOverrides.CapsuleStage = value;
+        }
 
         private readonly GameObject[] _kits = new GameObject[3];   // index = stage - 2
         private GameRoot _root;
@@ -61,6 +66,7 @@ namespace SpaceCleaner.Gameplay
                 var kit = ArtDressing.AddModel(holder.transform, art, KitRole(stage), Vector3.zero, Quaternion.identity, true);
                 kit.SetActive(false);
                 view._kits[stage - 2] = kit;
+                ArtDressing.RegisterWithCulling(capsule, kit);
             }
 
             view.Refresh();

@@ -30,8 +30,12 @@ namespace SpaceCleaner.Gameplay
             return v;
         }
 
+        // full pass D: profiler marker (development players only)
+        private static readonly Unity.Profiling.ProfilerMarker PdLateMarker = new Unity.Profiling.ProfilerMarker("SC.EndgameView.LateUpdate");
+
         private void LateUpdate()
         {
+            using var pdLate = PdLateMarker.Auto();
             var s = _root != null ? _root.Session : null;
             var eg = s?.Endgame;
             if (eg == null || !s.IsSectorUnlocked(s.FindSector(EndgameExperiment.SectorId)))

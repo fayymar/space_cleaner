@@ -57,12 +57,39 @@ namespace SpaceCleaner.Gameplay
         private Quaternion _forearmRest;
         private readonly float[,] _current = new float[5, 3];
 
-        public static EvaHandRig Create(GameObject prefab, Transform parent, bool right, ArtLibrary art)
+        /// <summary>True when the rig was built from the external-art hands (ExternalArtOverlay.hands).</summary>
+        public bool External { get; private set; }
+
+        /// <summary>
+        /// The overlay's ready-made hands when present (same bone contract, own material and measured flex axes),
+        /// otherwise the Asset Factory glove from the art library.
+        /// </summary>
+        public static EvaHandRig CreatePreferred(Transform parent, bool right, ArtLibrary art)
+        {
+            var ext = ExternalArtOverlay.ActiveHands;
+            if (ext != null)
+            {
+                var rig = Create(right ? ext.right : ext.left, parent, right, art, ext.material, ext.flexAxesRight, ext.thumbTwistAxisRight);
+                if (rig != null)
+                {
+                    rig.External = true;
+                    return rig;
+                }
+            }
+
+            return art != null ? Create(right ? art.HandRightRig : art.HandLeftRig, parent, right, art) : null;
+        }
+
+        public static EvaHandRig Create(GameObject prefab, Transform parent, bool right, ArtLibrary art,
+            Material material = null, Vector3[] flexAxesRight = null, Vector3 thumbTwistAxisRight = default)
         {
             if (prefab == null)
             {
                 return null;
             }
+
+            var flexAxes = flexAxesRight != null && flexAxesRight.Length == 5 ? flexAxesRight : FlexAxisRight;
+            var twistAxis = thumbTwistAxisRight.sqrMagnitude > 1e-6f ? thumbTwistAxisRight : ThumbTwistAxisRight;
 
             var go = Object.Instantiate(prefab, parent, false);
             go.name = right ? "EvaHandRight" : "EvaHandLeft";
@@ -80,7 +107,7 @@ namespace SpaceCleaner.Gameplay
             rig._forearmRest = rig.Forearm != null ? rig.Forearm.localRotation : Quaternion.identity;
             for (int f = 0; f < 5; f++)
             {
-                Vector3 a = FlexAxisRight[f];
+                Vector3 a = flexAxes[f];
                 if (!right)
                 {
                     a = new Vector3(a.x, -a.y, -a.z);
@@ -102,7 +129,7 @@ namespace SpaceCleaner.Gameplay
             var thumb = rig._bones[0, 0];
             if (thumb != null)
             {
-                Vector3 t = ThumbTwistAxisRight;
+                Vector3 t = twistAxis;
                 if (!right)
                 {
                     t = new Vector3(t.x, -t.y, -t.z);
@@ -114,7 +141,7 @@ namespace SpaceCleaner.Gameplay
             rig.Renderer = go.GetComponentInChildren<SkinnedMeshRenderer>();
             if (rig.Renderer != null)
             {
-                rig.Renderer.sharedMaterials = new[] { art.HandMaterial != null ? art.HandMaterial : art.Atlas }; // A12: own baked PBR set
+                rig.Renderer.sharedMaterials = new[] { material != null ? material : art != null && art.HandMaterial != null ? art.HandMaterial : art?.Atlas }; // A12: own baked PBR set
                 rig.Renderer.shadowCastingMode = ShadowCastingMode.Off;
                 rig.Renderer.receiveShadows = false;
                 rig.Renderer.lightProbeUsage = LightProbeUsage.Off;

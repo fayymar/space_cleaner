@@ -194,7 +194,11 @@ namespace SpaceCleaner.EditorTools.Art
         [System.Serializable]
         private sealed class FamRec
         {
-            public string id, family, role, source_id, source_title, fbx;
+            public string id, family, label, role, source_id, source_title, fbx;
+            public bool hide_from_inside;
+            public bool extra;
+            public bool collider;
+            public float dock_face_x, hull_side_x;
             public float ref_longest_m;
             public FamObject[] objects;
             public MatRec[] materials;
@@ -227,6 +231,7 @@ namespace SpaceCleaner.EditorTools.Art
             ConfigureAllTextures();
             var overlay = ScriptableObject.CreateInstance<ExternalArtOverlay>();
             var entries = new List<ExternalArtOverlay.Entry>();
+            var extras = new List<ExternalArtOverlay.Entry>();
             var files = Directory.GetFiles(Root, "*.fam.json", SearchOption.AllDirectories);
             System.Array.Sort(files, string.CompareOrdinal);
             foreach (string json in files)
@@ -309,14 +314,17 @@ namespace SpaceCleaner.EditorTools.Art
                     variants[v] = vr;
                 }
 
-                entries.Add(new ExternalArtOverlay.Entry
+                (rec.extra ? extras : entries).Add(new ExternalArtOverlay.Entry
                 {
-                    registryId = rec.id, role = rec.role, sourceId = rec.source_id, label = rec.family, variants = variants,
+                    registryId = rec.id, role = rec.role, sourceId = rec.source_id, label = string.IsNullOrEmpty(rec.label) ? rec.family : rec.label, variants = variants,
+                    hideFromInside = rec.hide_from_inside, dockFaceX = rec.dock_face_x, hullSideX = rec.hull_side_x, collider = rec.collider,
                 });
                 log.AppendLine("overlay " + rec.family + " <- " + rec.source_id + ": " + variantCount + " variants, " + rec.objects.Length + " meshes");
             }
 
             overlay.entries = entries.ToArray();
+            overlay.extras = extras.ToArray();
+            overlay.hands = BuildHands(log);
             PrototypeSceneGenerator.EnsureFolder(ResourcesFolder);
             string path = ResourcesFolder + "/" + ExternalArtOverlay.ResourceName + ".asset";
             if (File.Exists(path))
@@ -331,6 +339,99 @@ namespace SpaceCleaner.EditorTools.Art
             log.AppendLine("overlay: " + entries.Count + " families -> " + path);
             Debug.Log("[ExternalAssetBuilder]\n" + log);
             return log.ToString();
+        }
+
+        public const string HandsFolder = Root + "/Hands";
+
+        [System.Serializable]
+        private sealed class HandMatRec
+        {
+            public string name, @base, base_original, normal, metal_smooth, emission;
+        }
+
+        [System.Serializable]
+        private sealed class HandsRec
+        {
+            public string source_id, fbx_right, fbx_left;
+            public float[] flex_axes_right_flat;
+            public float[] thumb_twist_axis_right;
+            public HandMatRec material;
+        }
+
+        /// <summary>
+        /// Ready-made first-person hands (Tools/ExternalAssets/ea_robohand.py -> Art/External/Hands/Hands.rig.json): two
+        /// skinned FBX with the EvaHandRig bone names, one URP Lit material, and the flex axes measured on the model.
+        /// </summary>
+        private static ExternalArtOverlay.HandRigRec BuildHands(System.Text.StringBuilder log)
+        {
+            string json = HandsFolder + "/Hands.rig.json";
+            if (!File.Exists(json))
+            {
+                return null;
+            }
+
+            var rec = JsonUtility.FromJson<HandsRec>(File.ReadAllText(json));
+            var right = AssetDatabase.LoadAssetAtPath<GameObject>(HandsFolder + "/" + rec.fbx_right);
+            var left = AssetDatabase.LoadAssetAtPath<GameObject>(HandsFolder + "/" + rec.fbx_left);
+            if (right == null || left == null)
+            {
+                log.AppendLine("hands: MISSING FBX in " + HandsFolder);
+                return null;
+            }
+
+            foreach (string t in new[] { rec.material.@base, rec.material.normal, rec.material.metal_smooth, rec.material.emission })
+            {
+                // first-person, centimetres from the camera: keep 2048 (ConfigureTexture caps overlay props at 1024)
+                if (AssetImporter.GetAtPath(HandsFolder + "/" + t) is TextureImporter ti && ti.maxTextureSize != 2048)
+                {
+                    ti.maxTextureSize = 2048;
+                    ti.SaveAndReimport();
+                }
+            }
+
+            string matPath = HandsFolder + "/RoboHand.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+            bool create = mat == null;
+            if (create)
+            {
+                mat = new Material(Shader.Find(RuntimeMaterials.LitShaderName));
+            }
+
+            mat.name = "RoboHand";
+            Fill(mat, Tex(HandsFolder, rec.material.@base), Tex(HandsFolder, rec.material.normal), Tex(HandsFolder, rec.material.metal_smooth), null, Vector2.one);
+            var em = Tex(HandsFolder, rec.material.emission);
+            if (em != null)
+            {
+                // the cyan strips of the pack glow faintly: Orbitex functional lighting
+                mat.SetTexture("_EmissionMap", em);
+                mat.SetColor("_EmissionColor", Color.white * 0.45f); // c1 in-game check: 1.6 bloomed the whole glove
+                mat.EnableKeyword("_EMISSION");
+                mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.BakedEmissive;
+            }
+
+            if (create)
+            {
+                AssetDatabase.CreateAsset(mat, matPath);
+            }
+
+            EditorUtility.SetDirty(mat);
+            var axes = new Vector3[0];
+            if (rec.flex_axes_right_flat != null && rec.flex_axes_right_flat.Length == 15)
+            {
+                axes = new Vector3[5];
+                for (int i = 0; i < 5; i++)
+                {
+                    axes[i] = new Vector3(rec.flex_axes_right_flat[i * 3], rec.flex_axes_right_flat[i * 3 + 1], rec.flex_axes_right_flat[i * 3 + 2]);
+                }
+            }
+
+            var tw = rec.thumb_twist_axis_right != null && rec.thumb_twist_axis_right.Length == 3
+                ? new Vector3(rec.thumb_twist_axis_right[0], rec.thumb_twist_axis_right[1], rec.thumb_twist_axis_right[2]) : Vector3.zero;
+            log.AppendLine("hands <- " + rec.source_id + ": " + rec.fbx_right + ", " + rec.fbx_left + ", axes " + axes.Length);
+            return new ExternalArtOverlay.HandRigRec
+            {
+                sourceId = rec.source_id, right = right, left = left, material = mat, flexAxesRight = axes, thumbTwistAxisRight = tw,
+            };
         }
 
         private static void ConfigureTexture(string path)

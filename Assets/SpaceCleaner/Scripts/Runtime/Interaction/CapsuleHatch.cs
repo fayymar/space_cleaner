@@ -184,8 +184,47 @@ namespace SpaceCleaner.Gameplay
         public static Vector3 OuterPanel = new Vector3(2.2f, 0.11f, -1.28f);
         public static Vector3 InnerPanel = new Vector3(1.42f, 0.15f, -1.26f);
 
-        /// <summary>Outer face of the door frame (capsule local x): the docking plane.</summary>
-        public const float FrameOuterX = 2.22f;
+        /// <summary>Outer face of the Asset Factory door frame (capsule local x).</summary>
+        public const float DefaultFrameOuterX = 2.22f;
+
+        /// <summary>Outer face of the door frame (capsule local x): the docking plane. Follows the active hull.</summary>
+        public static float FrameOuterX { get; private set; } = DefaultFrameOuterX;
+
+        private static readonly Vector3 DefaultHinge = HingeLocal;
+        private static readonly Vector3[] DefaultLenses = (Vector3[])LensPositions.Clone();
+        private static readonly Vector3 DefaultOuterPanel = OuterPanel;
+
+        /// <summary>
+        /// Full pass D: the hatch follows the hull it is cut through. A ready-made hull fitted around the cabin declares
+        /// its docking face (outer face of the side-hatch portal) and its flat side next to the door; the hinge, the
+        /// outer lenses and panel, the door jambs and the docking pose move with it. 0 = the Asset Factory hull.
+        /// </summary>
+        public static void ConfigureHull(float dockFaceX, float hullSideX)
+        {
+            if (dockFaceX <= DefaultFrameOuterX - 0.5f)
+            {
+                FrameOuterX = DefaultFrameOuterX;
+                HingeLocal = DefaultHinge;
+                LensPositions = (Vector3[])DefaultLenses.Clone();
+                OuterPanel = DefaultOuterPanel;
+                return;
+            }
+
+            float side = hullSideX > 0f ? hullSideX : dockFaceX;
+            FrameOuterX = dockFaceX;
+            HingeLocal = new Vector3(dockFaceX + (DefaultHinge.x - DefaultFrameOuterX), DefaultHinge.y, DefaultHinge.z);
+            LensPositions = (Vector3[])DefaultLenses.Clone();
+            LensPositions[0] = new Vector3(side + 0.005f, DefaultLenses[0].y, DefaultLenses[0].z);   // beside the portal, on the hull
+            LensPositions[2] = new Vector3(dockFaceX + 0.004f, DoorYMax + 0.027f, DoorZCenter);    // on the portal face above the door
+            OuterPanel = new Vector3(side, DefaultOuterPanel.y, DefaultOuterPanel.z);
+        }
+
+        /// <summary>Configures the hatch for the capsule hull the art overlay supplies (or the Asset Factory one).</summary>
+        public static void ConfigureForActiveHull()
+        {
+            var e = ArtDressing.ExternalEntry("capsule:exterior");
+            ConfigureHull(e != null ? e.dockFaceX : 0f, e != null ? e.hullSideX : 0f);
+        }
 
         public static readonly Color ReadyColor = new Color(0.22f, 0.87f, 0.92f);
         public static readonly Color MovingColor = new Color(0.96f, 0.47f, 0.13f);
@@ -224,6 +263,7 @@ namespace SpaceCleaner.Gameplay
             }
 
             var c = vessel.transform;
+            ConfigureForActiveHull(); // full pass D: hinge, lenses, jambs and docking face follow the hull
             var existing = c.Find(ObjectName);
             if (existing != null)
             {
@@ -293,8 +333,16 @@ namespace SpaceCleaner.Gameplay
 
         private static void Wall(Transform shell, GameObject template, string name, Vector3 pos, Vector3 size)
         {
-            if (shell.Find(name) != null)
+            var have = shell.Find(name);
+            if (have != null)
             {
+                if (name.StartsWith("DoorJamb", System.StringComparison.Ordinal))
+                {
+                    // the jambs run out to the active hull's docking face (full pass D)
+                    have.localPosition = pos;
+                    have.localScale = size;
+                }
+
                 return;
             }
 
@@ -358,7 +406,9 @@ namespace SpaceCleaner.Gameplay
             _leafCollider.size = LeafSize;
 
             // aim targets: the doorway itself and both control panels (triggers, so they never block)
-            Trigger("Doorway", new Vector3(1.75f, (DoorYMin + DoorYMax) * 0.5f, DoorZCenter), new Vector3(0.6f, DoorYMax - DoorYMin, DoorZMax - DoorZMin));
+            // the doorway trigger spans the cabin wall and the portal out to the docking face (0.6 m deep on the old hull)
+            float dx0 = 1.45f, dx1 = Mathf.Max(2.05f, FrameOuterX - 0.17f);
+            Trigger("Doorway", new Vector3((dx0 + dx1) * 0.5f, (DoorYMin + DoorYMax) * 0.5f, DoorZCenter), new Vector3(dx1 - dx0, DoorYMax - DoorYMin, DoorZMax - DoorZMin));
             Trigger("OuterPanel", OuterPanel, new Vector3(0.3f, 0.45f, 0.35f));
             Trigger("InnerPanel", InnerPanel, new Vector3(0.3f, 0.45f, 0.35f));
 

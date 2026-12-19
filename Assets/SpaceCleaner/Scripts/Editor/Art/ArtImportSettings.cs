@@ -13,6 +13,9 @@ namespace SpaceCleaner.EditorTools.Art
     {
         public const string ArtRoot = "Assets/SpaceCleaner/Art/";
 
+        /// <summary>Bumped when the rules change so Unity re-imports the models (2: Read/Write for collider meshes).</summary>
+        public override uint GetVersion() => 2;
+
         private void OnPreprocessModel()
         {
             if (!assetPath.StartsWith(ArtRoot))
@@ -32,14 +35,18 @@ namespace SpaceCleaner.EditorTools.Art
             m.animationType = ModelImporterAnimationType.None;
             m.materialImportMode = ModelImporterMaterialImportMode.None;
             m.addCollider = false;
-            m.isReadable = false;
+            // full pass D: meshes that become MeshColliders at runtime must keep their CPU copy in players, otherwise
+            // PhysX cannot bake them ("CollisionMeshData couldn't be created ... non-accessible") and the object has no
+            // collision in the build while every Editor test passes: the research lab, the recycling station, the
+            // salvage vessel and every ready-made model of the external overlay (hull colliders, bounds queries).
+            m.isReadable = IsColliderSource(assetPath);
             m.meshCompression = ModelImporterMeshCompression.Off;
             m.meshOptimizationFlags = MeshOptimizationFlags.Everything;
             m.importNormals = ModelImporterNormals.Import;
             m.importTangents = ModelImporterTangents.CalculateMikk;
             m.generateSecondaryUV = false;
             m.weldVertices = true;
-            if (assetPath.Contains("/Models/Rigged/"))
+            if (assetPath.Contains("/Models/Rigged/") || assetPath.Contains("/Art/External/Hands/"))
             {
                 // A11: skinned EVA gloves. Bones are driven from code (ToolViewModel), no clips, no Animator.
                 m.animationType = ModelImporterAnimationType.Generic;
@@ -49,6 +56,11 @@ namespace SpaceCleaner.EditorTools.Art
                 m.skinWeights = ModelImporterSkinWeights.Standard;
             }
         }
+
+        /// <summary>Models whose meshes are used by runtime MeshColliders (ShipFacilities lab, IndustryView station and
+        /// vessel, ArtDressing hull colliders) or read on the CPU: imported Read/Write enabled.</summary>
+        public static bool IsColliderSource(string path) =>
+            path.Contains("/Art/External/") || path.EndsWith("/Ship_Lab.fbx") || path.EndsWith("/Station_Recycler.fbx") || path.EndsWith("/Vessel_Salvage.fbx");
 
         /// <summary>
         /// Hero materials only: their committed (approved) state has the glow on. The shared atlas has rendered without

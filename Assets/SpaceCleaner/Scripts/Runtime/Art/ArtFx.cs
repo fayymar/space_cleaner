@@ -175,8 +175,12 @@ namespace SpaceCleaner.Gameplay
 
         // ---------------------------------------------------------------- capsule engines
 
+        // full pass D: profiler marker (development players only)
+        private static readonly Unity.Profiling.ProfilerMarker PdLateMarker = new Unity.Profiling.ProfilerMarker("SC.ArtFx.LateUpdate");
+
         private void LateUpdate()
         {
+            using var pdLate = PdLateMarker.Auto();
             if (_root == null || _root.Capsule == null)
             {
                 return;

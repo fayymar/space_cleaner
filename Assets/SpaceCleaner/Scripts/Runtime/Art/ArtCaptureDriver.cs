@@ -30,6 +30,12 @@ namespace SpaceCleaner.Gameplay
             GameRoot.SaveDirectoryOverride = save;
             GameSettings.UseInMemoryDefaults(true);
             GameRoot.ForceTitleScreen = true;
+            QaOverrides.Active = true;   // visual overrides only in this throw-away capture run
+            if (float.TryParse(Arg("-sc-fov"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float fov))
+            {
+                GameSettings.FieldOfView = fov; // full pass D: hands / PDA at other fields of view (in-memory settings)
+            }
+
             GameSettings.Language = Arg("-sc-lang") == "en" ? GameLanguage.English : GameLanguage.Russian;
 
             var go = new GameObject("ArtCaptureDriver");
@@ -133,6 +139,29 @@ namespace SpaceCleaner.Gameplay
             if (Arg("-sc-scenario") == "selwa")
             {
                 yield return SelWave(root, tag);
+                Debug.Log("[ArtCapture] done: " + _dir);
+                Application.Quit(0);
+                yield break;
+            }
+
+            if (Arg("-sc-scenario") == "selwb")
+            {
+                yield return SelWaveB(root, tag);
+                Debug.Log("[ArtCapture] done: " + _dir);
+                Application.Quit(0);
+                yield break;
+            }
+
+            if (Arg("-sc-scenario") == "fpd")
+            {
+                yield return PassD(root, tag);
+                Debug.Log("[ArtCapture] done: " + _dir);
+                Application.Quit(0);
+            }
+
+            if (Arg("-sc-scenario") == "fpc")
+            {
+                yield return PassC(root, tag);
                 Debug.Log("[ArtCapture] done: " + _dir);
                 Application.Quit(0);
                 yield break;

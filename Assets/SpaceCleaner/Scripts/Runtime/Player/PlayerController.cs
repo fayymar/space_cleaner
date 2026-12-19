@@ -196,8 +196,12 @@ namespace SpaceCleaner.Gameplay
             ApplyHeadRotation();
         }
 
+        // full pass D: profiler marker (development players only)
+        private static readonly Unity.Profiling.ProfilerMarker PdLateMarker = new Unity.Profiling.ProfilerMarker("SC.PlayerController.LateUpdate");
+
         private void LateUpdate()
         {
+            using var pdLate = PdLateMarker.Auto();
             if (_seat != null)
             {
                 FollowSeat();

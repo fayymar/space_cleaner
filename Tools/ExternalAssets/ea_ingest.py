@@ -91,7 +91,9 @@ def safe_extract(zpath, dest):
                 continue
             if name.startswith("/") or ".." in name.split("/") or re.match(r"^[A-Za-z]:", name):
                 raise RuntimeError("unsafe path in archive: " + name)
-            ext = os.path.splitext(name)[1].lower()
+            base = os.path.basename(name)
+            # a file called just ".bin" (some Sketchfab exports) has no stem: splitext() reports no extension
+            ext = ("." + base.rsplit(".", 1)[-1] if base.startswith(".") and base.count(".") == 1 else os.path.splitext(name)[1]).lower()
             if ext not in SAFE_EXT:
                 continue  # scripts, executables, unknown: skipped, never extracted
             total += info.file_size

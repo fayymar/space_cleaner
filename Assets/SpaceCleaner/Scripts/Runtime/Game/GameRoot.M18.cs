@@ -100,6 +100,7 @@ namespace SpaceCleaner.Gameplay
             if (sfx != null)
             {
                 sfx.InAir = PlayerInOxygenZone;
+                sfx.SetAmbience(PlayerInOxygenZone && !IsPaused, IsTraveling && !IsPaused);
                 var o2 = Session != null ? Session.Oxygen.Status : OxygenStatus.Normal;
                 sfx.Strain = o2 == OxygenStatus.Critical || o2 == OxygenStatus.Depleted ? 1f : o2 == OxygenStatus.Warning ? 0.5f : 0f;
             }

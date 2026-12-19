@@ -380,7 +380,7 @@ namespace SpaceCleaner.Gameplay
             var replacement = new Dictionary<string, Family>();
             foreach (var e in ov.entries)
             {
-                if (e == null || string.IsNullOrEmpty(e.role) || e.variants == null)
+                if (e == null || string.IsNullOrEmpty(e.role) || e.variants == null || !ExternalArtOverlay.Allows(e))
                 {
                     continue;
                 }

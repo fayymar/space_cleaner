@@ -529,8 +529,12 @@ namespace SpaceCleaner.Gameplay
             return v.sqrMagnitude > 1e-4f ? v.normalized : Vector3.forward;
         }
 
+        // full pass D: profiler marker (development players only)
+        private static readonly Unity.Profiling.ProfilerMarker PdLateMarker = new Unity.Profiling.ProfilerMarker("SC.ShipFacilities.LateUpdate");
+
         private void LateUpdate()
         {
+            using var pdLate = PdLateMarker.Auto();
             var s = _root != null ? _root.Session : null;
             if (s == null || _spin == null)
             {

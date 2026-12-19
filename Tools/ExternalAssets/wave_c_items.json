@@ -1,0 +1,351 @@
+{
+ "_comment": "Full pass C (2026-12-19): the processing bay of the mother ship (owner requirement 6). NEW content, not a replacement of Asset Factory art, so every family is an 'extra' (ExternalArtOverlay.extras, not entries). One ready-made part per processing module (9 modules of ProcessingModuleCatalog) plus the deck. Placement and look are a PROPOSAL for the owner's visual approval; the economy is unchanged.",
+ "out": "Assets/SpaceCleaner/Art/External/WaveC",
+ "families": [
+  {
+   "id": "bay_deck",
+   "family": "Bay_Deck",
+   "role": "bay:deck",
+   "extra": true,
+   "source_id": "S01",
+   "source_title": "SpaceShips Junk Yard (scaffold)",
+   "ref_fbx": "Assets/SpaceCleaner/Art/Models/Vessels/Ship_Exterior.fbx",
+   "fit": "kit",
+   "tex_size": 1024,
+   "lod_tris": [
+    12000,
+    5000
+   ],
+   "variants": [
+    {
+     "pieces": [
+      {
+       "src": "manual/S01/scene.gltf",
+       "parts": [
+        "=Scaffold01 062_Material #0_0"
+       ],
+       "box": [22.0, 19.2, 4.0], "_note_pass_d": "a flat 4 m scaffold layer under the hull (was a 22 m cube that reached 5 m into the hall)",
+       "pos": [
+        0,
+        0,
+        0
+       ]
+      }
+     ]
+    }
+   ],
+   "style": "orbitex_light"
+  },
+  {
+   "id": "bay_mod_separator",
+   "family": "Bay_Separator",
+   "role": "bay:mod_separator",
+   "extra": true,
+   "source_id": "S15",
+   "source_title": "Industrial Asset Pack (Free)",
+   "ref_fbx": "Assets/SpaceCleaner/Art/Models/Vessels/Ship_Exterior.fbx",
+   "fit": "kit",
+   "tex_size": 1024,
+   "lod_tris": [
+    4000,
+    1500
+   ],
+   "variants": [
+    {
+     "pieces": [
+      {
+       "src": "manual/S15/scene.gltf",
+       "parts": [
+        "=Cube.034_metal_0"
+       ],
+       "size": 3.4,
+       "pos": [
+        0,
+        0,
+        0
+       ]
+      }
+     ]
+    }
+   ],
+   "style": "orbitex_light"
+  },
+  {
+   "id": "bay_mod_condenser",
+   "family": "Bay_Condenser",
+   "role": "bay:mod_condenser",
+   "extra": true,
+   "source_id": "S15",
+   "source_title": "Industrial Asset Pack (Free)",
+   "ref_fbx": "Assets/SpaceCleaner/Art/Models/Vessels/Ship_Exterior.fbx",
+   "fit": "kit",
+   "tex_size": 1024,
+   "lod_tris": [
+    6000,
+    2000
+   ],
+   "variants": [
+    {
+     "pieces": [
+      {
+       "src": "manual/S15/scene.gltf",
+       "parts": [
+        "=Cylinder.023_Material.001_0"
+       ],
+       "size": 4.6,
+       "pos": [
+        0,
+        0,
+        0
+       ]
+      }
+     ]
+    }
+   ],
+   "style": "orbitex_light"
+  },
+  {
+   "id": "bay_mod_furnace",
+   "family": "Bay_Furnace",
+   "role": "bay:mod_furnace",
+   "extra": true,
+   "source_id": "S15",
+   "source_title": "Industrial Asset Pack (Free)",
+   "ref_fbx": "Assets/SpaceCleaner/Art/Models/Vessels/Ship_Exterior.fbx",
+   "fit": "kit",
+   "tex_size": 1024,
+   "lod_tris": [
+    9000,
+    3000
+   ],
+   "variants": [
+    {
+     "pieces": [
+      {
+       "src": "manual/S15/scene.gltf",
+       "parts": [
+        "=lp.005_metal_0",
+        "=lp.005_wall_0"
+       ],
+       "size": 4.0,
+       "pos": [
+        0,
+        0,
+        0
+       ]
+      }
+     ]
+    }
+   ],
+   "style": "orbitex_light"
+  },
+  {
+   "id": "bay_mod_chamber",
+   "family": "Bay_Chamber",
+   "role": "bay:mod_chamber",
+   "extra": true,
+   "source_id": "S36",
+   "source_title": "Sci-Fi Reactor Core",
+   "ref_fbx": "Assets/SpaceCleaner/Art/Models/Vessels/Ship_Exterior.fbx",
+   "fit": "kit",
+   "tex_size": 1024,
+   "lod_tris": [
+    9000,
+    3000
+   ],
+   "variants": [
+    {
+     "pieces": [
+      {
+       "src": "manual/S36/scene.gltf",
+       "parts": [
+        "=defaultMaterial.001"
+       ],
+       "size": 3.6,
+       "pos": [
+        0,
+        0,
+        0
+       ]
+      }
+     ]
+    }
+   ],
+   "style": "orbitex_light"
+  },
+  {
+   "id": "bay_mod_reactor",
+   "family": "Bay_Reactor",
+   "role": "bay:mod_reactor",
+   "extra": true,
+   "source_id": "S36",
+   "source_title": "Sci-Fi Reactor Core",
+   "ref_fbx": "Assets/SpaceCleaner/Art/Models/Vessels/Ship_Exterior.fbx",
+   "fit": "kit",
+   "tex_size": 1024,
+   "lod_tris": [
+    5000,
+    2000
+   ],
+   "variants": [
+    {
+     "pieces": [
+      {
+       "src": "manual/S36/scene.gltf",
+       "parts": [
+        "=defaultMaterial"
+       ],
+       "size": 3.0,
+       "pos": [
+        0,
+        0,
+        0
+       ]
+      }
+     ]
+    }
+   ],
+   "style": "orbitex_light"
+  },
+  {
+   "id": "bay_mod_sorter",
+   "family": "Bay_Sorter",
+   "role": "bay:mod_sorter",
+   "extra": true,
+   "source_id": "S16",
+   "source_title": "Generic Sci-Fi Model Pack - Free",
+   "ref_fbx": "Assets/SpaceCleaner/Art/Models/Vessels/Ship_Exterior.fbx",
+   "fit": "kit",
+   "tex_size": 1024,
+   "lod_tris": [
+    2600,
+    1000
+   ],
+   "variants": [
+    {
+     "pieces": [
+      {
+       "src": "manual/S16/scene.gltf",
+       "parts": [
+        "=Object_6",
+        "=Object_7"
+       ],
+       "size": 2.6,
+       "pos": [
+        0,
+        0,
+        0
+       ]
+      }
+     ]
+    }
+   ],
+   "style": "orbitex_light"
+  },
+  {
+   "id": "bay_mod_shredder",
+   "family": "Bay_Shredder",
+   "role": "bay:mod_shredder",
+   "extra": true,
+   "source_id": "S15",
+   "source_title": "Industrial Asset Pack (Free)",
+   "ref_fbx": "Assets/SpaceCleaner/Art/Models/Vessels/Ship_Exterior.fbx",
+   "fit": "kit",
+   "tex_size": 1024,
+   "lod_tris": [
+    4000,
+    1500
+   ],
+   "variants": [
+    {
+     "pieces": [
+      {
+       "src": "manual/S15/scene.gltf",
+       "parts": [
+        "=Cube.050_metal_0",
+        "=lp.007_metal_0"
+       ],
+       "size": 3.2,
+       "pos": [
+        0,
+        0,
+        0
+       ]
+      }
+     ]
+    }
+   ],
+   "style": "orbitex_light"
+  },
+  {
+   "id": "bay_mod_recuperator",
+   "family": "Bay_Recuperator",
+   "role": "bay:mod_recuperator",
+   "extra": true,
+   "source_id": "S15",
+   "source_title": "Industrial Asset Pack (Free)",
+   "ref_fbx": "Assets/SpaceCleaner/Art/Models/Vessels/Ship_Exterior.fbx",
+   "fit": "kit",
+   "tex_size": 1024,
+   "lod_tris": [
+    6000,
+    2000
+   ],
+   "variants": [
+    {
+     "pieces": [
+      {
+       "src": "manual/S15/scene.gltf",
+       "parts": [
+        "=Cylinder.025_Material.002_0",
+        "=Cylinder.059_Material.005_0",
+        "=Cylinder.060_Material.005_0"
+       ],
+       "size": 4.4,
+       "pos": [
+        0,
+        0,
+        0
+       ]
+      }
+     ]
+    }
+   ],
+   "style": "orbitex_light"
+  },
+  {
+   "id": "bay_mod_rare_extractor",
+   "family": "Bay_RareExtractor",
+   "role": "bay:mod_rare_extractor",
+   "extra": true,
+   "source_id": "S16",
+   "source_title": "Generic Sci-Fi Model Pack - Free",
+   "ref_fbx": "Assets/SpaceCleaner/Art/Models/Vessels/Ship_Exterior.fbx",
+   "fit": "kit",
+   "tex_size": 1024,
+   "lod_tris": [
+    8000,
+    3000
+   ],
+   "variants": [
+    {
+     "pieces": [
+      {
+       "src": "manual/S16/scene.gltf",
+       "parts": [
+        "=Object_2"
+       ],
+       "size": 2.6,
+       "pos": [
+        0,
+        0,
+        0
+       ]
+      }
+     ]
+    }
+   ],
+   "style": "orbitex_light"
+  }
+ ]
+}

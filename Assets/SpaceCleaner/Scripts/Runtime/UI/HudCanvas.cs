@@ -574,8 +574,12 @@ namespace SpaceCleaner.Gameplay
 
         // ------------------------------------------------------------------ per-frame update
 
+        // full pass D: profiler marker (development players only)
+        private static readonly Unity.Profiling.ProfilerMarker PdLateMarker = new Unity.Profiling.ProfilerMarker("SC.HudCanvas.LateUpdate");
+
         private void LateUpdate()
         {
+            using var pdLate = PdLateMarker.Auto();
             var s = _root != null ? _root.Session : null;
             if (s != null && _root.Input != null && _root.Input.Frame.HideHudPressed)
             {
@@ -738,6 +742,13 @@ namespace SpaceCleaner.Gameplay
             if (s.DroneCount > 0)
             {
                 SetStatus(line++, UiText.DroneStatus(s.BusyDroneCount, s.DroneCount, s.DronesCanWork, _root.IsTraveling, s.DroneDeliveredUnits), HudPalette.OffWhite);
+            }
+
+            // owner requirement 11: the tracked (primary) assignment and its progress, always in view
+            string tracker = UiText.QuestTracker(s);
+            if (tracker != null)
+            {
+                SetStatus(line++, tracker, HudPalette.OffWhite);
             }
 
             int hazardSector = _root.CurrentSector;
