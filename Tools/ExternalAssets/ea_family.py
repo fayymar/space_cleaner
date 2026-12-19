@@ -39,7 +39,92 @@ def ref_longest(fbx_rel, family, root):
                 best = o
     if best is None:
         raise RuntimeError("no LOD0 mesh in " + fbx_rel)
+    global REF_BOX
+    REF_BOX = world_box(best)
     return max(best.dimensions), best.name, P.tri_count(best)
+
+
+REF_BOX = None
+MAT_SRC = {}  # Blender material name -> the glTF it came from (kits mix several packs in one mesh)
+
+
+def build_pieces(pieces, cache_root, mats_json_by_src, name):
+    """A kit variant: several ready-made parts, each scaled to `size` (longest edge, m), rotated by `rot` and placed at
+    `pos` (Blender axes, in the space of the vessel the kit is mounted on), joined into one mesh. Only placement of
+    existing geometry; nothing is modelled."""
+    objs = []
+    for i, pc in enumerate(pieces):
+        src = os.path.join(cache_root, pc["src"].replace("/", os.sep))
+        if src not in mats_json_by_src:
+            mats_json_by_src[src] = P.gltf_materials(src)
+        part = join(import_parts(src, pc.get("parts")), "%s_piece%d" % (name, i))
+        rotate(part, pc.get("rot"))
+        apply_scale(part, pc["size"] / max(part.dimensions))
+        mn, mx = world_box(part)
+        part.data.transform(Matrix.Translation(Vector(pc["pos"]) - (mn + mx) / 2.0))
+        part.data.update()
+        objs.append(part)
+        if pc.get("mirror_x"):  # the same part again on the other side (X mirrored)
+            cp = part.copy()
+            cp.data = part.data.copy()
+            bpy.context.scene.collection.objects.link(cp)
+            cp.data.transform(Matrix.Scale(-1, 4, Vector((1, 0, 0))))
+            cp.data.flip_normals()
+            cp.data.update()
+            objs.append(cp)
+    ob = join(objs, name)
+    ob["src_path"] = os.path.join(cache_root, pieces[0]["src"].replace("/", os.sep))
+    return ob
+
+
+def world_box(ob):
+    """(min, max) world-space corners of a mesh object (Blender axes)."""
+    ws = [ob.matrix_world @ v.co for v in ob.data.vertices]
+    mn = Vector([min(v[i] for v in ws) for i in range(3)])
+    mx = Vector([max(v[i] for v in ws) for i in range(3)])
+    return mn, mx
+
+
+def rotate(ob, deg):
+    """Rotate the mesh data in place (degrees about X, Y, Z, Blender axes) so a pack part faces the game's way."""
+    if not deg or not any(deg):
+        return
+    r = Matrix.Rotation(math.radians(deg[0]), 4, "X") @ Matrix.Identity(4)
+    r = Matrix.Rotation(math.radians(deg[1]), 4, "Y") @ r
+    r = Matrix.Rotation(math.radians(deg[2]), 4, "Z") @ r
+    ob.data.transform(r)
+    ob.data.update()
+
+
+def anchor(ob, mode):
+    """Place the model like the one it replaces: 'centre' = pivot at bbox centre (props), 'ref_center' = same bbox
+    centre as the reference model (whole-vessel parts that sit in the vessel's own space), 'ref_bottom' = same centre
+    in X/Y and the same lowest Z (things standing on a floor)."""
+    mn, mx = world_box(ob)
+    c = (mn + mx) / 2.0
+    if mode in ("ref_center", "ref_bottom", "ref_min_y") and REF_BOX is not None:
+        rmn, rmx = REF_BOX
+        rc = (rmn + rmx) / 2.0
+        target = Vector((rc.x, rc.y, rc.z if mode != "ref_bottom" else rmn.z + (mx.z - mn.z) / 2.0))
+        if mode == "ref_min_y":  # same docking face: the hull starts where the old one did (the capsule docks at -Y)
+            target.y = rmn.y + (mx.y - mn.y) / 2.0
+    else:
+        target = Vector((0, 0, 0))
+    ob.data.transform(Matrix.Translation(target - c))
+    ob.location = (0, 0, 0)
+    ob.data.update()
+
+
+def fit_scale(ob, ref_len, mode):
+    """Uniform scale factor: 'longest' = longest edge equals the reference's (default), 'box' = the largest uniform
+    scale that keeps every axis inside the reference box, 'enclose' = the smallest that covers the reference box."""
+    if mode in ("box", "enclose") and REF_BOX is not None:
+        rd = REF_BOX[1] - REF_BOX[0]
+        mn, mx = world_box(ob)
+        d = mx - mn
+        ks = [rd[i] / d[i] for i in range(3) if d[i] > 1e-6]
+        return min(ks) if mode == "box" else max(ks)
+    return ref_len / max(ob.dimensions)
 
 
 def import_parts(src, parts):
@@ -51,14 +136,22 @@ def import_parts(src, parts):
         if o.type != "MESH":
             bpy.data.objects.remove(o, do_unlink=True)
     # "=Name" matches that object only; plain "Name" also takes Blender's duplicates "Name.001", "Name.002"...
-    sel = [o for o in meshes if (not parts) or any(
-        (o.name == p[1:]) if p.startswith("=") else (o.name == p or o.name.rsplit(".", 1)[0] == p) for p in parts)]
+    # "!Name" / "!=Name" excludes; a list of only exclusions means "everything else".
+    def hit(o, p):
+        return (o.name == p[1:]) if p.startswith("=") else (o.name == p or o.name.rsplit(".", 1)[0] == p)
+    parts = parts or []
+    inc = [p for p in parts if not p.startswith("!")]
+    exc = [p[1:] for p in parts if p.startswith("!")]
+    sel = [o for o in meshes if ((not inc) or any(hit(o, p) for p in inc)) and not any(hit(o, p) for p in exc)]
     for o in meshes:
         if o not in sel:
             bpy.data.objects.remove(o, do_unlink=True)
     if not sel:
         raise RuntimeError("no parts %s in %s" % (parts, src))
     for o in sel:
+        for s in o.material_slots:
+            if s.material:
+                MAT_SRC[s.material.name] = src
         for m in list(o.modifiers):
             if m.type == "ARMATURE":
                 o.modifiers.remove(m)
@@ -149,22 +242,30 @@ def process_family(f, root, cache_root, out_root):
     mats_json_by_src = {}
     variants = []
     for vi, v in enumerate(f["variants"]):
+        if "pieces" in v:
+            variants.append(build_pieces(v["pieces"], cache_root, mats_json_by_src, "%s_V%d_LOD0" % (fam, vi)))
+            continue
         src = os.path.join(cache_root, v["src"].replace("/", os.sep))
         if src not in mats_json_by_src:
             mats_json_by_src[src] = P.gltf_materials(src)
         parts = import_parts(src, v.get("parts"))
         ob = join(parts, "%s_V%d_LOD0" % (fam, vi))
         ob["src_path"] = src
+        rotate(ob, v.get("rot", f.get("rot")))
         variants.append(ob)
-    k = ref_len / max(variants[0].dimensions)
+    fit = f.get("fit", "longest")
+    if fit == "kit":  # pieces are already placed in the vessel's space: no fit, no re-anchoring
+        f = dict(f, size_factor=1.0, max_variant_ratio=1e9, anchor="none")
+    k = 1.0 if fit == "kit" else fit_scale(variants[0], ref_len, fit)
     k *= f.get("size_factor", 1.0)
     ratio = f.get("max_variant_ratio", 1.6)
-    for ob in variants:
-        apply_scale(ob, k)
-        cur = max(ob.dimensions)
-        if cur > ratio * ref_len:  # a much longer sibling part must not dwarf the model it replaces
-            apply_scale(ob, ratio * ref_len / cur)
-        centre_pivot(ob)
+    for vi, ob in enumerate(variants):
+        if fit != "kit":
+            apply_scale(ob, k if vi == 0 or fit == "longest" else fit_scale(ob, ref_len, fit) * f.get("size_factor", 1.0))
+            cur = max(ob.dimensions)
+            if cur > ratio * ref_len:  # a much longer sibling part must not dwarf the model it replaces
+                apply_scale(ob, ratio * ref_len / cur)
+            anchor(ob, f.get("anchor", "centre"))
         bpy.context.view_layer.objects.active = ob
         ob.select_set(True)
         bpy.ops.object.material_slot_remove_unused()
@@ -193,7 +294,7 @@ def process_family(f, root, cache_root, out_root):
             last = t
             names = [s.material.name for s in cp.material_slots if s.material]
             for n in names:
-                used.add((src, n))
+                used.add((MAT_SRC.get(n, src), n))
             objs.append(cp)
             meta_objs.append(dict(name=cp.name, variant=vi, lod=li, triangles=t, materials=names, part=f["variants"][vi].get("parts")))
     recs = convert_materials(fam, cache_root, out_dir, used, mats_json_by_src, f.get("tex_size", 512))

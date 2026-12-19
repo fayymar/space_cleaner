@@ -48,6 +48,11 @@ namespace SpaceCleaner.Gameplay
                 {
                     _enabled = args[i + 1] != "0";
                 }
+
+                if (args[i] == "-sc-ext-only")
+                {
+                    _only = args[i + 1].Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
+                }
             }
         }
 
@@ -72,6 +77,30 @@ namespace SpaceCleaner.Gameplay
         }
 
         public static bool Enabled => _enabled;
+
+        private static string[] _only;
+
+        /// <summary>
+        /// Diagnostics / owner A/B: <c>-sc-ext-only Capsule_,Ship_Exterior</c> keeps only the families whose label starts with
+        /// one of the prefixes (everything else falls back to the Asset Factory art). No argument = every family.
+        /// </summary>
+        public static bool Allows(Entry e)
+        {
+            if (_only == null || e == null)
+            {
+                return true;
+            }
+
+            foreach (var p in _only)
+            {
+                if (!string.IsNullOrEmpty(e.label) && e.label.StartsWith(p, StringComparison.Ordinal))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
 
         /// <summary>Tests and A/B tools: turn the overlay on/off and rebuild the library's role index.</summary>
         public static void SetEnabled(bool on)

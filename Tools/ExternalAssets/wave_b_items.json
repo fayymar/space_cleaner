@@ -1,0 +1,661 @@
+{
+    "_comment":  "Wave B (2026-12-19): capsule, mother ship, interiors\u0027 props, drones, stations, salvage vessel, wrecks, EVA gear from the owner\u0027s downloaded Sketchfab CC BY packs. Only existing geometry, parts named as Blender imports them (\u0027=\u0027 exact, \u0027!\u0027 exclude). fit: longest|box|enclose; anchor: centre|ref_center|ref_bottom; rot: degrees X,Y,Z (Blender axes). Every family is a HYPOTHESIS until the owner accepts it (render check: -sc-scenario selwb).",
+    "out":  "Assets/SpaceCleaner/Art/External/WaveB",
+    "families":  [
+                     {
+                         "id":  "af_capsule_exterior",
+                         "family":  "Capsule_Exterior",
+                         "role":  "capsule:exterior",
+                         "source_id":  "S07",
+                         "source_title":  "Space Cargo Transporter",
+                         "ref_fbx":  "Assets/SpaceCleaner/Art/Models/Vessels/Capsule_Exterior.fbx",
+                         "fit":  "enclose",
+                         "anchor":  "ref_center",
+                         "rot":  [
+                                     -90,
+                                     0,
+                                     0
+                                 ],
+                         "tex_size":  1024,
+                         "lod_tris":  [
+                                          30000,
+                                          12000,
+                                          4000
+                                      ],
+                         "variants":  [
+                                          {
+                                              "src":  "manual/S07/scene.gltf",
+                                              "parts":  [
+                                                            "!=Object_12",
+                                                            "!=Object_14",
+                                                            "!=Object_16",
+                                                            "!=Object_18",
+                                                            "!=Object_20"
+                                                        ]
+                                          }
+                                      ]
+                     },
+                     {
+                         "id":  "af_capsule_console",
+                         "family":  "Capsule_Console",
+                         "role":  "capsule:console",
+                         "source_id":  "S35",
+                         "source_title":  "Sci-fi lab",
+                         "ref_fbx":  "Assets/SpaceCleaner/Art/Models/Vessels/Capsule_Console.fbx",
+                         "fit":  "box",
+                         "anchor":  "ref_bottom",
+                         "rot":  [
+                                     0,
+                                     0,
+                                     90
+                                 ],
+                         "tex_size":  1024,
+                         "lod_tris":  [
+                                          6000
+                                      ],
+                         "variants":  [
+                                          {
+                                              "src":  "manual/S35/scene.gltf",
+                                              "parts":  [
+                                                            "=Object_3"
+                                                        ]
+                                          }
+                                      ]
+                     },
+                     {
+                         "id":  "af_capsule_seat",
+                         "family":  "Capsule_Seat",
+                         "role":  "capsule:seat",
+                         "source_id":  "S33",
+                         "source_title":  "Sci-Fi Chair",
+                         "ref_fbx":  "Assets/SpaceCleaner/Art/Models/Vessels/Capsule_Seat.fbx",
+                         "fit":  "box",
+                         "anchor":  "ref_bottom",
+                         "rot":  [
+                                     0,
+                                     0,
+                                     180
+                                 ],
+                         "tex_size":  1024,
+                         "lod_tris":  [
+                                          5000
+                                      ],
+                         "variants":  [
+                                          {
+                                              "src":  "manual/S33/scene.gltf",
+                                              "parts":  [
+                                                            "!=Wheels_low__0",
+                                                            "!=Baselow_low__0",
+                                                            "!=Adjust_low__0"
+                                                        ]
+                                          }
+                                      ]
+                     },
+                     {
+                         "id":  "af_capsule_incinerator",
+                         "family":  "Capsule_Incinerator",
+                         "role":  "capsule:incinerator",
+                         "source_id":  "S36",
+                         "source_title":  "Sci-Fi Reactor Core",
+                         "ref_fbx":  "Assets/SpaceCleaner/Art/Models/Vessels/Capsule_Incinerator.fbx",
+                         "fit":  "box",
+                         "anchor":  "ref_center",
+                         "tex_size":  1024,
+                         "lod_tris":  [
+                                          6000
+                                      ],
+                         "variants":  [
+                                          {
+                                              "src":  "manual/S36/scene.gltf",
+                                              "parts":  [
+                                                            "=defaultMaterial.001"
+                                                        ]
+                                          }
+                                      ]
+                     },
+                     {
+                         "id":  "af_capsule_hatchdoor",
+                         "family":  "Capsule_HatchDoor",
+                         "role":  "capsule:hatch_door",
+                         "source_id":  "S14",
+                         "source_title":  "Sci Fi Hallway FREE",
+                         "ref_fbx":  "Assets/SpaceCleaner/Art/Models/Vessels/Capsule_HatchDoor.fbx",
+                         "fit":  "box",
+                         "anchor":  "ref_center",
+                         "rot":  [
+                                     90,
+                                     0,
+                                     90
+                                 ],
+                         "tex_size":  1024,
+                         "lod_tris":  [
+                                          4000
+                                      ],
+                         "variants":  [
+                                          {
+                                              "src":  "manual/S14/scene.gltf",
+                                              "parts":  [
+                                                            "=Slice.003_Piece.015_1Metal.001_0"
+                                                        ]
+                                          }
+                                      ]
+                     },
+                     {
+                         "id":  "af_gear_jetpack",
+                         "family":  "Gear_Jetpack",
+                         "role":  "gear:jetpack",
+                         "source_id":  "S63",
+                         "source_title":  "Scifi Jetpack",
+                         "ref_fbx":  "Assets/SpaceCleaner/Art/Models/Tools/Gear_Jetpack.fbx",
+                         "fit":  "box",
+                         "anchor":  "ref_center",
+                         "tex_size":  1024,
+                         "lod_tris":  [
+                                          3100,
+                                          1200
+                                      ],
+                         "variants":  [
+                                          {
+                                              "src":  "manual/S63/scene.gltf",
+                                              "parts":  [
+
+                                                        ]
+                                          }
+                                      ]
+                     },
+                     {
+                         "id":  "af_gear_cargo",
+                         "family":  "Gear_CargoContainer",
+                         "role":  "gear:cargo",
+                         "source_id":  "S16",
+                         "source_title":  "Generic Sci-Fi Model Pack - Free",
+                         "ref_fbx":  "Assets/SpaceCleaner/Art/Models/Tools/Gear_CargoContainer.fbx",
+                         "fit":  "box",
+                         "anchor":  "ref_center",
+                         "tex_size":  1024,
+                         "lod_tris":  [
+                                          2000,
+                                          800
+                                      ],
+                         "variants":  [
+                                          {
+                                              "src":  "manual/S16/scene.gltf",
+                                              "parts":  [
+                                                            "=Object_10"
+                                                        ]
+                                          }
+                                      ]
+                     },
+                     {
+                         "id":  "af_ship_exterior",
+                         "family":  "Ship_Exterior",
+                         "role":  "ship:exterior",
+                         "source_id":  "S10",
+                         "source_title":  "Ancient Colony Ship",
+                         "ref_fbx":  "Assets/SpaceCleaner/Art/Models/Vessels/Ship_Exterior.fbx",
+                         "fit":  "enclose",
+                         "anchor":  "ref_min_y",
+                         "tex_size":  2048,
+                         "lod_tris":  [
+                                          31000,
+                                          12000,
+                                          4000
+                                      ],
+                         "variants":  [
+                                          {
+                                              "src":  "manual/S10/scene.gltf",
+                                              "parts":  [
+
+                                                        ]
+                                          }
+                                      ],
+                         "rot":  [
+                                     -90,
+                                     0,
+                                     180
+                                 ]
+                     },
+                     {
+                         "id":  "af_ship_crate",
+                         "family":  "Ship_Crate",
+                         "role":  "ship:crate",
+                         "source_id":  "S16,S17",
+                         "source_title":  "Generic Sci-Fi Model Pack - Free; Sci-Fi Container",
+                         "ref_fbx":  "Assets/SpaceCleaner/Art/Models/Vessels/Ship_Crate.fbx",
+                         "fit":  "box",
+                         "anchor":  "ref_bottom",
+                         "tex_size":  1024,
+                         "lod_tris":  [
+                                          3000,
+                                          1200
+                                      ],
+                         "variants":  [
+                                          {
+                                              "src":  "manual/S16/scene.gltf",
+                                              "parts":  [
+                                                            "=Object_13"
+                                                        ]
+                                          },
+                                          {
+                                              "src":  "manual/S16/scene.gltf",
+                                              "parts":  [
+                                                            "=Object_10"
+                                                        ]
+                                          },
+                                          {
+                                              "src":  "manual/S17/scene.gltf",
+                                              "parts":  [
+
+                                                        ]
+                                          }
+                                      ]
+                     },
+                     {
+                         "id":  "af_ship_terminal",
+                         "family":  "Ship_Terminal",
+                         "role":  "ship:terminal",
+                         "source_id":  "S16",
+                         "source_title":  "Generic Sci-Fi Model Pack - Free",
+                         "ref_fbx":  "Assets/SpaceCleaner/Art/Models/Vessels/Ship_Terminal.fbx",
+                         "fit":  "box",
+                         "anchor":  "ref_bottom",
+                         "tex_size":  1024,
+                         "lod_tris":  [
+                                          3000
+                                      ],
+                         "variants":  [
+                                          {
+                                              "src":  "manual/S16/scene.gltf",
+                                              "parts":  [
+                                                            "=Object_6",
+                                                            "=Object_7"
+                                                        ]
+                                          }
+                                      ]
+                     },
+                     {
+                         "id":  "af_vessel_salvage",
+                         "family":  "Vessel_Salvage",
+                         "role":  "vessel:salvage",
+                         "source_id":  "S06",
+                         "source_title":  "Cargo Spaceship",
+                         "ref_fbx":  "Assets/SpaceCleaner/Art/Models/Vessels/Vessel_Salvage.fbx",
+                         "fit":  "longest",
+                         "anchor":  "ref_center",
+                         "tex_size":  2048,
+                         "lod_tris":  [
+                                          26000,
+                                          9000,
+                                          3000
+                                      ],
+                         "variants":  [
+                                          {
+                                              "src":  "manual/S06/scene.gltf",
+                                              "parts":  [
+
+                                                        ]
+                                          }
+                                      ]
+                     },
+                     {
+                         "id":  "af_station_recycler",
+                         "family":  "Station_Recycler",
+                         "role":  "station:recycler",
+                         "source_id":  "S12",
+                         "source_title":  "Space Station",
+                         "ref_fbx":  "Assets/SpaceCleaner/Art/Models/Stations/Station_Recycler.fbx",
+                         "fit":  "longest",
+                         "anchor":  "ref_center",
+                         "tex_size":  2048,
+                         "lod_tris":  [
+                                          3400,
+                                          1600
+                                      ],
+                         "variants":  [
+                                          {
+                                              "src":  "manual/S12/scene.gltf",
+                                              "parts":  [
+
+                                                        ]
+                                          }
+                                      ]
+                     },
+                     {
+                         "id":  "af_drone_collector",
+                         "family":  "Drone_Collector",
+                         "role":  "drone:collector",
+                         "source_id":  "S24",
+                         "source_title":  "Sci-Fi Camera Drone",
+                         "ref_fbx":  "Assets/SpaceCleaner/Art/Models/Drones/Drone_Collector.fbx",
+                         "fit":  "box",
+                         "anchor":  "centre",
+                         "tex_size":  1024,
+                         "lod_tris":  [
+                                          5400,
+                                          2000
+                                      ],
+                         "variants":  [
+                                          {
+                                              "src":  "manual/S24/scene.gltf",
+                                              "parts":  [
+                                                            "!=Icosphere",
+                                                            "!=Object_8"
+                                                        ]
+                                          }
+                                      ]
+                     },
+                     {
+                         "id":  "af_drone_dismantler",
+                         "family":  "Drone_Dismantler",
+                         "role":  "drone:dismantler",
+                         "source_id":  "S25",
+                         "source_title":  "Scifi Drone",
+                         "ref_fbx":  "Assets/SpaceCleaner/Art/Models/Drones/Drone_Dismantler.fbx",
+                         "fit":  "longest",
+                         "anchor":  "centre",
+                         "tex_size":  1024,
+                         "lod_tris":  [
+                                          7000,
+                                          2800
+                                      ],
+                         "variants":  [
+                                          {
+                                              "src":  "manual/S25/scene.gltf",
+                                              "parts":  [
+
+                                                        ]
+                                          }
+                                      ]
+                     },
+                     {
+                         "id":  "af_drone_hauler",
+                         "family":  "Drone_Hauler",
+                         "role":  "drone:hauler",
+                         "source_id":  "S26",
+                         "source_title":  "Futuristic Cargo Drone",
+                         "ref_fbx":  "Assets/SpaceCleaner/Art/Models/Drones/Drone_Hauler.fbx",
+                         "fit":  "longest",
+                         "anchor":  "centre",
+                         "rot":  [
+                                     0,
+                                     0,
+                                     90
+                                 ],
+                         "tex_size":  1024,
+                         "lod_tris":  [
+                                          8000,
+                                          3200
+                                      ],
+                         "variants":  [
+                                          {
+                                              "src":  "manual/S26/scene.gltf",
+                                              "parts":  [
+
+                                                        ]
+                                          }
+                                      ]
+                     },
+                     {
+                         "id":  "af_wreck_satellite",
+                         "family":  "Wreck_Satellite",
+                         "role":  "wreck_body:0",
+                         "source_id":  "S04",
+                         "source_title":  "Low-poly 3D satellite model FREE",
+                         "ref_fbx":  "Assets/SpaceCleaner/Art/Models/Wrecks/Wreck_Satellite.fbx",
+                         "fit":  "longest",
+                         "anchor":  "centre",
+                         "tex_size":  1024,
+                         "lod_tris":  [
+                                          3300,
+                                          1500,
+                                          700
+                                      ],
+                         "variants":  [
+                                          {
+                                              "src":  "manual/S04/scene.gltf",
+                                              "parts":  [
+
+                                                        ]
+                                          }
+                                      ]
+                     },
+                     {
+                         "id":  "af_capsule_stage2",
+                         "family":  "Capsule_Stage2",
+                         "role":  "capsule:stage2",
+                         "source_id":  "S01,S02",
+                         "source_title":  "kit of ready-made parts (SpaceShips Junk Yard, Sci-Fi Container, Solar Panel, Generic Sci-Fi Pack)",
+                         "ref_fbx":  "Assets/SpaceCleaner/Art/Models/Vessels/Capsule_Stage2.fbx",
+                         "fit":  "kit",
+                         "tex_size":  1024,
+                         "lod_tris":  [
+                                          9000,
+                                          3500,
+                                          1300
+                                      ],
+                         "variants":  [
+                                          {
+                                              "pieces":  [
+                                                             {
+                                                                 "mirror_x":  true,
+                                                                 "src":  "manual/S01/scene.gltf",
+                                                                 "pos":  [
+                                                                             -3.95,
+                                                                             0.1,
+                                                                             -0.8
+                                                                         ],
+                                                                 "parts":  [
+                                                                               "=Tank01 000_Material #0_0"
+                                                                           ],
+                                                                 "rot":  [
+                                                                             90,
+                                                                             0,
+                                                                             0
+                                                                         ],
+                                                                 "size":  3.2
+                                                             },
+                                                             {
+                                                                 "pos":  [
+                                                                             0,
+                                                                             -1,
+                                                                             4.25
+                                                                         ],
+                                                                 "size":  1.4,
+                                                                 "parts":  [
+                                                                               "=U_Antenna01 001_2_0"
+                                                                           ],
+                                                                 "src":  "manual/S02/scene.gltf"
+                                                             }
+                                                         ]
+                                          }
+                                      ]
+                     },
+                     {
+                         "id":  "af_capsule_stage3",
+                         "family":  "Capsule_Stage3",
+                         "role":  "capsule:stage3",
+                         "source_id":  "S01,S02,S17",
+                         "source_title":  "kit of ready-made parts (SpaceShips Junk Yard, Sci-Fi Container, Solar Panel, Generic Sci-Fi Pack)",
+                         "ref_fbx":  "Assets/SpaceCleaner/Art/Models/Vessels/Capsule_Stage3.fbx",
+                         "fit":  "kit",
+                         "tex_size":  1024,
+                         "lod_tris":  [
+                                          9000,
+                                          3500,
+                                          1300
+                                      ],
+                         "variants":  [
+                                          {
+                                              "pieces":  [
+                                                             {
+                                                                 "mirror_x":  true,
+                                                                 "src":  "manual/S01/scene.gltf",
+                                                                 "pos":  [
+                                                                             -3.95,
+                                                                             0.1,
+                                                                             -0.8
+                                                                         ],
+                                                                 "parts":  [
+                                                                               "=Tank01 000_Material #0_0"
+                                                                           ],
+                                                                 "rot":  [
+                                                                             90,
+                                                                             0,
+                                                                             0
+                                                                         ],
+                                                                 "size":  3.2
+                                                             },
+                                                             {
+                                                                 "pos":  [
+                                                                             0,
+                                                                             -1,
+                                                                             4.25
+                                                                         ],
+                                                                 "size":  1.4,
+                                                                 "parts":  [
+                                                                               "=U_Antenna01 001_2_0"
+                                                                           ],
+                                                                 "src":  "manual/S02/scene.gltf"
+                                                             },
+                                                             {
+                                                                 "pos":  [
+                                                                             0,
+                                                                             0.4,
+                                                                             -4.35
+                                                                         ],
+                                                                 "size":  2.6,
+                                                                 "parts":  [
+
+                                                                           ],
+                                                                 "src":  "manual/S17/scene.gltf"
+                                                             },
+                                                             {
+                                                                 "mirror_x":  true,
+                                                                 "src":  "manual/S02/scene.gltf",
+                                                                 "pos":  [
+                                                                             -1.5,
+                                                                             -4.25,
+                                                                             0.4
+                                                                         ],
+                                                                 "parts":  [
+                                                                               "=Engine01 002_2_0"
+                                                                           ],
+                                                                 "rot":  [
+                                                                             0,
+                                                                             0,
+                                                                             90
+                                                                         ],
+                                                                 "size":  1.3
+                                                             }
+                                                         ]
+                                          }
+                                      ]
+                     },
+                     {
+                         "id":  "af_capsule_stage4",
+                         "family":  "Capsule_Stage4",
+                         "role":  "capsule:stage4",
+                         "source_id":  "S01,S02,S17,S05,S16",
+                         "source_title":  "kit of ready-made parts (SpaceShips Junk Yard, Sci-Fi Container, Solar Panel, Generic Sci-Fi Pack)",
+                         "ref_fbx":  "Assets/SpaceCleaner/Art/Models/Vessels/Capsule_Stage4.fbx",
+                         "fit":  "kit",
+                         "tex_size":  1024,
+                         "lod_tris":  [
+                                          9000,
+                                          3500,
+                                          1300
+                                      ],
+                         "variants":  [
+                                          {
+                                              "pieces":  [
+                                                             {
+                                                                 "mirror_x":  true,
+                                                                 "src":  "manual/S01/scene.gltf",
+                                                                 "pos":  [
+                                                                             -3.95,
+                                                                             0.1,
+                                                                             -0.8
+                                                                         ],
+                                                                 "parts":  [
+                                                                               "=Tank01 000_Material #0_0"
+                                                                           ],
+                                                                 "rot":  [
+                                                                             90,
+                                                                             0,
+                                                                             0
+                                                                         ],
+                                                                 "size":  3.2
+                                                             },
+                                                             {
+                                                                 "pos":  [
+                                                                             0,
+                                                                             -1,
+                                                                             4.25
+                                                                         ],
+                                                                 "size":  1.4,
+                                                                 "parts":  [
+                                                                               "=U_Antenna01 001_2_0"
+                                                                           ],
+                                                                 "src":  "manual/S02/scene.gltf"
+                                                             },
+                                                             {
+                                                                 "pos":  [
+                                                                             0,
+                                                                             0.4,
+                                                                             -4.35
+                                                                         ],
+                                                                 "size":  2.6,
+                                                                 "parts":  [
+
+                                                                           ],
+                                                                 "src":  "manual/S17/scene.gltf"
+                                                             },
+                                                             {
+                                                                 "mirror_x":  true,
+                                                                 "src":  "manual/S02/scene.gltf",
+                                                                 "pos":  [
+                                                                             -1.5,
+                                                                             -4.25,
+                                                                             0.4
+                                                                         ],
+                                                                 "parts":  [
+                                                                               "=Engine01 002_2_0"
+                                                                           ],
+                                                                 "rot":  [
+                                                                             0,
+                                                                             0,
+                                                                             90
+                                                                         ],
+                                                                 "size":  1.3
+                                                             },
+                                                             {
+                                                                 "pos":  [
+                                                                             -6.3,
+                                                                             0.1,
+                                                                             1.2
+                                                                         ],
+                                                                 "size":  3.6,
+                                                                 "mirror_x":  true,
+                                                                 "parts":  [
+
+                                                                           ],
+                                                                 "src":  "manual/S05/scene.gltf"
+                                                             },
+                                                             {
+                                                                 "pos":  [
+                                                                             1,
+                                                                             1.6,
+                                                                             4.1
+                                                                         ],
+                                                                 "size":  0.6,
+                                                                 "parts":  [
+                                                                               "=Object_11"
+                                                                           ],
+                                                                 "src":  "manual/S16/scene.gltf"
+                                                             }
+                                                         ]
+                                          }
+                                      ]
+                     }
+                 ]
+}
