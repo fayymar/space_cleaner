@@ -102,8 +102,12 @@ namespace SpaceCleaner.Gameplay
             return Mathf.Clamp01((float)((double)world / total));
         }
 
+        // full pass D: profiler marker (development players only)
+        private static readonly Unity.Profiling.ProfilerMarker PdLateMarker = new Unity.Profiling.ProfilerMarker("SC.OrbitalDust.LateUpdate");
+
         private void LateUpdate()
         {
+            using var pdLate = PdLateMarker.Auto();
             VisibleSpecks = 0;
             if (_material == null || _seed == null)
             {

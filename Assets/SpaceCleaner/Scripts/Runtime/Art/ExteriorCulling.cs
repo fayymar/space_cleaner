@@ -96,8 +96,12 @@ namespace SpaceCleaner.Gameplay
             return false;
         }
 
+        // full pass D: profiler marker (development players only)
+        private static readonly Unity.Profiling.ProfilerMarker PdLateMarker = new Unity.Profiling.ProfilerMarker("SC.ExteriorCulling.LateUpdate");
+
         private void LateUpdate()
         {
+            using var pdLate = PdLateMarker.Auto();
             var cam = Camera.main;
             if (cam == null)
             {

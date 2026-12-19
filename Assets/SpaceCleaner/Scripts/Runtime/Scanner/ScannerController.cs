@@ -456,8 +456,12 @@ namespace SpaceCleaner.Gameplay
 
         // ---------------------------------------------------------------- pulse visual
 
+        // full pass D: profiler marker (development players only)
+        private static readonly Unity.Profiling.ProfilerMarker PdLateMarker = new Unity.Profiling.ProfilerMarker("SC.ScannerController.LateUpdate");
+
         private void LateUpdate()
         {
+            using var pdLate = PdLateMarker.Auto();
             if (_pulseMat == null || _sphere == null || _root == null || _root.TitleOpen)
             {
                 return;

@@ -373,7 +373,11 @@ namespace SpaceCleaner.Gameplay
             {
                 _streamedAt = viewer.position;
                 var sw = System.Diagnostics.Stopwatch.StartNew();
-                _streamTimer = Stream(chunksPerFrame) ? 0f : 0.1f; // more to load: keep going next frame
+                using (PmStream.Auto())
+                {
+                    _streamTimer = Stream(chunksPerFrame) ? 0f : 0.1f; // more to load: keep going next frame
+                }
+
                 LastStreamMs = (float)sw.Elapsed.TotalMilliseconds;
             }
             else
@@ -381,10 +385,29 @@ namespace SpaceCleaner.Gameplay
                 LastStreamMs = 0f;
             }
 
-            SpinPieces(Time.deltaTime);
-            UpdateBeacons();
-            DrawFar();
+            using (PmSpin.Auto())
+            {
+                SpinPieces(Time.deltaTime);
+            }
+
+            using (PmBeacons.Auto())
+            {
+                UpdateBeacons();
+            }
+
+            using (PmFar.Auto())
+            {
+                DrawFar();
+            }
         }
+
+        // full pass D: profiler markers (development players only; no cost in release builds)
+        private static readonly Unity.Profiling.ProfilerMarker PmStream = new Unity.Profiling.ProfilerMarker("SC.Streamer.Stream");
+        private static readonly Unity.Profiling.ProfilerMarker PmSpin = new Unity.Profiling.ProfilerMarker("SC.Streamer.SpinPieces");
+        private static readonly Unity.Profiling.ProfilerMarker PmBeacons = new Unity.Profiling.ProfilerMarker("SC.Streamer.Beacons");
+        private static readonly Unity.Profiling.ProfilerMarker PmFar = new Unity.Profiling.ProfilerMarker("SC.Streamer.DrawFar");
+        private static readonly Unity.Profiling.ProfilerMarker PmRebuildFar = new Unity.Profiling.ProfilerMarker("SC.Streamer.RebuildFar");
+        private static readonly Unity.Profiling.ProfilerMarker PmAggregates = new Unity.Profiling.ProfilerMarker("SC.Streamer.RebuildAggregates");
 
         private void OnDestroy()
         {
@@ -705,7 +728,11 @@ namespace SpaceCleaner.Gameplay
             if (_farDirty || ledgerMoved || unlocked != _farUnlocked || (pos - _farBuiltAt).sqrMagnitude > 100f)
             {
                 var watch = System.Diagnostics.Stopwatch.StartNew();
-                RebuildFar(pos);
+                using (PmRebuildFar.Auto())
+                {
+                    RebuildFar(pos);
+                }
+
                 LastRebuildMs = (float)watch.Elapsed.TotalMilliseconds;
                 _farUnlocked = unlocked;
                 _farBuiltAt = pos;
@@ -716,7 +743,11 @@ namespace SpaceCleaner.Gameplay
 
             if (_session.Ledger.Version != _aggVersion && _farAge < 0.01f || (pos - _aggBuiltAt).sqrMagnitude > 2500f || _aggVersion < 0)
             {
-                RebuildAggregates(pos);
+                using (PmAggregates.Auto())
+                {
+                    RebuildAggregates(pos);
+                }
+
                 _aggVersion = _session.Ledger.Version;
                 _aggBuiltAt = pos;
             }

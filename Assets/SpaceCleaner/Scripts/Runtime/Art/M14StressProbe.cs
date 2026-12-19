@@ -5,6 +5,8 @@ using System.IO;
 using System.Text;
 using SpaceCleaner.Core;
 using Unity.Profiling;
+using Unity.Profiling.LowLevel;
+using Unity.Profiling.LowLevel.Unsafe;
 using UnityEngine;
 
 namespace SpaceCleaner.Gameplay
@@ -88,7 +90,87 @@ namespace SpaceCleaner.Gameplay
             public float StreamAvgMs, StreamMaxMs, RebuildAvgMs, RebuildMaxMs;
             public bool Compass = true;
             public string Cpu, Gpu, DrawCalls, Batches, Tris, Gc, Sys, Gfx, Physics, Note;
+            public string Breakdown; // full pass D: top profiler markers (development players, -sc-stress-markers)
         }
+
+        private float _firstSampleAt = -1f;
+
+        // ------------------------------------------------------------------ full pass D: CPU breakdown by marker
+
+        private static readonly string[] MarkerKeywords =
+        {
+            "Update", "Render", "Cull", "GUI", "Canvas", "Physics", "Wait", "Present", "Shadow", "Draw", "GC.", "Batch", "Gfx", "Camera", "Script", "Skin", "SC.",
+        };
+
+        private List<(string name, ProfilerRecorder rec)> StartMarkerRecorders()
+        {
+            var list = new List<(string, ProfilerRecorder)>();
+            if (!HasArg("-sc-stress-markers"))
+            {
+                return list;
+            }
+
+            var handles = new List<ProfilerRecorderHandle>();
+            ProfilerRecorderHandle.GetAvailable(handles);
+            foreach (var h in handles)
+            {
+                var d = ProfilerRecorderHandle.GetDescription(h);
+                if (d.UnitType != ProfilerMarkerDataUnit.TimeNanoseconds)
+                {
+                    continue;
+                }
+
+                bool want = false;
+                foreach (var k in MarkerKeywords)
+                {
+                    if (d.Name.IndexOf(k, System.StringComparison.Ordinal) >= 0)
+                    {
+                        want = true;
+                        break;
+                    }
+                }
+
+                if (want)
+                {
+                    list.Add((d.Name, ProfilerRecorder.StartNew(d.Category, d.Name, 1, ProfilerRecorderOptions.Default | ProfilerRecorderOptions.SumAllSamplesInFrame)));
+                }
+            }
+
+            return list;
+        }
+
+        private static string StopMarkerRecorders(List<(string name, ProfilerRecorder rec)> list, double[] sums, int frames)
+        {
+            var top = new List<(string, double)>();
+            for (int i = 0; i < list.Count; i++)
+            {
+                list[i].rec.Dispose();
+                if (frames > 0 && sums[i] > 0)
+                {
+                    top.Add((list[i].name, sums[i] / frames / 1e6));
+                }
+            }
+
+            top.Sort((a, b) => b.Item2.CompareTo(a.Item2));
+            var sb = new StringBuilder();
+            for (int i = 0; i < top.Count && i < 15; i++)
+            {
+                sb.Append(i > 0 ? "; " : string.Empty).Append(top[i].Item1).Append(' ').Append(top[i].Item2.ToString("0.00", CultureInfo.InvariantCulture));
+            }
+
+            // the game's own markers (SC.*) are always listed: they say which script costs what
+            for (int i = 15; i < top.Count; i++)
+            {
+                if (top[i].Item1.StartsWith("SC.", System.StringComparison.Ordinal))
+                {
+                    sb.Append("; ").Append(top[i].Item1).Append(' ').Append(top[i].Item2.ToString("0.00", CultureInfo.InvariantCulture));
+                }
+            }
+
+            return list.Count == 0 ? null : (sb.Length > 0 ? sb.ToString() : "no marker data (release player: markers need a development build)");
+        }
+
+        private static bool HasArg(string name) => System.Array.IndexOf(System.Environment.GetCommandLineArgs(), name) >= 0;
 
         private IEnumerator Start()
         {
@@ -308,6 +390,14 @@ namespace SpaceCleaner.Gameplay
             using var gfx = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "Gfx Used Memory");
             using var phys = ProfilerRecorder.StartNew(ProfilerCategory.Physics, "Physics.Processing");
             var timings = new FrameTiming[1];
+            if (_firstSampleAt < 0f)
+            {
+                _firstSampleAt = Time.realtimeSinceStartup; // full pass D: start-up + world load time (DX11 / DX12 comparison)
+            }
+
+            var markers = StartMarkerRecorders();
+            var markerSums = new double[markers.Count];
+            int markerFrames = 0;
             double cpu = 0, gpu = 0, physSum = 0, rebuildSum = 0, streamSum = 0;
             int rebuildN = 0;
             double dcSum = 0;
@@ -381,9 +471,10 @@ namespace SpaceCleaner.Gameplay
                     dcSum += dc.LastValue;
                     dcN++;
                 }
-                if (Time.unscaledDeltaTime > 0.25f)
+                if (Time.unscaledDeltaTime > 0.05f)
                 {
-                    Debug.Log($"[Stress] hitch {Time.unscaledDeltaTime * 1000f:0} ms at frame {frames.Count}, last save {root.LastSaveMs:0} ms, t {Time.realtimeSinceStartup:0.0}, gc0 {System.GC.CollectionCount(0)}, heap {System.GC.GetTotalMemory(false) / 1048576} MB, mono {UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong() / 1048576} MB, o2 {root.Session.Oxygen.Current:0.0}, traveling {root.IsTraveling}");
+                    // full pass D: 50 ms threshold and the likely culprits (far-ring rebuild, chunk streaming, GC)
+                    Debug.Log($"[Stress] hitch {Time.unscaledDeltaTime * 1000f:0} ms in {row.Target}/{mode} at frame {frames.Count}, rebuild {root.Streamer.LastRebuildMs:0.0} ms, stream {root.Streamer.LastStreamMs:0.0} ms, last save {root.LastSaveMs:0} ms, t {Time.realtimeSinceStartup:0.0}, gc0 {System.GC.CollectionCount(0)}, heap {System.GC.GetTotalMemory(false) / 1048576} MB, mono {UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong() / 1048576} MB, o2 {root.Session.Oxygen.Current:0.0}, traveling {root.IsTraveling}");
                 }
                 _maxRebuild = Mathf.Max(_maxRebuild, root.Streamer.LastRebuildMs);
                 if (root.Streamer.LastRebuildMs > 0f)
@@ -407,7 +498,22 @@ namespace SpaceCleaner.Gameplay
                     physSum += phys.LastValue / 1e6;
                     physN++;
                 }
+
+                if (markers.Count > 0)
+                {
+                    for (int i = 0; i < markers.Count; i++)
+                    {
+                        if (markers[i].rec.Valid)
+                        {
+                            markerSums[i] += markers[i].rec.LastValue;
+                        }
+                    }
+
+                    markerFrames++;
+                }
             }
+
+            row.Breakdown = StopMarkerRecorders(markers, markerSums, markerFrames);
 
             if (mode == Scenario.ToolsAndDrones)
             {
@@ -499,6 +605,9 @@ namespace SpaceCleaner.Gameplay
             sb.AppendLine();
             sb.AppendLine("Seconds per scenario: " + (_mainSeconds > 0 ? _mainSeconds : SecondsPerScenario).ToString("0", CultureInfo.InvariantCulture) + " (late game: its own row)");
             sb.AppendLine();
+            sb.AppendLine("Graphics API: " + SystemInfo.graphicsDeviceType + " (" + SystemInfo.graphicsDeviceVersion + "); start-up to the first sample (engine start, title, world and first stress field): "
+                          + _firstSampleAt.ToString("0.0", CultureInfo.InvariantCulture) + " s");
+            sb.AppendLine();
             sb.AppendLine("| Target | Compass | Pieces shown (objects / far / outer, aggregates) | Scenario | FPS avg | 1% low | 0.1% low | ms p95 | ms p99 | ms max | CPU ms | GPU ms | Stream ms avg / max | Rebuild ms avg / max | Draw calls | Batches | Tris | GC/frame | RAM | VRAM (Gfx) | Physics ms | Note |");
             sb.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
             foreach (var r in rows)
@@ -508,6 +617,19 @@ namespace SpaceCleaner.Gameplay
                     r.Target, r.Compass ? "on" : "off", r.Pieces, r.Active, r.Far, r.Outer, r.Aggregate, r.Mode, r.AvgMs > 0 ? 1000f / r.AvgMs : 0f, r.Low1Fps, r.Low01Fps,
                     r.P95Ms, r.P99Ms, r.MaxMs, r.Cpu, r.Gpu, r.StreamAvgMs, r.StreamMaxMs, r.RebuildAvgMs, r.RebuildMaxMs,
                     r.DrawCalls, r.Batches, r.Tris, r.Gc, r.Sys, r.Gfx, r.Physics, r.Note));
+            }
+
+            if (rows.Exists(r => r.Breakdown != null))
+            {
+                sb.AppendLine();
+                sb.AppendLine("CPU breakdown, ms per frame (profiler markers, summed per frame; nested markers overlap, so they do not add up):");
+                sb.AppendLine();
+                sb.AppendLine("| Target | Scenario | Top markers |");
+                sb.AppendLine("|---|---|---|");
+                foreach (var r in rows)
+                {
+                    sb.AppendLine("| " + r.Target + " | " + r.Mode + " | " + (r.Breakdown ?? "n/a") + " |");
+                }
             }
 
             string label = Arg("-sc-stress-label");

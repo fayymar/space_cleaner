@@ -26,6 +26,11 @@ namespace SpaceCleaner.Gameplay
         private MeshRenderer _main;
         private Renderer[] _fragments;
         private int _detail = -1;
+        private MeshFilter _filter;
+
+        /// <summary>Full pass D (CPU): the piece's MeshFilter, cached (the highlighter reads it for every nearby piece
+        /// every frame). Pooled pieces keep their component, only its mesh changes.</summary>
+        public MeshFilter Filter => _filter != null ? _filter : (_filter = GetComponent<MeshFilter>());
 
         /// <summary>M15.3: 2 = model + fragments + shadow, 1 = model + shadow, 0 = model only (projected size decides).</summary>
         public int DetailLevel => _detail;

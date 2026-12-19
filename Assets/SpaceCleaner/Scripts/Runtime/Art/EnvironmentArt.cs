@@ -217,8 +217,12 @@ namespace SpaceCleaner.Gameplay
             }
         }
 
+        // full pass D: profiler marker (development players only)
+        private static readonly Unity.Profiling.ProfilerMarker PdLateMarker = new Unity.Profiling.ProfilerMarker("SC.EnvironmentArt.LateUpdate");
+
         private void LateUpdate()
         {
+            using var pdLate = PdLateMarker.Auto();
             if (!_applied)
             {
                 return;

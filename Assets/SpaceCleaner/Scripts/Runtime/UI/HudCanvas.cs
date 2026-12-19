@@ -574,8 +574,12 @@ namespace SpaceCleaner.Gameplay
 
         // ------------------------------------------------------------------ per-frame update
 
+        // full pass D: profiler marker (development players only)
+        private static readonly Unity.Profiling.ProfilerMarker PdLateMarker = new Unity.Profiling.ProfilerMarker("SC.HudCanvas.LateUpdate");
+
         private void LateUpdate()
         {
+            using var pdLate = PdLateMarker.Auto();
             var s = _root != null ? _root.Session : null;
             if (s != null && _root.Input != null && _root.Input.Frame.HideHudPressed)
             {
