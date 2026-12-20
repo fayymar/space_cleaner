@@ -1,0 +1,14 @@
+seed=1
+minutes=65.0
+speed=10
+first_purchase_min=4.1
+first_drone_min=-
+ids_burned=658
+manual_ids=658
+auto_ids=0
+earned=32534
+fuel_pct=0.6
+skipped_targets=7
+trips=90
+phase_minutes=Choose:0.6 Fly:6.4 Work:45.5 ToFurnace:5.8 Unload:3.1 ToShop:1.2 Refill:2.4 
+note=automated integration run in the real runtime, not a human playtest
