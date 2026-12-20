@@ -204,7 +204,33 @@ namespace SpaceCleaner.Gameplay.V2
             return t == 0 ? 1UL : t;
         }
 
-        public static V2Game NewGame(ulong seed) => new V2Game(V2WorldConfig.Default(seed, V2Balance.RareCount));
+        /// <summary>QA only (benchmarks 10k/50k): scales every category of a NEW run to this total. The real game is always 100 000.</summary>
+        public static int? QaTotalCount;
+
+        public static V2Game NewGame(ulong seed)
+        {
+            var cfg = V2WorldConfig.Default(seed, V2Balance.RareCount);
+            if (QaTotalCount.HasValue && QaTotalCount.Value > 0 && QaTotalCount.Value != cfg.TotalCount)
+            {
+                int total = QaTotalCount.Value;
+                var weights = new long[cfg.Categories.Count];
+                for (int i = 0; i < weights.Length; i++)
+                {
+                    weights[i] = cfg.Categories[i].Count;
+                }
+
+                long[] counts = V2Units.Apportion(total, weights, true);
+                for (int i = 0; i < weights.Length; i++)
+                {
+                    cfg.Categories[i].Count = (int)counts[i];
+                }
+
+                cfg.RareCount = System.Math.Max(4, (int)((long)cfg.RareCount * total / cfg.TotalCount));
+                cfg.TotalCount = total;
+            }
+
+            return new V2Game(cfg);
+        }
 
         /// <summary>Binds a run to the scene: field layout, drones, oxygen, view caches. The player starts inside the ship.</summary>
         public void StartRun(V2Game game, bool restored)

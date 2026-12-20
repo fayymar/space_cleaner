@@ -28,6 +28,9 @@ namespace SpaceCleaner.Gameplay.V2
 
         public IReadOnlyList<int> ScanMarks => _scanMarks;
 
+        /// <summary>QA captures only: allows a pulse right away.</summary>
+        public void ResetScanCooldown() => _scanCd = 0f;
+
         private void Update()
         {
             if (_root == null || _root.Game == null)
@@ -361,7 +364,11 @@ namespace SpaceCleaner.Gameplay.V2
 
                     var rare = g.Ledger.RareOf(piece);
                     var color = rare == V2Rare.None ? UiTheme.Text : RareColor(rare);
-                    Marker(cam, scale, w, _root.PositionOf(piece), rare == V2Rare.None ? "◇" : "◆ " + V2Text.RareName(rare), color, false, 0f);
+                    var pos = _root.PositionOf(piece);
+                    // compact: a coloured diamond; the name and distance only up close (no label clutter, no spoilers)
+                    bool close = (pos - me).sqrMagnitude < 25f * 25f;
+                    string label = rare == V2Rare.None ? "◇" : (close ? "◆ " + V2Text.RareName(rare) : "◆");
+                    Marker(cam, scale, w, pos, label, color, false, 0f, close);
                 }
             }
         }
@@ -377,7 +384,7 @@ namespace SpaceCleaner.Gameplay.V2
             }
         }
 
-        private void Marker(Camera cam, float scale, float w, Vector3 world, string label, Color color, bool clampToEdge, float yOffset)
+        private void Marker(Camera cam, float scale, float w, Vector3 world, string label, Color color, bool clampToEdge, float yOffset, bool showDistance = true)
         {
             var sp = cam.WorldToScreenPoint(world);
             float dist = Vector3.Distance(cam.transform.position, world);
@@ -407,7 +414,7 @@ namespace SpaceCleaner.Gameplay.V2
             y += yOffset;
             var old = GUI.color;
             GUI.color = color;
-            GUI.Label(new Rect(x - 120, y - 14, 240, 48), label + "\n" + dist.ToString("0") + " m", _center);
+            GUI.Label(new Rect(x - 120, y - 14, 240, 48), showDistance ? label + "\n" + dist.ToString("0") + " m" : label, _center);
             GUI.color = old;
         }
 

@@ -25,8 +25,8 @@ namespace SpaceCleaner.Gameplay.V2
         public static float Lod1Distance = 22f;
         public static float Lod2Distance = 55f;
         public static float ProxyDistance = 95f;
-        private const int MaxNearSpawnsPerRefresh = 500;
-        private const float NearRefreshSeconds = 0.2f;
+        private const int MaxNearSpawnsPerRefresh = 120; // spread spawning over frames: a 500-object burst cost one ~50 ms frame in flight
+        private const float NearRefreshSeconds = 0.1f;
         private const int Batch = 1023;
 
         // Legacy debris type indices (GameBalance default list), reused for their models: bolt, wire, board, panel, tank, solar panel, hull section, engine block.
@@ -207,6 +207,18 @@ namespace SpaceCleaner.Gameplay.V2
             BuildGpuProxies();
         }
 
+        /// <summary>Existing factory models used for the four rare finds (none: the category model with the rare glow).</summary>
+        public static string RareRole(V2Rare r)
+        {
+            switch (r)
+            {
+                case V2Rare.ValuablesContainer: return "component:container";
+                case V2Rare.FlightRecorder: return "ship:crate";
+                case V2Rare.ComputeModule: return "decor:station_module";
+                default: return null;
+            }
+        }
+
         public static int LegacyTypeOf(V2Category c, int id)
         {
             switch (c)
@@ -234,9 +246,12 @@ namespace SpaceCleaner.Gameplay.V2
             var grp = new Group();
             Mesh prev = null;
             var art = ArtLibrary.Active;
+            // Rare finds get their own existing factory model where one exists (readable at a glance), plus the glow.
+            string rareRole = RareRole(rare);
+            bool ownModel = art != null && rareRole != null && art.Find(rareRole) != null;
             for (int l = 0; l < LodCount; l++)
             {
-                Mesh m = art != null ? art.VariantMesh(ArtLibrary.DebrisRole(type), variant, l) : null;
+                Mesh m = art == null ? null : (ownModel ? art.VariantMesh(rareRole, 0, l) : art.VariantMesh(ArtLibrary.DebrisRole(type), variant, l));
                 if (m == null)
                 {
                     m = prev != null ? prev : (_art != null ? _art.MeshFor(type) : ProceduralMeshes.Fallback(type));
@@ -251,7 +266,7 @@ namespace SpaceCleaner.Gameplay.V2
                 }
 
                 grp.Tris[l] = tris;
-                var mats = _art != null ? _art.MaterialsFor(type, m) : new[] { new Material(Shader.Find("Universal Render Pipeline/Lit")) };
+                var mats = ownModel ? art.MaterialsFor(m) : (_art != null ? _art.MaterialsFor(type, m) : new[] { new Material(Shader.Find("Universal Render Pipeline/Lit")) });
                 grp.Mats[l] = rare == V2Rare.None ? mats : GlowCopies(mats, RareGlow[(int)rare]);
                 grp.Buf[l] = new Matrix4x4[256];
             }

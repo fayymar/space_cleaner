@@ -149,10 +149,25 @@ namespace SpaceCleaner.Gameplay.V2
             park.localPosition = FurnaceLocal + new Vector3(4.8f, -0.6f, -0.8f);
             var go = PrototypeWorldBuilder.Child("V2Container", rootT);
             go.transform.position = park.position;
-            PrototypeWorldBuilder.Decor("Box", go.transform, assets.HullDark, Vector3.zero, new Vector3(2.2f, 2f, 3.2f));
-            PrototypeWorldBuilder.Decor("BandFront", go.transform, assets.Beacon, new Vector3(0f, 0f, 1.62f), new Vector3(2.25f, 0.18f, 0.05f));
-            PrototypeWorldBuilder.Decor("BandBack", go.transform, assets.Beacon, new Vector3(0f, 0f, -1.62f), new Vector3(2.25f, 0.18f, 0.05f));
-            PrototypeWorldBuilder.Decor("Lid", go.transform, assets.ShipHull, new Vector3(0f, 1.05f, 0f), new Vector3(1.8f, 0.12f, 2.8f));
+            var art = ArtLibrary.Active;
+            var model = art != null && art.Find("equip:tow_container") != null ? art.VariantMesh("equip:tow_container", 0, 0) : null;
+            if (model != null)
+            {
+                // the existing factory model of the towed container, fitted to about 3.2 m
+                var m = new GameObject("Model");
+                m.transform.SetParent(go.transform, false);
+                float size = Mathf.Max(0.01f, Mathf.Max(model.bounds.size.x, Mathf.Max(model.bounds.size.y, model.bounds.size.z)));
+                m.transform.localScale = Vector3.one * (3.2f / size);
+                m.transform.localPosition = -model.bounds.center * (3.2f / size);
+                m.AddComponent<MeshFilter>().sharedMesh = model;
+                m.AddComponent<MeshRenderer>().sharedMaterials = art.MaterialsFor(model);
+            }
+            else
+            {
+                PrototypeWorldBuilder.Decor("Box", go.transform, assets.HullDark, Vector3.zero, new Vector3(2.2f, 2f, 3.2f));
+                PrototypeWorldBuilder.Decor("BandFront", go.transform, assets.Beacon, new Vector3(0f, 0f, 1.62f), new Vector3(2.25f, 0.18f, 0.05f));
+                PrototypeWorldBuilder.Decor("BandBack", go.transform, assets.Beacon, new Vector3(0f, 0f, -1.62f), new Vector3(2.25f, 0.18f, 0.05f));
+            }
             var c = go.AddComponent<V2Container>();
             c.Setup(park);
             return c;

@@ -109,6 +109,35 @@ namespace SpaceCleaner.Gameplay.V2
                 _log.AppendLine("aim_target=" + target + " aim_piece=" + root.AimPiece + " aim_dist=" + root.AimDistance.ToString("0.00", CultureInfo.InvariantCulture)
                     + " near=" + root.FieldView.IsNear(target) + " head_fwd=" + root.Player.Head.forward + " to_target=" + dir);            }
 
+            // the four rare finds, each seen from 3 m after a scanner pulse
+            for (int r = 1; r <= 4; r++)
+            {
+                var rare = (SpaceCleaner.Core.V2.V2Rare)r;
+                int id = root.Field.Nearest(40f, 0f, 0f, 400f, p => root.Game.Specs[p].Rare == rare && root.IsVisible(p));
+                if (id < 0)
+                {
+                    continue;
+                }
+
+                var tp = root.PositionOf(id);
+                var eye = tp + new Vector3(1.2f, 0.8f, 2.6f).normalized * (2.6f + root.RadiusOf(id));
+                var d = (tp - eye).normalized;
+                var hud = FindAnyObjectByType<V2Hud>();
+                root.Player.Teleport(eye - new Vector3(0f, PlayerController.EyeOffset, 0f), Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, -Mathf.Asin(d.y) * Mathf.Rad2Deg);
+                for (int i = 0; i < 25; i++)
+                {
+                    yield return null;
+                }
+
+                if (hud != null)
+                {
+                    hud.ResetScanCooldown();
+                    hud.Scan();
+                }
+
+                yield return Shot(root, "11_rare_" + r + "_" + rare, eye - new Vector3(0f, PlayerController.EyeOffset, 0f), Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, -Mathf.Asin(d.y) * Mathf.Rad2Deg);
+            }
+
             root.SetShopOpen(true);
             yield return Shot(root, "10_shop", ship + V2WorldBuilder.SpawnLocal + new Vector3(0f, 0f, 5f), 0f, 0f);
             root.SetShopOpen(false);

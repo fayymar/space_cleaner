@@ -99,10 +99,15 @@ namespace SpaceCleaner.Gameplay.V2
             var mf = body.AddComponent<MeshFilter>();
             var mr = body.AddComponent<MeshRenderer>();
             var art = ArtLibrary.Active;
-            if (art != null && art.Find(DroneRole) != null)
+            string role = kind == V2DroneKind.Transporter ? "drone:hauler" : (kind == V2DroneKind.Dismantler ? "drone:dismantler" : DroneRole);
+            if (art != null && art.Find(role) == null)
             {
-                int variants = Mathf.Max(1, art.VariantCount(DroneRole));
-                mf.sharedMesh = art.VariantMesh(DroneRole, (int)kind % variants, 0);
+                role = DroneRole;
+            }
+
+            if (art != null && art.Find(role) != null)
+            {
+                mf.sharedMesh = art.VariantMesh(role, 0, 0);
                 mr.sharedMaterials = art.MaterialsFor(mf.sharedMesh);
             }
             else
