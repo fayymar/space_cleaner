@@ -71,6 +71,22 @@ namespace SpaceCleaner.Gameplay.V2
         public int CarryCapacityLiters => (int)Game.Stats[V2Stat.CarryLiters];
         public int GravityCapacityLiters => (int)Game.Stats[V2Stat.GravityCapacityL];
 
+        // ---- towed container (capacity x compressor ratio): takes what no longer fits into the suit while it is close
+        [SerializeField] private V2Container container;
+        private readonly List<int> _containerItems = new List<int>();
+        public V2Container Container => container;
+        public int ContainerCount => _containerItems.Count;
+        public int ContainerLiters { get; private set; }
+        public int ContainerCapacityLiters => (int)(Game.Stats[V2Stat.ContainerCapacityL] * System.Math.Max(1.0, Game.Stats[V2Stat.CompressorRatio]));
+        public bool ContainerReachable => container != null && ContainerCapacityLiters > 0 && player != null && container.IsNear(player.Head.position);
+        public int CargoFreeLiters => System.Math.Max(0, CarryCapacityLiters - CargoLiters);
+        public int ContainerFreeLiters => ContainerReachable ? System.Math.Max(0, ContainerCapacityLiters - ContainerLiters) : 0;
+
+        /// <summary>Largest single piece the player can take right now (suit or, when close, the towed container).</summary>
+        public int FreeForOnePiece => System.Math.Max(CargoFreeLiters, ContainerFreeLiters);
+
+        public void SetContainer(V2Container towed) => container = towed;
+
         // ---- loose parts (pieces created by cutting), positions are presentation only
         private readonly HashSet<int> _looseVisible = new HashSet<int>();
         private readonly Dictionary<int, Vector3> _loosePos = new Dictionary<int, Vector3>();
@@ -204,8 +220,10 @@ namespace SpaceCleaner.Gameplay.V2
             Oxygen = new OxygenTank(game.Stats[V2Stat.OxygenSec], Balance.OxygenWarningFraction, Balance.OxygenCriticalFraction);
             _cargo.Clear();
             _gravity.Clear();
+            _containerItems.Clear();
             CargoLiters = 0;
             GravityLiters = 0;
+            ContainerLiters = 0;
             _looseVisible.Clear();
             _loosePos.Clear();
             _manualPieces.Clear();
@@ -426,10 +444,20 @@ namespace SpaceCleaner.Gameplay.V2
                 }
             }
 
+            foreach (int p in _containerItems)
+            {
+                if (Game.Ledger.TryTakeFromContainer(p, V2Container.LedgerId, PlayerOwner))
+                {
+                    Game.Ledger.TryDrop(p, PlayerOwner);
+                }
+            }
+
             _cargo.Clear();
             _gravity.Clear();
+            _containerItems.Clear();
             CargoLiters = 0;
             GravityLiters = 0;
+            ContainerLiters = 0;
         }
 
         private void ProcessReceipts()
@@ -546,6 +574,26 @@ namespace SpaceCleaner.Gameplay.V2
                 break;
             }
 
+            bool containerHere = container != null && furnace != null && container.IsNear(furnace.transform.position);
+            for (int i = 0; containerHere && i < _containerItems.Count; i++)
+            {
+                int p = _containerItems[i];
+                if (Game.Ledger.TryTakeFromContainer(p, V2Container.LedgerId, PlayerOwner))
+                {
+                    if (Game.Furnace.TryEnqueue(p, PlayerOwner))
+                    {
+                        ContainerLiters -= Game.Ledger.VolumeLitersOf(p);
+                        _containerItems.RemoveAt(i--);
+                        moved++;
+                        continue;
+                    }
+
+                    Game.Ledger.TryStoreInContainer(p, PlayerOwner, V2Container.LedgerId);
+                }
+
+                break;
+            }
+
             for (int i = 0; i < _cargo.Count; i++)
             {
                 int p = _cargo[i];
@@ -564,7 +612,7 @@ namespace SpaceCleaner.Gameplay.V2
                 Play(SfxKind.Recycle);
             }
 
-            if (_cargo.Count + _gravity.Count > 0)
+            if (_cargo.Count + _gravity.Count + (containerHere ? _containerItems.Count : 0) > 0)
             {
                 _messages.Post(V2Text.FurnaceFull, false, 4f);
                 if (moved == 0)
@@ -579,10 +627,27 @@ namespace SpaceCleaner.Gameplay.V2
         /// <summary>Adds a piece the player just took (state Carried, owner = player) to the suit cargo.</summary>
         private void AddToCargo(int piece)
         {
-            _cargo.Add(piece);
-            CargoLiters += Game.Ledger.VolumeLitersOf(piece);
+            int liters = Game.Ledger.VolumeLitersOf(piece);
             _manualPieces.Add(piece);
             _loosePos.Remove(piece);
+            if (liters <= CargoFreeLiters)
+            {
+                _cargo.Add(piece);
+                CargoLiters += liters;
+                return;
+            }
+
+            if (liters <= ContainerFreeLiters && Game.Ledger.TryStoreInContainer(piece, PlayerOwner, V2Container.LedgerId))
+            {
+                _containerItems.Add(piece);
+                ContainerLiters += liters;
+                return;
+            }
+
+            // no room after all (the container drifted away meanwhile): the piece goes back into the field
+            _manualPieces.Remove(piece);
+            Game.Ledger.TryDrop(piece, PlayerOwner);
+            Hint(V2Text.CargoFull);
         }
 
         public bool TryBuy(string itemId)

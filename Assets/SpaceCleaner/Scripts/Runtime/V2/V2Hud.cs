@@ -222,9 +222,16 @@ namespace SpaceCleaner.Gameplay.V2
                 + _root.Fleet.CollectorCount + " / " + _root.Fleet.TransporterCount + " / " + _root.Fleet.DismantlerCount, _small);
 
             // bottom left: oxygen, cargo, gravity container
-            float y = RefH - 170;
+            bool towed = _root.ContainerCapacityLiters > 0;
+            float y = RefH - (towed ? 214 : 170);
             var ox = _root.Oxygen;
-            GUI.Box(new Rect(18, y, 420, 150), GUIContent.none, _box);
+            GUI.Box(new Rect(18, y, 420, towed ? 194 : 150), GUIContent.none, _box);
+            if (towed)
+            {
+                GUI.Label(new Rect(34, y + 140, 400, 24), V2Text.ContainerLabel + ": " + V2Text.N(_root.ContainerLiters) + " / " + V2Text.N(_root.ContainerCapacityLiters) + " L"
+                    + (_root.ContainerReachable ? "" : "  · " + V2Text.ContainerFar), _small);
+                Bar(new Rect(34, y + 166, 388, 10), _root.ContainerLiters / (float)Mathf.Max(1, _root.ContainerCapacityLiters), UiTheme.Yellow);
+            }
             Color oxColor = ox.Fraction <= _root.Balance.OxygenCriticalFraction ? UiTheme.Red : (ox.Fraction <= _root.Balance.OxygenWarningFraction ? UiTheme.Yellow : UiTheme.Cyan);
             GUI.Label(new Rect(34, y + 8, 400, 24), V2Text.OxygenLabel + ": " + ox.Current.ToString("0") + " / " + ox.Capacity.ToString("0") + " s", _small);
             Bar(new Rect(34, y + 34, 388, 12), (float)ox.Fraction, oxColor);
@@ -308,8 +315,7 @@ namespace SpaceCleaner.Gameplay.V2
                     }
                     else
                     {
-                        int free = _root.CarryCapacityLiters - _root.CargoLiters;
-                        int take = Mathf.Min(liters, free);
+                        int take = Mathf.Min(liters, _root.FreeForOnePiece);
                         action = take <= 0 ? "<color=#E74D4D>" + V2Text.CargoFull + "</color>"
                             : (take < liters ? V2Text.HandBreakPrompt(_root.HandSeconds(piece, take)) : V2Text.HandPrompt(_root.HandSeconds(piece, take)));
                     }

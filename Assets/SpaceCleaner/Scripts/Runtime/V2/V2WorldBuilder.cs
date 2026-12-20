@@ -81,6 +81,7 @@ namespace SpaceCleaner.Gameplay.V2
             cutscene.Setup(shipT, engines, engineLights, engineGlows);
             var v2 = systems.AddComponent<V2Root>();
             v2.Setup(assets.Config, player, inputHub, sfx, flashlight, view, furnace, spawn, cutscene);
+            v2.SetContainer(BuildContainer(rootT, shipT, assets));
             var hud = systems.AddComponent<V2Hud>();
             hud.Setup(v2);
 
@@ -95,6 +96,7 @@ namespace SpaceCleaner.Gameplay.V2
             var music = PrototypeWorldBuilder.Child("AmbientMusic", systems.transform).AddComponent<AmbientMusic>();
             music.SetVolume(GameSettings.MusicVolume);
             music.Bind(null);
+            PrototypeWorldBuilder.Child("V2Drones", rootT).AddComponent<V2DroneView>();
             Footsteps.Install(player, sfx);
             RoomAcoustics.Install(null, shipT);
             return v2;
@@ -138,6 +140,22 @@ namespace SpaceCleaner.Gameplay.V2
             var intake = body.AddComponent<V2FurnaceIntake>();
             intake.Setup(glow, mouth.GetComponent<Renderer>());
             return intake;
+        }
+
+        /// <summary>The towed container (hidden until bought), parked beside the furnace while the player is inside.</summary>
+        private static V2Container BuildContainer(Transform rootT, Transform ship, PrototypeAssets assets)
+        {
+            var park = PrototypeWorldBuilder.Child("V2ContainerParking", ship).transform;
+            park.localPosition = FurnaceLocal + new Vector3(4.8f, -0.6f, -0.8f);
+            var go = PrototypeWorldBuilder.Child("V2Container", rootT);
+            go.transform.position = park.position;
+            PrototypeWorldBuilder.Decor("Box", go.transform, assets.HullDark, Vector3.zero, new Vector3(2.2f, 2f, 3.2f));
+            PrototypeWorldBuilder.Decor("BandFront", go.transform, assets.Beacon, new Vector3(0f, 0f, 1.62f), new Vector3(2.25f, 0.18f, 0.05f));
+            PrototypeWorldBuilder.Decor("BandBack", go.transform, assets.Beacon, new Vector3(0f, 0f, -1.62f), new Vector3(2.25f, 0.18f, 0.05f));
+            PrototypeWorldBuilder.Decor("Lid", go.transform, assets.ShipHull, new Vector3(0f, 1.05f, 0f), new Vector3(1.8f, 0.12f, 2.8f));
+            var c = go.AddComponent<V2Container>();
+            c.Setup(park);
+            return c;
         }
 
         /// <summary>Engine nozzles at the stern (dark until the return-home cutscene lights them).</summary>

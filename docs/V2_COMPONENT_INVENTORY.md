@@ -1,28 +1,31 @@
 # V2 — инвентаризация компонентов (M0)
 
-Источник: обследование репозитория в начале сессии (база `46443fc`, ветка `claude/full-pass-b`). Это **не** продолжение старого roadmap.
-Статус «Unity» = изменено ли в Unity-слое. В этой сессии Unity Editor недоступен, поэтому старый Runtime **не менялся** (кроме охраняемого заготовкой `V2RuntimeBootstrap`).
+База: `46443fc` (Full Pass D, ветка `claude/full-pass-b`). Это **не** продолжение архивного плана M15–M26.
+V2 — отдельная сцена `Generated/Scenes/V2_Game.unity` (первая в сборке) с корнем `V2Root`; старый `GameRoot`/`GameSession`
+в V2 не создаются и не изменены. Старая сцена `M4_Prototype` осталась в сборке второй (её тесты грузят её по имени).
 
-| Компонент | Решение плана | Где живёт сейчас | Что сделано в V2 | Unity-слой |
+| Компонент | Решение | Где | Что в V2 (Unity) | Проверка |
 |---|---|---|---|---|
-| Robo Hand | Keep | `Scripts/Runtime` (инструменты), `EquipmentDefaults` | Статы руки — в `V2Stat.Hand*` (каталог) | не менялся |
-| Магнит | Keep / Adapt (радиус, мощность) | Runtime/Core equipment | `V2Stat.Magnet*`, ветки `magnet`, `magnet_power` | не менялся |
-| Буксируемый контейнер + компрессор | Keep / Adapt | Core `DebrisLedger`, Runtime `ContainerTool` | `container`, `compressor`; в леджере состояние `InContainer` | не менялся; **зависит от `winch_1`** (`EquipmentDefaults.cs:62,70`) — нужно перепривязать |
-| Магнитные буи | Keep | Runtime | не затронуты | не менялся |
-| Гравитационный сборщик (пакет в контейнер) | Keep / Adapt | Runtime | `gravity*` ветки, `GravityCapacityL` | не менялся |
-| Резак (`cutter`) | Adapt: один мгновенный клик | Core/Runtime | `V2Ledger.TryCut` (сохранение кредитов/топлива/объёма, ≥1 ед.) | **не реализовано** в Unity |
-| Гарпун + лебёдка (`ToolKind.Winch = 3`, `WinchTool.cs`) | Retire | Runtime | — | **не удалено** (единый инструмент; удалять нельзя без перенумерации — запрещено, см. сохранения) |
-| Капсула (кислородная зона/спавн) | Retire → корабль | Runtime | — | **не перенесено** |
-| Карта секторов, `SectorStreamer`/`SectorLayout` | Retire / Adapt под одно поле | Core+Runtime | `V2FieldLayout` (одно поле, чанки 20 м) | не менялся |
-| Квесты, сюжет «дочери», таланты, исследования | Retire | Core/Runtime | не используются V2 (`V2Game` их не знает) | **не удалены** |
-| Сканер / подсветка | Keep (поиск остатков) | Runtime | не затронуты | не менялся |
-| Кислород и движение | **Не менять** | Core/Runtime | `V2Stat.OxygenSec = 120` (контракт), проверка достижимости в тесте плотности | не менялся |
-| Сохранения (legacy v7, `space_cleaner_slot0.sav`) | Не трогать | Core `SaveGame*` | V2: `space_cleaner_v2_slot0.sav`, схема 2001, отказ на legacy-имя | не менялся |
-| `ProgressionModel.cs` (старый симулятор) | Retire (допущения о секторах/исследованиях) | Core | заменён `V2EconomySim` | не менялся |
-| `GameSession` (god object, 17 partial, ~8.8k строк) | Не расширять | Core | V2 — отдельный `V2Game`, не наследует | не менялся |
-| `ExternalArtOverlayTests.LocalPayload` (красный на базе) | Не ослаблять без решения владельца | EditMode | не трогал | NOT RUN |
-
-## Новые модули V2 (все — чистый C#, `Core/V2`, проверяются dotnet-харнессом)
-
-`V2Units`, `V2DebrisTypes`, `V2WorldGenerator`, `V2Ledger`, `V2Furnace`, `V2Shop`, `V2EconomySim`, `V2FieldLayout`, `V2Game` (+ эндгейм, метр), `V2Save`, `V2Drones`.
-Тесты: `Assets/SpaceCleaner/Tests/EditMode/Core/V2/*`. Подробно — `docs/V2_ARCHITECTURE.md`, `docs/V2_REGRESSION_MATRIX.md`.
+| Игрок: полёт/ходьба, камера, ввод | **Keep** | `PlayerController`, `PlayerInputHub` | тот же риг через `PrototypeWorldBuilder.BuildPlayerRig` | PlayMode V2 |
+| Кислород | **Keep** (контракт не менялся) | `OxygenTank`, `OxygenZone` | ёмкость = стат магазина (старт 120 с), расход/пополнение/пороги из `GameBalance`; пополнение в воздухе корабля (капсулы нет); при нуле груз возвращается в поле | PlayMode V2 |
+| Robo Hand | **Keep / Adapt** | модель рук не менялась | медленный универсальный путь: любой размер, откалывание частей по объёму скафандра | PlayMode V2, Core |
+| Магнит | **Adapt** | `V2Root.Tools` | тянет до `MagnetPull` кусков ≤ `MagnetMaxLiters` в конусе | вручную NOT RUN |
+| Резак | **Adapt**: один клик | `V2Root.Tools` | мгновенный разрез ≤ предела, перезарядка, части сохраняют ценность/топливо | Core (разрез), вручную NOT RUN |
+| Гравитационный сборщик | **Adapt** | `V2Root.Tools` | группа вокруг точки прицела в свой контейнер, выгрузка в печи | вручную NOT RUN |
+| Буксируемый контейнер + компрессор | **Adapt** (без лебёдки) | `V2Container` | следует за скафандром, принимает то, что не влезло, паркуется у печи; ёмкость × сжатие | вручную NOT RUN |
+| Гарпун + лебёдка, сеть, шредер | **Retire** в V2 | старый `ToolController` | в V2 не создаются, в магазине V2 их нет | тест сцены V2 |
+| Магнитные буи | **Keep — НЕ СДЕЛАНО** | старый `IndustryView` | в каталоге V2 нет позиции; нужна экономика буёв (M1) | открыто |
+| Капсула, стыковка, автопилот, карта секторов | **Retire** | старые `CapsuleVessel`, `PilotConsole`, `StrategicMapScreen` | не создаются; док корабля удаляется при сборке V2 | PlayMode V2 |
+| Квесты, сюжет о дочери, исследования, таланты | **Retire** | `StoryDirector`, `Quests`, `Research` | не создаются | PlayMode V2 |
+| Корабль (корпус прохода D) | **Keep**, корпус неизменен | `BuildMotherShip`, `ArtDressing.DressShip` | на краю поля; шлюз открыт в космос; снаружи — модуль печи и контейнер | кадры `docs/art/v2` |
+| Стадии корпуса I–IV, отсек переработки | **Disable** в V2 | `ShipStageArt`, `ProcessingBayView` | не ставятся (корпус неизменный) | — |
+| Небо, Земля, освещение, музыка, шаги, акустика | **Keep** | `EnvironmentArt`, `GraphicsPresets`, `AmbientMusic`, `Footsteps`, `RoomAcoustics` | подключены без `GameRoot` | кадры |
+| Мусор: модели и LOD | **Keep** | `ArtLibrary`, `DebrisField.MeshFor` | 8 типов старой библиотеки по категориям V2; дальний слой — упрощённые формы | кадры |
+| Стример секторов | **Retire / Adapt** | `SectorStreamer` | заменён `V2FieldView` (ближний пул + кэш ячеек 40 м) | замеры `docs/V2_PERFORMANCE.md` |
+| Сканер | **Adapt** | `V2Hud.Scan` (T) | метки редких рядом; в последнем 1 % — ближайшие остатки | вручную NOT RUN |
+| HUD/PDA | **Adapt** (стиль сохранён) | `UiTheme`, `UiText` | новый `V2Hud` в голографической теме; PDA в V2 не используется (решение владельца) | кадры |
+| Магазин | **Replace** | `V2Hud.DrawShop` + `V2ShopTerminal` | 4 категории, карточки, атомарные покупки (Core) | PlayMode V2 |
+| Дроны | **Adapt** | `V2DroneFleet` (Core) + `V2DroneView` | модели старой фабрики, позиции из Core | Core; вид NOT RUN |
+| Сохранения | **Separate** | `V2SaveStore` | `persistentDataPath/V2/space_cleaner_v2_slot0.sav`, схема 2001; старый файл не читается и не пишется | Core + PlayMode V2 |
+| Финал | **New** | `V2Cutscene`, `V2Hud.DrawResult` | ≈14 с, пропуск, запись результата, новый сид | PlayMode V2 |
+| `ExternalArtOverlayTests.LocalPayload` | красный на базе | EditMode | не менялся; решение владельца | EditMode |

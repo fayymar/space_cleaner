@@ -256,7 +256,7 @@ namespace SpaceCleaner.Gameplay.V2
 
             grp.Lod[3] = BuildProxy(grp.Lod[0]);
             grp.Tris[3] = 12;
-            grp.Mats[3] = new[] { grp.Mats[0][0] };
+            grp.Mats[3] = new[] { ProxyMaterial(type, variant, rare) };
             var size = grp.Lod[0].bounds.size;
             float maxDim = Mathf.Max(0.01f, Mathf.Max(size.x, Mathf.Max(size.y, size.z)));
             grp.ScaleFactor = 2.4f / maxDim;
@@ -266,15 +266,31 @@ namespace SpaceCleaner.Gameplay.V2
             return g;
         }
 
+        // Typical albedo of each legacy debris type (bolt, wire, board, panel, tank, solar panel, hull section, engine block):
+        // the far proxies keep the field's colour mix without reading the (GPU-only) art meshes.
+        private static readonly Color[] TypeTint =
+        {
+            new Color(0.56f, 0.56f, 0.58f), new Color(0.55f, 0.38f, 0.28f), new Color(0.24f, 0.4f, 0.3f), new Color(0.72f, 0.72f, 0.74f),
+            new Color(0.74f, 0.7f, 0.62f), new Color(0.2f, 0.26f, 0.46f), new Color(0.8f, 0.8f, 0.78f), new Color(0.36f, 0.36f, 0.4f),
+        };
+
+        private static Material ProxyMaterial(int type, int variant, V2Rare rare)
+        {
+            var c = TypeTint[Mathf.Clamp(type, 0, TypeTint.Length - 1)] * (0.5f + 0.2f * V2Space.Hash01(variant * 31 + type, 5)); // darker than albedo: a flat box reads brighter than the real model
+            c.a = 1f;
+            var glow = rare == V2Rare.None ? Color.black : RareGlow[(int)rare] * 0.9f;
+            var m = RuntimeMaterials.CreateLit("V2Proxy_" + type + "_" + variant + "_" + (int)rare, c, glow, 0.35f);
+            m.enableInstancing = true;
+            return m;
+        }
+
         /// <summary>
-        /// Far-field proxy: a box fitted to the model's bounds (12 triangles) whose faces sample the model's own atlas
-        /// colours (each face takes the UV of a vertex of the model), so a distant piece keeps its size, shape class and tint.
+        /// Far-field proxy: a box fitted to the model's bounds (12 triangles, flat normals), so a distant piece keeps its
+        /// size and shape class (thin panel, long tank, chunky block). Built from the bounds only: art meshes are GPU-only.
         /// </summary>
         private static Mesh BuildProxy(Mesh source)
         {
             var b = source.bounds;
-            var uvs = new List<Vector2>();
-            source.GetUVs(0, uvs);
             var mn = b.min;
             var mx = b.max;
             var corners = new Vector3[8];
@@ -296,7 +312,7 @@ namespace SpaceCleaner.Gameplay.V2
             var idx = new int[36];
             for (int f = 0; f < 6; f++)
             {
-                var face = uvs.Count > 0 ? uvs[(f * 7919 + 13) % uvs.Count] : new Vector2(0.5f, 0.5f);
+                var face = new Vector2(0.5f, 0.5f);
                 for (int k = 0; k < 4; k++)
                 {
                     v[f * 4 + k] = corners[faces[f][k]];

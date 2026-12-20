@@ -32,12 +32,8 @@ namespace SpaceCleaner.Gameplay.V2
 
         public string Prompt(V2Root root)
         {
-            if (root.CargoCount == 0 && root.GravityCount == 0)
-            {
-                return V2Text.FurnaceEmptyHands(root.Game.Furnace.QueueLength);
-            }
-
-            return V2Text.FurnaceUnload(root.CargoCount + root.GravityCount);
+            int n = root.CargoCount + root.GravityCount + root.ContainerCount;
+            return n == 0 ? V2Text.FurnaceEmptyHands(root.Game.Furnace.QueueLength) : V2Text.FurnaceUnload(n);
         }
 
         public void Interact(V2Root root) => root.UnloadToFurnace();

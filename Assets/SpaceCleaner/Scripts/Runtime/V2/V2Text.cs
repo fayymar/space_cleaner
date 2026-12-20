@@ -22,6 +22,8 @@ namespace SpaceCleaner.Gameplay.V2
         public static string OxygenLabel => T("Кислород", "Oxygen");
         public static string CargoLabel => T("Груз скафандра", "Suit cargo");
         public static string GravityLabel => T("Гравиконтейнер", "Gravity container");
+        public static string ContainerLabel => T("Буксируемый контейнер", "Towed container");
+        public static string ContainerFar => T("далеко", "out of reach");
         public static string PerMinute => T("/мин", "/min");
         public static string IdsPerMinute => T("объектов/мин", "objects/min");
         public static string FurnaceQueue => T("Очередь печи", "Furnace queue");

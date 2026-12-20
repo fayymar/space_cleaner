@@ -231,8 +231,7 @@ namespace SpaceCleaner.Gameplay.V2
         {
             ResetWork();
             int liters = Game.Ledger.VolumeLitersOf(piece);
-            int free = CarryCapacityLiters - CargoLiters;
-            int take = Mathf.Min(liters, free);
+            int take = Mathf.Min(liters, FreeForOnePiece);
             if (take <= 0)
             {
                 Hint(V2Text.CargoFull);
@@ -369,7 +368,7 @@ namespace SpaceCleaner.Gameplay.V2
                 }
 
                 int liters = Game.Ledger.VolumeLitersOf(piece);
-                if (CargoLiters + PendingLiters(false) + liters > CarryCapacityLiters)
+                if (PendingLiters(false) + liters > CargoFreeLiters + ContainerFreeLiters)
                 {
                     Hint(V2Text.CargoFull);
                     break;
