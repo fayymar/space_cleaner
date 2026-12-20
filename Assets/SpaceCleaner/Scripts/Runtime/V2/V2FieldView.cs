@@ -63,6 +63,7 @@ namespace SpaceCleaner.Gameplay.V2
             public int[] SegCount = new int[8];
             public Matrix4x4[] Mats = new Matrix4x4[0];
             public int MatN;
+            public int[] Ids = new int[0];
         }
 
         private sealed class NearItem
@@ -203,6 +204,7 @@ namespace SpaceCleaner.Gameplay.V2
             }
 
             _nearTimer = 0f;
+            BuildGpuProxies();
         }
 
         public static int LegacyTypeOf(V2Category c, int id)
@@ -455,6 +457,113 @@ namespace SpaceCleaner.Gameplay.V2
             }
 
             ch.MatN = n;
+            if (ch.Ids.Length < n)
+            {
+                ch.Ids = new int[ch.Mats.Length];
+            }
+
+            System.Array.Copy(_sortIds, ch.Ids, n);
+        }
+
+        // ------------------------------------------------------------------ far proxies: one draw call for every far cell
+
+        private GraphicsBuffer _gMatrices, _gAlbedo, _gGlow, _gVisible;
+        private int[] _visibleSlots;
+        private int _visibleCount;
+        private Material _proxyMaterial;
+        private Mesh _unitCube;
+        private bool _gpuProxies;
+
+        /// <summary>Uploads the static proxy transform and colour of every original ID once per run (slot = ID).</summary>
+        private void BuildGpuProxies()
+        {
+            ReleaseGpuProxies();
+            var shader = Resources.Load<Shader>("V2/V2FarProxy");
+            _gpuProxies = shader != null && shader.isSupported && SystemInfo.supportsInstancing && SystemInfo.supportsComputeShaders;
+            if (!_gpuProxies)
+            {
+                return;
+            }
+
+            int n = _field.Count;
+            var mats = new Matrix4x4[n];
+            var albedo = new Vector4[n];
+            var glow = new Vector4[n];
+            var specs = _root.Game.Specs;
+            for (int id = 0; id < n; id++)
+            {
+                var grp = _groups[_groupOf[id]];
+                var b = grp.Lod[0].bounds;
+                mats[id] = _matrix[id] * Matrix4x4.TRS(b.center, Quaternion.identity, b.size);
+                var tint = grp.Mats[3][0].color;
+                albedo[id] = new Vector4(tint.r, tint.g, tint.b, 1f);
+                var rare = specs[id].Rare;
+                var g = rare == V2Rare.None ? Color.black : RareGlow[(int)rare] * 0.9f;
+                glow[id] = new Vector4(g.r, g.g, g.b, 0f);
+            }
+
+            _gMatrices = new GraphicsBuffer(GraphicsBuffer.Target.Structured, n, 64);
+            _gAlbedo = new GraphicsBuffer(GraphicsBuffer.Target.Structured, n, 16);
+            _gGlow = new GraphicsBuffer(GraphicsBuffer.Target.Structured, n, 16);
+            _gVisible = new GraphicsBuffer(GraphicsBuffer.Target.Structured, n, 4);
+            _gMatrices.SetData(mats);
+            _gAlbedo.SetData(albedo);
+            _gGlow.SetData(glow);
+            _visibleSlots = new int[n];
+            _proxyMaterial = new Material(shader) { name = "V2FarProxy" };
+            _proxyMaterial.SetBuffer("_V2Matrices", _gMatrices);
+            _proxyMaterial.SetBuffer("_V2Albedo", _gAlbedo);
+            _proxyMaterial.SetBuffer("_V2Glow", _gGlow);
+            _proxyMaterial.SetBuffer("_V2Visible", _gVisible);
+            if (_unitCube == null)
+            {
+                _unitCube = BuildProxy(UnitCubeSource());
+            }
+        }
+
+        private static Mesh _unitSource;
+
+        private static Mesh UnitCubeSource()
+        {
+            if (_unitSource == null)
+            {
+                _unitSource = new Mesh { name = "V2UnitBounds", bounds = new Bounds(Vector3.zero, Vector3.one) };
+            }
+
+            return _unitSource;
+        }
+
+        private void ReleaseGpuProxies()
+        {
+            _gMatrices?.Release();
+            _gAlbedo?.Release();
+            _gGlow?.Release();
+            _gVisible?.Release();
+            _gMatrices = _gAlbedo = _gGlow = _gVisible = null;
+            _gpuProxies = false;
+        }
+
+        private void OnDestroy() => ReleaseGpuProxies();
+
+        private void DrawGpuProxies()
+        {
+            if (!_gpuProxies || _visibleCount == 0)
+            {
+                return;
+            }
+
+            _gVisible.SetData(_visibleSlots, 0, 0, _visibleCount);
+            var rp = new RenderParams(_proxyMaterial)
+            {
+                worldBounds = new Bounds(V2Space.FieldOrigin, new Vector3(2000f, 2000f, 2000f)),
+                shadowCastingMode = ShadowCastingMode.Off,
+                receiveShadows = false,
+                layer = gameObject.layer,
+            };
+            Graphics.RenderMeshPrimitives(rp, _unitCube, 0, _visibleCount);
+            DrawCalls++;
+            DrawnInstances += _visibleCount;
+            DrawnTriangles += _visibleCount * 12L;
         }
 
         private void Update()
@@ -683,6 +792,13 @@ namespace SpaceCleaner.Gameplay.V2
 
                 float d2 = ch.Bounds.SqrDistance(camPos);
                 int lod = d2 < l1 ? 0 : (d2 < l2 ? 1 : (d2 < l3 ? 2 : 3));
+                if (lod == 3 && _gpuProxies)
+                {
+                    System.Array.Copy(ch.Ids, 0, _visibleSlots, _visibleCount, ch.MatN);
+                    _visibleCount += ch.MatN;
+                    continue;
+                }
+
                 for (int s = 0; s < ch.SegN; s++)
                 {
                     Append(_groups[ch.SegGroup[s]], lod, ch.Mats, ch.SegStart[s], ch.SegCount[s]);
@@ -706,6 +822,8 @@ namespace SpaceCleaner.Gameplay.V2
             }
 
             Flush();
+            DrawGpuProxies();
+            _visibleCount = 0;
             LastCpuMs = (float)_watch.Elapsed.TotalMilliseconds;
         }
 
