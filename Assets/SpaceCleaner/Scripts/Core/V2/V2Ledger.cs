@@ -1,0 +1,442 @@
+using System;
+using System.Collections.Generic;
+
+namespace SpaceCleaner.Core.V2
+{
+    /// <summary>
+    /// Authoritative lifecycle of a piece of debris (master plan 3.2). A piece is either an original ID or a part cut from one.
+    /// <c>Burned</c> and <c>Split</c> are absorbing states: nothing can leave them, which is what makes rewards exactly-once.
+    /// </summary>
+    public enum V2PieceState : byte
+    {
+        InWorld = 0,
+        Reserved = 1,
+        Carried = 2,
+        InContainer = 3,
+        InFurnaceQueue = 4,
+        Burned = 5,
+        /// <summary>The piece was cut; its value now lives in its parts.</summary>
+        Split = 6,
+    }
+
+    /// <summary>Furnace multipliers frozen at the moment a piece is accepted into the queue (later purchases do not touch it).</summary>
+    public readonly struct V2FurnaceSnapshot
+    {
+        public readonly int CreditYieldBp;
+        public readonly int FuelYieldBp;
+
+        public V2FurnaceSnapshot(int creditYieldBp, int fuelYieldBp)
+        {
+            CreditYieldBp = creditYieldBp;
+            FuelYieldBp = fuelYieldBp;
+        }
+
+        public static V2FurnaceSnapshot Base => new V2FurnaceSnapshot(V2Units.BasisPoints, V2Units.BasisPoints);
+    }
+
+    /// <summary>Result of burning one piece. All amounts are the amounts actually applied.</summary>
+    public readonly struct V2BurnReceipt
+    {
+        public readonly int Piece;
+        public readonly int OriginalId;
+        public readonly long CreditsCents;
+        public readonly long RareBonusCents;
+        public readonly long FuelProducedMilli;
+        public readonly long FuelAddedToTankMilli;
+        public readonly bool CompletedOriginal;
+        public readonly V2Rare Rare;
+
+        public V2BurnReceipt(int piece, int originalId, long creditsCents, long rareBonusCents, long fuelProducedMilli,
+            long fuelAddedToTankMilli, bool completedOriginal, V2Rare rare)
+        {
+            Piece = piece;
+            OriginalId = originalId;
+            CreditsCents = creditsCents;
+            RareBonusCents = rareBonusCents;
+            FuelProducedMilli = fuelProducedMilli;
+            FuelAddedToTankMilli = fuelAddedToTankMilli;
+            CompletedOriginal = completedOriginal;
+            Rare = rare;
+        }
+
+        public long TotalCreditsCents => CreditsCents + RareBonusCents;
+    }
+
+    /// <summary>Fuel tank for the trip home. Never spent; capacity is fixed at game start and is not purchasable.</summary>
+    public sealed class V2FuelTank
+    {
+        public V2FuelTank(long capacityMilli)
+        {
+            if (capacityMilli <= 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(capacityMilli));
+            }
+
+            CapacityMilli = capacityMilli;
+        }
+
+        public long CapacityMilli { get; }
+        public long ContentMilli { get; private set; }
+        /// <summary>Everything the furnace ever produced, including what did not fit.</summary>
+        public long TotalProducedMilli { get; private set; }
+        /// <summary>Produced fuel that exceeded the capacity. Never credited, never carried over.</summary>
+        public long OverflowMilli { get; private set; }
+        public bool IsFull => ContentMilli >= CapacityMilli;
+        public double Fraction => (double)ContentMilli / CapacityMilli;
+
+        /// <summary>Adds produced fuel, clamped to the capacity. Returns the amount that fit.</summary>
+        public long Add(long producedMilli)
+        {
+            if (producedMilli < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(producedMilli));
+            }
+
+            long room = CapacityMilli - ContentMilli;
+            long fit = Math.Min(room, producedMilli);
+            ContentMilli += fit;
+            TotalProducedMilli += producedMilli;
+            OverflowMilli += producedMilli - fit;
+            return fit;
+        }
+
+        internal void Restore(long content, long produced, long overflow)
+        {
+            if (content < 0 || content > CapacityMilli || produced < content || overflow < 0)
+            {
+                throw new ArgumentException("Inconsistent saved tank.");
+            }
+
+            ContentMilli = content;
+            TotalProducedMilli = produced;
+            OverflowMilli = overflow;
+        }
+    }
+
+    /// <summary>Credits balance in cents. A failed operation changes nothing.</summary>
+    public sealed class V2Wallet
+    {
+        public long CreditsCents { get; private set; }
+        public long TotalEarnedCents { get; private set; }
+        public long TotalSpentCents { get; private set; }
+        public long WholeCredits => V2Units.CentsToCredits(CreditsCents);
+
+        public bool TryAdd(long cents)
+        {
+            if (cents < 0 || !SafeMath.TryAdd(CreditsCents, cents, out long balance) || !SafeMath.TryAdd(TotalEarnedCents, cents, out long earned))
+            {
+                return false;
+            }
+
+            CreditsCents = balance;
+            TotalEarnedCents = earned;
+            return true;
+        }
+
+        public bool TrySpend(long cents)
+        {
+            if (cents <= 0 || CreditsCents < cents)
+            {
+                return false;
+            }
+
+            CreditsCents -= cents;
+            TotalSpentCents += cents;
+            return true;
+        }
+
+        internal void Restore(long balance, long earned, long spent)
+        {
+            if (balance < 0 || earned < 0 || spent < 0 || balance != earned - spent)
+            {
+                throw new ArgumentException("Inconsistent saved wallet.");
+            }
+
+            CreditsCents = balance;
+            TotalEarnedCents = earned;
+            TotalSpentCents = spent;
+        }
+    }
+
+    /// <summary>
+    /// Per-piece authoritative state for the 100,000 original IDs plus the parts cut from them.
+    /// Pieces 0..N-1 are the original IDs; cutting appends parts at N, N+1, ... Memory is O(N + parts): a few arrays, no per-object GameObjects.
+    /// Base credits, fuel and volume are conserved by cutting (largest-remainder apportionment), and the rare bonus
+    /// is paid exactly once, when the last outstanding part of the original ID is burned.
+    /// </summary>
+    public sealed class V2Ledger
+    {
+        private readonly V2WorldConfig _config;
+        private readonly int _originalCount;
+        private readonly List<byte> _state = new List<byte>();
+        private readonly List<int> _owner = new List<int>();
+        private readonly List<int> _root = new List<int>();
+        private readonly List<long> _credits = new List<long>();
+        private readonly List<long> _fuel = new List<long>();
+        private readonly List<int> _volume = new List<int>();
+        private readonly List<V2Rare> _rare = new List<V2Rare>();
+        private readonly int[] _outstanding;
+
+        public V2Ledger(V2DebrisSpec[] world, V2WorldConfig config)
+        {
+            _config = config;
+            _originalCount = world.Length;
+            _outstanding = new int[world.Length];
+            for (int i = 0; i < world.Length; i++)
+            {
+                if (world[i].Id != i)
+                {
+                    throw new ArgumentException("World IDs must be 0..N-1 in order.");
+                }
+
+                _state.Add((byte)V2PieceState.InWorld);
+                _owner.Add(0);
+                _root.Add(i);
+                _credits.Add(world[i].BaseCreditsCents);
+                _fuel.Add(world[i].BaseFuelMilli);
+                _volume.Add(world[i].VolumeLiters);
+                _rare.Add(world[i].Rare);
+                _outstanding[i] = 1;
+            }
+        }
+
+        public int OriginalCount => _originalCount;
+        public int PieceCount => _state.Count;
+        public int BurnedOriginals { get; private set; }
+        public int PartsBurned { get; private set; }
+        public long BaseCreditsBurnedCents { get; private set; }
+        public long BaseFuelBurnedMilli { get; private set; }
+
+        public V2PieceState StateOf(int piece) => (V2PieceState)_state[piece];
+        public int OwnerOf(int piece) => _owner[piece];
+        public int RootOf(int piece) => _root[piece];
+        public long BaseCreditsOf(int piece) => _credits[piece];
+        public long BaseFuelOf(int piece) => _fuel[piece];
+        public int VolumeLitersOf(int piece) => _volume[piece];
+        public V2Rare RareOf(int piece) => _rare[piece];
+        public int OutstandingParts(int originalId) => _outstanding[originalId];
+        public bool IsOriginalComplete(int originalId) => _outstanding[originalId] == 0;
+        public int RemainingOriginals => _originalCount - BurnedOriginals;
+
+        public bool IsValidPiece(int piece) => piece >= 0 && piece < _state.Count;
+
+        /// <summary>Pieces that still need burning: the exact quantity the endgame must see at zero.</summary>
+        public int UnburnedPieces()
+        {
+            int n = 0;
+            for (int i = 0; i < _state.Count; i++)
+            {
+                var s = (V2PieceState)_state[i];
+                if (s != V2PieceState.Burned && s != V2PieceState.Split)
+                {
+                    n++;
+                }
+            }
+
+            return n;
+        }
+
+        public bool TryReserve(int piece, int owner)
+        {
+            if (!IsValidPiece(piece) || owner <= 0 || StateOf(piece) != V2PieceState.InWorld)
+            {
+                return false;
+            }
+
+            _state[piece] = (byte)V2PieceState.Reserved;
+            _owner[piece] = owner;
+            return true;
+        }
+
+        public bool TryRelease(int piece, int owner)
+        {
+            if (!IsValidPiece(piece) || StateOf(piece) != V2PieceState.Reserved || _owner[piece] != owner)
+            {
+                return false;
+            }
+
+            _state[piece] = (byte)V2PieceState.InWorld;
+            _owner[piece] = 0;
+            return true;
+        }
+
+        /// <summary>Takes a free piece, or one the same owner reserved. Anyone else's reservation blocks it (no double capture).</summary>
+        public bool TryPickUp(int piece, int owner)
+        {
+            if (!IsValidPiece(piece) || owner <= 0)
+            {
+                return false;
+            }
+
+            var s = StateOf(piece);
+            bool free = s == V2PieceState.InWorld;
+            bool mine = s == V2PieceState.Reserved && _owner[piece] == owner;
+            if (!free && !mine)
+            {
+                return false;
+            }
+
+            _state[piece] = (byte)V2PieceState.Carried;
+            _owner[piece] = owner;
+            return true;
+        }
+
+        public bool TryStoreInContainer(int piece, int owner, int containerId)
+        {
+            if (!IsValidPiece(piece) || StateOf(piece) != V2PieceState.Carried || _owner[piece] != owner || containerId <= 0)
+            {
+                return false;
+            }
+
+            _state[piece] = (byte)V2PieceState.InContainer;
+            _owner[piece] = -containerId;
+            return true;
+        }
+
+        public bool TryTakeFromContainer(int piece, int containerId, int newOwner)
+        {
+            if (!IsValidPiece(piece) || StateOf(piece) != V2PieceState.InContainer || _owner[piece] != -containerId || newOwner <= 0)
+            {
+                return false;
+            }
+
+            _state[piece] = (byte)V2PieceState.Carried;
+            _owner[piece] = newOwner;
+            return true;
+        }
+
+        /// <summary>The furnace accepts a carried piece (from a hand, tool or the owner's container). Called by <see cref="V2Furnace"/>.</summary>
+        internal bool TryMarkQueued(int piece, int owner)
+        {
+            if (!IsValidPiece(piece) || StateOf(piece) != V2PieceState.Carried || _owner[piece] != owner)
+            {
+                return false;
+            }
+
+            _state[piece] = (byte)V2PieceState.InFurnaceQueue;
+            return true;
+        }
+
+        /// <summary>Undoes <see cref="TryMarkQueued"/> when the furnace queue turned out to be full.</summary>
+        internal void UnmarkQueued(int piece)
+        {
+            if (StateOf(piece) == V2PieceState.InFurnaceQueue)
+            {
+                _state[piece] = (byte)V2PieceState.Carried;
+            }
+        }
+
+        /// <summary>The largest number of parts a piece can be cut into: every part must keep at least 1 cent, 1 milli-fuel and 1 liter.</summary>
+        public int MaxParts(int piece)
+        {
+            long m = Math.Min(_credits[piece], Math.Min(_fuel[piece], _volume[piece]));
+            return (int)Math.Min(m, 64);
+        }
+
+        /// <summary>
+        /// Cuts an unqueued piece into <c>weights.Length</c> parts. Credits, fuel and volume are apportioned so the sum of the parts
+        /// equals the parent exactly; the parent becomes <c>Split</c>. The original ID stays uncompleted until every part is burned.
+        /// The parts inherit the parent's state and owner. Fails (changing nothing) for queued, burned, already split or too small pieces.
+        /// </summary>
+        public bool TryCut(int piece, long[] weights, out int[] parts)
+        {
+            parts = null;
+            if (!IsValidPiece(piece) || weights == null || weights.Length < 2)
+            {
+                return false;
+            }
+
+            var s = StateOf(piece);
+            if (s == V2PieceState.InFurnaceQueue || s == V2PieceState.Burned || s == V2PieceState.Split)
+            {
+                return false;
+            }
+
+            if (weights.Length > MaxParts(piece))
+            {
+                return false;
+            }
+
+            long[] credits = V2Units.Apportion(_credits[piece], weights, true);
+            long[] fuel = V2Units.Apportion(_fuel[piece], weights, true);
+            long[] volume = V2Units.Apportion(_volume[piece], weights, true);
+            int root = _root[piece];
+            var created = new int[weights.Length];
+            for (int i = 0; i < weights.Length; i++)
+            {
+                created[i] = _state.Count;
+                _state.Add(_state[piece]);
+                _owner.Add(_owner[piece]);
+                _root.Add(root);
+                _credits.Add(credits[i]);
+                _fuel.Add(fuel[i]);
+                _volume.Add((int)volume[i]);
+                _rare.Add(_rare[piece]);
+            }
+
+            _state[piece] = (byte)V2PieceState.Split;
+            _outstanding[root] += weights.Length - 1;
+            parts = created;
+            return true;
+        }
+
+        /// <summary>
+        /// Burns a queued piece exactly once. credits = floor(base * creditYield); fuel = floor(base * fuelYield);
+        /// the rare bonus (fixed per type) is floor(bonus * creditYield) and is paid only with the burn of the last outstanding part.
+        /// A second call for the same piece, or a call for a piece in any other state, returns false and changes nothing.
+        /// </summary>
+        internal bool TryCompleteBurn(int piece, V2FurnaceSnapshot snapshot, V2FuelTank tank, out V2BurnReceipt receipt)
+        {
+            receipt = default;
+            if (!IsValidPiece(piece) || StateOf(piece) != V2PieceState.InFurnaceQueue)
+            {
+                return false;
+            }
+
+            if (!V2Units.TryApplyBasisPoints(_credits[piece], snapshot.CreditYieldBp, out long credits)
+                || !V2Units.TryApplyBasisPoints(_fuel[piece], snapshot.FuelYieldBp, out long fuelProduced))
+            {
+                return false;
+            }
+
+            int root = _root[piece];
+            bool last = _outstanding[root] == 1;
+            long rareBonus = 0;
+            if (last && _rare[piece] != V2Rare.None)
+            {
+                if (!V2Units.TryApplyBasisPoints(_config.RareDef(_rare[piece]).BonusCents, snapshot.CreditYieldBp, out rareBonus))
+                {
+                    return false;
+                }
+            }
+
+            long fit = tank.Add(fuelProduced);
+            _state[piece] = (byte)V2PieceState.Burned;
+            _owner[piece] = 0;
+            _outstanding[root] -= 1;
+            PartsBurned++;
+            BaseCreditsBurnedCents += _credits[piece];
+            BaseFuelBurnedMilli += _fuel[piece];
+            if (last)
+            {
+                BurnedOriginals++;
+            }
+
+            receipt = new V2BurnReceipt(piece, root, credits, rareBonus, fuelProduced, fit, last, _rare[piece]);
+            return true;
+        }
+
+        // ---- save/restore support (compact: only non-trivial pieces are stored) ----
+
+        public IEnumerable<int> BurnedOriginalIds()
+        {
+            for (int i = 0; i < _originalCount; i++)
+            {
+                if (_outstanding[i] == 0)
+                {
+                    yield return i;
+                }
+            }
+        }
+    }
+}
