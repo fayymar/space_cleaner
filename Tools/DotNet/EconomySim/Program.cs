@@ -89,6 +89,7 @@ namespace SpaceCleaner.EconomySim
                     Console.WriteLine("wrote " + path);
                     return 0;
                 }
+                case "density": return Density(opt);
                 case "rare-sweep": return RareSweep(opt);
                 case "strategies": return Strategies(opt);
                 case "monte-carlo": return MonteCarlo(opt);
@@ -136,6 +137,41 @@ namespace SpaceCleaner.EconomySim
             }
 
             return c;
+        }
+
+        private static int Density(Dictionary<string, string> opt)
+        {
+            var world = V2WorldConfig.Default(1UL, 500);
+            var specs = V2WorldGenerator.Generate(world);
+            Directory.CreateDirectory(_out);
+            var path = Path.Combine(_out, "density.csv");
+            var dims = new[] { new[] { 150f, 160f, 160f }, new[] { 200f, 200f, 200f }, new[] { 300f, 160f, 160f }, new[] { 300f, 220f, 220f }, new[] { 400f, 200f, 200f }, new[] { 500f, 300f, 300f } };
+            var ci = CultureInfo.InvariantCulture;
+            using (var w = new StreamWriter(path))
+            {
+                w.WriteLine("length_m,width_m,height_m,volume_m3,cell_edge_m,nn_mean_m,nn_p05_m,nn_p50_m,nn_p95_m,chunk_mean,chunk_p10,chunk_p90,max_dist_ship_m,roundtrip_boost_s,roundtrip_walk_s,within60,within120,within200,visible_60m,screen_cov_pct,overlaps,build_ms");
+                foreach (var d in dims)
+                {
+                    var cfg = new V2FieldConfig { LengthM = d[0], WidthM = d[1], HeightM = d[2] };
+                    var sw = System.Diagnostics.Stopwatch.StartNew();
+                    var f = V2FieldLayout.Build(world, specs, cfg);
+                    long ms = sw.ElapsedMilliseconds;
+                    var r = V2DensityMetrics.Measure(f, specs);
+                    string line = string.Join(",", new[]
+                    {
+                        d[0].ToString(ci), d[1].ToString(ci), d[2].ToString(ci), cfg.Volume.ToString("F0", ci), r.CellEdgeM.ToString("F2", ci),
+                        r.MeanNnM.ToString("F2", ci), r.NnP05M.ToString("F2", ci), r.NnP50M.ToString("F2", ci), r.NnP95M.ToString("F2", ci),
+                        r.ChunkMean.ToString("F1", ci), r.ChunkP10.ToString("F0", ci), r.ChunkP90.ToString("F0", ci), r.MaxDistanceFromShipM.ToString("F0", ci),
+                        r.RoundTripBoostSec.ToString("F1", ci), r.RoundTripWalkSec.ToString("F1", ci), r.Within60mShare.ToString("F3", ci), r.Within120mShare.ToString("F3", ci),
+                        r.Within200mShare.ToString("F3", ci), r.VisibleObjects60m.ToString(ci), r.ScreenCoveragePercent.ToString("F1", ci), r.OverlapPairs.ToString(ci), ms.ToString(ci),
+                    });
+                    w.WriteLine(line);
+                    Console.WriteLine(line);
+                }
+            }
+
+            Console.WriteLine("wrote " + path);
+            return 0;
         }
 
         private static V2SimResult RunOne(ulong seed, int rare, string strategy, V2SimConfig tmpl, V2ShopCatalog catalog = null, double skill = 1.0)
