@@ -428,6 +428,209 @@ namespace SpaceCleaner.Core.V2
 
         // ---- save/restore support (compact: only non-trivial pieces are stored) ----
 
+        /// <summary>
+        /// Captures a compact snapshot: a burned bitset for the original IDs plus full records for every original that was cut
+        /// and is still unfinished. Pieces in flight (reserved / carried / in a container / queued in the furnace) are stored as
+        /// <c>InWorld</c>: nothing is lost or paid twice, the player simply has to pick them up again.
+        /// </summary>
+        public V2LedgerSnapshot ExportSnapshot()
+        {
+            var snap = new V2LedgerSnapshot
+            {
+                OriginalCount = _originalCount,
+                BurnedBits = new byte[(_originalCount + 7) / 8],
+                BurnedOriginals = BurnedOriginals,
+                PartsBurned = PartsBurned,
+                BaseCreditsBurnedCents = BaseCreditsBurnedCents,
+                BaseFuelBurnedMilli = BaseFuelBurnedMilli,
+            };
+            for (int i = 0; i < _originalCount; i++)
+            {
+                if (_outstanding[i] == 0)
+                {
+                    snap.BurnedBits[i >> 3] |= (byte)(1 << (i & 7));
+                }
+            }
+
+            // Originals that were cut and are unfinished: store every piece that belongs to them.
+            var cutRoots = new HashSet<int>();
+            for (int p = _originalCount; p < _state.Count; p++)
+            {
+                if (_outstanding[_root[p]] > 0)
+                {
+                    cutRoots.Add(_root[p]);
+                }
+            }
+
+            for (int p = 0; p < _state.Count; p++)
+            {
+                int root = _root[p];
+                if (!cutRoots.Contains(root))
+                {
+                    continue;
+                }
+
+                var st = (V2PieceState)_state[p];
+                if (st != V2PieceState.Burned && st != V2PieceState.Split)
+                {
+                    st = V2PieceState.InWorld;
+                }
+
+                snap.Pieces.Add(new V2PieceRecord
+                {
+                    Index = p,
+                    Root = root,
+                    State = (byte)st,
+                    CreditsCents = _credits[p],
+                    FuelMilli = _fuel[p],
+                    VolumeLiters = _volume[p],
+                    Rare = (byte)_rare[p],
+                });
+            }
+
+            snap.TotalPieces = _state.Count;
+            return snap;
+        }
+
+        /// <summary>Rebuilds the ledger of a freshly generated world from a snapshot. Returns false (leaving the ledger untouched) if inconsistent.</summary>
+        public bool TryApplySnapshot(V2LedgerSnapshot snap)
+        {
+            if (snap == null || snap.OriginalCount != _originalCount || snap.BurnedBits == null || snap.BurnedBits.Length != (_originalCount + 7) / 8
+                || _state.Count != _originalCount)
+            {
+                return false;
+            }
+
+            // validate before touching anything
+            var recordsByRoot = new Dictionary<int, List<V2PieceRecord>>();
+            foreach (var r in snap.Pieces)
+            {
+                if (r.Root < 0 || r.Root >= _originalCount || r.CreditsCents < 1 || r.FuelMilli < 1 || r.VolumeLiters < 1 || r.State > (byte)V2PieceState.Split)
+                {
+                    return false;
+                }
+
+                if (!recordsByRoot.TryGetValue(r.Root, out var list))
+                {
+                    list = new List<V2PieceRecord>();
+                    recordsByRoot[r.Root] = list;
+                }
+
+                list.Add(r);
+            }
+
+            int burned = 0;
+            for (int i = 0; i < _originalCount; i++)
+            {
+                bool done = (snap.BurnedBits[i >> 3] & (1 << (i & 7))) != 0;
+                if (done)
+                {
+                    burned++;
+                    if (recordsByRoot.ContainsKey(i))
+                    {
+                        return false;
+                    }
+                }
+            }
+
+            if (burned != snap.BurnedOriginals)
+            {
+                return false;
+            }
+
+            foreach (var kv in recordsByRoot)
+            {
+                long credits = 0, fuel = 0, volume = 0;
+                int live = 0;
+                foreach (var r in kv.Value)
+                {
+                    if (r.State == (byte)V2PieceState.Split)
+                    {
+                        continue;
+                    }
+
+                    if (r.State == (byte)V2PieceState.Burned)
+                    {
+                        continue;
+                    }
+
+                    live++;
+                    credits += r.CreditsCents;
+                    fuel += r.FuelMilli;
+                    volume += r.VolumeLiters;
+                }
+
+                if (live == 0 || credits > _credits[kv.Key] || fuel > _fuel[kv.Key] || volume > _volume[kv.Key])
+                {
+                    return false;
+                }
+            }
+
+            // apply
+            for (int i = 0; i < _originalCount; i++)
+            {
+                if ((snap.BurnedBits[i >> 3] & (1 << (i & 7))) != 0)
+                {
+                    _state[i] = (byte)V2PieceState.Burned;
+                    _outstanding[i] = 0;
+                }
+            }
+
+            // cut originals: records keep their relative order; the original piece index (== root) stays at its slot
+            var indexMap = new Dictionary<int, int>();
+            var ordered = new List<V2PieceRecord>(snap.Pieces);
+            ordered.Sort((a, b) => a.Index.CompareTo(b.Index));
+            foreach (var r in ordered)
+            {
+                if (r.Index == r.Root)
+                {
+                    indexMap[r.Index] = r.Index;
+                    _state[r.Index] = r.State;
+                    _credits[r.Index] = r.CreditsCents;
+                    _fuel[r.Index] = r.FuelMilli;
+                    _volume[r.Index] = r.VolumeLiters;
+                }
+            }
+
+            foreach (var r in ordered)
+            {
+                if (r.Index == r.Root)
+                {
+                    continue;
+                }
+
+                indexMap[r.Index] = _state.Count;
+                _state.Add(r.State);
+                _owner.Add(0);
+                _root.Add(r.Root);
+                _credits.Add(r.CreditsCents);
+                _fuel.Add(r.FuelMilli);
+                _volume.Add(r.VolumeLiters);
+                _rare.Add((V2Rare)r.Rare);
+            }
+
+            foreach (var kv in recordsByRoot)
+            {
+                int outstanding = 0;
+                foreach (var r in kv.Value)
+                {
+                    if (r.State != (byte)V2PieceState.Burned && r.State != (byte)V2PieceState.Split)
+                    {
+                        outstanding++;
+                    }
+                }
+
+                _outstanding[kv.Key] = outstanding;
+            }
+
+            BurnedOriginals = snap.BurnedOriginals;
+            PartsBurned = snap.PartsBurned;
+            BaseCreditsBurnedCents = snap.BaseCreditsBurnedCents;
+            BaseFuelBurnedMilli = snap.BaseFuelBurnedMilli;
+            return true;
+        }
+
+
         public IEnumerable<int> BurnedOriginalIds()
         {
             for (int i = 0; i < _originalCount; i++)
@@ -438,5 +641,30 @@ namespace SpaceCleaner.Core.V2
                 }
             }
         }
+    }
+
+    /// <summary>One stored piece (an original that was cut, or one of its parts).</summary>
+    public sealed class V2PieceRecord
+    {
+        public int Index;
+        public int Root;
+        public byte State;
+        public long CreditsCents;
+        public long FuelMilli;
+        public int VolumeLiters;
+        public byte Rare;
+    }
+
+    /// <summary>Compact ledger snapshot: ~12.5 KB bitset plus records of unfinished cut originals.</summary>
+    public sealed class V2LedgerSnapshot
+    {
+        public int OriginalCount;
+        public int TotalPieces;
+        public byte[] BurnedBits;
+        public int BurnedOriginals;
+        public int PartsBurned;
+        public long BaseCreditsBurnedCents;
+        public long BaseFuelBurnedMilli;
+        public readonly List<V2PieceRecord> Pieces = new List<V2PieceRecord>();
     }
 }
