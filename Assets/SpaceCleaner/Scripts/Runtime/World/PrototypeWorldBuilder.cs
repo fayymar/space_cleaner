@@ -211,9 +211,30 @@ namespace SpaceCleaner.Gameplay
             var streamer = streamerGo.AddComponent<SectorStreamer>();
 
             // ---- player
+            var controller = BuildPlayerRig(rootT, inputHub, sfx, assets.Config, capsule.SpawnPoint.position, out var head, out var flashlight);
+            var playerGo = controller.gameObject;
+            var interactor = playerGo.AddComponent<PlayerInteractor>();
+            interactor.Setup(head.transform, inputHub, gameRoot);
+            var tools = playerGo.AddComponent<ToolController>();
+            tools.Setup(head.transform, inputHub, gameRoot, assets.CutterBeam, assets.MagnetBeam, assets.Sparks);
+
+            streamer.Setup(field, head.transform);
+            gameRoot.Setup(assets.Config, controller, inputHub, interactor, flashlight, field, capsule, ship, fieldDock, sfx, wrecks, tools, streamer);
+
+            root.SetActive(true);
+            return gameRoot;
+        }
+
+        /// <summary>
+        /// The player body (rigidbody, capsule collider), head camera, audio listener and flashlight with the
+        /// movement controller. Shared by the legacy world and the V2 world so both use the same proven rig.
+        /// </summary>
+        internal static PlayerController BuildPlayerRig(Transform rootT, PlayerInputHub inputHub, ProceduralSfx sfx, SpaceCleanerConfig config,
+            Vector3 position, out GameObject head, out Flashlight flashlight)
+        {
             var playerGo = Child("Player", rootT);
             playerGo.layer = IgnoreRaycastLayer;
-            playerGo.transform.position = capsule.SpawnPoint.position;
+            playerGo.transform.position = position;
             var rb = playerGo.AddComponent<Rigidbody>();
             rb.useGravity = false;
             rb.mass = 80f;
@@ -222,7 +243,7 @@ namespace SpaceCleaner.Gameplay
             body.height = PlayerController.BodyHeight;
             body.radius = PlayerController.BodyRadius;
 
-            var head = Child("Head", playerGo.transform);
+            head = Child("Head", playerGo.transform);
             head.layer = IgnoreRaycastLayer;
             head.transform.localPosition = new Vector3(0f, PlayerController.EyeOffset, 0f);
             var cam = head.AddComponent<Camera>();
@@ -245,21 +266,12 @@ namespace SpaceCleaner.Gameplay
             lamp.color = new Color(1f, 0.97f, 0.88f);
             lamp.shadows = LightShadows.None;
             lamp.enabled = false;
-            var flashlight = lampGo.AddComponent<Flashlight>();
+            flashlight = lampGo.AddComponent<Flashlight>();
             flashlight.Setup(inputHub, sfx);
 
             var controller = playerGo.AddComponent<PlayerController>();
-            controller.Setup(head.transform, inputHub, assets.Config);
-            var interactor = playerGo.AddComponent<PlayerInteractor>();
-            interactor.Setup(head.transform, inputHub, gameRoot);
-            var tools = playerGo.AddComponent<ToolController>();
-            tools.Setup(head.transform, inputHub, gameRoot, assets.CutterBeam, assets.MagnetBeam, assets.Sparks);
-
-            streamer.Setup(field, head.transform);
-            gameRoot.Setup(assets.Config, controller, inputHub, interactor, flashlight, field, capsule, ship, fieldDock, sfx, wrecks, tools, streamer);
-
-            root.SetActive(true);
-            return gameRoot;
+            controller.Setup(head.transform, inputHub, config);
+            return controller;
         }
 
         /// <summary>Space look: no skybox, dim blue ambient light, no fog.</summary>
@@ -273,7 +285,7 @@ namespace SpaceCleaner.Gameplay
 
         // ------------------------------------------------------------------ environment
 
-        private static void BuildEnvironment(Transform rootT, PrototypeAssets assets)
+        internal static void BuildEnvironment(Transform rootT, PrototypeAssets assets)
         {
             var env = Child("Environment", rootT).transform;
             var sunGo = Child("Sun", env);
@@ -413,7 +425,8 @@ namespace SpaceCleaner.Gameplay
 
         // ------------------------------------------------------------------ mother ship
 
-        private static MotherShip BuildMotherShip(Transform rootT, PrototypeAssets assets)
+        /// <param name="withLegacyShop">V2 installs its own shop terminal on the same console, so the legacy one is left out.</param>
+        internal static MotherShip BuildMotherShip(Transform rootT, PrototypeAssets assets, bool withLegacyShop = true)
         {
             var shipGo = Child("MotherShip", rootT);
             var s = shipGo.transform;
@@ -474,7 +487,7 @@ namespace SpaceCleaner.Gameplay
 
             // Upgrade shop at the far wall, facing the corridor.
             var shopGo = Box("ShopTerminal", hall, assets.HullDark, new Vector3(0f, 1.1f, hl - 0.35f), new Vector3(2.2f, 2.2f, 0.5f));
-            var shop = shopGo.AddComponent<ShopTerminal>();
+            var shop = withLegacyShop ? shopGo.AddComponent<ShopTerminal>() : null;
             Decor("ShopScreen", hall, assets.TerminalScreen, new Vector3(0f, 1.45f, hl - 0.62f), new Vector3(1.7f, 1f, 0.04f));
             Decor("ShopSign", hall, assets.ShipLight, new Vector3(0f, 2.6f, hl - 0.05f), new Vector3(3.2f, 0.25f, 0.04f));
 
@@ -519,14 +532,14 @@ namespace SpaceCleaner.Gameplay
 
         // ------------------------------------------------------------------ helpers
 
-        private static GameObject Child(string name, Transform parent)
+        internal static GameObject Child(string name, Transform parent)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
             return go;
         }
 
-        private static GameObject MeshObject(string name, Transform parent, Mesh mesh, Material material)
+        internal static GameObject MeshObject(string name, Transform parent, Mesh mesh, Material material)
         {
             var go = Child(name, parent);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
@@ -539,7 +552,7 @@ namespace SpaceCleaner.Gameplay
             return go;
         }
 
-        private static GameObject Primitive(PrimitiveType type, string name, Transform parent, Material material)
+        internal static GameObject Primitive(PrimitiveType type, string name, Transform parent, Material material)
         {
             var go = GameObject.CreatePrimitive(type);
             go.name = name;
@@ -548,7 +561,7 @@ namespace SpaceCleaner.Gameplay
             return go;
         }
 
-        private static GameObject Primitive(PrimitiveType type, string name, Transform parent, Material material, Vector3 localPos, Vector3 localScale)
+        internal static GameObject Primitive(PrimitiveType type, string name, Transform parent, Material material, Vector3 localPos, Vector3 localScale)
         {
             var go = Primitive(type, name, parent, material);
             go.transform.localPosition = localPos;
@@ -557,11 +570,11 @@ namespace SpaceCleaner.Gameplay
         }
 
         /// <summary>Solid cube: renderer and box collider.</summary>
-        private static GameObject Box(string name, Transform parent, Material material, Vector3 localPos, Vector3 size)
+        internal static GameObject Box(string name, Transform parent, Material material, Vector3 localPos, Vector3 size)
             => Primitive(PrimitiveType.Cube, name, parent, material, localPos, size);
 
         /// <summary>Visual-only cube (no collider).</summary>
-        private static GameObject Decor(string name, Transform parent, Material material, Vector3 localPos, Vector3 size)
+        internal static GameObject Decor(string name, Transform parent, Material material, Vector3 localPos, Vector3 size)
         {
             var go = Box(name, parent, material, localPos, size);
             RemoveCollider(go);
@@ -570,7 +583,7 @@ namespace SpaceCleaner.Gameplay
         }
 
         /// <summary>Collider without a renderer: window glass.</summary>
-        private static GameObject InvisibleWall(string name, Transform parent, Vector3 localPos, Vector3 size)
+        internal static GameObject InvisibleWall(string name, Transform parent, Vector3 localPos, Vector3 size)
         {
             var go = Child(name, parent);
             go.transform.localPosition = localPos;
@@ -578,7 +591,7 @@ namespace SpaceCleaner.Gameplay
             return go;
         }
 
-        private static void PointLight(string name, Transform parent, Vector3 localPos, float range, float intensity)
+        internal static void PointLight(string name, Transform parent, Vector3 localPos, float range, float intensity)
         {
             var go = Child(name, parent);
             go.transform.localPosition = localPos;
@@ -590,7 +603,7 @@ namespace SpaceCleaner.Gameplay
             light.shadows = LightShadows.None;
         }
 
-        private static void RemoveCollider(GameObject go)
+        internal static void RemoveCollider(GameObject go)
         {
             var col = go.GetComponent<Collider>();
             if (col != null)
@@ -599,7 +612,7 @@ namespace SpaceCleaner.Gameplay
             }
         }
 
-        private static void DisableShadows(GameObject go)
+        internal static void DisableShadows(GameObject go)
         {
             var r = go.GetComponent<MeshRenderer>();
             r.shadowCastingMode = ShadowCastingMode.Off;

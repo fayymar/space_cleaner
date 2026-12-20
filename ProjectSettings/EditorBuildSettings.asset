@@ -6,6 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/SpaceCleaner/Generated/Scenes/V2_Game.unity
+    guid: b2d7e4f637fea174b8fb7ab5c589e480
+  - enabled: 1
     path: Assets/SpaceCleaner/Generated/Scenes/M4_Prototype.unity
     guid: b45ed5601844b8f4e91591eb3f08f763
   m_configObjects: {}

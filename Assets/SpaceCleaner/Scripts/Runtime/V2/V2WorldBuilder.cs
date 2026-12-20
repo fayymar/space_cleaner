@@ -1,0 +1,176 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace SpaceCleaner.Gameplay.V2
+{
+    /// <summary>
+    /// Builds the V2 world from code (one path for the scene at runtime and for PlayMode tests):
+    /// the unchanged mother ship hull at the edge of the junkyard (no capsule, no docking, no sector map), the airlock
+    /// corridor open to space, the external furnace module beside the airlock, the shop terminal in the hall, the junk
+    /// field view, the player rig, HUD and the return-home cutscene engines. Legacy GameRoot/GameSession are not created.
+    /// </summary>
+    public static class V2WorldBuilder
+    {
+        /// <summary>Same root name as the legacy prototype: the shared environment art (sky, Earth, lighting) looks objects up under it.</summary>
+        public const string RootName = PrototypeWorldBuilder.RootName;
+
+        /// <summary>Ship-local position of the furnace module (outside the hull, right of the airlock, intake towards the field).</summary>
+        public static readonly Vector3 FurnaceLocal = new Vector3(7.2f, 1.8f, -3.9f);
+
+        /// <summary>Ship-local spawn point in the hall, facing the corridor and the field.</summary>
+        public static readonly Vector3 SpawnLocal = new Vector3(0f, 1.0f, 9f);
+
+        public static V2Root Build(PrototypeAssets assets, bool applyRenderSettings = true)
+        {
+            if (assets == null)
+            {
+                assets = PrototypeAssets.CreateRuntime();
+            }
+
+            var root = new GameObject(RootName);
+            root.SetActive(false);
+            var rootT = root.transform;
+            if (applyRenderSettings)
+            {
+                PrototypeWorldBuilder.ApplyRenderSettings();
+            }
+
+            var systems = PrototypeWorldBuilder.Child("Systems", rootT);
+            var inputHub = systems.AddComponent<PlayerInputHub>();
+            var audio = systems.AddComponent<AudioSource>();
+            audio.playOnAwake = false;
+            var sfx = systems.AddComponent<ProceduralSfx>();
+
+            PrototypeWorldBuilder.BuildEnvironment(rootT, assets);
+
+            var ship = PrototypeWorldBuilder.BuildMotherShip(rootT, assets, withLegacyShop: false);
+            ship.transform.position = V2Space.ShipPosition;
+            var shipT = ship.transform;
+            var shopGo = shipT.Find("Hall/ShopTerminal");
+            if (shopGo != null)
+            {
+                shopGo.gameObject.AddComponent<V2ShopTerminal>();
+            }
+
+            // The capsule dock is unused in V2: the airlock opens straight into space.
+            var dock = shipT.Find("CapsuleDock");
+            if (dock != null)
+            {
+                Object.DestroyImmediate(dock.gameObject);
+            }
+
+            ArtDressing.DressShip(shipT);
+            BuildAirlockMarkers(shipT, assets);
+            var furnace = BuildFurnace(shipT, assets);
+            var engines = BuildEngines(shipT, assets, out var engineLights, out var engineGlows);
+
+            var spawn = PrototypeWorldBuilder.Child("V2Spawn", shipT).transform;
+            spawn.localPosition = SpawnLocal;
+            spawn.localRotation = Quaternion.Euler(0f, 180f, 0f);
+
+            // ---- junk field view (art provider = the existing debris model library)
+            var fieldGo = PrototypeWorldBuilder.Child("V2Field", rootT);
+            var art = fieldGo.AddComponent<DebrisField>();
+            art.Setup(assets.DebrisMeshes, assets.DebrisMaterials, assets.Config);
+            var view = fieldGo.AddComponent<V2FieldView>();
+            view.Setup(art);
+
+            var player = PrototypeWorldBuilder.BuildPlayerRig(rootT, inputHub, sfx, assets.Config, spawn.position, out _, out var flashlight);
+
+            var cutscene = systems.AddComponent<V2Cutscene>();
+            cutscene.Setup(shipT, engines, engineLights, engineGlows);
+            var v2 = systems.AddComponent<V2Root>();
+            v2.Setup(assets.Config, player, inputHub, sfx, flashlight, view, furnace, spawn, cutscene);
+            var hud = systems.AddComponent<V2Hud>();
+            hud.Setup(v2);
+
+            root.SetActive(true);
+
+            // Shared presentation helpers of the existing game (they work without the legacy GameRoot):
+            // sky, Earth, lighting profile and dust; graphics quality presets; music; footsteps and room acoustics.
+            var env = PrototypeWorldBuilder.Child("EnvironmentArt", systems.transform).AddComponent<EnvironmentArt>();
+            env.Bind(null);
+            var graphics = PrototypeWorldBuilder.Child("GraphicsPresets", systems.transform).AddComponent<GraphicsPresets>();
+            graphics.Bind(null);
+            var music = PrototypeWorldBuilder.Child("AmbientMusic", systems.transform).AddComponent<AmbientMusic>();
+            music.SetVolume(GameSettings.MusicVolume);
+            music.Bind(null);
+            Footsteps.Install(player, sfx);
+            RoomAcoustics.Install(null, shipT);
+            return v2;
+        }
+
+        private static void BuildAirlockMarkers(Transform ship, PrototypeAssets assets)
+        {
+            float cw = PrototypeWorldBuilder.CorridorHalfWidth, ch = PrototypeWorldBuilder.CorridorHeight, cl = PrototypeWorldBuilder.CorridorLength;
+            var g = PrototypeWorldBuilder.Child("V2Airlock", ship).transform;
+            for (int side = -1; side <= 1; side += 2)
+            {
+                PrototypeWorldBuilder.Decor(side < 0 ? "EdgeLeft" : "EdgeRight", g, assets.TerminalScreen, new Vector3(side * (cw - 0.05f), ch * 0.5f, -cl + 0.15f), new Vector3(0.08f, ch - 0.2f, 0.08f));
+            }
+
+            PrototypeWorldBuilder.Decor("EdgeFloor", g, assets.TerminalScreen, new Vector3(0f, 0.03f, -cl + 0.15f), new Vector3(cw * 2f - 0.2f, 0.04f, 0.08f));
+            PrototypeWorldBuilder.PointLight("AirlockLight", g, new Vector3(0f, ch - 0.5f, -cl + 0.6f), 9f, 1.6f);
+        }
+
+        private static V2FurnaceIntake BuildFurnace(Transform ship, PrototypeAssets assets)
+        {
+            var f = PrototypeWorldBuilder.Child("V2Furnace", ship).transform;
+            f.localPosition = FurnaceLocal;
+            // Flush against the hull's bow face beside the airlock tube, the intake facing the field.
+            var body = PrototypeWorldBuilder.Box("Body", f, assets.HullDark, Vector3.zero, new Vector3(4f, 4f, 3.2f));
+            PrototypeWorldBuilder.Decor("Collar", f, assets.ShipHull, new Vector3(0f, 0f, -1.65f), new Vector3(3.3f, 3.3f, 0.2f));
+            var mouth = PrototypeWorldBuilder.Decor("Mouth", f, assets.Incinerator, new Vector3(0f, 0f, -1.77f), new Vector3(2.3f, 2.3f, 0.05f));
+            PrototypeWorldBuilder.Decor("Sign", f, assets.Beacon, new Vector3(0f, 2.3f, -1.5f), new Vector3(3f, 0.25f, 0.06f));
+            for (int side = -1; side <= 1; side += 2)
+            {
+                PrototypeWorldBuilder.Decor(side < 0 ? "PipeLeft" : "PipeRight", f, assets.ShipHull, new Vector3(side * 2.25f, -1.2f, 0.4f), new Vector3(0.5f, 0.5f, 2.6f));
+            }
+
+            var glowGo = PrototypeWorldBuilder.Child("Glow", f);
+            glowGo.transform.localPosition = new Vector3(0f, 0f, -2.8f);
+            var glow = glowGo.AddComponent<Light>();
+            glow.type = LightType.Point;
+            glow.color = new Color(1f, 0.5f, 0.15f);
+            glow.range = 9f;
+            glow.intensity = 0.6f;
+            glow.shadows = LightShadows.None;
+            var intake = body.AddComponent<V2FurnaceIntake>();
+            intake.Setup(glow, mouth.GetComponent<Renderer>());
+            return intake;
+        }
+
+        /// <summary>Engine nozzles at the stern (dark until the return-home cutscene lights them).</summary>
+        private static Transform BuildEngines(Transform ship, PrototypeAssets assets, out Light[] lights, out Renderer[] glows)
+        {
+            var g = PrototypeWorldBuilder.Child("V2Engines", ship).transform;
+            var lightList = new List<Light>();
+            var glowList = new List<Renderer>();
+            for (int i = 0; i < 4; i++)
+            {
+                float x = i % 2 == 0 ? -4.5f : 4.5f;
+                float y = i < 2 ? 2f : 6.5f;
+                var nozzle = PrototypeWorldBuilder.Primitive(PrimitiveType.Cylinder, "Nozzle" + i, g, assets.HullDark, new Vector3(x, y, 21f), new Vector3(3f, 1.6f, 3f));
+                nozzle.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                PrototypeWorldBuilder.RemoveCollider(nozzle);
+                var disc = PrototypeWorldBuilder.Primitive(PrimitiveType.Cylinder, "Glow" + i, g, assets.TerminalScreen, new Vector3(x, y, 22.65f), new Vector3(2.4f, 0.05f, 2.4f));
+                disc.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                PrototypeWorldBuilder.RemoveCollider(disc);
+                glowList.Add(disc.GetComponent<Renderer>());
+                var lg = PrototypeWorldBuilder.Child("Light" + i, g);
+                lg.transform.localPosition = new Vector3(x, y, 24f);
+                var l = lg.AddComponent<Light>();
+                l.type = LightType.Point;
+                l.color = new Color(0.55f, 0.8f, 1f);
+                l.range = 30f;
+                l.intensity = 0f;
+                l.shadows = LightShadows.None;
+                lightList.Add(l);
+            }
+
+            lights = lightList.ToArray();
+            glows = glowList.ToArray();
+            return g;
+        }
+    }
+}
