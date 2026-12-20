@@ -211,6 +211,29 @@ namespace SpaceCleaner.Core.V2
 
         public int ChunkSize(int chunk) => _chunkStart[chunk + 1] - _chunkStart[chunk];
 
+        /// <summary>Chunk grid dimensions along length (x), width (y) and height (z).</summary>
+        public int ChunksX => _cx;
+        public int ChunksY => _cy;
+        public int ChunksZ => _cz;
+
+        /// <summary>Index of the first entry of a chunk in the flat item list (see <see cref="ChunkItem"/>).</summary>
+        public int ChunkStart(int chunk) => _chunkStart[chunk];
+
+        /// <summary>ID stored at a flat position; chunk c owns positions [ChunkStart(c), ChunkStart(c) + ChunkSize(c)).</summary>
+        public int ChunkItem(int index) => _chunkItems[index];
+
+        /// <summary>Axis-aligned bounds of a chunk in field coordinates.</summary>
+        public void ChunkBounds(int chunk, out float minX, out float minY, out float minZ, out float size)
+        {
+            int ix = chunk % _cx;
+            int iy = chunk / _cx % _cy;
+            int iz = chunk / (_cx * _cy);
+            size = Config.ChunkM;
+            minX = ix * size;
+            minY = iy * size - Config.WidthM * 0.5f;
+            minZ = iz * size - Config.HeightM * 0.5f;
+        }
+
         /// <summary>Calls <paramref name="visit"/> for every ID whose centre lies within <paramref name="radius"/> of the point.</summary>
         public void QuerySphere(float px, float py, float pz, float radius, Action<int> visit)
         {

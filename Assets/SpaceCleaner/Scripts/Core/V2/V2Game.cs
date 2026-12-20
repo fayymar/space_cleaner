@@ -105,7 +105,8 @@ namespace SpaceCleaner.Core.V2
         public V2EndState State { get; private set; }
         public V2RunResult Result { get; private set; }
 
-        public static bool IsWon(V2Ledger ledger, V2FuelTank tank) => ledger.UnburnedPieces() == 0 && ledger.BurnedOriginals == ledger.OriginalCount && tank.IsFull;
+        // The cheap counters are checked first: UnburnedPieces() walks every piece and must not run each frame while the field is not cleared.
+        public static bool IsWon(V2Ledger ledger, V2FuelTank tank) => ledger.BurnedOriginals == ledger.OriginalCount && tank.IsFull && ledger.UnburnedPieces() == 0;
 
         public void Update(V2Game game)
         {
@@ -209,6 +210,9 @@ namespace SpaceCleaner.Core.V2
         public ulong WorldFingerprint { get; }
 
         private readonly List<V2BurnReceipt> _receipts = new List<V2BurnReceipt>();
+
+        /// <summary>Burns completed by the last <see cref="Advance"/> call (presentation: furnace flash, floating rewards).</summary>
+        public IReadOnlyList<V2BurnReceipt> LastReceipts => _receipts;
 
         public V2Game(V2WorldConfig world, int runIndex = 0, V2ShopCatalog catalog = null)
         {

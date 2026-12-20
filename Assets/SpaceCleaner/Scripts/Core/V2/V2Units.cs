@@ -95,18 +95,11 @@ namespace SpaceCleaner.Core.V2
                 weightSum = n;
             }
 
+            // Proportional shares of the whole total first (so weights equal to the parts reproduce them exactly; the hand's
+            // "break off exactly the free suit volume" relies on it), then the minimum of one is enforced by moving single
+            // units from the largest parts. Earlier versions reserved one unit per part before sharing, which skewed exact splits.
             var parts = new long[n];
             long distributable = total;
-            if (atLeastOne && total >= n)
-            {
-                for (int i = 0; i < n; i++)
-                {
-                    parts[i] = 1;
-                }
-
-                distributable = total - n;
-            }
-
             var remainder = new decimal[n];
             long assigned = 0;
             for (int i = 0; i < n; i++)
@@ -134,6 +127,27 @@ namespace SpaceCleaner.Core.V2
             for (long k = 0; k < left; k++)
             {
                 parts[order[(int)k]] += 1;
+            }
+
+            if (atLeastOne && total >= n)
+            {
+                for (int i = 0; i < n; i++)
+                {
+                    while (parts[i] < 1)
+                    {
+                        int donor = -1;
+                        for (int j = 0; j < n; j++)
+                        {
+                            if (parts[j] > 1 && (donor < 0 || parts[j] > parts[donor]))
+                            {
+                                donor = j;
+                            }
+                        }
+
+                        parts[donor] -= 1; // a donor always exists: total >= n and part i holds less than one
+                        parts[i] += 1;
+                    }
+                }
             }
 
             return parts;

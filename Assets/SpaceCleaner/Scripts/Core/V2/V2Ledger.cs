@@ -202,6 +202,12 @@ namespace SpaceCleaner.Core.V2
 
         public int OriginalCount => _originalCount;
         public int PieceCount => _state.Count;
+
+        /// <summary>Presentation hook: a piece entered or left the visible world states (InWorld/Reserved), or was created by a cut. Never affects rules.</summary>
+        public Action<int> VisibilityChanged;
+
+        /// <summary>True while the piece floats in the field (free or reserved by a drone that has not reached it yet).</summary>
+        public bool IsInField(int piece) => IsValidPiece(piece) && (StateOf(piece) == V2PieceState.InWorld || StateOf(piece) == V2PieceState.Reserved);
         public int BurnedOriginals { get; private set; }
         public int PartsBurned { get; private set; }
         public long BaseCreditsBurnedCents { get; private set; }
@@ -278,6 +284,24 @@ namespace SpaceCleaner.Core.V2
 
             _state[piece] = (byte)V2PieceState.Carried;
             _owner[piece] = owner;
+            VisibilityChanged?.Invoke(piece);
+            return true;
+        }
+
+        /// <summary>
+        /// Puts a carried piece back into the world (the player let go of it, or ran out of oxygen). Only the carrier can drop it;
+        /// nothing is paid and the piece can be picked up again by anyone.
+        /// </summary>
+        public bool TryDrop(int piece, int owner)
+        {
+            if (!IsValidPiece(piece) || owner <= 0 || StateOf(piece) != V2PieceState.Carried || _owner[piece] != owner)
+            {
+                return false;
+            }
+
+            _state[piece] = (byte)V2PieceState.InWorld;
+            _owner[piece] = 0;
+            VisibilityChanged?.Invoke(piece);
             return true;
         }
 
@@ -377,6 +401,15 @@ namespace SpaceCleaner.Core.V2
             _state[piece] = (byte)V2PieceState.Split;
             _outstanding[root] += weights.Length - 1;
             parts = created;
+            if (VisibilityChanged != null)
+            {
+                VisibilityChanged(piece);
+                foreach (int p in created)
+                {
+                    VisibilityChanged(p);
+                }
+            }
+
             return true;
         }
 
