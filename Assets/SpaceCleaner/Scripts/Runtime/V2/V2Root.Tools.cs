@@ -210,8 +210,8 @@ namespace SpaceCleaner.Gameplay.V2
         public const float BuoyPlaceDistance = 6f;
 
         /// <summary>
-        /// Places the next unplaced buoy in front of the player; when every buoy is out already, moves the one farthest away
-        /// (its hold travels with it). Buoys stay inside the field box.
+        /// Places the next unplaced buoy in front of the player; when every buoy is out already, moves the one with the emptiest
+        /// hold (the patch it worked is used up; its hold travels with it). Buoys stay inside the field box.
         /// </summary>
         public bool PlaceBuoyAhead()
         {
@@ -229,12 +229,14 @@ namespace SpaceCleaner.Gameplay.V2
             int prefer = -1;
             if (Buoys.Unplaced == 0)
             {
+                int least = int.MaxValue;
                 float far = -1f;
                 foreach (var b in Buoys.Buoys)
                 {
                     float d = (V2Space.ToWorld(b.X, b.Y, b.Z) - pos).sqrMagnitude;
-                    if (d > far)
+                    if (b.HoldLiters < least || (b.HoldLiters == least && d > far))
                     {
+                        least = b.HoldLiters;
                         far = d;
                         prefer = b.Index;
                     }

@@ -11,7 +11,7 @@ namespace SpaceCleaner.Core.V2
         /// <summary>Every line grows by the same factor per level (no per-item tuning).</summary>
         public double Growth = 1.6;
         /// <summary>Automation lines (all levels except the first collector) are multiplied by this factor: drones are a long-term goal.</summary>
-        public double AutomationFactor = 20.0;
+        public double AutomationFactor = 18.6;
         /// <summary>The first collector is the door into automation, priced on its own (calibrated: first drone at 45–60 min).</summary>
         public long FirstCollectorPrice = 3270;
         /// <summary>The first collector's tier base is one level up from its tier (it opens the tier).</summary>
@@ -30,12 +30,15 @@ namespace SpaceCleaner.Core.V2
 
         public static int TierOf(string id)
         {
-            if (id.StartsWith("transporter", StringComparison.Ordinal) || id.StartsWith("dismantler", StringComparison.Ordinal))
+            if (id.StartsWith("transporter", StringComparison.Ordinal))
             {
                 return 3;
             }
 
-            if (id.StartsWith("gravity", StringComparison.Ordinal) || id.StartsWith("collector", StringComparison.Ordinal))
+            // dismantlers sit one tier lower than transporters: at the top tier the upgrade-impact study showed a negative
+            // marginal value (the line slowed the run down: it was bought late for little gain)
+            if (id.StartsWith("gravity", StringComparison.Ordinal) || id.StartsWith("collector", StringComparison.Ordinal)
+                || id.StartsWith("dismantler", StringComparison.Ordinal))
             {
                 return 2;
             }

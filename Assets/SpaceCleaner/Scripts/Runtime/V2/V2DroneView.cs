@@ -12,6 +12,7 @@ namespace SpaceCleaner.Gameplay.V2
     public sealed class V2DroneView : MonoBehaviour
     {
         private const string DroneRole = "drone:collector";
+        private const float DroneSize = 1.2f;
 
         private static readonly Color[] KindColor =
         {
@@ -109,6 +110,11 @@ namespace SpaceCleaner.Gameplay.V2
             {
                 mf.sharedMesh = art.VariantMesh(role, 0, 0);
                 mr.sharedMaterials = art.MaterialsFor(mf.sharedMesh);
+                // V2.1: every drone type reads at the same size whatever scale its art came in (the overlay collector is 0.5 m)
+                var b = mf.sharedMesh.bounds;
+                float k = DroneSize / Mathf.Max(0.01f, Mathf.Max(b.size.x, Mathf.Max(b.size.y, b.size.z)));
+                body.transform.localScale = Vector3.one * k;
+                body.transform.localPosition = -b.center * k;
             }
             else
             {

@@ -212,9 +212,11 @@ namespace SpaceCleaner.Gameplay.V2
         {
             switch (r)
             {
+                // V2.1: each of the four rare types has its own recognisable model from the existing library
                 case V2Rare.ValuablesContainer: return "component:container";
-                case V2Rare.FlightRecorder: return "ship:crate";
-                case V2Rare.ComputeModule: return "decor:station_module";
+                case V2Rare.FlightRecorder: return "component:data_block";
+                case V2Rare.ComputeModule: return "component:satellite_cpu";
+                case V2Rare.PreciousComponent: return "component:quantum_module";
                 default: return null;
             }
         }

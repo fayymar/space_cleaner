@@ -122,7 +122,11 @@ namespace SpaceCleaner.Gameplay.V2
         private readonly double[] _phaseSeconds = new double[9];
         private int _trips, _cuts, _buoyEmpties, _buoysPlaced, _globalSearches;
         private readonly double[] _toolSeconds = new double[V2Root.ToolCount];
-        private readonly List<int> _scratch = new List<int>();
+        private readonly Dictionary<int, double> _buoyRetry = new Dictionary<int, double>();
+        private double _lastRelocate = -1000;
+        private long _lastSignature;
+        private float _stuckSeconds;
+        private int _watchdogTrips;
 
         private void Update()
         {
@@ -194,6 +198,32 @@ namespace SpaceCleaner.Gameplay.V2
                 SetPhase(Phase.Launch);
             }
 
+            // Watchdog (a bot can get stuck where a human would simply turn around): no change of holds, progress or wallet
+            // for 45 game seconds outside the ship -> give up the current target and go unload.
+            long signature = _root.CargoLiters + 7L * _root.GravityLiters + 13L * _root.ContainerLiters + 31L * g.Ledger.BurnedOriginals + g.Wallet.CreditsCents
+                             + 101L * (_root.Buoys != null ? _root.Buoys.Unplaced : 0);
+            if (signature != _lastSignature)
+            {
+                _lastSignature = signature;
+                _stuckSeconds = 0f;
+            }
+            else if (!_root.PlayerInAir && _phase != Phase.Launch)
+            {
+                _stuckSeconds += dt;
+                if (_stuckSeconds > 45f)
+                {
+                    _stuckSeconds = 0f;
+                    _watchdogTrips++;
+                    if (_target >= 0)
+                    {
+                        _skip.Add(_target);
+                    }
+
+                    _root.SelectTool(V2Tool.Hands);
+                    SetPhase(Phase.ToFurnace);
+                }
+            }
+
             switch (_phase)
             {
                 case Phase.Choose: Choose(); break;
@@ -229,9 +259,22 @@ namespace SpaceCleaner.Gameplay.V2
 
         private void SetPhase(Phase p)
         {
+            if (_root != null && _root.Game != null)
+            {
+                _trace.Enqueue((_root.Game.PlaySeconds / 60.0).ToString("0.00", CultureInfo.InvariantCulture) + " " + _phase + "->" + p + " target=" + _target
+                               + " tool=" + _root.SelectedTool + " cargo=" + _root.CargoLiters + "/" + _root.CarryCapacityLiters + " grav=" + _root.GravityLiters
+                               + " free=" + _root.FreeForOnePiece + " o2=" + _root.Oxygen.Current.ToString("0", CultureInfo.InvariantCulture));
+                while (_trace.Count > 600)
+                {
+                    _trace.Dequeue();
+                }
+            }
+
             _phase = p;
             _phaseTimer = 0f;
         }
+
+        private readonly Queue<string> _trace = new Queue<string>();
 
         private float Score(int id)
         {
@@ -351,7 +394,7 @@ namespace SpaceCleaner.Gameplay.V2
         /// <summary>Places an unplaced buoy where the player works (away from the ship), so it gathers while the player is elsewhere.</summary>
         private bool TryPlaceBuoy()
         {
-            if (_root.Buoys == null || _root.Buoys.Unplaced <= 0 || _root.PlayerInAir)
+            if (_root.Buoys == null || _root.Buoys.Owned <= 0 || _root.PlayerInAir)
             {
                 return false;
             }
@@ -360,6 +403,28 @@ namespace SpaceCleaner.Gameplay.V2
             if (fx < 15f)
             {
                 return false;
+            }
+
+            if (_root.Buoys.Unplaced <= 0)
+            {
+                // every buoy is out: move the emptiest one here once its patch is used up (the tool moves the emptiest buoy)
+                double now = _root.Game.PlaySeconds;
+                V2Buoy emptiest = null;
+                foreach (var b in _root.Buoys.Buoys)
+                {
+                    if (emptiest == null || b.HoldLiters < emptiest.HoldLiters)
+                    {
+                        emptiest = b;
+                    }
+                }
+
+                if (emptiest == null || now - _lastRelocate < 90.0 || emptiest.HoldLiters > _root.Buoys.CapacityLiters * 0.1
+                    || (V2Space.ToWorld(emptiest.X, emptiest.Y, emptiest.Z) - Head).sqrMagnitude < 25f * 25f)
+                {
+                    return false;
+                }
+
+                _lastRelocate = now;
             }
 
             _root.SelectTool(V2Tool.Buoy);
@@ -381,8 +446,14 @@ namespace SpaceCleaner.Gameplay.V2
             }
 
             V2Buoy best = null;
+            double now = _root.Game.PlaySeconds;
             foreach (var b in _root.Buoys.Buoys)
             {
+                if (_buoyRetry.TryGetValue(b.Index, out double until) && now < until)
+                {
+                    continue; // nothing in its hold fitted last time: come back later
+                }
+
                 if (b.Placed && b.HoldLiters >= Math.Min(_root.Buoys.CapacityLiters * 0.35f, _root.FreeForOnePiece) && (best == null || b.HoldLiters > best.HoldLiters))
                 {
                     best = b;
@@ -416,19 +487,16 @@ namespace SpaceCleaner.Gameplay.V2
             Look(p);
             if (_phaseTimer > 0.3f)
             {
-                if (_root.AimInteractable is V2BuoyInteractable)
+                // the same action as [E] at the buoy (the aim ray may hit a piece floating in front of it)
+                int took = _root.EmptyBuoy(_buoyTarget);
+                _buoyEmpties += took > 0 ? 1 : 0;
+                if (took == 0)
                 {
-                    _input.Press(new PlayerInputFrame { InteractPressed = true });
-                    _buoyEmpties++;
-                }
-                else
-                {
-                    _root.EmptyBuoy(_buoyTarget); // the aim ray found a piece in front of the buoy: same action as walking around it
-                    _buoyEmpties++;
+                    _buoyRetry[_buoyTarget.Index] = _root.Game.PlaySeconds + 90.0;
                 }
 
                 _buoyTarget = null;
-                SetPhase(Phase.Choose);
+                SetPhase(took > 0 && _root.FreeForOnePiece < 60 ? Phase.ToFurnace : Phase.Choose);
             }
         }
 
@@ -437,7 +505,13 @@ namespace SpaceCleaner.Gameplay.V2
         {
             var g = _root.Game;
             float reach = _root.SelectedTool == V2Tool.Gravity ? (float)g.Stats[V2Stat.GravityRadiusM] : (float)g.Stats[V2Stat.MagnetRadiusM];
-            float maxL = _root.SelectedTool == V2Tool.Gravity ? (float)g.Stats[V2Stat.GravityMaxLiters] : Mathf.Min((float)g.Stats[V2Stat.MagnetMaxLiters], _root.FreeForOnePiece);
+            float maxL = _root.SelectedTool == V2Tool.Gravity
+                ? Mathf.Min((float)g.Stats[V2Stat.GravityMaxLiters], _root.GravityCapacityLiters - _root.GravityLiters)
+                : Mathf.Min((float)g.Stats[V2Stat.MagnetMaxLiters], _root.FreeForOnePiece);
+            if (maxL < 1f)
+            {
+                return false; // the tool's hold is full: stop sweeping
+            }
             V2Space.ToField(Head, out float fx, out float fy, out float fz);
             int n = _root.Field.Nearest(fx, fy, fz, reach, id => g.Ledger.StateOf(id) == V2PieceState.InWorld && g.Ledger.VolumeLitersOf(id) <= maxL && !_skip.Contains(id));
             if (n < 0)
@@ -769,6 +843,7 @@ namespace SpaceCleaner.Gameplay.V2
             }
 
             File.WriteAllText(Path.Combine(_dir, "autoplay_plan.csv"), plan.ToString());
+            File.WriteAllText(Path.Combine(_dir, "autoplay_trace.txt"), string.Join("\n", _trace));
             var res = _root.Result;
             File.WriteAllText(Path.Combine(_dir, "autoplay_summary.txt"),
                 "seed=" + g.World.Seed + "\nstrategy=" + _strategy + "\nfull_run=" + _full + "\nminutes=" + (g.PlaySeconds / 60.0).ToString("0.0", CultureInfo.InvariantCulture)
@@ -784,7 +859,7 @@ namespace SpaceCleaner.Gameplay.V2
                 + "\nskipped_targets=" + _skip.Count + "\ntrips=" + _trips + "\ncuts=" + _cuts + "\nbuoys_placed=" + _buoysPlaced + "\nbuoy_empties=" + _buoyEmpties
                 + "\ndrone_pieces_delivered=" + _root.Fleet.PiecesDelivered + "\ndrone_pieces_cut=" + _root.Fleet.PiecesCut + "\ndrone_from_buoys=" + _root.Fleet.PiecesFromBuoys
                 + "\ndrone_searches=" + _root.Fleet.Searches + "\ndrone_empty_searches=" + _root.Fleet.EmptySearches + "\nbuoy_captures=" + _root.Buoys.PiecesCaptured
-                + "\nglobal_searches=" + _globalSearches
+                + "\nglobal_searches=" + _globalSearches + "\nwatchdog_trips=" + _watchdogTrips
                 + "\nphase_minutes=" + Seconds(_phaseSeconds, i => ((Phase)i).ToString()) + "\ntool_work_minutes=" + Seconds(_toolSeconds, i => ((V2Tool)i).ToString())
                 + "\nnote=automated integration run in the real runtime (no granted credits, fuel or progress), not a human playtest\n");
             Time.timeScale = 1f;

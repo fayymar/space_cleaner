@@ -77,7 +77,7 @@ namespace SpaceCleaner.Gameplay.V2
         public static string CutPrompt => T("[ЛКМ] — разрезать", "[LMB] — cut");
         public static string FurnaceUnload(int n) => T("[E] Выгрузить в печь (" + n + " шт.)", "[E] Unload into the furnace (" + n + ")");
         public static string FurnaceEmptyHands => T("Печь: принесите мусор — переработка мгновенная", "Furnace: bring junk — processing is instant");
-        public static string BuoyPlacePrompt(int unplaced) => unplaced > 0 ? T("[ЛКМ] — поставить буй (свободно: " + unplaced + ")", "[LMB] — place a buoy (" + unplaced + " left)") : T("[ЛКМ] — переставить дальний буй сюда", "[LMB] — move the farthest buoy here");
+        public static string BuoyPlacePrompt(int unplaced) => unplaced > 0 ? T("[ЛКМ] — поставить буй (свободно: " + unplaced + ")", "[LMB] — place a buoy (" + unplaced + " left)") : T("[ЛКМ] — переставить самый пустой буй сюда", "[LMB] — move the emptiest buoy here");
         public static string BuoyPrompt(int index, int pieces, int liters, int cap) => T("[E] Буй " + index + ": забрать " + pieces + " шт. (" + N(liters) + " / " + N(cap) + " л)", "[E] Buoy " + index + ": take " + pieces + " (" + N(liters) + " / " + N(cap) + " L)");
         public static string TerminalShop => T("[E] Терминал: магазин", "[E] Terminal: shop");
         public static string TerminalReady => T("[E] Терминал: ВЕРНУТЬСЯ ДОМОЙ", "[E] Terminal: RETURN HOME");

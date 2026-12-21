@@ -91,6 +91,8 @@ namespace SpaceCleaner.EconomySim
                 }
                 case "v21": return V21(opt);
                 case "drone-bench": return DroneBench(opt);
+                case "upgrade-impact": return UpgradeImpact(opt);
+                case "lab-eval": return LabEval(opt);
                 case "density": return Density(opt);
                 case "rare-sweep": return RareSweep(opt);
                 case "strategies": return Strategies(opt);
@@ -833,6 +835,111 @@ namespace SpaceCleaner.EconomySim
 
             File.WriteAllText(Path.Combine(_out, "v21_golden_" + m + "_purchases.csv"), pb.ToString());
             PrintSummary(r);
+        }
+
+        /// <summary>
+        /// Per-upgrade economics of the shipped catalog (normal player, 7 seeds): for every level the model player buys — price, effect,
+        /// credits/min before and after, time to save up, payback, and for every line the change of the finish time when the line is
+        /// removed from the shop ("leave one line out"). Output: v21_upgrade_levels.csv, v21_upgrade_lines.csv.
+        /// </summary>
+        private static int UpgradeImpact(Dictionary<string, string> o)
+        {
+            var tmpl = Template(o);
+            int seeds = I(o, "seeds", 7);
+            var cat = V2ShopCatalog.CreateDefault();
+            var lv = new StringBuilder("seed,minute,progress_pct,item,level,price_credits,effect,credits_per_min_before,credits_per_min_after,delta_credits_per_min,save_up_min,payback_min\n");
+            var baseFinish = new double[seeds];
+            for (int s = 0; s < seeds; s++)
+            {
+                ulong seed = (ulong)(2000 + s);
+                var r = RunWith(seed, cat, Strat(tmpl, Strategies21[6], seed));
+                baseFinish[s] = r.FinishMinutes;
+                double prev = 0;
+                foreach (var p in r.Log)
+                {
+                    var it = cat.Find(p.Item);
+                    double before = prev * 60, after = p.CreditsPerSecAfter * 60;
+                    double delta = after - before;
+                    string eff = string.Join(";", it.Effects[p.Level - 1].Select(e => e.Stat + "=" + e.Value.ToString(Inv)));
+                    var sample = r.Samples.LastOrDefault(x => x.Minute <= p.TimeSec / 60.0);
+                    lv.AppendLine(string.Join(",", seed, (p.TimeSec / 60.0).ToString("0.0", Inv), (sample != null ? sample.ProgressPercent : 0).ToString("0.00", Inv), p.Item, p.Level, p.PriceCredits,
+                        "\"" + eff + "\"", before.ToString("0", Inv), after.ToString("0", Inv), delta.ToString("0", Inv),
+                        (before > 0 ? p.PriceCredits / before : -1).ToString("0.0", Inv), (delta > 0 ? p.PriceCredits / delta : -1).ToString("0.0", Inv)));
+                    prev = p.CreditsPerSecAfter;
+                }
+            }
+
+            File.WriteAllText(Path.Combine(_out, "v21_upgrade_levels.csv"), lv.ToString());
+            var lines = new StringBuilder("item,category,levels,total_price,finish_med_without_line_min,finish_med_with_min,finish_change_min\n");
+            double withMed = Pct(baseFinish.ToList(), 0.5);
+            var ids = cat.Items.Select(i => i.Id).ToList();
+            var results = new double[ids.Count];
+            Parallel.For(0, ids.Count, k =>
+            {
+                var c2 = V2ShopCatalog.CreateDefault();
+                var item = c2.Find(ids[k]);
+                for (int i = 0; i < item.Prices.Length; i++)
+                {
+                    item.Prices[i] = long.MaxValue / 4; // never affordable: the line is effectively removed
+                }
+
+                var fin = new List<double>();
+                for (int s = 0; s < seeds; s++)
+                {
+                    ulong seed = (ulong)(2000 + s);
+                    var r = RunWith(seed, c2, Strat(tmpl, Strategies21[6], seed));
+                    fin.Add(r.Finished ? r.FinishMinutes : 14 * 60);
+                }
+
+                results[k] = Pct(fin, 0.5);
+            });
+            for (int k = 0; k < ids.Count; k++)
+            {
+                var it = cat.Find(ids[k]);
+                lines.AppendLine(string.Join(",", it.Id, it.Category, it.MaxLevel, it.Prices.Sum(), results[k].ToString("0.0", Inv), withMed.ToString("0.0", Inv), (results[k] - withMed).ToString("0.0", Inv)));
+            }
+
+            File.WriteAllText(Path.Combine(_out, "v21_upgrade_lines.csv"), lines.ToString());
+            Console.WriteLine(lines.ToString());
+            return 0;
+        }
+
+        /// <summary>
+        /// Evaluates an edited catalog (CSV with the columns of v21_catalog_*.csv: id, level, price_credits) with the nine strategies.
+        /// This is how a designer sees the effect of a price change: edit the Catalog sheet, export it to CSV, run this mode.
+        /// </summary>
+        private static int LabEval(Dictionary<string, string> o)
+        {
+            var tmpl = Template(o);
+            var cat = V2ShopCatalog.CreateDefault();
+            if (o.TryGetValue("catalog", out string path))
+            {
+                foreach (var line in File.ReadAllLines(path).Skip(1))
+                {
+                    var cols = line.Split(',');
+                    var it = cat.Find(cols[0]);
+                    if (it != null && int.TryParse(cols[4], out int level) && long.TryParse(cols[5], out long price) && level >= 1 && level <= it.MaxLevel)
+                    {
+                        it.Prices[level - 1] = price;
+                    }
+                }
+            }
+
+            int seeds = I(o, "seeds", 15);
+            var sb = new StringBuilder("strategy,finish_med,first_purchase_med,first_drone_med,auto_last_hour_med,last_buy_progress_med,finished_pct\n");
+            foreach (var s in Strategies21)
+            {
+                var rs = new V2SimResult[seeds];
+                Parallel.For(0, seeds, i => rs[i] = RunWith((ulong)(3000 + i), cat, Strat(tmpl, s, (ulong)(3000 + i))));
+                List<double> Sel(Func<V2SimResult, double> f) => rs.Select(f).Where(x => x >= 0).ToList();
+                sb.AppendLine(string.Join(",", s.Name, F(Pct(Sel(r => r.Finished ? r.FinishMinutes : -1), 0.5)), F(Pct(Sel(r => r.FirstPurchaseMin), 0.5)),
+                    F(Pct(Sel(r => r.FirstCollectorMin), 0.5)), Pct(Sel(r => r.AutomationShareLastHour), 0.5).ToString("0.000", Inv),
+                    F(Pct(Sel(r => r.LastPurchaseProgressPercent), 0.5)), (100.0 * rs.Count(r => r.Finished) / seeds).ToString("0", Inv)));
+            }
+
+            File.WriteAllText(Path.Combine(_out, "v21_lab_eval.csv"), sb.ToString());
+            Console.WriteLine(sb.ToString());
+            return 0;
         }
 
         private static string CatalogCsv(V2ShopCatalog cat)

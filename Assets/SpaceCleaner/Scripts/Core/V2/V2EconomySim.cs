@@ -51,6 +51,8 @@ namespace SpaceCleaner.Core.V2.Sim
         public double BuoyVisitSec = 8.0;
         /// <summary>Largest share of the player's attention buoy runs can take (the player still hunts junk with tools).</summary>
         public double BuoyMaxAttention = 0.6;
+        /// <summary>How often the player moves a buoy to a fresh patch (its pool is only refilled by relocation).</summary>
+        public double BuoyRelocateSec = 180.0;
 
         public double PatienceSec = 150.0;
         public double DtSec = 5.0;
@@ -529,8 +531,11 @@ namespace SpaceCleaner.Core.V2.Sim
                 {
                     double poolB = rhoLoc * (eligB / nRem) * Sphere(st[V2Stat.BuoyRadiusM]);
                     double utilB = 1.0 - Math.Exp(-poolB / 8.0);
-                    double supplyL = nB * st[V2Stat.BuoyRateLps] * utilB;
                     double vB = eligBL / eligB;
+                    // a buoy empties its own patch quickly; new junk only comes when the player moves it (measured in the
+                    // Unity build: 4 buoys at 10 m captured 41 pieces in 40 min without relocation)
+                    double perRelocation = poolB * vB / Math.Max(1.0, cfg.BuoyRelocateSec);
+                    double supplyL = nB * Math.Min(st[V2Stat.BuoyRateLps] * utilB, perRelocation);
                     double droneL = Math.Min(supplyL, transporterSpareLps);
                     double playerL = supplyL - droneL;
                     // one visit per load: fly to the buoy, take, then the usual trip home (only the trip: no search, no hand work)
