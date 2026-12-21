@@ -1,0 +1,21 @@
+ship_part Corridor min=(-1.8, -0.2, -8.0) max=(1.8, 3.3, 0.0)
+ship_part Hall min=(-8.2, -0.2, -0.2) max=(8.2, 6.2, 16.2)
+ship_part Exterior min=(-16.1, -2.8, -4.0) max=(16.1, 9.5, 25.3)
+ship_part Art min=(-12.1, -3.1, -8.0) max=(12.1, 8.1, 16.5)
+00_ship_side: avg_ms=6.24 worst_ms=8.74 near=5 drawn=24975 calls=458 far_tris=2.8M field_cpu_ms=1.04 main_ms=3.33 gpu_ms=4.84
+01_hall: avg_ms=10.48 worst_ms=10.75 near=0 drawn=100000 calls=510 far_tris=7.5M field_cpu_ms=1.71 main_ms=4.13 gpu_ms=10.43
+02_airlock_out: avg_ms=9.42 worst_ms=10.04 near=122 drawn=96541 calls=702 far_tris=7.9M field_cpu_ms=1.71 main_ms=4.71 gpu_ms=9.27
+03_outside_furnace: avg_ms=3.78 worst_ms=6.74 near=315 drawn=0 calls=0 far_tris=0.0M field_cpu_ms=0.06 main_ms=1.84 gpu_ms=3.47
+04_ship_from_field: avg_ms=4.39 worst_ms=6.09 near=594 drawn=3582 calls=403 far_tris=2.5M field_cpu_ms=0.65 main_ms=3.01 gpu_ms=3.58
+05_ship_far: avg_ms=7.81 worst_ms=9.54 near=840 drawn=24363 calls=684 far_tris=5.9M field_cpu_ms=1.48 main_ms=4.04 gpu_ms=7.05
+06_inside_field: avg_ms=11.17 worst_ms=12.63 near=1080 drawn=58902 calls=739 far_tris=11.4M field_cpu_ms=2.13 main_ms=4.74 gpu_ms=11.07
+07_field_edge_overview: avg_ms=5.33 worst_ms=6.73 near=0 drawn=100000 calls=228 far_tris=2.2M field_cpu_ms=0.74 main_ms=2.59 gpu_ms=4.41
+08_field_deep: avg_ms=10.80 worst_ms=11.60 near=960 drawn=72435 calls=707 far_tris=11.5M field_cpu_ms=1.86 main_ms=4.63 gpu_ms=10.74
+09_hud_aim_piece: avg_ms=10.47 worst_ms=20.36 near=960 drawn=86578 calls=720 far_tris=10.2M field_cpu_ms=1.93 main_ms=4.79 gpu_ms=10.16
+aim_target=16499 aim_piece=16499 aim_dist=2.04 near=True head_fwd=(0.00, -0.20, -0.98) to_target=(0.00, -0.20, -0.98)
+11_rare_1_ValuablesContainer: avg_ms=10.60 worst_ms=13.32 near=1474 drawn=73639 calls=705 far_tris=10.0M field_cpu_ms=1.93 main_ms=5.32 gpu_ms=10.32
+11_rare_2_FlightRecorder: avg_ms=11.00 worst_ms=11.69 near=1470 drawn=80333 calls=720 far_tris=11.1M field_cpu_ms=2.04 main_ms=5.55 gpu_ms=10.90
+11_rare_3_ComputeModule: avg_ms=10.29 worst_ms=11.29 near=1456 drawn=76257 calls=725 far_tris=9.8M field_cpu_ms=1.92 main_ms=5.39 gpu_ms=10.06
+11_rare_4_PreciousComponent: avg_ms=10.43 worst_ms=11.91 near=1112 drawn=92237 calls=712 far_tris=9.2M field_cpu_ms=1.96 main_ms=5.64 gpu_ms=10.18
+10_shop: avg_ms=3.94 worst_ms=5.03 near=0 drawn=0 calls=0 far_tris=0.0M field_cpu_ms=0.04 main_ms=2.73 gpu_ms=3.89
+near_active=0 drawn=0 calls=0

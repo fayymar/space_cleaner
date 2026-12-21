@@ -13,7 +13,7 @@ namespace SpaceCleaner.Core.V2
         /// <summary>Automation lines (all levels except the first collector) are multiplied by this factor: drones are a long-term goal.</summary>
         public double AutomationFactor = 18.5;
         /// <summary>The first collector is the door into automation, priced on its own (calibrated: first drone at 45–60 min).</summary>
-        public long FirstCollectorPrice = 22000;
+        public long FirstCollectorPrice = 25000;
         /// <summary>The first collector's tier base is one level up from its tier (it opens the tier).</summary>
         public double CollectorLineBoost = 1.6;
     }

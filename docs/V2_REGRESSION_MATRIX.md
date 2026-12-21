@@ -1,27 +1,39 @@
-# V2 — матрица регрессий
+# V2.1 — матрица регрессий
 
-Легенда статуса: **PASS (dotnet)** — выполнено мной в облаке на Core-харнессе; **NOT RUN** — не запускалось (нет Unity Editor/лицензии/GPU); **NOT IMPLEMENTED** — не сделано.
-База: `46443fc`. Core-харнесс при моём запуске: на базе 481/481, сейчас **532/532** (+51 тест V2). Остальные базовые числа (EditMode 613/614 с красным `LocalPayload`, PlayMode 121/122, FPS 10k/50k/100k = 110.7/65/40.7 на GTX 1660 SUPER) взяты **из отчётов прежней сессии, мной не перепроверялись**.
+Код проверки: коммит **`4029ef5`** (ветка `claude/gameplay-rework-v2`), ПК владельца: GTX 1660 SUPER, Ryzen 7 2700, Unity 6000.3.30f1, DX12.
+Легенда: **PASS** — запущено мной, прошло; **FAIL** — запущено, упало (причина указана); **NOT RUN** — не запускалось;
+**OWNER** — нужна ручная приёмка. Автоматические прогоны ≠ ручной плейтест.
 
-| Модуль | Файлы | Контракт | Тест | Статус | Следующий шаг |
-|---|---|---|---|---|---|
-| Единицы и округление | `V2Units.cs` | центы/милли/bp, floor, наибольший остаток | `V2WorldTests` (Apportion, bp) | PASS (dotnet) | — |
-| Мир 100 000 ID | `V2DebrisTypes.cs`, `V2WorldGenerator.cs` | ровно 100k, смешение, детерминизм, диапазоны | `V2WorldTests` (17) | PASS (dotnet) | — |
-| Топливо: нижняя граница и бак | `V2DebrisTypes.cs` | бак 123 000 ед. наполняется при нуле улучшений, любой сид | `V2WorldTests` (25 сидов), `V2LedgerTests` | PASS (dotnet) | — |
-| Леджер, ровно одна выплата, резка | `V2Ledger.cs` | поглощающие состояния, сохранение суммы при резке, бонус редкого один раз | `V2LedgerTests` (11) | PASS (dotnet) | — |
-| Печь (очередь, снапшот множителей) | `V2Furnace.cs` | FIFO, полная очередь отказывает без потерь | `V2LedgerTests` | PASS (dotnet) | UI внешнего отсека — NOT IMPLEMENTED |
-| Магазин/каталог | `V2Shop.cs` | атомарная покупка, цены растут, 4 ветки печи 5–10 ур. | `V2ShopTests` (5) | PASS (dotnet) | цены — предложение владельцу |
-| Экономическая модель | `V2EconomySim.cs`, `Tools/DotNet/EconomySim` | вехи плана | `V2ShopTests.Sim_…`, CSV в `docs/economy` | PASS (модель) | **ручной плейтест — NOT RUN** |
-| Размещение/плотность | `V2FieldLayout.cs` | в коробке, 0 перекрытий, равномерность, кислородная достижимость | `V2FieldLayoutTests` (6) | PASS (dotnet) | реальные кадры, FPS — NOT RUN |
-| Сохранения V2 | `V2Save.cs`, `V2Ledger.cs` | своя схема 2001/файл, legacy не трогается, «в полёте» → InWorld | `V2GameTests` | PASS (dotnet) | Unity-интеграция — NOT RUN |
-| Финал (100% и полный бак), новый сид | `V2Game.cs` | идемпотентный запуск, без prestige | `V2GameTests` | PASS (dotnet) | кат-сцена — NOT IMPLEMENTED |
-| HUD-метрики | `V2Game.cs` (`V2RateMeter`) | кредиты/мин, ID/мин (окно 60 с) | `V2GameTests.RateMeter` | PASS (dotnet) | отрисовка — только заготовка |
-| Дроны | `V2Drones.cs` | один владелец куска, радиус поиска, апгрейды типа, без топлива | `V2DroneTests` (4) | PASS (dotnet, масштабированный мир) | поведение на 100k — NOT RUN |
-| Unity-слой V2 | `Runtime/V2/V2RuntimeBootstrap.cs` | не ломает сборку (#if) | — | **NOT COMPILED / NOT RUN** | открыть в Editor, включить define |
-| Legacy: Robo Hand, магнит, контейнер, буи, гравитация | старый Runtime | не менялся | старые EditMode/PlayMode | **NOT RUN** (код не менялся) | прогнать в Editor |
-| Legacy: кислород 120 с / −1/с / +30/с, полёт 6 м/с ×2.2 | старый Runtime | **не менять** | старые тесты | не менялось; **NOT RUN** | — |
-| Старые сохранения (v7) | Core save | не трогать | `V2GameTests.SaveStore_…` (рядом лежащий legacy-файл неизменён) | PASS (dotnet) | — |
-| Резак одним кликом, удаление гарпуна/лебёдки, перенос зоны кислорода и спавна на корабль, удаление капсулы/секторов/квестов/сюжета/талантов/исследований | Runtime | требования плана | — | **NOT IMPLEMENTED** (нужен Editor) | см. `V2_PROGRESS.md` |
-| `ExternalArtOverlayTests.LocalPayload` | EditMode | контракт не ослаблять | — | **NOT RUN**, не менял | решение владельца |
-| Windows x64 сборка и смоук | — | — | — | **NOT RUN** | — |
-| Unity-free статическая компиляция | `Tools/UnityCompileCheck` | нужен распакованный Editor | — | **NOT RUN** (нет `unityci/editor`) | — |
+## Итоги наборов
+| Набор | Команда | Результат |
+|---|---|---|
+| Core (.NET 8, roll-forward) | `dotnet test Tools/DotNet/Tests -c Release` | **550 / 550 PASS** (база V2.0 — 538) |
+| Unity EditMode | `u.ps1 edit` | **686 / 687**: 1 FAIL — `ExternalArtOverlayTests.LocalPayload` (8 дефектов масштаба моделей техники в локальном наборе, см. ниже) |
+| Unity PlayMode (весь) | `u.ps1 play` | **131 / 132**, 0 FAIL, 1 SKIPPED (`ArtScreenshotCapture.CaptureFixedViews` — съёмка по запросу) |
+| PlayMode V2 (10 тестов) | `u.ps1 playf=V2PlayTests` | **10 / 10 PASS** |
+| Windows x64 сборка | `u.ps1 build` | PASS (см. отчёт) |
+| Экономика (модель) | `EconomySim v21 / upgrade-impact / lab-eval / drone-bench` | 4 × 315 прогонов + калибровка; 100 % доходят до финала |
+| Автоигрок в сборке, бенчмарки | `u.ps1 v2auto=… / v2bench=…` | см. `V2_STABILIZATION_REPORT.md` §5–6 |
+
+## Модули
+| Модуль | Контракт V2.1 | Тесты | Статус |
+|---|---|---|---|
+| Печь | мгновенная атомарная переработка; нет очереди/скорости/вместимости; отказ только для чужого/невзятого куска, без побочных эффектов | `V2LedgerTests.Delivery_PaysCreditsAndFuel_Instantly_ExactlyOnce`, `…DoesNotDependOnBatchSize_HugeBatchIsAcceptedInOneCall` (5 000 шт.), `…RefusesPiecesTheCallerDoesNotHold…`, `WalletOverflow_RefusesTheWholeTransaction…`, PlayMode `Unload_IsProcessedInTheSameFrame…` | PASS |
+| Каталог печи | единственная ветка — доходность (10 уровней), нет `furnace_fuel/speed/capacity`, нет других Furnace-статов | `V2ShopTests.Furnace_HasExactlyOneBranch_TheYield…` | PASS |
+| Доходность | множит обычные кредиты и редкий бонус, не топливо | `Yield_ScalesCredits_NeverFuel`, `RareBonus_IsFixedPerType_PaidOnce_AndMultipliedByCreditYield` | PASS |
+| Топливо | бак 123 000 ≤ гарантированных 123 840 (Validate), резка сохраняет топливо, бак всегда полон после 100 % | `World_HasExactly750Rares…AndTheTankIsReachableForAnySeed` (12 сидов), `BurningEveryOriginal_PaysBasePlusRaresPlusOverflow_AndFillsTheTank`, `SplitRewards…` (300 проб) | PASS |
+| Излишки топлива → кредиты | фиксированный курс, без доходности, ровно один раз, без переполнения | `FullTank_OverflowIsConvertedAtTheFixedRate_WithoutYield…`, `Overflow_WithZeroRate…`, PlayMode финал (`OverflowCreditsCents > 0`) | PASS |
+| Редкие | ровно 750 = 480/195/67/8, бонус один раз (с последним фрагментом), 4 своих модели | `World_HasExactly750Rares…`, `Cutting_…RareBonusIsPaidOnlyWithTheLastPart`, PlayMode финал (`RareCount == 750`) | PASS; вид моделей — OWNER |
+| Резка / фрагменты | сумма кредитов/топлива/объёма сохраняется; оригинал засчитывается после всех частей | `Cutting_ConservesBase…`, `HandSlowPath…` (Core и PlayMode) | PASS |
+| Финал | 100 % И полный бак; 99 999 + бак ≠ победа; бак без 100 % ≠ победа; запуск один раз; новая игра — новый seed | `Endgame_…`, `Victory_NeedsEveryIdAndAFullTank_InBothOrders`, PlayMode `Ending_…` | PASS |
+| Сохранения | схема 2002 (бонус редких, вклад игрока/автоматики, буи); «в полёте» → InWorld; повторной переработки нет; V2.0 (2001) отклоняется и копируется; V1 не трогается | `Save_*` (Core), PlayMode `Save_UsesTheV2ProfileOnly…`, `OldV20Save_IsRefused_KeptAsACopy…` | PASS |
+| Буи | покупка, установка инструментом (слот 5), притяжение в трюм в радиусе, не сжигают, [E] забрать, транспортёры опустошают, позиции сохраняются | `Buoys_PullDebris…`, `Buoys_PlayerTakesUpToFreeVolume…`, PlayMode `Buoys_PlaceWithTheTool…` | PASS |
+| Дроны | 3 типа, полный цикл в сборке, не ждут у печи, нет двойного захвата, отступ при пустом поиске, радиус ≤ 330 м покрывает поле | `Fleet_ClearsTheWholeField…`, `Drones_NeverWaitAtTheFurnace…`, `IdleDrones_BackOff…`, PlayMode `Drones_AllThreeTypes_RunTheFullCycle…` | PASS |
+| Каталог | цены растут, каждый уровень улучшает, нет требований по типу мусора, кислород 3 уровня | `EveryStatLevel_IsAnImprovement`, `Catalog_*`, `Oxygen_HasThreeLevels…` | PASS |
+| Экономические цели (модель) | медианы 9 сидов: 4–6 ч, 1-я покупка 3–5, 1-й дрон 45–60, автоматизация 80–90 %, последняя покупка ≥ 90 % | `Sim_IsDeterministic_AndFinishesInTargetBand` | PASS (модель, не плейтест) |
+| Контракт искусства | мусор — строгий; техника — бюджеты по роли, нормали необязательны, но не поддельные; отрицательные тесты | `Contract_Debris_KeepsTheStrictRules`, `Contract_Equipment_…` PASS; `LocalPayload` **FAIL** (масштаб 8 моделей техники: корпус корабля 69 % и 122 %, капсула 273 %, ступень 4 — 117 %, дрон-сборщик 47 %, контейнер 77 %, рюкзак 46 %, терминал 47 %) | частично; решение — пересобрать набор с заданным размером |
+| Старое V1 | капсула/квесты/сектора/гарпун/лебёдка не активны в V2 | `World_IsOneField…WithoutCapsuleOrLegacyRoot`, `V2SceneTests` | PASS |
+| Кислород, полёт, управление | без изменений | старые EditMode/PlayMode | PASS (наборы целиком) |
+| QA-функции в обычной игре | автоигрок/бенчмарк/съёмка включаются только аргументами командной строки | код `Boot()` каждого драйвера | PASS (проверка кода); OWNER — обычный запуск |
+| RU/EN | новые строки V2.1 в `V2Text` на двух языках | — | NOT RUN автоматически; OWNER |
+| Ручной плейтест 4–6 ч | — | `V2_MANUAL_QA.md` | **NOT RUN — OWNER** |

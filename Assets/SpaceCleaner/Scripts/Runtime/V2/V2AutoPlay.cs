@@ -124,6 +124,7 @@ namespace SpaceCleaner.Gameplay.V2
         private readonly double[] _toolSeconds = new double[V2Root.ToolCount];
         private readonly Dictionary<int, double> _buoyRetry = new Dictionary<int, double>();
         private double _lastRelocate = -1000;
+        private int _unloadMisses;
         private long _lastSignature;
         private float _stuckSeconds;
         private int _watchdogTrips;
@@ -200,8 +201,9 @@ namespace SpaceCleaner.Gameplay.V2
 
             // Watchdog (a bot can get stuck where a human would simply turn around): no change of holds, progress or wallet
             // for 45 game seconds outside the ship -> give up the current target and go unload.
-            long signature = _root.CargoLiters + 7L * _root.GravityLiters + 13L * _root.ContainerLiters + 31L * g.Ledger.BurnedOriginals + g.Wallet.CreditsCents
-                             + 101L * (_root.Buoys != null ? _root.Buoys.Unplaced : 0);
+            // only the PLAYER's own progress counts (drone income must not hide a stuck bot: the first full run lost ~5 h that way)
+            long signature = _root.CargoLiters + 7L * _root.GravityLiters + 13L * _root.ContainerLiters + 31L * _root.ManualOriginalsBurned
+                             + 101L * (_root.Buoys != null ? _root.Buoys.Unplaced : 0) + 1009L * g.Shop.TotalPurchases;
             if (signature != _lastSignature)
             {
                 _lastSignature = signature;
@@ -214,6 +216,8 @@ namespace SpaceCleaner.Gameplay.V2
                 {
                     _stuckSeconds = 0f;
                     _watchdogTrips++;
+                    _trace.Enqueue("watchdog phase=" + _phase + " target=" + _target + " tool=" + _root.SelectedTool + " pulls=" + _root.PullCount
+                                   + " aimPiece=" + _root.AimPiece + " free=" + _root.FreeForOnePiece + " grav=" + _root.GravityLiters + "/" + _root.GravityCapacityLiters);
                     if (_target >= 0)
                     {
                         _skip.Add(_target);
@@ -655,6 +659,17 @@ namespace SpaceCleaner.Gameplay.V2
                 return;
             }
 
+            if (_root.CargoCount + _root.GravityCount > 0)
+            {
+                // [E] did not reach the intake (a floating piece in front of it took the aim): a player steps closer
+                _unloadMisses++;
+                _trace.Enqueue("unload miss aimPiece=" + _root.AimPiece + " aimInteract=" + (_root.AimInteractable != null) + " dist=" + _root.AimDistance.ToString("0.0", CultureInfo.InvariantCulture));
+                if ((Head - _root.Furnace.transform.position).magnitude <= V2Balance.InteractRange + 3f)
+                {
+                    _root.UnloadToFurnace();
+                }
+            }
+
             if (NextAffordable() != null)
             {
                 SetPhase(Phase.ToShop);
@@ -823,6 +838,27 @@ namespace SpaceCleaner.Gameplay.V2
             return sb.ToString();
         }
 
+        /// <summary>State and owner of every piece that still needs the furnace (at most 20), for the end-of-run diagnosis.</summary>
+        private string UnburnedDetail()
+        {
+            var l = _root.Game.Ledger;
+            var sb = new StringBuilder();
+            int n = 0;
+            for (int p = 0; p < l.PieceCount && n < 20; p++)
+            {
+                var s = l.StateOf(p);
+                if (s == V2PieceState.Burned || s == V2PieceState.Split)
+                {
+                    continue;
+                }
+
+                n++;
+                sb.Append(p).Append(':').Append(s).Append("/owner").Append(l.OwnerOf(p)).Append("/").Append(l.VolumeLitersOf(p)).Append("L ");
+            }
+
+            return sb.ToString();
+        }
+
         private bool _written;
 
         private void Finish()
@@ -859,7 +895,8 @@ namespace SpaceCleaner.Gameplay.V2
                 + "\nskipped_targets=" + _skip.Count + "\ntrips=" + _trips + "\ncuts=" + _cuts + "\nbuoys_placed=" + _buoysPlaced + "\nbuoy_empties=" + _buoyEmpties
                 + "\ndrone_pieces_delivered=" + _root.Fleet.PiecesDelivered + "\ndrone_pieces_cut=" + _root.Fleet.PiecesCut + "\ndrone_from_buoys=" + _root.Fleet.PiecesFromBuoys
                 + "\ndrone_searches=" + _root.Fleet.Searches + "\ndrone_empty_searches=" + _root.Fleet.EmptySearches + "\nbuoy_captures=" + _root.Buoys.PiecesCaptured
-                + "\nglobal_searches=" + _globalSearches + "\nwatchdog_trips=" + _watchdogTrips
+                + "\nglobal_searches=" + _globalSearches + "\nwatchdog_trips=" + _watchdogTrips + "\nunload_misses=" + _unloadMisses
+                + "\nunburned_detail=" + UnburnedDetail()
                 + "\nphase_minutes=" + Seconds(_phaseSeconds, i => ((Phase)i).ToString()) + "\ntool_work_minutes=" + Seconds(_toolSeconds, i => ((V2Tool)i).ToString())
                 + "\nnote=automated integration run in the real runtime (no granted credits, fuel or progress), not a human playtest\n");
             Time.timeScale = 1f;

@@ -262,10 +262,21 @@ namespace SpaceCleaner.Gameplay.V2
         private IEnumerator Phase(V2Root root, int run, string name, float seconds, List<float> all, Action<float> pose)
         {
             var times = new List<float>();
-            int gc = GC.CollectionCount(0);
             float t = 0f;
             pose(0f);
             yield return null;
+            if (_load)
+            {
+                // load scenarios teleport the camera between distant spots (no player can do that): let the near tier and
+                // the dirty render cells settle for 30 frames before measuring the steady scenario
+                for (int i = 0; i < 30; i++)
+                {
+                    pose(0f);
+                    yield return null;
+                }
+            }
+
+            int gc = GC.CollectionCount(0);
             while (t < seconds)
             {
                 pose(t);
