@@ -96,6 +96,10 @@ namespace SpaceCleaner.Core.V2
         public int ManualOriginals;
         public int AutomatedOriginals;
         public int Purchases;
+        public long CreditsSpentCents;
+        /// <summary>Originals finished per hour of play: player and automation (sequential attribution).</summary>
+        public int[] ManualByHour;
+        public int[] AutomatedByHour;
         public ulong Seed;
         public int RareCount;
         public ulong NextSeed;
@@ -171,6 +175,9 @@ namespace SpaceCleaner.Core.V2
                 ManualOriginals = game.ManualOriginalsBurned,
                 AutomatedOriginals = game.AutomatedOriginalsBurned,
                 Purchases = game.Shop.TotalPurchases,
+                CreditsSpentCents = game.Wallet.TotalSpentCents,
+                ManualByHour = (int[])game.ManualByHour.Clone(),
+                AutomatedByHour = (int[])game.AutomatedByHour.Clone(),
                 Seed = game.World.Seed,
                 RareCount = game.World.RareCount,
                 NextSeed = NextSeedFor(game.World.Seed, game.RunIndex),
@@ -228,24 +235,44 @@ namespace SpaceCleaner.Core.V2
 
         public void ClearReceipts() => _receipts.Clear();
 
-        /// <summary>Original IDs finished by the player's own deliveries vs by automation (result screen, telemetry).</summary>
+        /// <summary>
+        /// Originals finished by the player vs by automation (result screen, telemetry). V2.2: sequential attribution by the
+        /// ledger: whoever first took the original out of the field gets it, exactly once, whoever delivers it to the furnace.
+        /// </summary>
         public int ManualOriginalsBurned { get; private set; }
         public int AutomatedOriginalsBurned { get; private set; }
 
-        public void RecordContribution(bool manual)
+        /// <summary>Hours of play the per-hour curve covers (the last bucket collects everything later).</summary>
+        public const int HourBuckets = 12;
+        public readonly int[] ManualByHour = new int[HourBuckets];
+        public readonly int[] AutomatedByHour = new int[HourBuckets];
+
+        private void RecordContribution(V2Collector who)
         {
-            if (manual)
+            int h = Math.Min(HourBuckets - 1, (int)(PlaySeconds / 3600.0));
+            if (who == V2Collector.Automation)
             {
-                ManualOriginalsBurned++;
+                AutomatedOriginalsBurned++;
+                AutomatedByHour[h]++;
             }
             else
             {
-                AutomatedOriginalsBurned++;
+                // None cannot reach the furnace through the public API; it is counted as the player's work
+                ManualOriginalsBurned++;
+                ManualByHour[h]++;
             }
         }
 
         /// <summary>Buoy placements to persist (index, x, y, z in field coordinates); the presentation keeps it current.</summary>
         public readonly List<float[]> BuoyPlacements = new List<float[]>();
+        /// <summary>V2.2: storage containers (index, mode, x, y, z) and drones (owner, x, y, z) to persist.</summary>
+        public readonly List<float[]> ContainerPlacements = new List<float[]>();
+        public readonly List<float[]> DronePositions = new List<float[]>();
+        /// <summary>V2.2: player pose (x, y, z world, yaw, pitch), oxygen seconds, selected tool and tutorial flags (presentation state).</summary>
+        public float[] PlayerPose = new float[0];
+        public double OxygenSec = -1;
+        public int SelectedTool;
+        public long TutorialFlags;
         private long _restoredRareBonusCents;
 
         /// <summary>All rare bonus credits of this run (survives saves).</summary>
@@ -266,6 +293,11 @@ namespace SpaceCleaner.Core.V2
             }
 
             _receipts.Add(r);
+            if (r.CompletedOriginal)
+            {
+                RecordContribution(r.CollectedBy);
+            }
+
             Meter.Record(PlaySeconds, r.TotalCreditsCents, r.CompletedOriginal ? 1 : 0);
             return true;
         }
@@ -369,10 +401,27 @@ namespace SpaceCleaner.Core.V2
                 RareBonusPaidCents = RareBonusPaidCents,
                 ManualOriginals = ManualOriginalsBurned,
                 AutomatedOriginals = AutomatedOriginalsBurned,
+                PlayerPose = (float[])PlayerPose.Clone(),
+                OxygenSec = OxygenSec,
+                SelectedTool = SelectedTool,
+                TutorialFlags = TutorialFlags,
+                BalanceVersion = Catalog.BalanceVersion,
             };
+            Array.Copy(ManualByHour, d.ManualByHour, HourBuckets);
+            Array.Copy(AutomatedByHour, d.AutomatedByHour, HourBuckets);
             foreach (var b in BuoyPlacements)
             {
                 d.BuoyPlacements.Add((float[])b.Clone());
+            }
+
+            foreach (var c in ContainerPlacements)
+            {
+                d.ContainerPlacements.Add((float[])c.Clone());
+            }
+
+            foreach (var p in DronePositions)
+            {
+                d.DronePositions.Add((float[])p.Clone());
             }
 
             foreach (var kv in Shop.All)
@@ -442,10 +491,27 @@ namespace SpaceCleaner.Core.V2
                 g._restoredRareBonusCents = d.RareBonusPaidCents;
                 g.ManualOriginalsBurned = d.ManualOriginals;
                 g.AutomatedOriginalsBurned = d.AutomatedOriginals;
+                Array.Copy(d.ManualByHour, g.ManualByHour, HourBuckets);
+                Array.Copy(d.AutomatedByHour, g.AutomatedByHour, HourBuckets);
                 foreach (var b in d.BuoyPlacements)
                 {
                     g.BuoyPlacements.Add((float[])b.Clone());
                 }
+
+                foreach (var c in d.ContainerPlacements)
+                {
+                    g.ContainerPlacements.Add((float[])c.Clone());
+                }
+
+                foreach (var p in d.DronePositions)
+                {
+                    g.DronePositions.Add((float[])p.Clone());
+                }
+
+                g.PlayerPose = d.PlayerPose != null ? (float[])d.PlayerPose.Clone() : new float[0];
+                g.OxygenSec = d.OxygenSec;
+                g.SelectedTool = d.SelectedTool;
+                g.TutorialFlags = d.TutorialFlags;
 
                 g.PlaySeconds = d.PlaySeconds;
                 g.RefreshStats();

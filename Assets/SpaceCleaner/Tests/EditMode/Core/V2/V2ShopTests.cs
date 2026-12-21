@@ -1,3 +1,7 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using SpaceCleaner.Core.V2;
@@ -10,12 +14,13 @@ namespace SpaceCleaner.Tests.Core.V2
         [Test]
         public void Furnace_HasExactlyOneBranch_TheYield_WithFiveToTenLevels()
         {
-            // V2.1 owner decision: no speed, capacity, queue or fuel-output upgrades exist anywhere in the catalog.
+            // owner decision: no speed, capacity, queue or fuel-output upgrades exist anywhere in the catalog
             var c = V2ShopCatalog.CreateDefault();
             var furnace = c.Items.Where(x => x.Category == V2ShopCategory.Furnace).ToList();
             Assert.That(furnace.Select(x => x.Id), Is.EqualTo(new[] { "furnace_yield" }));
             int levelsInclBase = furnace[0].MaxLevel + 1;
             Assert.That(levelsInclBase, Is.InRange(5, 10));
+            Assert.That(furnace[0].Effects[furnace[0].MaxLevel - 1][0].Value, Is.EqualTo(60000), "x1 … x6");
             foreach (var it in c.Items)
             {
                 foreach (var level in it.Effects)
@@ -28,20 +33,76 @@ namespace SpaceCleaner.Tests.Core.V2
                 }
             }
 
-            Assert.That(System.Enum.GetNames(typeof(V2Stat)).Where(n => n.StartsWith("Furnace")), Is.EqualTo(new[] { "FurnaceCreditBp" }));
+            Assert.That(Enum.GetNames(typeof(V2Stat)).Where(n => n.StartsWith("Furnace")), Is.EqualTo(new[] { "FurnaceCreditBp" }));
             Assert.That(c.Find("furnace_fuel"), Is.Null);
             Assert.That(c.Find("furnace_speed"), Is.Null);
             Assert.That(c.Find("furnace_capacity"), Is.Null);
         }
 
         [Test]
-        public void Oxygen_HasThreeLevels_BuoysExist_AndMaxDroneRadiusCoversTheWholeField()
+        public void FiveTools_ThreeDroneTypes_BuoysAndContainers_NoCutterHarpoonWinchOrDismantler()
         {
             var c = V2ShopCatalog.CreateDefault();
+            foreach (var id in new[] { "magnet", "net", "gravity", "grabber" })
+            {
+                var it = c.Find(id);
+                Assert.That(it, Is.Not.Null, id);
+                Assert.That(it.Category, Is.EqualTo(V2ShopCategory.Tools));
+            }
+
+            // the Robo Hand is owned from the start: one object per click, small objects
+            var start = V2StatBlock.Start();
+            Assert.That(start.Size(V2Stat.HandMaxSize), Is.EqualTo(V2SizeClass.Small));
+            Assert.That(start[V2Stat.MagnetUnlocked] + start[V2Stat.NetUnlocked] + start[V2Stat.GravityUnlocked] + start[V2Stat.GrabberUnlocked], Is.EqualTo(0));
+
+            int Max(string id, V2Stat s) => (int)c.Find(id).Effects[c.Find(id).MaxLevel - 1].First(e => e.Stat == s).Value;
+            Assert.That(Max("collector_count", V2Stat.CollectorCount), Is.EqualTo(12));
+            Assert.That(Max("transporter_count", V2Stat.TransporterCount), Is.EqualTo(8));
+            Assert.That(Max("heavy_count", V2Stat.HeavyCount), Is.EqualTo(5));
+            Assert.That(Max("buoy_count", V2Stat.BuoyCount), Is.EqualTo(6));
+            Assert.That(Max("container_count", V2Stat.ContainerCount), Is.EqualTo(6));
             Assert.That(c.Find("oxygen").MaxLevel, Is.EqualTo(3));
-            Assert.That(c.Find("buoy_count"), Is.Not.Null);
+
+            foreach (var it in c.Items)
+            {
+                string all = (it.Id + " " + it.NameEn + " " + it.NameRu).ToLowerInvariant();
+                foreach (var banned in new[] { "cutter", "резак", "harpoon", "гарпун", "winch", "лебёдк", "лебедк", "dismantl", "демонтаж" })
+                {
+                    Assert.That(all, Does.Not.Contain(banned), it.Id);
+                }
+            }
+
+            foreach (var n in Enum.GetNames(typeof(V2Stat)))
+            {
+                Assert.That(n, Does.Not.Contain("Cutter").And.Not.Contain("Dismantler").And.Not.Contain("Liter"), n);
+            }
+        }
+
+        [Test]
+        public void Capacities_AreInPieces_NoLitresInAnyName()
+        {
+            var c = V2ShopCatalog.CreateDefault();
+            foreach (var it in c.Items)
+            {
+                string names = (it.NameEn + " " + it.NameRu).ToLowerInvariant();
+                Assert.That(names, Does.Not.Contain("литр").And.Not.Contain("liter").And.Not.Contain("litre").And.Not.Contain(" л").And.Not.Contain("объём"),
+                    it.Id);
+            }
+
+            var s = V2StatBlock.Start();
+            foreach (var stat in new[] { V2Stat.BackpackCap, V2Stat.GravityCapacity, V2Stat.GrabberCapacity, V2Stat.BuoyCapacity, V2Stat.ContainerCapacity,
+                         V2Stat.CollectorCapacity, V2Stat.TransporterCapacity, V2Stat.HeavyCapacity })
+            {
+                Assert.That(s[stat], Is.EqualTo(Math.Floor(s[stat])), stat + " is a whole number of pieces");
+            }
+        }
+
+        [Test]
+        public void MaxDroneRadius_CoversTheWholeField_ForEveryType()
+        {
+            var c = V2ShopCatalog.CreateDefault();
             double reach = V2FieldConfig.Default().MaxDistanceFromShipM;
-            foreach (var id in new[] { "collector_radius", "dismantler_radius" })
+            foreach (var id in new[] { "collector_radius", "heavy_radius", "transporter_radius" })
             {
                 var it = c.Find(id);
                 double max = it.Effects[it.MaxLevel - 1][0].Value;
@@ -61,11 +122,15 @@ namespace SpaceCleaner.Tests.Core.V2
                 Assert.That(s.RareCount[1] + s.RareCount[2] + s.RareCount[3] + s.RareCount[4], Is.EqualTo(750));
                 Assert.That(s.TotalFuelMilli, Is.GreaterThanOrEqualTo(w.ResolveFuelTankCapacityMilli()), "burning everything always fills the tank");
                 Assert.That(s.TotalRareBonusCents, Is.EqualTo((480L * 250 + 195L * 600 + 67L * 2000 + 8L * 15000) * 100));
+                Assert.That(s.SizeCount, Is.EqualTo(new[] { 62000, 36000, 1800, 200 }), "size classes follow the categories");
+                Assert.That(s.MetalCount, Is.InRange(60000, 72000), "about two thirds of the field is metal");
             }
 
             Assert.That(V2WorldConfig.Default().ResolveFuelTankCapacityMilli(), Is.EqualTo(123_000_000L), "123 000 units");
             Assert.That(V2WorldConfig.Default().FuelLowerBoundMilli(), Is.EqualTo(123_840_000L), "guaranteed minimum 123 840 units");
         }
+
+        private static bool LowerIsBetter(V2Stat s) => s == V2Stat.HandCooldownSec || s == V2Stat.NetCooldownSec || s == V2Stat.GrabberCycleSec || s == V2Stat.HeavyCycleSec;
 
         [Test]
         public void EveryStatLevel_IsAnImprovement()
@@ -91,8 +156,7 @@ namespace SpaceCleaner.Tests.Core.V2
                     foreach (var e in it.Effects[l])
                     {
                         double a = prev[e.Stat], b = next[e.Stat];
-                        bool lowerIsBetter = e.Stat == V2Stat.HandGrabSec || e.Stat == V2Stat.CutterCooldownSec;
-                        better |= lowerIsBetter ? b < a || (a == 0 && b > 0) : b > a;
+                        better |= LowerIsBetter(e.Stat) ? b < a : b > a;
                     }
 
                     Assert.That(better, Is.True, it.Id + " L" + (l + 1));
@@ -101,15 +165,19 @@ namespace SpaceCleaner.Tests.Core.V2
         }
 
         [Test]
-        public void Catalog_PricesAreStrictlyIncreasing_AndEffectsMatchLevels()
+        public void Catalog_PricesAreStrictlyIncreasing_AndEffectsMatchLevels_ForEveryVariant()
         {
-            var c = V2ShopCatalog.CreateDefault();
-            foreach (var it in c.Items)
+            foreach (var v in V2CatalogModel.Variants())
             {
-                Assert.That(it.Effects.Count, Is.EqualTo(it.Prices.Length), it.Id);
-                for (int i = 1; i < it.Prices.Length; i++)
+                var c = V2ShopCatalog.Create(v);
+                foreach (var it in c.Items)
                 {
-                    Assert.That(it.Prices[i], Is.GreaterThan(it.Prices[i - 1]), it.Id + " L" + (i + 1));
+                    Assert.That(it.Effects.Count, Is.EqualTo(it.Prices.Length), it.Id);
+                    Assert.That(it.MaxLevel, Is.InRange(1, 12), it.Id);
+                    for (int i = 1; i < it.Prices.Length; i++)
+                    {
+                        Assert.That(it.Prices[i], Is.GreaterThan(it.Prices[i - 1]), v.Name + " " + it.Id + " L" + (i + 1));
+                    }
                 }
             }
         }
@@ -120,20 +188,22 @@ namespace SpaceCleaner.Tests.Core.V2
             var c = V2ShopCatalog.CreateDefault();
             var shop = new V2ShopState();
             var wallet = new V2Wallet();
-            Assert.That(c.TryPurchase("carry", shop, wallet), Is.EqualTo(V2PurchaseResult.InsufficientFunds));
-            Assert.That(shop.LevelOf("carry"), Is.EqualTo(0));
+            Assert.That(c.TryPurchase("backpack", shop, wallet), Is.EqualTo(V2PurchaseResult.InsufficientFunds));
+            Assert.That(shop.LevelOf("backpack"), Is.EqualTo(0));
             Assert.That(c.TryPurchase("magnet_power", shop, wallet), Is.Not.EqualTo(V2PurchaseResult.Ok));
             wallet.TryAdd(10_000_00);
+            Assert.That(c.TryPurchase("magnet_power", shop, wallet), Is.EqualTo(V2PurchaseResult.PrerequisiteMissing));
             long before = wallet.CreditsCents;
-            Assert.That(c.TryPurchase("carry", shop, wallet), Is.EqualTo(V2PurchaseResult.Ok));
-            Assert.That(shop.LevelOf("carry"), Is.EqualTo(1));
-            Assert.That(wallet.CreditsCents, Is.EqualTo(before - c.Items.Single(x => x.Id == "carry").Prices[0] * 100));
+            Assert.That(c.TryPurchase("backpack", shop, wallet), Is.EqualTo(V2PurchaseResult.Ok));
+            Assert.That(shop.LevelOf("backpack"), Is.EqualTo(1));
+            Assert.That(wallet.CreditsCents, Is.EqualTo(before - c.Find("backpack").Prices[0] * 100));
+            Assert.That(c.BuildStats(shop)[V2Stat.BackpackCap], Is.EqualTo(15));
         }
 
         [Test]
         public void Catalog_NoItemRequiresADebrisCategory()
         {
-            // Plan rule: progression must not depend on collecting a specific debris category.
+            // progression must not depend on collecting a specific debris category
             var c = V2ShopCatalog.CreateDefault();
             foreach (var it in c.Items.Where(x => x.RequiresItem != null))
             {
@@ -141,38 +211,125 @@ namespace SpaceCleaner.Tests.Core.V2
             }
         }
 
-        [Test]
-        public void Sim_IsDeterministic_AndFinishesInTargetBand()
-        {
-            var world = V2WorldConfig.Default(1UL);
-            var summary = V2WorldGenerator.Summarize(V2WorldGenerator.Generate(world), world);
-            var cfg = new V2SimConfig { RunSeed = 1 };
-            var a = new V2EconomySim(world, summary, V2ShopCatalog.CreateDefault(), cfg).Run();
-            var b = new V2EconomySim(world, summary, V2ShopCatalog.CreateDefault(), cfg).Run();
-            Assert.That(a.Finished, Is.True);
-            Assert.That(b.FinishMinutes, Is.EqualTo(a.FinishMinutes), "deterministic");
+        // ---------------- single source: the exported tables must match the Core data ----------------
 
-            // V2.1 targets for the "normal" player of the Economy Lab, as medians over nine worlds (one seed can be an outlier)
-            var fin = new System.Collections.Generic.List<double>();
-            var first = new System.Collections.Generic.List<double>();
-            var drone = new System.Collections.Generic.List<double>();
-            var auto = new System.Collections.Generic.List<double>();
-            var lastBuy = new System.Collections.Generic.List<double>();
-            for (ulong s = 1000; s < 1009; s++)
+        private static string FindRepoFile(string relative)
+        {
+            foreach (var start in new[] { Directory.GetCurrentDirectory(), AppContext.BaseDirectory })
             {
-                var w = V2WorldConfig.Default(s);
-                var sum = V2WorldGenerator.Summarize(V2WorldGenerator.Generate(w), w);
-                var r = new V2EconomySim(w, sum, V2ShopCatalog.CreateDefault(),
-                    new V2SimConfig { RunSeed = s, Strategy = "greedy", PlayerSkill = 0.9, Theta = 0.8, PatienceSec = 120, ShopVisitSec = 20 }).Run();
-                Assert.That(r.Finished, Is.True, "no economic dead end on seed " + s);
-                fin.Add(r.FinishMinutes);
-                first.Add(r.FirstPurchaseMin);
-                drone.Add(r.FirstCollectorMin);
-                auto.Add(r.AutomationShareLastHour);
-                lastBuy.Add(r.LastPurchaseProgressPercent);
+                string d = start;
+                while (d != null)
+                {
+                    string p = Path.Combine(d, relative);
+                    if (File.Exists(p))
+                    {
+                        return p;
+                    }
+
+                    d = Path.GetDirectoryName(d);
+                }
             }
 
-            double Med(System.Collections.Generic.List<double> v) => v.OrderBy(x => x).ElementAt(v.Count / 2);
+            return null;
+        }
+
+        [Test]
+        public void ExportedCatalogTable_MatchesTheCoreCatalog_ForEveryVariantPriceAndEffect()
+        {
+            // docs/economy/v22_catalog.csv feeds the XLSX model; it is generated from V2CatalogData by the EconomySim "export" mode.
+            string path = FindRepoFile(Path.Combine("docs", "economy", "v22_catalog.csv"));
+            Assert.That(path, Is.Not.Null, "docs/economy/v22_catalog.csv is missing: run `dotnet run --project Tools/DotNet/EconomySim -- export`");
+            var rows = File.ReadAllLines(path).Skip(1).Where(l => l.Length > 0).Select(SplitCsv).ToList();
+            var expected = new List<string>();
+            foreach (var v in V2CatalogModel.Variants())
+            {
+                foreach (var it in V2ShopCatalog.Create(v).Items)
+                {
+                    for (int l = 0; l < it.MaxLevel; l++)
+                    {
+                        string fx = string.Join(";", it.Effects[l].Select(e => e.Stat + "=" + e.Value.ToString("0.###", CultureInfo.InvariantCulture)));
+                        expected.Add(string.Join("|", V2CatalogData.Version, v.Name, it.Id, l + 1, it.Prices[l], fx));
+                    }
+                }
+            }
+
+            var actual = rows.Select(r => string.Join("|", r[0], r[1], r[2], r[7], r[8], r[10])).ToList();
+            Assert.That(actual, Is.EqualTo(expected), "the exported table is stale: re-run the export after changing V2CatalogData / V2CatalogModel");
+        }
+
+        private static string[] SplitCsv(string line)
+        {
+            var cells = new List<string>();
+            var cur = new System.Text.StringBuilder();
+            bool quoted = false;
+            for (int i = 0; i < line.Length; i++)
+            {
+                char ch = line[i];
+                if (quoted)
+                {
+                    if (ch == '"' && i + 1 < line.Length && line[i + 1] == '"')
+                    {
+                        cur.Append('"');
+                        i++;
+                    }
+                    else if (ch == '"')
+                    {
+                        quoted = false;
+                    }
+                    else
+                    {
+                        cur.Append(ch);
+                    }
+                }
+                else if (ch == '"')
+                {
+                    quoted = true;
+                }
+                else if (ch == ',')
+                {
+                    cells.Add(cur.ToString());
+                    cur.Clear();
+                }
+                else
+                {
+                    cur.Append(ch);
+                }
+            }
+
+            cells.Add(cur.ToString());
+            return cells.ToArray();
+        }
+
+        // ---------------- economy targets (model, not a playtest) ----------------
+
+        [Test]
+        public void Sim_IsDeterministic_HasNoDeadEnd_AndTheNormalPlayerMeetsTheTargets()
+        {
+            var cat = V2ShopCatalog.CreateDefault();
+            var a = V2EconomySim.Run(cat, V2SimStrategy.Normal, 1000);
+            var b = V2EconomySim.Run(V2ShopCatalog.CreateDefault(), V2SimStrategy.Normal, 1000);
+            Assert.That(a.Finished, Is.True, a.DeadEndReason);
+            Assert.That(b.FinishMinutes, Is.EqualTo(a.FinishMinutes), "deterministic");
+            Assert.That(b.CreditsEarned, Is.EqualTo(a.CreditsEarned), "deterministic");
+
+            var fin = new List<double>();
+            var first = new List<double>();
+            var drone = new List<double>();
+            var auto = new List<double>();
+            var lastBuy = new List<double>();
+            for (ulong s = 1001; s < 1006; s++)
+            {
+                var r = V2EconomySim.Run(V2ShopCatalog.CreateDefault(), V2SimStrategy.Normal, s);
+                Assert.That(r.Finished, Is.True, "no economic dead end on seed " + s + ": " + r.DeadEndReason);
+                Assert.That(r.ManualOriginals + r.AutomatedOriginals, Is.EqualTo(100000), "every original attributed exactly once");
+                fin.Add(r.FinishMinutes);
+                first.Add(r.FirstPurchaseMinutes);
+                drone.Add(r.CollectorMinutes);
+                auto.Add(r.LateAutomationShare);
+                lastBuy.Add(r.LastPurchaseClearedPercent);
+            }
+
+            double Med(List<double> v) => v.OrderBy(x => x).ElementAt(v.Count / 2);
             Assert.That(Med(fin), Is.InRange(240.0, 360.0), "4–6 h");
             Assert.That(Med(first), Is.InRange(3.0, 5.0), "first purchase 3–5 min");
             Assert.That(Med(drone), Is.InRange(45.0, 60.0), "first drone 45–60 min");

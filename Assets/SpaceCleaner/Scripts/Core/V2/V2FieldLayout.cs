@@ -3,13 +3,26 @@ using System.Collections.Generic;
 
 namespace SpaceCleaner.Core.V2
 {
-    /// <summary>Geometry of the single continuous junk field. The mother ship sits at the origin; the field extends along +X.</summary>
+    /// <summary>
+    /// Geometry of the single continuous junk field. V2.2: the mother ship sits at the CENTRE (the origin of field coordinates);
+    /// the field is a box centred on it with a small clear sphere around the hull (free exit, furnace, camera, drones).
+    /// </summary>
     public sealed class V2FieldConfig
     {
-        /// <summary>Depth of the field away from the ship (x from 0 to LengthM).</summary>
-        public float LengthM = 300f;
-        public float WidthM = 160f;
-        public float HeightM = 160f;
+        /// <summary>Extent along x (from -LengthM/2 to +LengthM/2).</summary>
+        public float LengthM = 230f;
+        public float WidthM = 230f;
+        public float HeightM = 145f;
+        /// <summary>V2.2: no debris cell centre lies within this distance of the ship centre (the origin).</summary>
+        public float ClearRadiusM = 30f;
+        /// <summary>Radius of the hull itself around the origin: drones route around it, never through it.</summary>
+        public float HullRadiusM = 19f;
+        /// <summary>Furnace intake in field coordinates (outside the hull; drones deliver here).</summary>
+        public float FurnaceX = 15.6f, FurnaceY = 11f, FurnaceZ = -1.2f;
+
+        public float MinX => -LengthM * 0.5f;
+        public float MinY => -WidthM * 0.5f;
+        public float MinZ => -HeightM * 0.5f;
         /// <summary>Spatial hash chunk edge (used for neighbour queries, drone search and render streaming).</summary>
         public float ChunkM = 20f;
         /// <summary>Bounding-sphere radius is clamped to this share of half a cell so neighbours can never overlap.</summary>
@@ -21,9 +34,12 @@ namespace SpaceCleaner.Core.V2
 
         /// <summary>
         /// Upper bound of the distance from the ship (the origin) to any point of the field, for ANY seed:
-        /// placement never leaves the box [0, L] x [-W/2, W/2] x [-H/2, H/2]. The largest drone radius must reach it.
+        /// placement never leaves the centred box. The largest drone radius must reach it.
         /// </summary>
-        public double MaxDistanceFromShipM => Math.Sqrt((double)LengthM * LengthM + WidthM * WidthM / 4.0 + HeightM * HeightM / 4.0);
+        public double MaxDistanceFromShipM => Math.Sqrt(LengthM * LengthM / 4.0 + WidthM * WidthM / 4.0 + HeightM * HeightM / 4.0);
+
+        /// <summary>Share of the field volume kept free around the ship (the clear sphere).</summary>
+        public double ClearShare => 4.0 / 3.0 * Math.PI * ClearRadiusM * ClearRadiusM * ClearRadiusM / Volume;
 
         public IReadOnlyList<string> Validate(int count)
         {
@@ -120,12 +136,12 @@ namespace SpaceCleaner.Core.V2
                 throw new ArgumentException("Invalid field config: " + string.Join("; ", errs));
             }
 
-            // Cell grid with at least n cells, each cell as close to cubic as possible.
-            double edge = Math.Pow(cfg.Volume / n, 1.0 / 3.0);
+            // Cell grid with at least n FREE cells (outside the clear sphere around the ship), each cell as close to cubic as possible.
+            double edge = Math.Pow(cfg.Volume * (1.0 - Math.Min(0.9, cfg.ClearShare)) / n, 1.0 / 3.0);
             int nx = Math.Max(1, (int)Math.Floor(cfg.LengthM / edge));
             int ny = Math.Max(1, (int)Math.Floor(cfg.WidthM / edge));
             int nz = Math.Max(1, (int)Math.Floor(cfg.HeightM / edge));
-            while ((long)nx * ny * nz < n)
+            while (FreeCells(cfg, nx, ny, nz) < n)
             {
                 // grow the axis whose cell is currently the biggest
                 float ex = cfg.LengthM / nx, ey = cfg.WidthM / ny, ez = cfg.HeightM / nz;
@@ -144,16 +160,21 @@ namespace SpaceCleaner.Core.V2
             }
 
             float cex = cfg.LengthM / nx, cey = cfg.WidthM / ny, cez = cfg.HeightM / nz;
-            long cells = (long)nx * ny * nz;
 
-            // Choose n distinct cells without bias, then assign them to IDs in shuffled order
+            // Choose n distinct free cells without bias, then assign them to IDs in shuffled order
             // (the assignment order is independent from category/rarity, so everything is mixed).
-            var order = new int[cells];
-            for (int i = 0; i < cells; i++)
+            var free = new List<int>(n + n / 8);
+            long all = (long)nx * ny * nz;
+            for (int c = 0; c < all; c++)
             {
-                order[i] = i;
+                if (!CellCleared(cfg, nx, ny, nz, c))
+                {
+                    free.Add(c);
+                }
             }
 
+            int cells = free.Count;
+            var order = free.ToArray();
             var rng = DeterministicRandom.Derive(world.Seed, CellSalt);
             for (int i = 0; i < n; i++)
             {
@@ -183,14 +204,44 @@ namespace SpaceCleaner.Core.V2
                 }
 
                 var j = DeterministicRandom.Derive(world.Seed, JitterSalt + (ulong)id);
-                xs[id] = Place(ix, cex, r, (float)j.NextDouble());
-                ys[id] = Place(iy, cey, r, (float)j.NextDouble()) - cfg.WidthM * 0.5f;
-                zs[id] = Place(iz, cez, r, (float)j.NextDouble()) - cfg.HeightM * 0.5f;
+                xs[id] = Place(ix, cex, r, (float)j.NextDouble()) + cfg.MinX;
+                ys[id] = Place(iy, cey, r, (float)j.NextDouble()) + cfg.MinY;
+                zs[id] = Place(iz, cez, r, (float)j.NextDouble()) + cfg.MinZ;
                 rs[id] = r;
             }
 
             return new V2FieldLayout(cfg, n, (float)Math.Pow((double)cex * cey * cez, 1.0 / 3.0), nx, ny, nz, xs, ys, zs, rs);
         }
+
+        /// <summary>True when the cell centre lies inside the clear sphere around the ship (no debris there).</summary>
+        private static bool CellCleared(V2FieldConfig cfg, int nx, int ny, int nz, long cell)
+        {
+            long ix = cell % nx, iy = cell / nx % ny, iz = cell / ((long)nx * ny);
+            double cx = cfg.MinX + (ix + 0.5) * cfg.LengthM / nx;
+            double cy = cfg.MinY + (iy + 0.5) * cfg.WidthM / ny;
+            double cz = cfg.MinZ + (iz + 0.5) * cfg.HeightM / nz;
+            // the cell's own half diagonal keeps whole cells (and so every object) outside the sphere
+            double half = 0.5 * Math.Sqrt(Math.Pow(cfg.LengthM / nx, 2) + Math.Pow(cfg.WidthM / ny, 2) + Math.Pow(cfg.HeightM / nz, 2));
+            double r = cfg.ClearRadiusM + half;
+            return cx * cx + cy * cy + cz * cz < r * r;
+        }
+
+        private static long FreeCells(V2FieldConfig cfg, int nx, int ny, int nz)
+        {
+            long all = (long)nx * ny * nz, cleared = 0;
+            for (long c = 0; c < all; c++)
+            {
+                if (CellCleared(cfg, nx, ny, nz, c))
+                {
+                    cleared++;
+                }
+            }
+
+            return all - cleared;
+        }
+
+        /// <summary>Distance from the ship centre (the origin of field coordinates).</summary>
+        public float DistanceFromShip(int id) => (float)Math.Sqrt((double)X[id] * X[id] + (double)Y[id] * Y[id] + (double)Z[id] * Z[id]);
 
         public static float RadiusFromLiters(int liters)
         {
@@ -207,9 +258,9 @@ namespace SpaceCleaner.Core.V2
 
         public int ChunkIndex(float x, float y, float z)
         {
-            int ix = Clamp((int)(x / Config.ChunkM), _cx);
-            int iy = Clamp((int)((y + Config.WidthM * 0.5f) / Config.ChunkM), _cy);
-            int iz = Clamp((int)((z + Config.HeightM * 0.5f) / Config.ChunkM), _cz);
+            int ix = Clamp((int)((x - Config.MinX) / Config.ChunkM), _cx);
+            int iy = Clamp((int)((y - Config.MinY) / Config.ChunkM), _cy);
+            int iz = Clamp((int)((z - Config.MinZ) / Config.ChunkM), _cz);
             return (iz * _cy + iy) * _cx + ix;
         }
 
@@ -235,18 +286,19 @@ namespace SpaceCleaner.Core.V2
             int iy = chunk / _cx % _cy;
             int iz = chunk / (_cx * _cy);
             size = Config.ChunkM;
-            minX = ix * size;
-            minY = iy * size - Config.WidthM * 0.5f;
-            minZ = iz * size - Config.HeightM * 0.5f;
+            minX = ix * size + Config.MinX;
+            minY = iy * size + Config.MinY;
+            minZ = iz * size + Config.MinZ;
         }
 
         /// <summary>Calls <paramref name="visit"/> for every ID whose centre lies within <paramref name="radius"/> of the point.</summary>
         public void QuerySphere(float px, float py, float pz, float radius, Action<int> visit)
         {
             float cm = Config.ChunkM;
-            int x0 = Clamp((int)((px - radius) / cm), _cx), x1 = Clamp((int)((px + radius) / cm), _cx);
-            int y0 = Clamp((int)((py - radius + Config.WidthM * 0.5f) / cm), _cy), y1 = Clamp((int)((py + radius + Config.WidthM * 0.5f) / cm), _cy);
-            int z0 = Clamp((int)((pz - radius + Config.HeightM * 0.5f) / cm), _cz), z1 = Clamp((int)((pz + radius + Config.HeightM * 0.5f) / cm), _cz);
+            float ox = Config.MinX, oy = Config.MinY, oz = Config.MinZ;
+            int x0 = Clamp((int)Math.Floor((px - radius - ox) / cm), _cx), x1 = Clamp((int)Math.Floor((px + radius - ox) / cm), _cx);
+            int y0 = Clamp((int)Math.Floor((py - radius - oy) / cm), _cy), y1 = Clamp((int)Math.Floor((py + radius - oy) / cm), _cy);
+            int z0 = Clamp((int)Math.Floor((pz - radius - oz) / cm), _cz), z1 = Clamp((int)Math.Floor((pz + radius - oz) / cm), _cz);
             float r2 = radius * radius;
             for (int z = z0; z <= z1; z++)
             {
@@ -269,16 +321,111 @@ namespace SpaceCleaner.Core.V2
             }
         }
 
+        // ---- V2.2 live index: free (InWorld) originals per chunk and size class, kept by the ledger's presence hook ----
+
+        private int[] _alive;
+        private int[] _chunkOf;
+        private V2Ledger _ledger;
+
+        /// <summary>
+        /// Binds the per-chunk count of free originals to a ledger (rebuilt from its current states; call again after a load).
+        /// Searches then skip chunks that hold nothing free, which keeps late-game drone searches cheap.
+        /// </summary>
+        public void BindLedger(V2Ledger ledger)
+        {
+            if (_ledger != null)
+            {
+                _ledger.FieldPresenceChanged -= OnPresence;
+            }
+
+            _ledger = ledger;
+            if (ledger == null)
+            {
+                _alive = null;
+                return;
+            }
+
+            if (_chunkOf == null)
+            {
+                _chunkOf = new int[Count];
+                for (int i = 0; i < Count; i++)
+                {
+                    _chunkOf[i] = ChunkIndex(X[i], Y[i], Z[i]);
+                }
+            }
+
+            _alive = new int[ChunkCount * 4];
+            for (int i = 0; i < Count && i < ledger.OriginalCount; i++)
+            {
+                if (ledger.StateOf(i) == V2PieceState.InWorld)
+                {
+                    _alive[_chunkOf[i] * 4 + (int)ledger.SizeOf(i)]++;
+                }
+            }
+
+            ledger.FieldPresenceChanged += OnPresence;
+        }
+
+        private void OnPresence(int piece, bool free)
+        {
+            if (_alive != null && piece < Count)
+            {
+                _alive[_chunkOf[piece] * 4 + (int)_ledger.SizeOf(piece)] += free ? 1 : -1;
+            }
+        }
+
+        /// <summary>Free originals of the size range in a chunk (-1 when no ledger is bound).</summary>
+        public int AliveIn(int chunk, V2SizeClass min = V2SizeClass.Small, V2SizeClass max = V2SizeClass.Huge)
+        {
+            if (_alive == null)
+            {
+                return -1;
+            }
+
+            int n = 0;
+            for (int s = (int)min; s <= (int)max; s++)
+            {
+                n += _alive[chunk * 4 + s];
+            }
+
+            return n;
+        }
+
+        /// <summary>Free originals left in the whole field per size class (index = (int)V2SizeClass); null when unbound.</summary>
+        public int[] AliveBySize()
+        {
+            if (_alive == null)
+            {
+                return null;
+            }
+
+            var r = new int[4];
+            for (int i = 0; i < _alive.Length; i++)
+            {
+                r[i & 3] += _alive[i];
+            }
+
+            return r;
+        }
+
         /// <summary>Nearest ID to a point among those accepted by <paramref name="accept"/> (-1 if none within maxRadius).</summary>
-        public int Nearest(float px, float py, float pz, float maxRadius, Func<int, bool> accept)
+        public int Nearest(float px, float py, float pz, float maxRadius, Func<int, bool> accept) =>
+            Nearest(px, py, pz, maxRadius, accept, V2SizeClass.Small, V2SizeClass.Huge);
+
+        /// <summary>
+        /// Nearest ID within <paramref name="maxRadius"/> accepted by <paramref name="accept"/>. With a bound ledger, chunks holding no
+        /// free original of the size range [min, max] are skipped without looking at their items.
+        /// </summary>
+        public int Nearest(float px, float py, float pz, float maxRadius, Func<int, bool> accept, V2SizeClass min, V2SizeClass max)
         {
             // V2.1 (M8): inlined chunk walk, no per-call closure allocation (drones and buoys call this often)
             int best = -1;
             float bestD = maxRadius * maxRadius;
             float cm = Config.ChunkM;
-            int x0 = Clamp((int)((px - maxRadius) / cm), _cx), x1 = Clamp((int)((px + maxRadius) / cm), _cx);
-            int y0 = Clamp((int)((py - maxRadius + Config.WidthM * 0.5f) / cm), _cy), y1 = Clamp((int)((py + maxRadius + Config.WidthM * 0.5f) / cm), _cy);
-            int z0 = Clamp((int)((pz - maxRadius + Config.HeightM * 0.5f) / cm), _cz), z1 = Clamp((int)((pz + maxRadius + Config.HeightM * 0.5f) / cm), _cz);
+            float ox = Config.MinX, oy = Config.MinY, oz = Config.MinZ;
+            int x0 = Clamp((int)Math.Floor((px - maxRadius - ox) / cm), _cx), x1 = Clamp((int)Math.Floor((px + maxRadius - ox) / cm), _cx);
+            int y0 = Clamp((int)Math.Floor((py - maxRadius - oy) / cm), _cy), y1 = Clamp((int)Math.Floor((py + maxRadius - oy) / cm), _cy);
+            int z0 = Clamp((int)Math.Floor((pz - maxRadius - oz) / cm), _cz), z1 = Clamp((int)Math.Floor((pz + maxRadius - oz) / cm), _cz);
             for (int z = z0; z <= z1; z++)
             {
                 for (int y = y0; y <= y1; y++)
@@ -286,6 +433,21 @@ namespace SpaceCleaner.Core.V2
                     for (int x = x0; x <= x1; x++)
                     {
                         int c = (z * _cy + y) * _cx + x;
+                        if (_alive != null && AliveIn(c, min, max) == 0)
+                        {
+                            continue; // nothing free of that size here
+                        }
+
+                        // the chunk's closest point is farther than the best hit: skip it
+                        float cx0 = ox + x * cm, cy0 = oy + y * cm, cz0 = oz + z * cm;
+                        float qx = px < cx0 ? cx0 - px : px > cx0 + cm ? px - cx0 - cm : 0f;
+                        float qy = py < cy0 ? cy0 - py : py > cy0 + cm ? py - cy0 - cm : 0f;
+                        float qz = pz < cz0 ? cz0 - pz : pz > cz0 + cm ? pz - cz0 - cm : 0f;
+                        if (qx * qx + qy * qy + qz * qz > bestD)
+                        {
+                            continue;
+                        }
+
                         for (int k = _chunkStart[c]; k < _chunkStart[c + 1]; k++)
                         {
                             int id = _chunkItems[k];
@@ -368,14 +530,24 @@ namespace SpaceCleaner.Core.V2
             rep.NnP50M = nn[(int)(0.50 * (n - 1))];
             rep.NnP95M = nn[(int)(0.95 * (n - 1))];
 
-            // chunk occupancy (only chunks that intersect the field volume, all chunks here)
-            int cc = f.ChunkCount;
-            var occ = new double[cc];
-            for (int c = 0; c < cc; c++)
+            // chunk occupancy over the interior chunks: fully inside the box and fully outside the clear zone (edge chunks and the
+            // chunks around the ship are partial by construction, they say nothing about how even the field is)
+            var interior = new List<double>();
+            var cfg = f.Config;
+            for (int c = 0; c < f.ChunkCount; c++)
             {
-                occ[c] = f.ChunkSize(c);
+                f.ChunkBounds(c, out float x0, out float y0, out float z0, out float s);
+                bool inside = x0 + s <= cfg.MinX + cfg.LengthM + 1e-3f && y0 + s <= cfg.MinY + cfg.WidthM + 1e-3f && z0 + s <= cfg.MinZ + cfg.HeightM + 1e-3f;
+                float qx = Math.Max(0, Math.Max(x0, -(x0 + s))), qy = Math.Max(0, Math.Max(y0, -(y0 + s))), qz = Math.Max(0, Math.Max(z0, -(z0 + s)));
+                bool clearOfShip = Math.Sqrt(qx * qx + qy * qy + qz * qz) > cfg.ClearRadiusM + f.CellEdge;
+                if (inside && clearOfShip)
+                {
+                    interior.Add(f.ChunkSize(c));
+                }
             }
 
+            var occ = interior.Count > 0 ? interior.ToArray() : new double[] { 0 };
+            int cc = occ.Length;
             Array.Sort(occ);
             double s2 = 0;
             for (int c = 0; c < cc; c++)

@@ -12,9 +12,10 @@ using Object = UnityEngine.Object;
 namespace SpaceCleaner.Tests.PlayMode
 {
     /// <summary>
-    /// V2 in the real Unity runtime (built by V2WorldBuilder, the code path of the V2 scene): the single 100k field,
-    /// the hand → furnace → credits + fuel loop, the slow path for big junk, oxygen loss, the V2 save profile and the
-    /// two-condition ending with a new run. Saves go to a temporary folder; the legacy save is never involved.
+    /// V2.2 in the real Unity runtime (built by V2WorldBuilder, the code path of the V2 scene): the ship in the centre of the
+    /// 100k field, the original Robo Hand gloves and the V1 HUD, one-click pickup, five tools, the furnace interaction, drones,
+    /// buoys, containers, saves with cargo and the ending. Saves go to a temporary folder; the legacy and V2.1 saves are never
+    /// involved. These are INTEGRATION tests (they may place the player and call game methods); the realistic run is the autoplayer.
     /// </summary>
     public sealed class V2PlayTests
     {
@@ -25,7 +26,7 @@ namespace SpaceCleaner.Tests.PlayMode
         [SetUp]
         public void SetUp()
         {
-            _dir = Path.Combine(Path.GetTempPath(), "space_cleaner_v2_play_" + Guid.NewGuid().ToString("N"));
+            _dir = Path.Combine(Path.GetTempPath(), "space_cleaner_v22_play_" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(_dir);
             V2Root.SaveDirectoryOverride = _dir;
             V2Root.SkipTitle = true;
@@ -45,7 +46,7 @@ namespace SpaceCleaner.Tests.PlayMode
             Time.timeScale = 1f;
             if (Directory.Exists(_dir))
             {
-                Directory.Delete(_dir, true);
+                Directory.Delete(_dir, true); // the test's own temporary folder only
             }
         }
 
@@ -68,23 +69,14 @@ namespace SpaceCleaner.Tests.PlayMode
             }
         }
 
-        /// <summary>Places the eyes <paramref name="distance"/> m from a world point, looking at it.</summary>
-        private void LookAt(Vector3 target, float distance, Vector3 from)
+        private void Place(Vector3 eye, Vector3 lookAt)
         {
-            var dir = (target - from).normalized;
-            var eye = target - dir * distance;
-            float yaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
-            float pitch = -Mathf.Asin(dir.y) * Mathf.Rad2Deg;
-            _root.Player.Teleport(eye - new Vector3(0f, PlayerController.EyeOffset, 0f), yaw, pitch);
+            var dir = (lookAt - eye).normalized;
+            _root.Player.Teleport(eye - new Vector3(0f, PlayerController.EyeOffset, 0f), Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg, -Mathf.Asin(dir.y) * Mathf.Rad2Deg);
             if (!_root.Player.Body.isKinematic)
             {
                 _root.Player.Body.linearVelocity = Vector3.zero;
             }
-        }
-
-        private int NearestPiece(Func<int, bool> accept)
-        {
-            return _root.Field.Nearest(25f, 0f, 0f, 120f, id => _root.IsVisible(id) && accept(id));
         }
 
         private static IEnumerator Until(Func<bool> condition, float realSeconds, string what)
@@ -101,245 +93,242 @@ namespace SpaceCleaner.Tests.PlayMode
             }
         }
 
-        private static readonly Vector3[] Approaches =
+        private int Nearest(Func<int, bool> accept)
         {
-            V2Space.AirlockPosition, new Vector3(0f, 60f, -60f), new Vector3(0f, -60f, -60f), new Vector3(80f, 0f, -60f), new Vector3(-80f, 0f, -60f),
-            new Vector3(0f, 0f, -400f), new Vector3(60f, 60f, -200f), new Vector3(-60f, -60f, -200f),
-        };
+            V2Space.ToField(V2Space.AirlockPosition, out float fx, out float fy, out float fz);
+            return _root.Field.Nearest(fx, fy, fz, 200f, id => _root.IsVisible(id) && accept(id));
+        }
 
-        /// <summary>
-        /// Approaches the piece from a direction where no other piece is in front of it (the aim honestly picks the nearest
-        /// piece along the ray), then holds the hand on it until <paramref name="done"/>.
-        /// </summary>
-        private IEnumerator HoldOnPiece(int piece, Func<bool> done, float realSeconds)
+        /// <summary>Stands <paramref name="distance"/> m from the piece (on the ship side of it) until the crosshair is on it.</summary>
+        private IEnumerator AimAt(int piece, float distance)
         {
             var p = _root.PositionOf(piece);
-            float end = Time.realtimeSinceStartup + realSeconds;
-            int approach = 0;
-            for (; approach < Approaches.Length; approach++)
+            var sides = new[] { (p - V2Space.FieldOrigin).normalized, Vector3.up, Vector3.down, Vector3.left, Vector3.right, Vector3.forward, Vector3.back };
+            foreach (var s in sides)
             {
-                // the near tier refreshes every 0.2 s (real time): give it time to spawn the pieces around the new position
+                var eye = p - s * (distance + _root.RadiusOf(piece));
                 float settle = Time.realtimeSinceStartup + 0.35f;
                 while (Time.realtimeSinceStartup < settle)
                 {
-                    LookAt(p, 1.2f + _root.RadiusOf(piece), Approaches[approach]);
+                    Place(eye, p);
                     yield return null;
                 }
 
                 if (_root.AimPiece == piece)
                 {
-                    break;
+                    yield break;
                 }
             }
 
-            Assert.Less(approach, Approaches.Length, "piece " + piece + " could not be aimed at from any side");
-            _input.Held = new PlayerInputFrame { PrimaryHeld = true };
-            while (!done())
-            {
-                LookAt(p, 1.2f + _root.RadiusOf(piece), Approaches[approach]);
-                if (Time.realtimeSinceStartup > end)
-                {
-                    _input.Held = default;
-                    Assert.Fail("The hand did not finish on piece " + piece + " (aim " + _root.AimPiece + ", work " + _root.WorkProgress + "/" + _root.WorkNeeded + ")");
-                }
-
-                yield return null;
-            }
-
-            _input.Held = default;
+            Assert.Fail("piece " + piece + " could not be aimed at from any side (aim " + _root.AimPiece + ")");
         }
 
+        // ------------------------------------------------------------------ 1–4, 32, 40: start, hands, HUD, compass, centre, no litres
+
         [UnityTest]
-        public IEnumerator World_IsOneField_OfExactly100000Ids_WithoutCapsuleOrLegacyRoot()
+        public IEnumerator NewGame_StartsInTheShipInTheCentre_WithRoboHands_TheV1Hud_TheCompass_AndNoLitres()
         {
             yield return Build();
             Assert.AreEqual(100000, _root.Game.Ledger.OriginalCount);
-            Assert.AreEqual(100000, _root.Field.Count);
             Assert.IsNull(Object.FindAnyObjectByType<GameRoot>(), "V2 never creates the legacy root");
             Assert.IsNull(Object.FindAnyObjectByType<CapsuleVessel>(), "no capsule in V2");
-            Assert.IsNotNull(Object.FindAnyObjectByType<V2ShopTerminal>(), "shop terminal inside the ship");
             Assert.IsNotNull(OxygenZone.FindContaining(_root.Player.Head.position), "the run starts inside the ship's air");
-            Assert.IsNull(OxygenZone.FindContaining(_root.Furnace.transform.position + Vector3.back * 3f), "the furnace intake is outside");
-            Assert.Greater(_root.FieldView.DrawnInstances, 10000, "the field is drawn (instanced far tiers)");
-        }
 
-        [UnityTest]
-        public IEnumerator CoreLoop_HandToFurnace_PaysCreditsAndFuelOnce_ThenShopPurchaseApplies()
-        {
-            yield return Build();
-            int piece = NearestPiece(id => _root.Game.Specs[id].Category == V2Category.SmallDebris);
-            Assert.GreaterOrEqual(piece, 0);
-            yield return HoldOnPiece(piece, () => _root.CargoCount > 0, 30f);
-            Assert.AreEqual(V2PieceState.Carried, _root.Game.Ledger.StateOf(piece));
-            Assert.AreEqual(0, _root.Game.Wallet.TotalEarnedCents, "taking junk pays nothing");
-
-            var intake = _root.Furnace.transform;
-            LookAt(intake.position, 2.4f, intake.position + Vector3.back * 6f);
-            yield return null;
-            yield return null;
-            Assert.IsNotNull(_root.AimInteractable, "the furnace intake is aimable");
-            _input.Press(new PlayerInputFrame { InteractPressed = true });
-            yield return Until(() => _root.CargoCount == 0, 10f, "unloading into the furnace");
-            Assert.AreEqual(1, _root.Game.Ledger.BurnedOriginals, "processed in the same frame as the unload (no queue)");
-            long earned = _root.Game.Wallet.TotalEarnedCents;
-            Assert.AreEqual(_root.Game.Ledger.BaseCreditsOf(piece), earned, "base credits at yield 1.0");
-            Assert.AreEqual(_root.Game.Ledger.BaseFuelOf(piece), _root.Game.Tank.TotalProducedMilli);
-            for (int i = 0; i < 30; i++)
+            // the original first-person gloves (ToolViewModel + EvaHandRig), visible in normal play
+            var vm = Object.FindAnyObjectByType<ToolViewModel>();
+            Assert.IsNotNull(vm, "the Robo Hand view model exists");
+            Place(V2Space.AirlockPosition + new Vector3(0f, 0f, -10f), V2Space.AirlockPosition + new Vector3(0f, 0f, -30f));
+            for (int i = 0; i < 40; i++)
             {
                 yield return null;
             }
 
-            Assert.AreEqual(earned, _root.Game.Wallet.TotalEarnedCents, "paid exactly once");
-
-            // purchases go through the same atomic Core path; an affordable one applies immediately
-            Assert.IsFalse(_root.TryBuy("magnet"), "not affordable yet");
-            Assert.IsTrue(_root.Game.Wallet.TryAdd(100000 * V2Units.CreditCentsPerCredit));
-            Assert.IsTrue(_root.TryBuy("magnet"));
-            Assert.IsTrue(_root.Owns(V2Tool.Magnet));
-            Assert.AreEqual(1, _root.Game.Shop.LevelOf("magnet"));
-        }
-
-        [UnityTest]
-        public IEnumerator HandSlowPath_BreaksASuitSizedLoadOffBigJunk_AndLeavesTheRestInTheField()
-        {
-            yield return Build();
-            Time.timeScale = 6f;
-            int big = NearestPiece(id => _root.Game.Specs[id].Category == V2Category.LargeWreckage);
-            Assert.GreaterOrEqual(big, 0);
-            int liters = _root.Game.Ledger.VolumeLitersOf(big);
-            Assert.Greater(liters, _root.CarryCapacityLiters, "large wreckage is bigger than the starting suit volume");
-            yield return HoldOnPiece(big, () => _root.Game.Ledger.StateOf(big) == V2PieceState.Split, 60f);
-            Time.timeScale = 1f;
-            Assert.AreEqual(V2PieceState.Split, _root.Game.Ledger.StateOf(big));
-            Assert.AreEqual(_root.CarryCapacityLiters, _root.CargoLiters, "exactly the free suit volume");
-            Assert.AreEqual(1, _root.LooseVisible.Count, "the rest floats where the piece was");
-            foreach (int rest in _root.LooseVisible)
+            if (vm.RightRig != null)
             {
-                Assert.AreEqual(liters - _root.CarryCapacityLiters, _root.Game.Ledger.VolumeLitersOf(rest));
-            }
-        }
-
-        [UnityTest]
-        public IEnumerator OxygenLoss_DropsTheCargoBackIntoTheField_AndWakesThePlayerInTheShip()
-        {
-            yield return Build();
-            int piece = NearestPiece(id => _root.Game.Specs[id].Category == V2Category.SmallDebris);
-            yield return HoldOnPiece(piece, () => _root.CargoCount > 0, 30f);
-            _root.Oxygen.SetCurrent(0.001);
-            yield return null;
-            yield return null;
-            Assert.AreEqual(0, _root.CargoCount);
-            Assert.AreEqual(V2PieceState.InWorld, _root.Game.Ledger.StateOf(piece), "nothing is lost");
-            Assert.AreEqual(0, _root.Game.Wallet.TotalEarnedCents, "nothing is paid");
-            Assert.IsNotNull(OxygenZone.FindContaining(_root.Player.Head.position), "respawned inside the ship");
-        }
-
-        [UnityTest]
-        public IEnumerator Save_UsesTheV2ProfileOnly_AndRestoresTheRun()
-        {
-            yield return Build();
-            int piece = NearestPiece(id => _root.Game.Specs[id].Category == V2Category.SmallDebris);
-            Assert.IsTrue(_root.Game.Ledger.TryPickUp(piece, 99));
-            Assert.IsTrue(_root.Game.Deliver(piece, 99));
-            Assert.AreEqual(1, _root.Game.Ledger.BurnedOriginals, "instant: burned in the same call");
-            long credits = _root.Game.Wallet.CreditsCents;
-            ulong seed = _root.Game.World.Seed;
-            Assert.IsTrue(_root.Save());
-            Assert.IsTrue(File.Exists(Path.Combine(_dir, V2SaveStore.DefaultFileName)));
-            Assert.IsFalse(File.Exists(Path.Combine(_dir, "space_cleaner_slot0.sav")), "the legacy save name is never written");
-            Destroy();
-            yield return null;
-            V2Root.SeedOverride = 999UL; // must be ignored: the save wins
-            yield return Build();
-            Assert.AreEqual(seed, _root.Game.World.Seed);
-            Assert.AreEqual(1, _root.Game.Ledger.BurnedOriginals);
-            Assert.AreEqual(credits, _root.Game.Wallet.CreditsCents);
-            Assert.AreEqual(V2PieceState.Burned, _root.Game.Ledger.StateOf(piece));
-        }
-
-        [UnityTest]
-        public IEnumerator Ending_NeedsEveryIdAndAFullTank_PlaysOnce_ThenANewRunUsesANewSeed()
-        {
-            yield return Build();
-            var g = _root.Game;
-            int last = g.Ledger.OriginalCount - 1;
-            for (int id = 0; id < last; id++)
-            {
-                Assert.IsTrue(g.Ledger.TryPickUp(id, 77));
-                Assert.IsTrue(g.Deliver(id, 77));
+                Assert.IsTrue(vm.RightRig.Root.gameObject.activeInHierarchy, "the right glove is shown outside");
             }
 
-            yield return null;
-            Assert.AreEqual(last, g.Ledger.BurnedOriginals, "burning 99 999 ids");
-            Assert.IsTrue(g.Tank.IsFull, "the tank fills without fuel upgrades");
-            Assert.AreEqual(V2EndState.NotReady, g.Endgame.State, "99 999 + full tank is not the end");
-            Assert.IsFalse(_root.TryLaunchHome());
-            Assert.IsTrue(g.Ledger.TryPickUp(last, 77));
-            Assert.IsTrue(g.Deliver(last, 77));
-            yield return Until(() => g.Endgame.State == V2EndState.Ready, 30f, "ready to launch");
-            Assert.IsTrue(_root.TryLaunchHome());
-            Assert.IsFalse(_root.TryLaunchHome(), "the launch happens once");
-            Assert.IsTrue(_root.CutsceneRunning);
-            yield return Until(() => _root.ResultOpen, 40f, "the cutscene and the result screen");
-            Assert.AreEqual(100000, _root.Result.IdsBurned);
-            Assert.Greater(_root.Result.OverflowCreditsCents, 0, "surplus fuel was converted");
-            Assert.AreEqual(750, _root.Result.RareCount);
-            Assert.IsTrue(Directory.GetFiles(_dir, "space_cleaner_v2_completed_*.txt").Length == 1, "the finished run is kept as a record");
-            ulong oldSeed = g.World.Seed;
-            _root.StartNextRun();
-            Assert.AreNotEqual(oldSeed, _root.Game.World.Seed, "a new junkyard");
-            Assert.AreEqual(0, _root.Game.Ledger.BurnedOriginals);
-            Assert.AreEqual(0, _root.Game.Wallet.CreditsCents, "no prestige carry-over");
-            Assert.AreEqual(0, _root.Game.Shop.TotalPurchases);
-        }
-
-        [UnityTest]
-        public IEnumerator Unload_IsProcessedInTheSameFrame_AndTheBurstIsPresentedOnce()
-        {
-            yield return Build();
-            var g = _root.Game;
-            Assert.IsTrue(g.Wallet.TryAdd(10_000_000 * V2Units.CreditCentsPerCredit));
-            foreach (var id in new[] { "carry", "carry", "carry", "gravity", "gravity_capacity", "gravity_capacity", "container", "container" })
+            // the approved V1 HUD with the 88 % compass; no minimap
+            var hud = Object.FindAnyObjectByType<V2HudCanvas>();
+            Assert.IsNotNull(hud);
+            Assert.IsTrue(hud.ContentVisible);
+            Assert.IsNotNull(hud.Compass);
+            Assert.AreEqual(0.88f, OrbitalCompass.DefaultSize, 1e-4f);
+            StringAssert.Contains("шт.", hud.BackpackValue.text, "the backpack counts pieces");
+            StringAssert.Contains("100 000", hud.ProgressValue.text.Replace('\u00A0', ' ').Replace('\u202F', ' '));
+            foreach (var t in hud.GetComponentsInChildren<UnityEngine.UI.Text>(true))
             {
-                Assert.IsTrue(_root.TryBuy(id), id);
+                Assert.IsFalse(t.text.Contains(" л") || t.text.Contains(" L ") || t.text.EndsWith(" L") || t.text.ToLowerInvariant().Contains("литр"), "no litres: " + t.text);
             }
 
-            int piece = NearestPiece(id => g.Specs[id].Category == V2Category.SmallDebris);
-            yield return HoldOnPiece(piece, () => _root.CargoCount > 0, 30f);
-            long before = g.Wallet.TotalEarnedCents;
-            int burnedBefore = g.Ledger.BurnedOriginals;
-            var intake = _root.Furnace.transform;
-            LookAt(intake.position, 2.4f, intake.position + Vector3.back * 6f);
-            yield return null;
-            yield return null;
-            Assert.IsNotNull(_root.AimInteractable);
-            _input.Press(new PlayerInputFrame { InteractPressed = true });
-            yield return null;
-            yield return null;
-            Assert.AreEqual(0, _root.CargoCount + _root.GravityCount);
-            Assert.AreEqual(burnedBefore + 1, g.Ledger.BurnedOriginals);
-            Assert.Greater(g.Wallet.TotalEarnedCents, before);
-            Assert.AreEqual(0, g.LastReceipts.Count, "the presentation consumed the receipts (no double flash)");
+            // the ship sits in the centre of the field, a clear zone around it
+            V2Space.ToField(_root.Player.Head.position, out float fx, out float fy, out float fz);
+            var cfg = _root.Field.Config;
+            Assert.Less(Math.Abs(cfg.MinX + cfg.LengthM * 0.5f), 0.01f);
+            int nearest = _root.Field.Nearest(0f, 0f, 0f, 200f, null);
+            Assert.GreaterOrEqual(_root.Field.DistanceFromShip(nearest), cfg.ClearRadiusM);
         }
 
+        // ------------------------------------------------------------------ 6, 7, 12: one click, backpack overflow, too big
+
         [UnityTest]
-        public IEnumerator Drones_AllThreeTypes_RunTheFullCycle_InTheRealRuntime()
+        public IEnumerator Hand_OneClickTakesASmallObjectInstantly_BigOnesGiveAHint_FullBackpackRefuses()
+        {
+            yield return Build();
+            int small = Nearest(id => _root.Game.Ledger.SizeOf(id) == V2SizeClass.Small);
+            yield return AimAt(small, 2.2f);
+            _input.Press(new PlayerInputFrame { PrimaryPressed = true });
+            yield return null;
+            Assert.AreEqual(V2PieceState.Carried, _root.Game.Ledger.StateOf(small), "one click, no hold");
+            Assert.AreEqual(1, _root.BackpackCount, "one object = one unit");
+            Assert.AreEqual(0, _root.Game.Wallet.TotalEarnedCents, "credits only at the furnace");
+
+            int big = Nearest(id => _root.Game.Ledger.SizeOf(id) >= V2SizeClass.Medium);
+            yield return AimAt(big, 2.0f);
+            Assert.IsFalse(_root.HandClick(), "too big for the hands");
+            Assert.AreEqual(V2PieceState.InWorld, _root.Game.Ledger.StateOf(big), "never cut, never taken");
+            Assert.AreEqual(100000, _root.Game.Ledger.PieceCount, "no pieces created (nothing is ever cut)");
+
+            // fill the backpack: the next click is refused, nothing is lost
+            for (int i = 0; i < 200 && _root.BackpackFree > 0; i++)
+            {
+                int p = Nearest(id => _root.Game.Ledger.SizeOf(id) == V2SizeClass.Small);
+                yield return AimAt(p, 2.2f);
+                yield return new WaitForSeconds(0.2f);
+                _root.HandClick();
+            }
+
+            Assert.AreEqual(_root.BackpackCapacity, _root.BackpackCount);
+            int extra = Nearest(id => _root.Game.Ledger.SizeOf(id) == V2SizeClass.Small);
+            yield return AimAt(extra, 2.2f);
+            yield return new WaitForSeconds(0.2f);
+            Assert.IsFalse(_root.HandClick(), "the full backpack refuses");
+            Assert.AreEqual(V2PieceState.InWorld, _root.Game.Ledger.StateOf(extra));
+        }
+
+        // ------------------------------------------------------------------ 8–11, 13: the four tools
+
+        [UnityTest]
+        public IEnumerator Tools_Magnet_Net_Gravity_Grabber_EachTakesWhatItCan()
         {
             yield return Build();
             var g = _root.Game;
             Assert.IsTrue(g.Wallet.TryAdd(50_000_000 * V2Units.CreditCentsPerCredit));
-            foreach (var id in new[] { "collector_count", "collector_count", "transporter_count", "dismantler_count", "collector_capacity", "collector_speed" })
+            foreach (var id in new[] { "backpack", "backpack", "backpack", "magnet", "net", "gravity", "grabber" })
             {
                 Assert.IsTrue(_root.TryBuy(id), id);
             }
 
+            // electromagnet: hold, metal only
+            _root.SelectTool(V2Tool.Magnet);
+            int metal = Nearest(id => g.Ledger.IsMetal(id) && g.Ledger.SizeOf(id) == V2SizeClass.Small);
+            yield return AimAt(metal, 5f);
+            _input.Held = new PlayerInputFrame { PrimaryHeld = true };
+            int before = _root.BackpackCount;
+            yield return Until(() => _root.BackpackCount > before, 10f, "the magnet pulling metal");
+            _input.Held = default;
+            foreach (int p in _root.Backpack)
+            {
+                Assert.IsTrue(g.Ledger.IsMetal(p), "the magnet took only metal");
+            }
+
+            // impulse net: one shot, a group
+            _root.SelectTool(V2Tool.Net);
+            int netTarget = Nearest(id => g.Ledger.SizeOf(id) == V2SizeClass.Small && g.Ledger.StateOf(id) == V2PieceState.InWorld);
+            yield return AimAt(netTarget, 6f);
+            before = _root.BackpackCount;
+            Assert.Greater(_root.FireNet(), 0, "the net caught something");
+            yield return Until(() => _root.BackpackCount > before && _root.PullCount == 0, 10f, "the net reeling in");
+
+            // gravity collector: hold, into its own container
+            _root.SelectTool(V2Tool.Gravity);
+            int gt = Nearest(id => g.Ledger.SizeOf(id) <= V2SizeClass.Medium && g.Ledger.StateOf(id) == V2PieceState.InWorld);
+            yield return AimAt(gt, 4f);
+            _input.Held = new PlayerInputFrame { PrimaryHeld = true };
+            yield return Until(() => _root.GravityCount >= 3, 15f, "the gravity collector filling its container");
+            _input.Held = default;
+
+            // industrial grabber: a large object whole
+            _root.SelectTool(V2Tool.Grabber);
+            int large = Nearest(id => g.Ledger.SizeOf(id) == V2SizeClass.Large);
+            yield return AimAt(large, 8f);
+            _input.Press(new PlayerInputFrame { PrimaryPressed = true });
+            yield return Until(() => _root.GrabberCount == 1, 15f, "the grabber taking a large object whole");
+            Assert.AreEqual(V2PieceState.InContainer, g.Ledger.StateOf(large));
+            Assert.AreEqual(100000, g.Ledger.PieceCount, "whole: no parts were created");
+        }
+
+        // ------------------------------------------------------------------ 14–17, P1: the furnace interaction
+
+        [UnityTest]
+        public IEnumerator Furnace_FromItsZone_WithDebrisAround_PaysCreditsAndFuelOnce_NeverThroughTheHull()
+        {
+            yield return Build();
+            var g = _root.Game;
+            int piece = Nearest(id => g.Ledger.SizeOf(id) == V2SizeClass.Small);
+            yield return AimAt(piece, 2.2f);
+            Assert.IsTrue(_root.HandClick());
+            Assert.AreEqual(V2PieceState.Carried, g.Ledger.StateOf(piece));
+
+            // through the hull: from inside the hall the furnace is never the target
+            Place(V2WorldBuilder.SpawnLocal + new Vector3(6f, 0.5f, 0f), _root.Furnace.IntakePoint);
+            yield return null;
+            yield return null;
+            Assert.IsFalse(_root.FurnaceTargeted, "no interaction through walls");
+
+            // in the zone, looking at nearby debris (not at the furnace): E still unloads (debris never blocks the furnace)
+            var intake = _root.Furnace.IntakePoint;
+            Place(intake + new Vector3(-2f, 0.5f, -3.5f), intake + new Vector3(-12f, 0f, -20f));
+            yield return null;
+            yield return null;
+            Assert.IsTrue(_root.FurnaceTargeted, "the furnace has priority in its zone while carrying junk");
+            Assert.IsTrue(_root.Furnace.Highlighted, "and is highlighted");
+            _input.Press(new PlayerInputFrame { InteractPressed = true });
+            yield return null;
+            yield return null;
+            Assert.AreEqual(0, _root.BackpackCount);
+            Assert.AreEqual(1, g.Ledger.BurnedOriginals, "processed in the same frame (no queue)");
+            Assert.AreEqual(g.Ledger.BaseCreditsOf(piece), g.Wallet.TotalEarnedCents, "base credits at yield 1.0");
+            Assert.AreEqual(g.Ledger.BaseFuelOf(piece), g.Tank.TotalProducedMilli, "fuel produced");
+            for (int i = 0; i < 20; i++)
+            {
+                yield return null;
+            }
+
+            Assert.AreEqual(1, g.Ledger.BurnedOriginals, "paid exactly once");
+            Assert.AreEqual(1, g.ManualOriginalsBurned);
+
+            // too far: no interaction
+            Place(intake + new Vector3(0f, 0f, -V2Root.FurnaceUseRadius - 6f), intake);
+            yield return null;
+            yield return null;
+            Assert.IsFalse(_root.FurnaceInReach(out _));
+        }
+
+        // ------------------------------------------------------------------ 20–22, 25–28: drones
+
+        [UnityTest]
+        public IEnumerator Drones_AllThreeTypes_RunTheFullCycle_AndAreDrawn()
+        {
+            yield return Build();
+            var g = _root.Game;
+            Assert.IsTrue(g.Wallet.TryAdd(50_000_000 * V2Units.CreditCentsPerCredit));
+            foreach (var id in new[] { "collector_count", "collector_count", "container_count", "transporter_count", "heavy_count", "heavy_power" })
+            {
+                Assert.IsTrue(_root.TryBuy(id), id);
+            }
+
+            var c = _root.Containers.Find(1);
+            _root.Containers.SetPosition(c, -45f, 0f, 0f);
+            _root.Containers.SetMode(c, V2ContainerMode.Anchored);
             Time.timeScale = 20f;
             int burned = g.Ledger.BurnedOriginals;
-            yield return Until(() => _root.Fleet.PiecesDelivered >= 10 && _root.Fleet.PiecesCut >= 1, 90f, "collectors, a transporter and a dismantler delivering");
+            yield return Until(() => _root.Fleet.PiecesDelivered >= 10 && _root.Fleet.Captured[(int)V2DroneKind.Heavy] >= 1, 120f, "collectors and a heavy collector delivering");
             Time.timeScale = 1f;
             Assert.Greater(g.Ledger.BurnedOriginals, burned);
             Assert.Greater(_root.AutomatedOriginalsBurned, 0, "counted as automation");
             Assert.AreEqual(0, _root.ManualOriginalsBurned);
+            Assert.AreEqual(100000, g.Ledger.PieceCount, "the heavy collector never cuts");
             int visuals = 0;
             foreach (var tr in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None))
             {
@@ -350,93 +339,150 @@ namespace SpaceCleaner.Tests.PlayMode
             }
 
             Assert.AreEqual(4, visuals, "every bought drone is drawn");
-            foreach (var d in _root.Fleet.Collectors)
-            {
-                Assert.AreNotEqual(V2DroneState.Delivering, d.State, "nobody waits at the furnace");
-            }
         }
 
+        // ------------------------------------------------------------------ 23, 24: buoy (B / E) and container (E)
+
         [UnityTest]
-        public IEnumerator Buoys_PlaceWithTheTool_PullDebris_AndEmptyWithTheInteractKey()
+        public IEnumerator Buoy_PlacedWithB_PullsMetal_EmptiedWithE_ContainerTowedAndAnchoredWithE()
         {
             yield return Build();
             var g = _root.Game;
             Assert.IsTrue(g.Wallet.TryAdd(1_000_000 * V2Units.CreditCentsPerCredit));
             Assert.IsTrue(_root.TryBuy("buoy_count"));
-            Assert.IsTrue(_root.Owns(V2Tool.Buoy));
-
-            // go out into the field and place the buoy with the tool (slot 5, LMB)
-            var spot = V2Space.ToWorld(40f, 0f, 0f);
-            LookAt(spot + Vector3.forward * V2Root.BuoyPlaceDistance, V2Root.BuoyPlaceDistance, spot);
+            Assert.IsTrue(_root.TryBuy("container_count"));
+            var spot = V2Space.FieldOrigin + new Vector3(0f, 0f, -50f);
+            Place(spot, spot + new Vector3(0f, 0f, -10f));
             yield return null;
-            _input.Press(new PlayerInputFrame { ToolSlotPressed = 5 });
-            yield return null;
-            Assert.AreEqual(V2Tool.Buoy, _root.SelectedTool);
-            _input.Press(new PlayerInputFrame { PrimaryPressed = true });
+            _input.Press(new PlayerInputFrame { DeployPressed = true });
             yield return null;
             yield return null;
-            Assert.AreEqual(0, _root.Buoys.Unplaced, "placed");
+            Assert.AreEqual(0, _root.Buoys.Unplaced, "placed with B");
             var b = _root.Buoys.Find(1);
             Time.timeScale = 10f;
-            yield return Until(() => b.Hold.Count >= 3, 60f, "the buoy pulling junk into its hold");
+            yield return Until(() => b.Hold.Count >= 3, 60f, "the buoy pulling metal into its hold");
             Time.timeScale = 1f;
             Assert.AreEqual(0, g.Ledger.BurnedOriginals, "a buoy never burns by itself");
+            int held = b.Count;
+            Assert.Greater(_root.EmptyBuoy(b), 0, "E at the buoy: its hold goes into the backpack");
+            Assert.Less(b.Count, held);
 
-            // the hold persists through a save as placements (pieces return to the field, nothing is lost)
+            // the container waits parked at the furnace: E tows it, E again anchors it
+            var c = _root.Containers.Find(1);
+            Assert.AreEqual(V2ContainerMode.Parked, c.Mode);
+            bool hadCargo = _root.BackpackCount > 0;
+            var first = _root.UseContainer(c);
+            Assert.AreEqual(hadCargo ? V2ContainerAction.Unloaded : V2ContainerAction.Towed, first, "with a backpack E unloads into the container first");
+            if (hadCargo)
+            {
+                Assert.AreEqual(0, _root.BackpackCount, "the backpack went into the container");
+                Assert.Greater(c.Count, 0);
+                Assert.AreEqual(V2ContainerAction.Towed, _root.UseContainer(c), "then E tows it");
+            }
+
+            Assert.AreEqual(V2ContainerMode.Towed, c.Mode);
+            Assert.AreEqual(V2ContainerAction.Anchored, _root.UseContainer(c));
+            Assert.AreEqual(V2ContainerMode.Anchored, c.Mode);
+        }
+
+        // ------------------------------------------------------------------ 29–31: save with cargo, load, no duplicates
+
+        [UnityTest]
+        public IEnumerator Save_WithCargoInTheBackpack_RestoresItWhereItWas_NothingDuplicated()
+        {
+            yield return Build();
+            var g = _root.Game;
+            int piece = Nearest(id => g.Ledger.SizeOf(id) == V2SizeClass.Small);
+            yield return AimAt(piece, 2.2f);
+            Assert.IsTrue(_root.HandClick());
+            var pos = _root.Player.transform.position;
+            ulong seed = g.World.Seed;
             Assert.IsTrue(_root.Save());
-            int held = b.Hold.Count;
-            var buoyPos = V2Space.ToWorld(b.X, b.Y, b.Z);
-            _root.SelectTool(V2Tool.Hands);
-            LookAt(buoyPos, 2.2f, buoyPos + Vector3.back * 5f);
+            Assert.IsTrue(File.Exists(Path.Combine(_dir, V2SaveStore.DefaultFileName)));
+            Assert.IsFalse(File.Exists(Path.Combine(_dir, "space_cleaner_slot0.sav")), "the legacy save name is never written");
+            Assert.IsFalse(File.Exists(Path.Combine(_dir, V2SaveStore.V21FileName)), "the V2.1 save name is never written");
+            Destroy();
             yield return null;
-            yield return null;
-            if (_root.AimInteractable is V2BuoyInteractable)
+            V2Root.SeedOverride = 999UL; // must be ignored: the save wins
+            yield return Build();
+            Assert.AreEqual(seed, _root.Game.World.Seed);
+            Assert.AreEqual(V2PieceState.Carried, _root.Game.Ledger.StateOf(piece), "the piece is still carried, not back in the field");
+            Assert.AreEqual(1, _root.BackpackCount);
+            Assert.AreEqual(piece, _root.Backpack[0]);
+            Assert.Less(Vector3.Distance(_root.Player.transform.position, pos), 0.5f, "the player is where they saved");
+            Assert.IsFalse(_root.IsVisible(piece), "not drawn in the field twice");
+        }
+
+        // ------------------------------------------------------------------ 33–39: last objects, ending, statistics, new seed
+
+        [UnityTest]
+        public IEnumerator LastObjects_MarkersAfter95_Ending_Statistics_AndANewSeed()
+        {
+            yield return Build();
+            var g = _root.Game;
+            int keep = 0;
+            for (int id = 0; id < g.Ledger.OriginalCount; id++)
             {
-                _input.Press(new PlayerInputFrame { InteractPressed = true });
-                yield return null;
-            }
-            else
-            {
-                _root.EmptyBuoy(b); // a piece in front of the buoy took the aim: the same action
+                if (id % 50 == 0 && keep < 40)
+                {
+                    keep++;
+                    continue; // 40 objects stay in the field
+                }
+
+                Assert.IsTrue(g.Ledger.TryPickUp(id, 77));
+                Assert.IsTrue(g.Deliver(id, 77));
             }
 
-            Assert.Greater(_root.CargoCount, 0, "the buoy's hold went into the suit");
-            Assert.Less(b.Hold.Count, held);
+            yield return Until(() => _root.Remaining.Active && _root.Remaining.Groups.Count > 0, 10f, "markers of the last objects");
+            Assert.LessOrEqual(_root.Remaining.Groups.Count, V2Remaining.MaxGroups + V2Remaining.MaxSingles, "never thousands of markers");
+            Assert.AreEqual(40, _root.Remaining.InField);
+            Assert.IsFalse(_root.TryLaunchHome(), "objects left: no launch");
+            for (int id = 0; id < g.Ledger.OriginalCount; id++)
+            {
+                if (g.Ledger.StateOf(id) == V2PieceState.InWorld)
+                {
+                    Assert.IsTrue(g.Ledger.TryPickUp(id, 77));
+                    Assert.IsTrue(g.Deliver(id, 77));
+                }
+            }
+
+            yield return Until(() => g.Endgame.State == V2EndState.Ready, 30f, "ready to launch");
+            Assert.IsTrue(g.Tank.IsFull, "the tank fills without fuel upgrades");
+            Assert.IsTrue(_root.TryLaunchHome());
+            Assert.IsFalse(_root.TryLaunchHome(), "the launch happens once");
+            yield return Until(() => _root.ResultOpen, 40f, "the cutscene and the result screen");
+            Assert.AreEqual(100000, _root.Result.IdsBurned);
+            Assert.AreEqual(750, _root.Result.RareCount);
+            Assert.Greater(_root.Result.OverflowCreditsCents, 0, "surplus fuel was converted");
+            Assert.AreEqual(100000, _root.Result.ManualOriginals + _root.Result.AutomatedOriginals);
+            ulong oldSeed = g.World.Seed;
+            _root.StartNextRun();
+            Assert.AreNotEqual(oldSeed, _root.Game.World.Seed, "a new junkyard");
+            Assert.AreEqual(0, _root.Game.Ledger.BurnedOriginals);
+            Assert.AreEqual(0, _root.Game.Wallet.CreditsCents, "no carry-over");
+        }
+
+        // ------------------------------------------------------------------ 42: QA isolation
+
+        [Test]
+        public void QaMode_IsOffWithoutTheExplicitFlag_AndRefusesTheRealProfile()
+        {
+            Assert.IsFalse(V2QaMode.Enabled, "the test runner has no -sc-qa flag: QA features stay off");
+            Assert.IsFalse(V2QaMode.TryEnter("test"));
+            Assert.IsTrue(V2QaMode.IsInsideRealProfile(Path.Combine(Application.persistentDataPath, "V2")));
+            Assert.IsFalse(V2QaMode.IsInsideRealProfile(Path.Combine(Path.GetTempPath(), "sc_qa_elsewhere")));
         }
 
         [UnityTest]
-        public IEnumerator OldV20Save_IsRefused_KeptAsACopy_AndANewRunStarts()
+        public IEnumerator OldV21Save_IsNeverTouched_AndV22StartsItsOwnProfile()
         {
-            File.WriteAllBytes(Path.Combine(_dir, V2SaveStore.DefaultFileName), OldSchemaBytes());
-            byte[] original = File.ReadAllBytes(Path.Combine(_dir, V2SaveStore.DefaultFileName));
+            string old = Path.Combine(_dir, V2SaveStore.V21FileName);
+            File.WriteAllBytes(old, new byte[] { 1, 2, 3, 4, 5 });
             yield return Build();
             Assert.AreEqual(0, _root.Game.Ledger.BurnedOriginals, "a new run");
-            Assert.AreEqual(1, Directory.GetFiles(_dir, "space_cleaner_v2_refused_*.sav").Length, "the refused file was kept");
-            Assert.AreEqual(original, File.ReadAllBytes(Directory.GetFiles(_dir, "space_cleaner_v2_refused_*.sav")[0]));
-        }
-
-        private static byte[] OldSchemaBytes()
-        {
-            var g = new V2Game(V2WorldConfig.Default(5UL));
-            byte[] bytes = V2SaveCodec.Encode(g.CaptureSave());
-            byte[] body = new byte[bytes.Length - 8];
-            Buffer.BlockCopy(bytes, 0, body, 0, body.Length);
-            BitConverter.GetBytes(V2SaveData.PreviousSchema).CopyTo(body, 4);
-            ulong h = 14695981039346656037UL;
-            foreach (byte x in body)
-            {
-                h ^= x;
-                h *= 1099511628211UL;
-            }
-
-            byte[] old = new byte[bytes.Length];
-            Buffer.BlockCopy(body, 0, old, 0, body.Length);
-            for (int i = 0; i < 8; i++)
-            {
-                old[body.Length + i] = (byte)(h >> (8 * i));
-            }
-
-            return old;
+            Assert.IsTrue(_root.OldProfileKept);
+            Assert.IsTrue(_root.Save());
+            Assert.AreEqual(new byte[] { 1, 2, 3, 4, 5 }, File.ReadAllBytes(old), "the V2.1 file is untouched");
         }
     }
 }

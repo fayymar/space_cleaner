@@ -1,56 +1,37 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Text;
+using SpaceCleaner.Core.V2;
 using UnityEngine;
 
 namespace SpaceCleaner.Gameplay.V2
 {
     /// <summary>
-    /// QA capture for V2 builds: <c>-sc-v2-capture &lt;dir&gt; [-sc-v2-seed N] [-sc-v2-scenario name]</c>.
-    /// Uses a temporary V2 profile (never the player's), skips the title, poses the player at fixed viewpoints, writes
-    /// screenshots plus a frame-time line per pose, then quits. Real frames of the build, not concept art.
+    /// QA capture for V2 builds: <c>-sc-qa &lt;dir&gt; -sc-v2-capture &lt;dir&gt; [-sc-v2-seed N]</c> (QA mode only, isolated profile).
+    /// Poses the player at fixed viewpoints and writes real frames of the build (1920x1080 when the window is) plus a frame-time
+    /// line per pose. V2.2 acceptance set (prompt 22): start, hall, shop, airlock, overview, near debris, sizes, the Robo Hand,
+    /// every tool, a pickup, the scanner, the furnace, the three drone types, a buoy, a container, the HUD and compass, the
+    /// return-home cutscene. Tools, drones and the ending are reached with QA credits and a QA fast-forward: visual QA only,
+    /// never economy evidence.
     /// </summary>
     public sealed class V2CaptureDriver : MonoBehaviour
     {
         private static string _dir;
-        private static string _scenario = "slice";
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Boot()
         {
-            var args = Environment.GetCommandLineArgs();
-            for (int i = 0; i < args.Length - 1; i++)
+            _dir = V2QaMode.Value("-sc-v2-capture");
+            if (_dir == null || !V2QaMode.TryEnter("V2CaptureDriver"))
             {
-                if (args[i] == "-sc-v2-capture")
-                {
-                    _dir = args[i + 1];
-                }
-                else if (args[i] == "-sc-v2-seed" && ulong.TryParse(args[i + 1], out ulong s))
-                {
-                    V2Root.SeedOverride = s;
-                }
-                else if (args[i] == "-sc-v2-scenario")
-                {
-                    _scenario = args[i + 1];
-                }
-            }
-
-            if (_dir == null)
-            {
+                _dir = null;
                 return;
             }
 
             Directory.CreateDirectory(_dir);
-            string profile = Path.Combine(_dir, "profile");
-            if (Directory.Exists(profile))
-            {
-                Directory.Delete(profile, true);
-            }
-
-            V2Root.SaveDirectoryOverride = profile;
-            V2Root.SkipTitle = true;
             V2Root.SeedOverride ??= 1UL;
             var go = new GameObject("V2CaptureDriver");
             DontDestroyOnLoad(go);
@@ -58,17 +39,17 @@ namespace SpaceCleaner.Gameplay.V2
         }
 
         private readonly StringBuilder _log = new StringBuilder();
+        private V2Root _root;
 
         private IEnumerator Start()
         {
-            V2Root root = null;
-            for (int i = 0; i < 600 && root == null; i++)
+            for (int i = 0; i < 600 && _root == null; i++)
             {
-                root = V2Root.Active;
+                _root = V2Root.Active;
                 yield return null;
             }
 
-            if (root == null)
+            if (_root == null)
             {
                 File.WriteAllText(Path.Combine(_dir, "error.txt"), "V2Root not found");
                 Application.Quit(2);
@@ -80,149 +61,252 @@ namespace SpaceCleaner.Gameplay.V2
                 yield return null;
             }
 
-            // uncapped, so the frame times below show the real cost (not the display refresh)
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = -1;
-            var ship = Vector3.zero;
-            LogShipBounds();
-            yield return Shot(root, "00_ship_side", new Vector3(45f, 10f, 2f), -90f, 8f);
-            yield return Shot(root, "01_hall", ship + V2WorldBuilder.SpawnLocal, 180f, 0f);
-            yield return Shot(root, "02_airlock_out", new Vector3(0f, 1.6f, -6.5f), 180f, -4f);
-            yield return Shot(root, "03_outside_furnace", new Vector3(1.5f, 2.6f, -14f), 28f, 2f);
-            yield return Shot(root, "04_ship_from_field", new Vector3(-14f, 8f, -40f), 20f, 6f);
-            yield return Shot(root, "05_ship_far", new Vector3(-60f, 25f, -90f), 33f, 10f);
-            yield return Shot(root, "06_inside_field", V2Space.FieldOrigin + new Vector3(4f, 3f, -110f), 200f, -5f);
-            yield return Shot(root, "07_field_edge_overview", new Vector3(-150f, 60f, -60f), 120f, 18f);
-            yield return Shot(root, "08_field_deep", V2Space.FieldOrigin + new Vector3(30f, -20f, -250f), 20f, 0f);
+            var root = _root;
+            var spawn = V2WorldBuilder.SpawnLocal;
+            yield return Shot("01_start_hall", spawn, 180f, 0f);
+            yield return Shot("02_hall_interior", spawn + new Vector3(4f, 0f, 3f), 210f, -5f);
+            root.SetShopOpen(true);
+            yield return Shot("03_shop", spawn + new Vector3(0f, 0f, 5f), 0f, 0f);
+            root.SetShopOpen(false);
+            yield return Shot("04_airlock_exit", new Vector3(0f, 0.9f, -5.5f), 180f, -3f);
+            yield return Shot("05_overview_from_space", V2Space.FieldOrigin + new Vector3(-26f, 12f, -24f), 45f, 18f);
+            yield return Shot("06_ship_in_the_centre", V2Space.FieldOrigin + new Vector3(0f, 18f, -60f), 0f, 12f);
+            yield return Shot("07_furnace", root.Furnace.IntakePoint + new Vector3(-3f, 0.3f, -6f), 25f, 2f);
 
-            // HUD with a prompt: stand next to the nearest piece and aim at it
-            int target = root.Field.Nearest(20f, 0f, 0f, 60f, id => root.IsVisible(id));
-            if (target >= 0)
-            {
-                var tp = root.PositionOf(target);
-                var eye = tp + new Vector3(0f, 0.4f, 2.0f);
-                var dir = (tp - eye).normalized;
-                float yaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
-                float pitch = -Mathf.Asin(dir.y) * Mathf.Rad2Deg;
-                var from = eye - new Vector3(0f, PlayerController.EyeOffset, 0f); // Teleport places the body; the eyes are above it
-                yield return Shot(root, "09_hud_aim_piece", from, yaw, pitch);
-                _log.AppendLine("aim_target=" + target + " aim_piece=" + root.AimPiece + " aim_dist=" + root.AimDistance.ToString("0.00", CultureInfo.InvariantCulture)
-                    + " near=" + root.FieldView.IsNear(target) + " head_fwd=" + root.Player.Head.forward + " to_target=" + dir);            }
+            // near debris and the different sizes: stand 2.5 m from the nearest small, medium and large objects
+            yield return AimAt("08_near_small", V2SizeClass.Small, 2.4f);
+            yield return AimAt("09_size_medium", V2SizeClass.Medium, 3.5f);
+            yield return AimAt("10_size_large", V2SizeClass.Large, 7f);
 
-            // the four rare finds, each seen from 3 m after a scanner pulse
-            for (int r = 1; r <= 4; r++)
+            // the Robo Hand: idle in space, then the moment of a one-click pickup
+            yield return AimAt("11_robo_hand", V2SizeClass.Small, 2.6f);
+            if (root.AimPiece >= 0)
             {
-                var rare = (SpaceCleaner.Core.V2.V2Rare)r;
-                int id = root.Field.Nearest(40f, 0f, 0f, 400f, p => root.Game.Specs[p].Rare == rare && root.IsVisible(p));
-                if (id < 0)
+                root.HandClick();
+                yield return ShotHere("12_pickup_moment", 6);
+            }
+
+            // QA credits: every tool and the fleet for the visual checks
+            root.Game.Wallet.TryAdd(5_000_000_000_00L);
+            foreach (var it in root.Game.Catalog.Items)
+            {
+                while (root.Game.Shop.LevelOf(it.Id) < Math.Min(it.MaxLevel, it.Id.EndsWith("_count", StringComparison.Ordinal) ? 3 : 1) && root.TryBuy(it.Id))
                 {
-                    continue;
                 }
+            }
 
-                var tp = root.PositionOf(id);
-                var eye = tp + new Vector3(1.2f, 0.8f, 2.6f).normalized * (2.6f + root.RadiusOf(id));
-                var d = (tp - eye).normalized;
-                var hud = FindAnyObjectByType<V2Hud>();
-                root.Player.Teleport(eye - new Vector3(0f, PlayerController.EyeOffset, 0f), Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, -Mathf.Asin(d.y) * Mathf.Rad2Deg);
-                for (int i = 0; i < 25; i++)
+            root.SelectTool(V2Tool.Magnet);
+            yield return AimAt("13_tool_magnet", V2SizeClass.Small, 6f);
+            root.SelectTool(V2Tool.Net);
+            yield return AimAt("14_tool_net", V2SizeClass.Small, 8f);
+            root.FireNet();
+            yield return ShotHere("15_net_shot", 8);
+            root.SelectTool(V2Tool.Gravity);
+            yield return AimAt("16_tool_gravity", V2SizeClass.Medium, 6f);
+            root.SelectTool(V2Tool.Grabber);
+            yield return AimAt("17_tool_grabber", V2SizeClass.Large, 9f);
+
+            // scanner pulse
+            var hud = FindAnyObjectByType<V2Hud>();
+            root.SelectTool(V2Tool.Hands);
+            yield return Shot("18_scanner_pose", V2Space.FieldOrigin + new Vector3(0f, 2f, -50f), 180f, 0f);
+            if (hud != null)
+            {
+                hud.ResetScanCooldown();
+                hud.Scan();
+            }
+
+            yield return ShotHere("19_scanner", 10);
+
+            // buoy, container and drones working for a while
+            for (int b = 0; b < root.Buoys.Owned; b++)
+            {
+                float a = b * 2.1f;
+                root.Buoys.Place(Mathf.Cos(a) * 45f, Mathf.Sin(a) * 45f, 0f);
+            }
+
+            var c1 = root.Containers.Find(1);
+            if (c1 != null)
+            {
+                root.Containers.SetPosition(c1, -40f, 8f, 0f);
+                root.Containers.SetMode(c1, V2ContainerMode.Anchored);
+            }
+
+            for (int i = 0; i < 600; i++)
+            {
+                yield return null; // ten seconds of drones and buoys at work
+            }
+
+            var b1 = root.Buoys.Find(1);
+            if (b1 != null && b1.Placed)
+            {
+                var bp = V2Space.ToWorld(b1.X, b1.Y, b1.Z);
+                yield return Shot("20_buoy", bp + new Vector3(0f, 1.2f, -7f), 0f, 5f);
+            }
+
+            if (c1 != null)
+            {
+                var cp = V2Space.ToWorld(c1.X, c1.Y, c1.Z);
+                yield return Shot("21_container", cp + new Vector3(2f, 1.5f, 8f), 190f, 6f);
+            }
+
+            yield return DroneShot("22_drone_collector", root.Fleet.Collectors);
+            yield return DroneShot("23_drone_transporter", root.Fleet.Transporters);
+            yield return DroneShot("24_drone_heavy", root.Fleet.Heavies);
+
+            // the HUD and compass in normal play (EN copy too)
+            yield return AimAt("25_hud_compass_ru", V2SizeClass.Small, 3f);
+            GameSettings.Language = GameLanguage.English;
+            yield return ShotHere("26_hud_compass_en", 10);
+            GameSettings.Language = GameLanguage.Russian;
+
+            // the ending: QA fast-forward (the ledger burns the rest) to show the return-home cutscene
+            FastForwardToEnd(root);
+            if (root.TryLaunchHome())
+            {
+                for (int i = 0; i < 240; i++)
                 {
                     yield return null;
                 }
 
-                if (hud != null)
-                {
-                    hud.ResetScanCooldown();
-                    hud.Scan();
-                }
-
-                yield return Shot(root, "11_rare_" + r + "_" + rare, eye - new Vector3(0f, PlayerController.EyeOffset, 0f), Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, -Mathf.Asin(d.y) * Mathf.Rad2Deg);
+                yield return Capture("27_cutscene");
             }
-
-            root.SetShopOpen(true);
-            yield return Shot(root, "10_shop", ship + V2WorldBuilder.SpawnLocal + new Vector3(0f, 0f, 5f), 0f, 0f);
-            root.SetShopOpen(false);
 
             _log.AppendLine("near_active=" + root.FieldView.ActiveNearCount + " drawn=" + root.FieldView.DrawnInstances + " calls=" + root.FieldView.DrawCalls);
             File.WriteAllText(Path.Combine(_dir, "capture_log.txt"), _log.ToString());
             Application.Quit(0);
         }
 
-        /// <summary>World bounds of the dressed hull (for placing external modules against it).</summary>
-        private void LogShipBounds()
+        private static void FastForwardToEnd(V2Root root)
         {
-            var ship = GameObject.Find(V2WorldBuilder.RootName + "/MotherShip");
-            if (ship == null)
+            var g = root.Game;
+            var batch = new List<int>();
+            for (int id = 0; id < g.Ledger.OriginalCount; id++)
             {
-                return;
+                if (g.Ledger.StateOf(id) == V2PieceState.Reserved)
+                {
+                    g.Ledger.TryRelease(id, g.Ledger.OwnerOf(id)); // QA only: a drone's pending target
+                }
+
+                if (g.Ledger.StateOf(id) == V2PieceState.InWorld && g.Ledger.TryPickUp(id, 97))
+                {
+                    batch.Add(id);
+                }
             }
 
-            foreach (Transform child in ship.transform)
+            g.DeliverAll(batch, 97);
+            batch.Clear();
+            g.Ledger.ForEachHeld((p, st, owner) => batch.Add(p));
+            foreach (int p in batch)
             {
-                if (child.name.StartsWith("V2", StringComparison.Ordinal))
+                // QA only: whatever drones, buoys or containers hold goes to the furnace too
+                int owner = g.Ledger.OwnerOf(p);
+                if (g.Ledger.StateOf(p) == V2PieceState.InContainer)
                 {
-                    continue;
+                    g.Ledger.TryTakeFromContainer(p, -owner, 97);
+                    owner = 97;
                 }
 
-                bool any = false;
-                var b = new Bounds();
-                foreach (var r in child.GetComponentsInChildren<Renderer>())
-                {
-                    if (!any)
-                    {
-                        b = r.bounds;
-                        any = true;
-                    }
-                    else
-                    {
-                        b.Encapsulate(r.bounds);
-                    }
-                }
-
-                if (any)
-                {
-                    _log.AppendLine("ship_part " + child.name + " min=" + b.min.ToString("F1") + " max=" + b.max.ToString("F1"));
-                }
+                g.Deliver(p, owner);
             }
+
+            g.Advance(0.1);
         }
 
-        private IEnumerator Shot(V2Root root, string name, Vector3 pos, float yaw, float pitch)
+        private IEnumerator DroneShot(string name, IReadOnlyList<V2Drone> drones)
         {
-            root.Player.Teleport(pos, yaw, pitch);
-            if (root.Player.Body != null && !root.Player.Body.isKinematic)
+            if (drones.Count == 0)
             {
-                root.Player.Body.linearVelocity = Vector3.zero;
+                yield break;
             }
 
-            // let the near tier and the chunk caches settle, then time 60 frames
-            for (int i = 0; i < 20; i++)
+            var d = drones[0];
+            var p = V2Space.ToWorld(d.X, d.Y, d.Z);
+            var eye = p + new Vector3(3f, 1.2f, 3f);
+            var dir = (p - eye).normalized;
+            yield return Shot(name, eye - new Vector3(0f, PlayerController.EyeOffset, 0f), Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg, -Mathf.Asin(dir.y) * Mathf.Rad2Deg, follow: () =>
             {
-                root.Player.Teleport(pos, yaw, pitch);
+                var q = V2Space.ToWorld(d.X, d.Y, d.Z);
+                var e = q + new Vector3(3f, 1.2f, 3f);
+                var dd = (q - e).normalized;
+                _root.Player.Teleport(e - new Vector3(0f, PlayerController.EyeOffset, 0f), Mathf.Atan2(dd.x, dd.z) * Mathf.Rad2Deg, -Mathf.Asin(dd.y) * Mathf.Rad2Deg);
+            });
+        }
+
+        /// <summary>Stands <paramref name="distance"/> m from the nearest free object of a size class near the airlock and aims at it.</summary>
+        private IEnumerator AimAt(string name, V2SizeClass size, float distance)
+        {
+            var root = _root;
+            V2Space.ToField(V2Space.AirlockPosition, out float fx, out float fy, out float fz);
+            int id = root.Field.Nearest(fx, fy, fz, 200f, p => root.IsVisible(p) && root.Game.Ledger.SizeOf(p) == size);
+            if (id < 0)
+            {
+                _log.AppendLine(name + ": no object of size " + size);
+                yield break;
+            }
+
+            var tp = root.PositionOf(id);
+            var away = (tp - V2Space.FieldOrigin).normalized;
+            var eye = tp - away * (distance + root.RadiusOf(id)) + Vector3.up * 0.3f;
+            var dir = (tp - eye).normalized;
+            float yaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg, pitch = -Mathf.Asin(dir.y) * Mathf.Rad2Deg;
+            yield return Shot(name, eye - new Vector3(0f, PlayerController.EyeOffset, 0f), yaw, pitch);
+            _log.AppendLine(name + ": target=" + id + " aim_piece=" + root.AimPiece + " dist=" + root.AimDistance.ToString("0.0", CultureInfo.InvariantCulture));
+        }
+
+        private IEnumerator ShotHere(string name, int frames)
+        {
+            for (int i = 0; i < frames; i++)
+            {
                 yield return null;
             }
 
-            float sum = 0f, worst = 0f, fieldCpu = 0f;
-            double cpu = 0, gpu = 0;
-            int timed = 0;
-            var timings = new FrameTiming[1];
-            for (int i = 0; i < 60; i++)
+            yield return Capture(name);
+        }
+
+        private IEnumerator Shot(string name, Vector3 pos, float yaw, float pitch, Action follow = null)
+        {
+            var root = _root;
+            for (int i = 0; i < 25; i++)
             {
-                root.Player.Teleport(pos, yaw, pitch);
+                if (follow != null)
+                {
+                    follow();
+                }
+                else
+                {
+                    root.Player.Teleport(pos, yaw, pitch);
+                }
+
+                yield return null;
+            }
+
+            float sum = 0f, worst = 0f;
+            for (int i = 0; i < 40; i++)
+            {
+                if (follow != null)
+                {
+                    follow();
+                }
+                else
+                {
+                    root.Player.Teleport(pos, yaw, pitch);
+                }
+
                 yield return null;
                 sum += Time.unscaledDeltaTime;
                 worst = Mathf.Max(worst, Time.unscaledDeltaTime);
-                fieldCpu += root.FieldView.LastCpuMs;
-                FrameTimingManager.CaptureFrameTimings();
-                if (FrameTimingManager.GetLatestTimings(1, timings) > 0)
-                {
-                    cpu += timings[0].cpuMainThreadFrameTime;
-                    gpu += timings[0].gpuFrameTime;
-                    timed++;
-                }
             }
 
-            _log.AppendLine(string.Format(CultureInfo.InvariantCulture, "{0}: avg_ms={1:0.00} worst_ms={2:0.00} near={3} drawn={4} calls={5} far_tris={6:0.0}M field_cpu_ms={7:0.00} main_ms={8:0.00} gpu_ms={9:0.00}",
-                name, sum / 60f * 1000f, worst * 1000f, root.FieldView.ActiveNearCount, root.FieldView.DrawnInstances, root.FieldView.DrawCalls, root.FieldView.DrawnTriangles / 1e6,
-                fieldCpu / 60f, timed > 0 ? cpu / timed : -1, timed > 0 ? gpu / timed : -1));
+            _log.AppendLine(string.Format(CultureInfo.InvariantCulture, "{0}: avg_ms={1:0.00} worst_ms={2:0.00} near={3} drawn={4} calls={5}",
+                name, sum / 40f * 1000f, worst * 1000f, root.FieldView.ActiveNearCount, root.FieldView.DrawnInstances, root.FieldView.DrawCalls));
+            yield return Capture(name);
+        }
+
+        private IEnumerator Capture(string name)
+        {
             yield return new WaitForEndOfFrame();
             ScreenCapture.CaptureScreenshot(Path.Combine(_dir, name + ".png"));
             yield return null;

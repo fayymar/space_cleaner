@@ -5,9 +5,10 @@ namespace SpaceCleaner.Gameplay.V2
 {
     /// <summary>
     /// Builds the V2 world from code (one path for the scene at runtime and for PlayMode tests):
-    /// the unchanged mother ship hull at the edge of the junkyard (no capsule, no docking, no sector map), the airlock
-    /// corridor open to space, the external furnace module beside the airlock, the shop terminal in the hall, the junk
-    /// field view, the player rig, HUD and the return-home cutscene engines. Legacy GameRoot/GameSession are not created.
+    /// V2.2: the unchanged mother ship hull IN THE CENTRE of the junkyard (no capsule, no docking, no sector map), the airlock
+    /// corridor open to space, the external furnace module beside the airlock, the shop terminal in the hall, the junk field
+    /// view around the ship, the player rig with the original Robo Hand gloves (ToolViewModel), the approved V1 HUD
+    /// (V2HudCanvas), storage containers, buoys, drones and the return-home cutscene engines. Legacy GameRoot/GameSession are not created.
     /// </summary>
     public static class V2WorldBuilder
     {
@@ -76,15 +77,18 @@ namespace SpaceCleaner.Gameplay.V2
             var view = fieldGo.AddComponent<V2FieldView>();
             view.Setup(art);
 
-            var player = PrototypeWorldBuilder.BuildPlayerRig(rootT, inputHub, sfx, assets.Config, spawn.position, out _, out var flashlight);
+            var player = PrototypeWorldBuilder.BuildPlayerRig(rootT, inputHub, sfx, assets.Config, spawn.position, out var head, out var flashlight);
 
             var cutscene = systems.AddComponent<V2Cutscene>();
             cutscene.Setup(shipT, engines, engineLights, engineGlows);
             var v2 = systems.AddComponent<V2Root>();
             v2.Setup(assets.Config, player, inputHub, sfx, flashlight, view, furnace, spawn, cutscene);
-            v2.SetContainer(BuildContainer(rootT, shipT, assets));
+            PrototypeWorldBuilder.Child("V2Containers", rootT).AddComponent<V2ContainerView>();
             var hud = systems.AddComponent<V2Hud>();
             hud.Setup(v2);
+            V2HudCanvas.Create(v2, systems.transform);
+            // the original first-person Robo Hand gloves and tool models of V1 (same rig, materials, poses and camera placement)
+            ToolViewModel.Create(head.transform, new V2ViewModelHost(v2));
 
             root.SetActive(true);
 
@@ -152,6 +156,10 @@ namespace SpaceCleaner.Gameplay.V2
             var sparks = BuildSparks(f, new Vector3(0f, 0f, -1.9f));
             var intake = body.AddComponent<V2FurnaceIntake>();
             intake.Setup(glow, mouth.GetComponent<Renderer>(), sparks);
+            // the delivery point in front of the mouth (outside the body: the line of sight to it is never blocked by the furnace itself)
+            var point = PrototypeWorldBuilder.Child("Intake", f).transform;
+            point.localPosition = new Vector3(0f, 0f, -2.6f);
+            intake.SetIntake(point);
             BuildFuelTank(ship, assets);
             return intake;
         }
@@ -227,37 +235,6 @@ namespace SpaceCleaner.Gameplay.V2
             var gauge = PrototypeWorldBuilder.Decor("Gauge", g, assets.Incinerator, new Vector3(0f, 0f, -1.1f), new Vector3(1.8f, 0.2f, 0.05f));
             PrototypeWorldBuilder.Decor("GaugeFrame", g, assets.HullDark, new Vector3(0f, 0f, -1.08f), new Vector3(2.0f, 0.34f, 0.04f));
             g.gameObject.AddComponent<V2FuelGauge>().Setup(gauge.transform, 1.8f);
-        }
-
-        /// <summary>The towed container (hidden until bought), parked beside the furnace while the player is inside.</summary>
-        private static V2Container BuildContainer(Transform rootT, Transform ship, PrototypeAssets assets)
-        {
-            var park = PrototypeWorldBuilder.Child("V2ContainerParking", ship).transform;
-            park.localPosition = FurnaceLocal + new Vector3(4.8f, -0.6f, -0.8f);
-            var go = PrototypeWorldBuilder.Child("V2Container", rootT);
-            go.transform.position = park.position;
-            var art = ArtLibrary.Active;
-            var model = art != null && art.Find("equip:tow_container") != null ? art.VariantMesh("equip:tow_container", 0, 0) : null;
-            if (model != null)
-            {
-                // the existing factory model of the towed container, fitted to about 3.2 m
-                var m = new GameObject("Model");
-                m.transform.SetParent(go.transform, false);
-                float size = Mathf.Max(0.01f, Mathf.Max(model.bounds.size.x, Mathf.Max(model.bounds.size.y, model.bounds.size.z)));
-                m.transform.localScale = Vector3.one * (3.2f / size);
-                m.transform.localPosition = -model.bounds.center * (3.2f / size);
-                m.AddComponent<MeshFilter>().sharedMesh = model;
-                m.AddComponent<MeshRenderer>().sharedMaterials = art.MaterialsFor(model);
-            }
-            else
-            {
-                PrototypeWorldBuilder.Decor("Box", go.transform, assets.HullDark, Vector3.zero, new Vector3(2.2f, 2f, 3.2f));
-                PrototypeWorldBuilder.Decor("BandFront", go.transform, assets.Beacon, new Vector3(0f, 0f, 1.62f), new Vector3(2.25f, 0.18f, 0.05f));
-                PrototypeWorldBuilder.Decor("BandBack", go.transform, assets.Beacon, new Vector3(0f, 0f, -1.62f), new Vector3(2.25f, 0.18f, 0.05f));
-            }
-            var c = go.AddComponent<V2Container>();
-            c.Setup(park);
-            return c;
         }
 
         /// <summary>Engine nozzles at the stern (dark until the return-home cutscene lights them).</summary>

@@ -7,7 +7,7 @@ namespace SpaceCleaner.Gameplay.V2
     /// <summary>
     /// Draws the placed magnetic buoys (Core <see cref="V2BuoyField"/>): the existing beacon model from the art library (procedural
     /// fallback), a ring showing the pull radius, a light whose colour shows how full the hold is, and a short pulse whenever a
-    /// piece is captured. Each buoy is an interactable: [E] empties its hold into the suit. Presentation only.
+    /// piece is captured. Each buoy is an interactable: [E] empties its hold into the backpack. Presentation only.
     /// </summary>
     public sealed class V2BuoyView : MonoBehaviour
     {
@@ -38,7 +38,7 @@ namespace SpaceCleaner.Gameplay.V2
 
             var buoys = root.Buoys.Buoys;
             float radius = (float)root.Buoys.RadiusM;
-            int cap = Mathf.Max(1, root.Buoys.CapacityLiters);
+            int cap = Mathf.Max(1, root.Buoys.Capacity);
             for (int i = 0; i < buoys.Count; i++)
             {
                 var b = buoys[i];
@@ -67,7 +67,7 @@ namespace SpaceCleaner.Gameplay.V2
 
                 v.LastHold = b.Hold.Count;
                 v.Pulse = Mathf.MoveTowards(v.Pulse, 0f, Time.deltaTime * 2f);
-                float fill = Mathf.Clamp01(b.HoldLiters / (float)cap);
+                float fill = Mathf.Clamp01(b.Count / (float)cap);
                 v.Lamp.color = Color.Lerp(new Color(0.3f, 0.85f, 1f), new Color(1f, 0.55f, 0.15f), fill);
                 v.Lamp.intensity = 1.6f + v.Pulse * 4f + (fill >= 0.999f ? Mathf.Sin(Time.time * 6f) * 0.8f : 0f);
                 if (!Mathf.Approximately(v.LastRadius, radius))
@@ -159,7 +159,7 @@ namespace SpaceCleaner.Gameplay.V2
         }
     }
 
-    /// <summary>[E] at a buoy: take its hold into the suit (and the towed container when close).</summary>
+    /// <summary>[E] at a buoy: take its hold into the backpack (and the towed container).</summary>
     public sealed class V2BuoyInteractable : MonoBehaviour, IV2Interactable
     {
         public int Index;
@@ -171,7 +171,7 @@ namespace SpaceCleaner.Gameplay.V2
         public string Prompt(V2Root root)
         {
             var b = Buoy(root);
-            return b == null ? string.Empty : V2Text.BuoyPrompt(Index, b.Hold.Count, b.HoldLiters, root.Buoys.CapacityLiters);
+            return b == null ? string.Empty : V2Text.BuoyPrompt(Index, b.Count, root.Buoys.Capacity);
         }
 
         public void Interact(V2Root root) => root.EmptyBuoy(Buoy(root));

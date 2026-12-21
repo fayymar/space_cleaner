@@ -5,20 +5,30 @@ using UnityEngine;
 namespace SpaceCleaner.Gameplay.V2
 {
     /// <summary>
-    /// Draws the V2 drone fleet where the Core fleet logic says each drone is (collectors, transporters, dismantlers).
-    /// Presentation only: positions, targets and loads come from V2DroneFleet; the existing factory drone model is reused
-    /// (one art variant per drone type, procedural fallback), with a type-coloured running light.
+    /// Draws the V2 drone fleet where the Core fleet logic says each drone is (collectors, transporters, heavy collectors).
+    /// Presentation only: positions, targets and loads come from V2DroneFleet; the existing factory drone models are reused
+    /// (one art role per type, procedural fallback), with a type-coloured running light. A heavy collector carrying a large
+    /// object shows it hanging below (the whole object: there is no cutting).
     /// </summary>
     public sealed class V2DroneView : MonoBehaviour
     {
-        private const string DroneRole = "drone:collector";
-        private const float DroneSize = 1.2f;
+        private const string CollectorRole = "drone:collector";
 
         private static readonly Color[] KindColor =
         {
             new Color(0.3f, 0.9f, 1f),   // collector
             new Color(1f, 0.75f, 0.25f), // transporter
-            new Color(1f, 0.35f, 0.3f),  // dismantler
+            new Color(1f, 0.45f, 0.25f), // heavy collector
+        };
+
+        /// <summary>Longest side of each drone type, metres (the heavy drone is visibly bigger).</summary>
+        private static readonly float[] KindSize = { 1.2f, 1.6f, 2.4f };
+
+        private static readonly string[][] KindRoles =
+        {
+            new[] { CollectorRole },
+            new[] { "drone:hauler", CollectorRole },
+            new[] { "drone:heavy", "drone:dismantler", "drone:hauler", CollectorRole },
         };
 
         private sealed class Visual
@@ -28,7 +38,7 @@ namespace SpaceCleaner.Gameplay.V2
             public Vector3 Last;
         }
 
-        private readonly List<Visual> _visuals = new List<Visual>();
+        private readonly List<Visual>[] _pools = { new List<Visual>(), new List<Visual>(), new List<Visual>() };
         private Mesh _fallbackMesh;
         private Material _fallbackMaterial;
 
@@ -40,40 +50,35 @@ namespace SpaceCleaner.Gameplay.V2
                 return;
             }
 
-            int i = 0;
-            i = Sync(root.Fleet.Collectors, V2DroneKind.Collector, i);
-            i = Sync(root.Fleet.Transporters, V2DroneKind.Transporter, i);
-            i = Sync(root.Fleet.Dismantlers, V2DroneKind.Dismantler, i);
-            for (int k = i; k < _visuals.Count; k++)
-            {
-                if (_visuals[k].Root.gameObject.activeSelf)
-                {
-                    _visuals[k].Root.gameObject.SetActive(false);
-                }
-            }
+            Sync(root.Fleet.Collectors, V2DroneKind.Collector);
+            Sync(root.Fleet.Transporters, V2DroneKind.Transporter);
+            Sync(root.Fleet.Heavies, V2DroneKind.Heavy);
         }
 
-        private int Sync(IReadOnlyList<V2Drone> drones, V2DroneKind kind, int index)
+        private void Sync(IReadOnlyList<V2Drone> drones, V2DroneKind kind)
         {
-            foreach (var d in drones)
+            var pool = _pools[(int)kind];
+            for (int i = 0; i < drones.Count; i++)
             {
-                if (index >= _visuals.Count)
+                if (i >= pool.Count)
                 {
-                    _visuals.Add(Create(kind));
+                    pool.Add(Create(kind));
                 }
 
-                var v = _visuals[index++];
+                var d = drones[i];
+                var v = pool[i];
                 if (!v.Root.gameObject.activeSelf)
                 {
                     v.Root.gameObject.SetActive(true);
+                    v.Root.position = V2Space.ToWorld(d.X, d.Y, d.Z);
                 }
 
                 var pos = V2Space.ToWorld(d.X, d.Y, d.Z);
-                // Idle drones at the field origin hover in a ring beside the airlock instead of overlapping.
-                if (d.State == V2DroneState.Idle && d.Load.Count == 0 && pos == V2Space.FieldOrigin)
+                // idle drones without work hover around their spot instead of freezing
+                if (d.State == V2DroneState.Idle && d.Load.Count == 0)
                 {
-                    float a = index * 0.9f;
-                    pos += new Vector3(Mathf.Cos(a) * 4f, 2f + Mathf.Sin(Time.time + a) * 0.3f, Mathf.Sin(a) * 4f);
+                    float a = i * 0.9f + (int)kind * 2.1f;
+                    pos += new Vector3(Mathf.Cos(Time.time * 0.3f + a) * 1.5f, Mathf.Sin(Time.time * 0.7f + a) * 0.4f, Mathf.Sin(Time.time * 0.3f + a) * 1.5f);
                 }
 
                 var delta = pos - v.Last;
@@ -88,7 +93,13 @@ namespace SpaceCleaner.Gameplay.V2
                 v.Lamp.intensity = d.State == V2DroneState.Working ? 3f + Mathf.Sin(Time.time * 12f) : 1.4f;
             }
 
-            return index;
+            for (int k = drones.Count; k < pool.Count; k++)
+            {
+                if (pool[k].Root.gameObject.activeSelf)
+                {
+                    pool[k].Root.gameObject.SetActive(false);
+                }
+            }
         }
 
         private Visual Create(V2DroneKind kind)
@@ -100,19 +111,27 @@ namespace SpaceCleaner.Gameplay.V2
             var mf = body.AddComponent<MeshFilter>();
             var mr = body.AddComponent<MeshRenderer>();
             var art = ArtLibrary.Active;
-            string role = kind == V2DroneKind.Transporter ? "drone:hauler" : (kind == V2DroneKind.Dismantler ? "drone:dismantler" : DroneRole);
-            if (art != null && art.Find(role) == null)
+            string role = null;
+            if (art != null)
             {
-                role = DroneRole;
+                foreach (var r in KindRoles[(int)kind])
+                {
+                    if (art.Find(r) != null)
+                    {
+                        role = r;
+                        break;
+                    }
+                }
             }
 
-            if (art != null && art.Find(role) != null)
+            float size = KindSize[(int)kind];
+            if (role != null)
             {
                 mf.sharedMesh = art.VariantMesh(role, 0, 0);
                 mr.sharedMaterials = art.MaterialsFor(mf.sharedMesh);
-                // V2.1: every drone type reads at the same size whatever scale its art came in (the overlay collector is 0.5 m)
+                // every drone type reads at its own size whatever scale its art came in
                 var b = mf.sharedMesh.bounds;
-                float k = DroneSize / Mathf.Max(0.01f, Mathf.Max(b.size.x, Mathf.Max(b.size.y, b.size.z)));
+                float k = size / Mathf.Max(0.01f, Mathf.Max(b.size.x, Mathf.Max(b.size.y, b.size.z)));
                 body.transform.localScale = Vector3.one * k;
                 body.transform.localPosition = -b.center * k;
             }
@@ -122,17 +141,17 @@ namespace SpaceCleaner.Gameplay.V2
                 _fallbackMaterial ??= RuntimeMaterials.CreateLit("V2Drone_Mat", new Color(0.85f, 0.88f, 0.92f), new Color(0.1f, 0.6f, 0.9f) * 0.6f, 0.5f);
                 mf.sharedMesh = _fallbackMesh;
                 mr.sharedMaterial = _fallbackMaterial;
+                body.transform.localScale = Vector3.one * size;
             }
 
             var lampGo = new GameObject("Lamp");
             lampGo.transform.SetParent(go.transform, false);
-            lampGo.transform.localPosition = new Vector3(0f, 0.4f, 0f);
+            lampGo.transform.localPosition = new Vector3(0f, 0.4f * size, 0f);
             var lamp = lampGo.AddComponent<Light>();
             lamp.type = LightType.Point;
             lamp.range = 6f;
             lamp.shadows = LightShadows.None;
-            go.transform.position = V2Space.FieldOrigin;
-            return new Visual { Root = go.transform, Lamp = lamp, Last = V2Space.FieldOrigin };
+            return new Visual { Root = go.transform, Lamp = lamp, Last = go.transform.position };
         }
     }
 }

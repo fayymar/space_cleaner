@@ -1,87 +1,106 @@
 using System;
-using System.Collections.Generic;
 
 namespace SpaceCleaner.Core.V2
 {
-    /// <summary>Parameters of the tiered price model (Economy Lab model B).</summary>
+    /// <summary>
+    /// Parameters of the tiered price model (V2.2). One formula prices every line:
+    /// price(level i) = TierBase[tier] x Growth^i (x UnlockFactor for the first level of a tool, x AutomationFactor for drones and
+    /// equipment), monotone per line. Three named variants are compared by the economy simulator (docs/V22_ECONOMY.md).
+    /// </summary>
     public sealed class V2TieredPrices
     {
-        /// <summary>Price of level 1 of a line in each equipment tier (T1 hands and first tools ... T4 heavy automation).</summary>
-        public double[] TierBase = { 600, 1900, 6100, 19500 };
-        /// <summary>Every line grows by the same factor per level (no per-item tuning).</summary>
-        public double Growth = 1.6;
-        /// <summary>Automation lines (all levels except the first collector) are multiplied by this factor: drones are a long-term goal.</summary>
-        public double AutomationFactor = 18.5;
-        /// <summary>The first collector is the door into automation, priced on its own (calibrated: first drone at 45–60 min).</summary>
-        public long FirstCollectorPrice = 25000;
-        /// <summary>The first collector's tier base is one level up from its tier (it opens the tier).</summary>
-        public double CollectorLineBoost = 1.6;
+        public string Name = "smooth";
+        /// <summary>Level-1 price of a line in each equipment tier (0 = first purchases … 4 = late automation and the grabber).</summary>
+        public double[] TierBase = { 900, 1200, 2800, 8500, 40000 };
+        /// <summary>Growth per level by shop category (index = (int)V2ShopCategory: tools, gear, furnace, automation, equipment); no per-item tuning.</summary>
+        public double[] Growth = { 1.72, 1.65, 2.3, 1.85, 1.85 };
+        /// <summary>The first level of a tool line (the unlock) costs this many times the tier base: a new tool is a goal.</summary>
+        public double UnlockFactor = 2.0;
+        /// <summary>Drone and equipment lines (except the first collector) are multiplied by this factor.</summary>
+        public double AutomationFactor = 1.0;
+        /// <summary>The first collector is the door into automation, priced on its own (target: first drone at 45–60 min).</summary>
+        public long FirstCollectorPrice = 7000;
+        /// <summary>The first storage container and the first buoy (cheap doors into the equipment).</summary>
+        public long FirstContainerPrice = 2500;
+
+        public V2TieredPrices Clone()
+        {
+            var c = (V2TieredPrices)MemberwiseClone();
+            c.TierBase = (double[])TierBase.Clone();
+            c.Growth = (double[])Growth.Clone();
+            return c;
+        }
     }
 
-    /// <summary>
-    /// Price models of the V2.1 Economy Lab. Model B (Machinations "tiered mining" / "incremental digging" diagrams): a fixed tier
-    /// ladder (x3.2 per tier) and one growth factor for every line, so higher equipment tiers overtake the starting income
-    /// over time, plus two calibrated knobs (automation factor, first-collector price). Pure data; no engine types.
-    /// </summary>
+    /// <summary>Price model of V2.2: pure data and one formula; no engine types.</summary>
     public static class V2CatalogModel
     {
-        /// <summary>The model the game ships with (calibrated by `dotnet run --project Tools/DotNet/EconomySim -- v21`).</summary>
-        public static readonly V2TieredPrices Selected = new V2TieredPrices();
+        /// <summary>The variant the game ships with (chosen by the economy simulator).</summary>
+        public static readonly V2TieredPrices Selected = Smooth();
 
-        public static int TierOf(string id)
+        /// <summary>Variant 1: smooth progression (moderate tier steps, steady growth).</summary>
+        public static V2TieredPrices Smooth() => new V2TieredPrices();
+
+        /// <summary>Variant 2: strong jumps on new tools (expensive unlocks, cheap levels inside a tier).</summary>
+        public static V2TieredPrices Jumps() => new V2TieredPrices
         {
-            if (id.StartsWith("transporter", StringComparison.Ordinal))
-            {
-                return 3;
-            }
+            Name = "jumps",
+            TierBase = new double[] { 700, 1100, 3600, 12000, 45000 },
+            Growth = new[] { 1.45, 1.45, 1.9, 1.6, 1.6 },
+            UnlockFactor = 4.0,
+        };
 
-            // dismantlers sit one tier lower than transporters: at the top tier the upgrade-impact study showed a negative
-            // marginal value (the line slowed the run down: it was bought late for little gain)
-            // buoys moved up to this tier after the Unity build run showed them dominating mid-game (21 % cleared at minute 90)
-            if (id.StartsWith("gravity", StringComparison.Ordinal) || id.StartsWith("collector", StringComparison.Ordinal)
-                || id.StartsWith("dismantler", StringComparison.Ordinal) || id.StartsWith("buoy", StringComparison.Ordinal))
-            {
-                return 2;
-            }
+        /// <summary>Variant 3: faster automation (cheaper drones and equipment, an earlier first collector).</summary>
+        public static V2TieredPrices FastAutomation() => new V2TieredPrices
+        {
+            Name = "fast_automation",
+            AutomationFactor = 0.6,
+            FirstCollectorPrice = 6000,
+            FirstContainerPrice = 1500,
+        };
 
-            if (id.StartsWith("cutter", StringComparison.Ordinal) || id.StartsWith("container", StringComparison.Ordinal) || id == "compressor")
-            {
-                return 1;
-            }
+        public static V2TieredPrices[] Variants() => new[] { Smooth(), Jumps(), FastAutomation() };
 
-            return 0;
-        }
+        private static bool IsUnlockLine(V2ShopItem it) =>
+            it.Category == V2ShopCategory.Tools && it.Effects.Count > 0 && it.Effects[0].Length > 0
+            && (it.Effects[0][0].Stat == V2Stat.MagnetUnlocked || it.Effects[0][0].Stat == V2Stat.NetUnlocked
+                || it.Effects[0][0].Stat == V2Stat.GravityUnlocked || it.Effects[0][0].Stat == V2Stat.GrabberUnlocked);
 
-        /// <summary>Replaces every price of <paramref name="c"/> by the tiered model (structure and effects stay). Returns the same catalog.</summary>
-        public static V2ShopCatalog ApplyTiered(V2ShopCatalog c, V2TieredPrices p)
+        /// <summary>Fills every price of <paramref name="c"/> from the model (structure and effects stay). Returns the same catalog.</summary>
+        public static V2ShopCatalog Apply(V2ShopCatalog c, V2TieredPrices p)
         {
             foreach (var it in c.Items)
             {
-                double b = p.TierBase[TierOf(it.Id)];
-                if (it.Id == "collector_count")
-                {
-                    b *= p.CollectorLineBoost;
-                }
-
+                double b = p.TierBase[Math.Max(0, Math.Min(p.TierBase.Length - 1, it.Tier))];
+                bool automation = it.Category == V2ShopCategory.Automation || it.Category == V2ShopCategory.Equipment;
                 for (int i = 0; i < it.Prices.Length; i++)
                 {
-                    double price = b * Math.Pow(p.Growth, i);
-                    if (it.Category == V2ShopCategory.Automation && !(it.Id == "collector_count" && i == 0))
+                    double price = b * Math.Pow(p.Growth[(int)it.Category], i);
+                    if (automation)
                     {
                         price *= p.AutomationFactor;
                     }
 
-                    it.Prices[i] = Math.Max(1, (long)Math.Round(price));
+                    if (i == 0 && IsUnlockLine(it))
+                    {
+                        price *= p.UnlockFactor;
+                    }
+
+                    it.Prices[i] = Math.Max(1, (long)Math.Round(price / 10.0) * 10); // round to tens: readable prices
                 }
 
                 if (it.Id == "collector_count")
                 {
                     it.Prices[0] = p.FirstCollectorPrice;
                 }
+                else if (it.Id == "container_count" || it.Id == "buoy_count")
+                {
+                    it.Prices[0] = it.Id == "buoy_count" ? p.FirstContainerPrice * 2 : p.FirstContainerPrice;
+                }
 
                 for (int i = 1; i < it.Prices.Length; i++)
                 {
-                    it.Prices[i] = Math.Max(it.Prices[i], it.Prices[i - 1] + 1);
+                    it.Prices[i] = Math.Max(it.Prices[i], it.Prices[i - 1] + 10);
                 }
             }
 

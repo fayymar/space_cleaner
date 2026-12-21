@@ -5,13 +5,14 @@ using UnityEngine;
 namespace SpaceCleaner.Gameplay.V2
 {
     /// <summary>
-    /// V2 tools. Every purchased tool stays selectable (keys 1-4, mouse wheel). Harpoon and winch do not exist in V2.
-    /// - Robo Hand: the universal slow path. Any piece of any size can be taken; a piece larger than the free suit volume is
-    ///   broken off in suit-sized loads (ledger cut: value, fuel and volume are conserved). Time = grab + volume / hand rate +
-    ///   category difficulty (pro rata), the same formula as the economy model.
-    /// - Magnet: pulls up to max(1, pull) eligible pieces at once into the suit cargo.
-    /// - Cutter: one click instantly splits a piece up to the max cut size; cooldown between cuts. No mini-game.
-    /// - Gravity collector: pulls a whole group around the aim point into its own container, unloaded at the furnace.
+    /// V2.2 tools. Five tools with their own mechanics (every purchased tool stays selectable, keys 1–5 and the mouse wheel):
+    /// - Robo Hand: ONE CLICK = ONE small object, taken instantly into the backpack (the grab animation and sound play alongside,
+    ///   never blocking the next click).
+    /// - Electromagnet: hold; pulls several METAL objects from a cone ahead into the backpack.
+    /// - Impulse net: one press; the net captures a group (any material) around the point it hits, up to its load.
+    /// - Gravity collector: hold; continuous pull of a sphere ahead into its own container (small, medium, large with power).
+    /// - Industrial grabber: one press on a large object; after a short latch it is taken WHOLE into the grabber hold.
+    /// An object too big for the tool in hand gives a short hint about the equipment it needs; nothing is ever cut.
     /// </summary>
     public sealed partial class V2Root
     {
@@ -21,26 +22,40 @@ namespace SpaceCleaner.Gameplay.V2
             public Vector3 From;
             public float T;
             public float Duration;
-            public bool ToGravity;
+            public V2Tool Tool;
         }
 
         private readonly List<Pull> _pulls = new List<Pull>();
         private readonly HashSet<int> _pulling = new HashSet<int>();
         private readonly List<int> _candidates = new List<int>();
-        private float _cutterCooldown;
+        private float _toolCooldown;
         private float _scanTimer;
         private float _messageGate;
+        private float _gravityCarry;
         private System.Action<int> _collectCandidate;
         private Vector3 _candidateCenter;
-        private float _candidateRadius, _candidateMaxLiters;
+        private float _candidateRadius;
+        private V2SizeClass _candidateMaxSize;
+        private bool _candidateMetal;
         private Vector3 _candidateDir;
         private float _candidateCos;
+
+        /// <summary>The grabber's latch in progress (presentation: beam and hum).</summary>
+        public int GrabTarget { get; private set; } = -1;
+        public float GrabProgress { get; private set; }
+        public float GrabNeeded { get; private set; }
+
+        /// <summary>Presentation: where the last net shot went and when (the net effect).</summary>
+        public Vector3 LastNetPoint { get; private set; }
+        public float LastNetAge { get; private set; } = 99f;
 
         public const int ToolCount = 5;
 
         public bool IsPulling(int piece) => _pulling.Contains(piece);
         public int PullCount => _pulls.Count;
-        public float CutterCooldown => _cutterCooldown;
+
+        /// <summary>Remaining cooldown of the tool in hand (net reload), seconds.</summary>
+        public float ToolCooldown => _toolCooldown;
 
         public bool Owns(V2Tool tool)
         {
@@ -48,10 +63,24 @@ namespace SpaceCleaner.Gameplay.V2
             {
                 case V2Tool.Hands: return true;
                 case V2Tool.Magnet: return Game.Stats[V2Stat.MagnetUnlocked] > 0;
-                case V2Tool.Cutter: return Game.Stats[V2Stat.CutterUnlocked] > 0;
+                case V2Tool.Net: return Game.Stats[V2Stat.NetUnlocked] > 0;
                 case V2Tool.Gravity: return Game.Stats[V2Stat.GravityUnlocked] > 0;
-                case V2Tool.Buoy: return Game.Stats[V2Stat.BuoyCount] > 0;
+                case V2Tool.Grabber: return Game.Stats[V2Stat.GrabberUnlocked] > 0;
                 default: return false;
+            }
+        }
+
+        /// <summary>The largest size class the tool can take whole right now.</summary>
+        public V2SizeClass MaxSizeOf(V2Tool tool)
+        {
+            var s = Game.Stats;
+            switch (tool)
+            {
+                case V2Tool.Magnet: return s.Size(V2Stat.MagnetMaxSize);
+                case V2Tool.Net: return s.Size(V2Stat.NetMaxSize);
+                case V2Tool.Gravity: return s.Size(V2Stat.GravityMaxSize);
+                case V2Tool.Grabber: return s.Size(V2Stat.GrabberMaxSize);
+                default: return s.Size(V2Stat.HandMaxSize);
             }
         }
 
@@ -71,7 +100,15 @@ namespace SpaceCleaner.Gameplay.V2
         {
             if (frame.ToolSlotPressed >= 1 && frame.ToolSlotPressed <= ToolCount)
             {
-                SelectTool((V2Tool)(frame.ToolSlotPressed - 1));
+                var t = (V2Tool)(frame.ToolSlotPressed - 1);
+                if (Owns(t))
+                {
+                    SelectTool(t);
+                }
+                else
+                {
+                    Hint(V2Text.ToolNotOwned(t));
+                }
             }
 
             if (frame.ToolScroll != 0)
@@ -89,18 +126,9 @@ namespace SpaceCleaner.Gameplay.V2
             }
         }
 
-        private void ResetWork()
-        {
-            WorkPiece = -1;
-            WorkProgress = 0f;
-            WorkNeeded = 0f;
-            _workTake = 0;
-        }
-
-        /// <summary>Lets go of everything a tool holds: pulled pieces stay where they are (ledger: reserved → in world).</summary>
+        /// <summary>Lets go of everything a tool is pulling: pulled pieces stay where they are (ledger: reserved → in world).</summary>
         private void StopTools()
         {
-            ResetWork();
             foreach (var p in _pulls)
             {
                 ReleasePull(p);
@@ -108,6 +136,7 @@ namespace SpaceCleaner.Gameplay.V2
 
             _pulls.Clear();
             _pulling.Clear();
+            CancelGrab();
             SetToolLoop(SfxLoop.None);
         }
 
@@ -115,14 +144,6 @@ namespace SpaceCleaner.Gameplay.V2
         {
             if (Game.Ledger.TryRelease(p.Piece, PlayerOwner) && fieldView != null)
             {
-                var pos = Vector3.Lerp(p.From, ToolTarget(), Mathf.Clamp01(p.T / p.Duration));
-                _loosePos[p.Piece] = pos;
-                if (p.Piece < Field.Count)
-                {
-                    // originals stay in their cell (the far tier draws them there)
-                    _loosePos.Remove(p.Piece);
-                }
-
                 fieldView.SetNearPosition(p.Piece, PositionOf(p.Piece));
                 fieldView.OnPieceChanged(p.Piece);
             }
@@ -162,13 +183,14 @@ namespace SpaceCleaner.Gameplay.V2
 
         private void TickTools(PlayerInputFrame frame, float dt)
         {
-            _cutterCooldown = Mathf.Max(0f, _cutterCooldown - dt);
+            _toolCooldown = Mathf.Max(0f, _toolCooldown - dt);
             _messageGate -= dt;
+            LastNetAge += dt;
             TickPulls(dt);
             if (PlayerInAir)
             {
-                // inside the ship tools are holstered (as before V2): nothing to grab there
-                ResetWork();
+                // inside the ship the tools are holstered (as in V1): nothing to take there
+                CancelGrab();
                 SetToolLoop(SfxLoop.None);
                 return;
             }
@@ -176,16 +198,20 @@ namespace SpaceCleaner.Gameplay.V2
             switch (SelectedTool)
             {
                 case V2Tool.Hands:
-                    TickHand(frame.PrimaryHeld, dt);
+                    if (frame.PrimaryPressed)
+                    {
+                        HandClick();
+                    }
+
                     SetToolLoop(SfxLoop.None);
                     break;
                 case V2Tool.Magnet:
                     TickMagnet(frame.PrimaryHeld, dt);
                     break;
-                case V2Tool.Cutter:
+                case V2Tool.Net:
                     if (frame.PrimaryPressed)
                     {
-                        TryCutAimed();
+                        FireNet();
                     }
 
                     SetToolLoop(SfxLoop.None);
@@ -193,322 +219,341 @@ namespace SpaceCleaner.Gameplay.V2
                 case V2Tool.Gravity:
                     TickGravity(frame.PrimaryHeld, dt);
                     break;
-                case V2Tool.Buoy:
-                    if (frame.PrimaryPressed)
-                    {
-                        PlaceBuoyAhead();
-                    }
-
-                    SetToolLoop(SfxLoop.None);
+                case V2Tool.Grabber:
+                    TickGrabber(frame.PrimaryPressed, dt);
                     break;
             }
         }
 
-        // ------------------------------------------------------------------ buoys
+        // ------------------------------------------------------------------ hints about size and power
 
-        /// <summary>Metres in front of the player where a buoy is placed.</summary>
-        public const float BuoyPlaceDistance = 6f;
-
-        /// <summary>
-        /// Places the next unplaced buoy in front of the player; when every buoy is out already, moves the one with the emptiest
-        /// hold (the patch it worked is used up; its hold travels with it). Buoys stay inside the field box.
-        /// </summary>
-        public bool PlaceBuoyAhead()
+        /// <summary>Short hint for an object too big for the tool in hand: which tool or upgrade takes it.</summary>
+        private void TooBig(int piece)
         {
-            if (Buoys == null || player == null || Buoys.Owned <= 0)
-            {
-                return false;
-            }
+            var size = Game.Ledger.SizeOf(piece);
+            Play(SfxKind.Denied, 0.4f);
+            Hint(V2Text.TooBig(size, BestToolFor(size)));
+            Tutorial.Trigger(V2Tutorial.Step.TooBig, 8f);
+        }
 
-            var pos = player.Head.position + player.Head.forward * BuoyPlaceDistance;
-            V2Space.ToField(pos, out float fx, out float fy, out float fz);
-            var cfg = Field.Config;
-            fx = Mathf.Clamp(fx, 0f, cfg.LengthM);
-            fy = Mathf.Clamp(fy, -cfg.WidthM * 0.5f, cfg.WidthM * 0.5f);
-            fz = Mathf.Clamp(fz, -cfg.HeightM * 0.5f, cfg.HeightM * 0.5f);
-            int prefer = -1;
-            if (Buoys.Unplaced == 0)
+        /// <summary>The owned tool that can take a size class, or the one to buy next (for the hint).</summary>
+        public V2Tool BestToolFor(V2SizeClass size)
+        {
+            foreach (var t in new[] { V2Tool.Hands, V2Tool.Magnet, V2Tool.Net, V2Tool.Gravity, V2Tool.Grabber })
             {
-                int least = int.MaxValue;
-                float far = -1f;
-                foreach (var b in Buoys.Buoys)
+                if (Owns(t) && MaxSizeOf(t) >= size && (t != V2Tool.Grabber || size >= V2SizeClass.Large))
                 {
-                    float d = (V2Space.ToWorld(b.X, b.Y, b.Z) - pos).sqrMagnitude;
-                    if (b.HoldLiters < least || (b.HoldLiters == least && d > far))
-                    {
-                        least = b.HoldLiters;
-                        far = d;
-                        prefer = b.Index;
-                    }
+                    return t;
                 }
             }
 
-            var placed = Buoys.Place(fx, fy, fz, prefer);
-            if (placed == null)
-            {
-                return false;
-            }
-
-            Play(SfxKind.Purchase, 0.5f);
-            Hint(V2Text.BuoyPlaced(placed.Index));
-            return true;
+            return size >= V2SizeClass.Large ? (size == V2SizeClass.Huge ? V2Tool.Grabber : V2Tool.Gravity) : V2Tool.Net;
         }
 
-        /// <summary>Takes a buoy's hold into the suit (and the towed container when it is close), as much as fits.</summary>
-        public int EmptyBuoy(V2Buoy b)
-        {
-            if (b == null || Buoys == null)
-            {
-                return 0;
-            }
-
-            _buoyTake.Clear();
-            int free = CargoFreeLiters + ContainerFreeLiters;
-            Buoys.TakeFrom(b, PlayerOwner, free, _buoyTake);
-            foreach (int p in _buoyTake)
-            {
-                AddToCargo(p);
-            }
-
-            if (_buoyTake.Count > 0)
-            {
-                Play(SfxKind.Pickup);
-            }
-            else
-            {
-                Hint(V2Text.CargoFull);
-            }
-
-            return _buoyTake.Count;
-        }
-
-        private readonly List<int> _buoyTake = new List<int>();
-
-        // ------------------------------------------------------------------ hand
+        // ------------------------------------------------------------------ Robo Hand: one click, one object
 
         public float HandReach(int piece) => (float)Game.Stats[V2Stat.HandReachM] + RadiusOf(piece);
 
-        private void TickHand(bool held, float dt)
+        /// <summary>One click: the aimed small object within reach is taken instantly (true), or a short hint says why not.</summary>
+        public bool HandClick()
         {
-            if (!held || AimPiece < 0 || AimDistance > HandReach(AimPiece))
+            if (_toolCooldown > 0f)
             {
-                ResetWork();
-                return;
-            }
-
-            if (WorkPiece != AimPiece && !BeginWork(AimPiece))
-            {
-                return;
-            }
-
-            WorkProgress += dt;
-            if (WorkProgress >= WorkNeeded)
-            {
-                CompleteWork();
-            }
-        }
-
-        /// <summary>Time for the hand to take <paramref name="take"/> litres of a piece (economy model formula, difficulty pro rata).</summary>
-        public float HandSeconds(int piece, int take)
-        {
-            var st = Game.Stats;
-            int liters = Mathf.Max(1, Game.Ledger.VolumeLitersOf(piece));
-            var cat = Game.Specs[Game.Ledger.RootOf(piece)].Category;
-            double t = st[V2Stat.HandGrabSec] + take / st[V2Stat.HandRateLps] + V2Balance.HandDifficultySec(cat) * take / liters;
-            return (float)t;
-        }
-
-        private bool BeginWork(int piece)
-        {
-            ResetWork();
-            int liters = Game.Ledger.VolumeLitersOf(piece);
-            int take = Mathf.Min(liters, FreeForOnePiece);
-            if (take <= 0)
-            {
-                Hint(V2Text.CargoFull);
                 return false;
-            }
-
-            if (take < liters && Game.Ledger.MaxParts(piece) < 2)
-            {
-                Hint(V2Text.CargoFull);
-                return false;
-            }
-
-            WorkPiece = piece;
-            _workTake = take;
-            WorkNeeded = HandSeconds(piece, take);
-            return true;
-        }
-
-        private void CompleteWork()
-        {
-            int piece = WorkPiece;
-            int take = _workTake;
-            ResetWork();
-            var ledger = Game.Ledger;
-            int liters = ledger.VolumeLitersOf(piece);
-            if (take >= liters)
-            {
-                if (ledger.TryPickUp(piece, PlayerOwner))
-                {
-                    AddToCargo(piece);
-                    Play(SfxKind.Pickup);
-                }
-
-                return;
-            }
-
-            // Slow path: break a suit-sized load off a big piece. The rest stays where it is.
-            var pos = PositionOf(piece);
-            if (ledger.TryCut(piece, new long[] { take, liters - take }, out int[] parts))
-            {
-                _loosePos[parts[1]] = pos;
-                if (ledger.TryPickUp(parts[0], PlayerOwner))
-                {
-                    AddToCargo(parts[0]);
-                }
-
-                Play(SfxKind.CutDone, 0.6f);
-            }
-        }
-
-        // ------------------------------------------------------------------ cutter
-
-        private void TryCutAimed()
-        {
-            if (_cutterCooldown > 0f)
-            {
-                return;
             }
 
             int piece = AimPiece;
-            if (piece < 0 || AimDistance > V2Balance.CutterRange + RadiusOf(piece))
+            if (piece < 0 || AimDistance > HandReach(piece))
             {
-                return;
+                return false;
             }
 
-            var ledger = Game.Ledger;
-            int liters = ledger.VolumeLitersOf(piece);
-            if (liters > Game.Stats[V2Stat.CutterMaxLiters])
+            if (Game.Ledger.SizeOf(piece) > MaxSizeOf(V2Tool.Hands))
             {
-                Hint(V2Text.CutterTooBig((int)Game.Stats[V2Stat.CutterMaxLiters]));
-                Play(SfxKind.Denied, 0.6f);
-                return;
+                TooBig(piece);
+                return false;
             }
 
-            int maxParts = Mathf.Min(8, ledger.MaxParts(piece));
-            int want = Mathf.CeilToInt(liters / Mathf.Max(1f, CarryCapacityLiters * 0.5f));
-            int k = Mathf.Clamp(want, 2, maxParts);
-            if (maxParts < 2)
+            if (PickupRoom <= 0)
             {
-                Hint(V2Text.CutterTooSmall);
-                return;
+                Play(SfxKind.Denied, 0.4f);
+                Hint(V2Text.BackpackFull);
+                return false;
             }
 
-            var weights = new long[k];
-            for (int i = 0; i < k; i++)
+            if (!Game.Ledger.TryPickUp(piece, PlayerOwner))
             {
-                weights[i] = 1;
+                return false;
             }
 
-            var pos = PositionOf(piece);
-            float r = RadiusOf(piece);
-            if (ledger.TryCut(piece, weights, out int[] parts))
+            _toolCooldown = (float)Game.Stats[V2Stat.HandCooldownSec];
+            if (Stow(piece))
             {
-                for (int i = 0; i < parts.Length; i++)
-                {
-                    var dir = new Vector3(V2Space.Hash01(parts[i], 11) - 0.5f, V2Space.Hash01(parts[i], 12) - 0.5f, V2Space.Hash01(parts[i], 13) - 0.5f).normalized;
-                    _loosePos[parts[i]] = pos + dir * (r * 0.8f + 0.25f);
-                    fieldView?.OnPieceChanged(parts[i]);
-                }
-
-                _cutterCooldown = (float)Game.Stats[V2Stat.CutterCooldownSec];
-                Play(SfxKind.CutDone);
+                Play(SfxKind.Pickup, 0.8f);
+                Tutorial.Mark(V2Tutorial.Step.FirstPickup);
+                return true;
             }
+
+            return false;
         }
 
-        // ------------------------------------------------------------------ magnet and gravity
+        // ------------------------------------------------------------------ electromagnet
 
         private void TickMagnet(bool held, float dt)
         {
             SetToolLoop(held ? SfxLoop.Magnet : SfxLoop.None);
             if (!held)
             {
-                ReleaseUnfinished(false);
+                ReleaseUnfinished(V2Tool.Magnet);
                 return;
             }
 
-            int slots = Mathf.Max(1, (int)Game.Stats[V2Stat.MagnetPull]);
+            int slots = Mathf.Max(1, (int)Game.Stats[V2Stat.MagnetPullCount]);
             _scanTimer -= dt;
-            if (CountPulls(false) >= slots || _scanTimer > 0f)
+            if (CountPulls(V2Tool.Magnet) >= slots || _scanTimer > 0f)
             {
                 return;
             }
 
-            _scanTimer = 0.25f;
-            float radius = (float)Game.Stats[V2Stat.MagnetRadiusM];
-            float maxL = (float)Game.Stats[V2Stat.MagnetMaxLiters];
+            _scanTimer = 0.15f;
+            float range = (float)Game.Stats[V2Stat.MagnetRangeM];
             var head = player.Head;
-            FindCandidates(head.position, head.forward, radius, 0.82f, maxL);
+            FindCandidates(head.position, head.forward, range, 0.906f, MaxSizeOf(V2Tool.Magnet), true); // cone of 25 degrees
+            if (_candidates.Count == 0 && AimPiece >= 0 && AimDistance <= range && Game.Ledger.IsMetal(AimPiece)
+                && Game.Ledger.SizeOf(AimPiece) > MaxSizeOf(V2Tool.Magnet))
+            {
+                TooBig(AimPiece);
+            }
+
+            float speed = (float)Game.Stats[V2Stat.MagnetPullSpeedMps];
             foreach (int piece in _candidates)
             {
-                if (CountPulls(false) >= slots)
+                if (CountPulls(V2Tool.Magnet) >= slots)
                 {
                     break;
                 }
 
-                int liters = Game.Ledger.VolumeLitersOf(piece);
-                if (PendingLiters(false) + liters > CargoFreeLiters + ContainerFreeLiters)
+                if (PendingPickups() >= PickupRoom)
                 {
-                    Hint(V2Text.CargoFull);
+                    Hint(V2Text.BackpackFull);
                     break;
                 }
 
-                StartPull(piece, false, (float)(V2Balance.MagnetActSec + liters / V2Balance.MagnetLps));
+                float dist = Vector3.Distance(PositionOf(piece), head.position);
+                StartPull(piece, V2Tool.Magnet, 0.15f + dist / Mathf.Max(0.5f, speed));
             }
         }
+
+        // ------------------------------------------------------------------ impulse net
+
+        /// <summary>One shot: the net flies along the aim to the first object (or its range) and takes a group around that point.</summary>
+        public int FireNet()
+        {
+            if (_toolCooldown > 0f || player == null)
+            {
+                return 0;
+            }
+
+            float range = (float)Game.Stats[V2Stat.NetRangeM];
+            var head = player.Head;
+            Vector3 point = head.position + head.forward * range;
+            if (AimPiece >= 0 && AimDistance <= range)
+            {
+                point = PositionOf(AimPiece);
+            }
+            else if (Physics.Raycast(head.position, head.forward, out var hit, range, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            {
+                point = hit.point;
+            }
+
+            int room = PickupRoom - PendingPickups();
+            if (room <= 0)
+            {
+                Play(SfxKind.Denied, 0.4f);
+                Hint(V2Text.BackpackFull);
+                return 0;
+            }
+
+            _toolCooldown = (float)Game.Stats[V2Stat.NetCooldownSec];
+            LastNetPoint = point;
+            LastNetAge = 0f;
+            Play(SfxKind.Click, 0.9f);
+            FindCandidates(point, Vector3.zero, (float)Game.Stats[V2Stat.NetSpreadM], -2f, MaxSizeOf(V2Tool.Net), false);
+            int max = Mathf.Min((int)Game.Stats[V2Stat.NetMaxPieces], room);
+            int n = 0;
+            float flight = Vector3.Distance(head.position, point) / 30f;
+            foreach (int piece in _candidates)
+            {
+                if (n >= max)
+                {
+                    break;
+                }
+
+                if (!LineOfSight(head.position, PositionOf(piece)))
+                {
+                    continue;
+                }
+
+                StartPull(piece, V2Tool.Net, flight * 2f + 0.25f);
+                n++;
+            }
+
+            if (n == 0 && AimPiece >= 0 && Game.Ledger.SizeOf(AimPiece) > MaxSizeOf(V2Tool.Net))
+            {
+                TooBig(AimPiece);
+            }
+
+            return n;
+        }
+
+        // ------------------------------------------------------------------ gravity collector
 
         private void TickGravity(bool held, float dt)
         {
             SetToolLoop(held ? SfxLoop.Gravity : SfxLoop.None);
             if (!held)
             {
-                ReleaseUnfinished(true);
+                ReleaseUnfinished(V2Tool.Gravity);
+                _gravityCarry = 0f;
                 return;
             }
 
+            _gravityCarry = Mathf.Min(_gravityCarry + (float)Game.Stats[V2Stat.GravityRatePps] * dt, 8f);
             _scanTimer -= dt;
-            if (_scanTimer > 0f)
+            if (_scanTimer > 0f || _gravityCarry < 1f)
             {
                 return;
             }
 
-            _scanTimer = 0.5f;
+            _scanTimer = 0.1f;
             float radius = (float)Game.Stats[V2Stat.GravityRadiusM];
-            float maxL = (float)Game.Stats[V2Stat.GravityMaxLiters];
             var head = player.Head;
-            // the field is projected a little ahead of the suit so the whole sphere is in front of the player
-            FindCandidates(head.position + head.forward * radius * 0.6f, Vector3.zero, radius, -2f, maxL);
+            // the field is projected ahead of the suit so the whole sphere is in front of the player
+            FindCandidates(head.position + head.forward * radius * 0.8f, Vector3.zero, radius, -2f, MaxSizeOf(V2Tool.Gravity), false);
             foreach (int piece in _candidates)
             {
-                int liters = Game.Ledger.VolumeLitersOf(piece);
-                if (GravityLiters + PendingLiters(true) + liters > GravityCapacityLiters)
+                if (_gravityCarry < 1f)
+                {
+                    break;
+                }
+
+                if (_gravity.Count + CountPulls(V2Tool.Gravity) >= GravityCapacity)
                 {
                     Hint(V2Text.GravityFull);
                     break;
                 }
 
-                StartPull(piece, true, (float)(V2Balance.GravityActSec + liters / V2Balance.GravityLps));
+                StartPull(piece, V2Tool.Gravity, 0.35f + Vector3.Distance(PositionOf(piece), head.position) / 14f);
+                _gravityCarry -= 1f;
+            }
+
+            if (_candidates.Count == 0 && AimPiece >= 0 && Game.Ledger.SizeOf(AimPiece) > MaxSizeOf(V2Tool.Gravity))
+            {
+                TooBig(AimPiece);
             }
         }
 
-        private int CountPulls(bool gravity)
+        // ------------------------------------------------------------------ industrial grabber
+
+        private void TickGrabber(bool pressed, float dt)
+        {
+            if (GrabTarget >= 0)
+            {
+                // the latch holds while the target stays reserved by the player
+                if (Game.Ledger.StateOf(GrabTarget) != V2PieceState.Reserved || Game.Ledger.OwnerOf(GrabTarget) != PlayerOwner)
+                {
+                    CancelGrab();
+                    return;
+                }
+
+                GrabProgress += dt;
+                fieldView?.SetNearPosition(GrabTarget, Vector3.Lerp(PositionOf(GrabTarget), ToolTarget() + player.Head.forward * 4f, Mathf.SmoothStep(0f, 1f, GrabProgress / GrabNeeded)));
+                if (GrabProgress >= GrabNeeded)
+                {
+                    int piece = GrabTarget;
+                    GrabTarget = -1;
+                    SetToolLoop(SfxLoop.None);
+                    if (Game.Ledger.TryPickUp(piece, PlayerOwner) && Game.Ledger.TryStoreInContainer(piece, PlayerOwner, GrabberContainerId))
+                    {
+                        _grabber.Add(piece);
+                        PickedThisFrame++;
+                        Play(SfxKind.Pickup, 1f);
+                    }
+                    else
+                    {
+                        Game.Ledger.TryDrop(piece, PlayerOwner);
+                    }
+                }
+
+                return;
+            }
+
+            if (!pressed)
+            {
+                return;
+            }
+
+            int aim = AimPiece;
+            if (aim < 0 || AimDistance > Game.Stats[V2Stat.GrabberRangeM] + RadiusOf(aim))
+            {
+                return;
+            }
+
+            var size = Game.Ledger.SizeOf(aim);
+            if (size < V2SizeClass.Large)
+            {
+                Hint(V2Text.GrabberForLarge);
+                return;
+            }
+
+            if (size > MaxSizeOf(V2Tool.Grabber))
+            {
+                TooBig(aim);
+                return;
+            }
+
+            if (_grabber.Count >= GrabberCapacity)
+            {
+                Play(SfxKind.Denied, 0.4f);
+                Hint(V2Text.GrabberFull);
+                return;
+            }
+
+            if (!Game.Ledger.TryReserve(aim, PlayerOwner))
+            {
+                return;
+            }
+
+            GrabTarget = aim;
+            GrabProgress = 0f;
+            GrabNeeded = Mathf.Max(0.3f, (float)Game.Stats[V2Stat.GrabberCycleSec]);
+            fieldView?.EnsureNear(aim);
+            SetToolLoop(SfxLoop.Gravity);
+            Play(SfxKind.Click, 0.8f);
+        }
+
+        private void CancelGrab()
+        {
+            if (GrabTarget >= 0)
+            {
+                if (Game.Ledger.TryRelease(GrabTarget, PlayerOwner) && fieldView != null)
+                {
+                    fieldView.SetNearPosition(GrabTarget, PositionOf(GrabTarget));
+                    fieldView.OnPieceChanged(GrabTarget);
+                }
+
+                GrabTarget = -1;
+            }
+        }
+
+        // ------------------------------------------------------------------ pulls (magnet, net, gravity)
+
+        private int CountPulls(V2Tool tool)
         {
             int n = 0;
             foreach (var p in _pulls)
             {
-                if (p.ToGravity == gravity)
+                if (p.Tool == tool)
                 {
                     n++;
                 }
@@ -517,40 +562,34 @@ namespace SpaceCleaner.Gameplay.V2
             return n;
         }
 
-        private int PendingLiters(bool gravity)
+        /// <summary>Pulls still in flight that will land in the backpack (magnet and net).</summary>
+        private int PendingPickups()
         {
             int n = 0;
             foreach (var p in _pulls)
             {
-                if (p.ToGravity == gravity)
+                if (p.Tool != V2Tool.Gravity)
                 {
-                    n += Game.Ledger.VolumeLitersOf(p.Piece);
+                    n++;
                 }
             }
 
             return n;
         }
 
-        /// <summary>Free pieces up to <paramref name="maxLiters"/> within a sphere (and cone when cosLimit &gt; -1), nearest first.</summary>
-        private void FindCandidates(Vector3 center, Vector3 dir, float radius, float cosLimit, float maxLiters)
+        /// <summary>Free pieces up to <paramref name="maxSize"/> within a sphere (and cone when cosLimit &gt; -1), nearest first.</summary>
+        private void FindCandidates(Vector3 center, Vector3 dir, float radius, float cosLimit, V2SizeClass maxSize, bool metalOnly)
         {
             _candidates.Clear();
             _candidateCenter = center;
             _candidateDir = dir;
             _candidateRadius = radius;
             _candidateCos = cosLimit;
-            _candidateMaxLiters = maxLiters;
+            _candidateMaxSize = maxSize;
+            _candidateMetal = metalOnly;
             _collectCandidate ??= TryAddCandidate;
             V2Space.ToField(center, out float fx, out float fy, out float fz);
             Field.QuerySphere(fx, fy, fz, radius, _collectCandidate);
-            foreach (int loose in _looseVisible)
-            {
-                if ((PositionOf(loose) - center).sqrMagnitude <= radius * radius)
-                {
-                    TryAddCandidate(loose);
-                }
-            }
-
             var c = center;
             _candidates.Sort((a, b) => (PositionOf(a) - c).sqrMagnitude.CompareTo((PositionOf(b) - c).sqrMagnitude));
         }
@@ -558,7 +597,8 @@ namespace SpaceCleaner.Gameplay.V2
         private void TryAddCandidate(int piece)
         {
             var ledger = Game.Ledger;
-            if (ledger.StateOf(piece) != V2PieceState.InWorld || ledger.VolumeLitersOf(piece) > _candidateMaxLiters || _pulling.Contains(piece))
+            if (ledger.StateOf(piece) != V2PieceState.InWorld || ledger.SizeOf(piece) > _candidateMaxSize || _pulling.Contains(piece)
+                || (_candidateMetal && !ledger.IsMetal(piece)))
             {
                 return;
             }
@@ -576,24 +616,49 @@ namespace SpaceCleaner.Gameplay.V2
             _candidates.Add(piece);
         }
 
-        private void StartPull(int piece, bool toGravity, float duration)
+        private readonly RaycastHit[] _sightHits = new RaycastHit[8];
+
+        /// <summary>Nothing solid (the hull, the furnace, a wall) between two points: tools never take through walls.</summary>
+        public bool LineOfSight(Vector3 from, Vector3 to)
+        {
+            var d = to - from;
+            float len = d.magnitude;
+            if (len < 0.05f)
+            {
+                return true;
+            }
+
+            int n = Physics.RaycastNonAlloc(new Ray(from, d / len), _sightHits, len, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+            {
+                var col = _sightHits[i].collider;
+                if (col != null && (player == null || col.attachedRigidbody == null || col.attachedRigidbody.transform != player.transform))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private void StartPull(int piece, V2Tool tool, float duration)
         {
             if (!Game.Ledger.TryReserve(piece, PlayerOwner))
             {
                 return;
             }
 
-            var p = new Pull { Piece = piece, From = PositionOf(piece), Duration = Mathf.Max(0.2f, duration), ToGravity = toGravity };
+            var p = new Pull { Piece = piece, From = PositionOf(piece), Duration = Mathf.Max(0.15f, duration), Tool = tool };
             _pulls.Add(p);
             _pulling.Add(piece);
             fieldView?.EnsureNear(piece);
         }
 
-        private void ReleaseUnfinished(bool gravity)
+        private void ReleaseUnfinished(V2Tool tool)
         {
             for (int i = _pulls.Count - 1; i >= 0; i--)
             {
-                if (_pulls[i].ToGravity == gravity)
+                if (_pulls[i].Tool == tool)
                 {
                     ReleasePull(_pulls[i]);
                     _pulling.Remove(_pulls[i].Piece);
@@ -624,19 +689,22 @@ namespace SpaceCleaner.Gameplay.V2
                     continue;
                 }
 
-                if (p.ToGravity)
+                if (p.Tool == V2Tool.Gravity)
                 {
-                    if (ledger.TryStoreInContainer(p.Piece, PlayerOwner, GravityContainerId))
+                    if (_gravity.Count < GravityCapacity && ledger.TryStoreInContainer(p.Piece, PlayerOwner, GravityContainerId))
                     {
                         _gravity.Add(p.Piece);
-                        GravityLiters += ledger.VolumeLitersOf(p.Piece);
-                        _manualPieces.Add(p.Piece);
-                        _loosePos.Remove(p.Piece);
+                        PickedThisFrame++;
+                    }
+                    else
+                    {
+                        ledger.TryDrop(p.Piece, PlayerOwner);
+                        fieldView?.OnPieceChanged(p.Piece);
                     }
                 }
-                else
+                else if (!Stow(p.Piece))
                 {
-                    AddToCargo(p.Piece);
+                    fieldView?.OnPieceChanged(p.Piece);
                 }
 
                 Play(SfxKind.Pickup, 0.5f);

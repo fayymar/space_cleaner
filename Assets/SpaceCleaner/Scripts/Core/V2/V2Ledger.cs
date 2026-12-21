@@ -47,9 +47,13 @@ namespace SpaceCleaner.Core.V2
         /// <summary>Credits paid for the fuel that did not fit into the full tank (fixed rate, the furnace yield is NOT applied).</summary>
         public readonly long OverflowCreditsCents;
 
+        /// <summary>V2.2: who took the original out of the field first (sequential attribution, one owner per original).</summary>
+        public readonly V2Collector CollectedBy;
+
         public V2BurnReceipt(int piece, int originalId, long creditsCents, long rareBonusCents, long fuelProducedMilli,
-            long fuelAddedToTankMilli, bool completedOriginal, V2Rare rare, long overflowCreditsCents = 0)
+            long fuelAddedToTankMilli, bool completedOriginal, V2Rare rare, long overflowCreditsCents = 0, V2Collector collectedBy = V2Collector.None)
         {
+            CollectedBy = collectedBy;
             Piece = piece;
             OriginalId = originalId;
             CreditsCents = creditsCents;
@@ -63,6 +67,17 @@ namespace SpaceCleaner.Core.V2
 
         public long FuelOverflowMilli => FuelProducedMilli - FuelAddedToTankMilli;
         public long TotalCreditsCents => CreditsCents + RareBonusCents + OverflowCreditsCents;
+    }
+
+    /// <summary>
+    /// V2.2 attribution of the work: the first holder that took an original out of the field (the player or the automation:
+    /// drones and buoys). A transporter hauling the player's container does not change it, so nothing is counted twice.
+    /// </summary>
+    public enum V2Collector : byte
+    {
+        None = 0,
+        Player = 1,
+        Automation = 2,
     }
 
     /// <summary>Fuel tank for the trip home. Never spent; capacity is fixed at game start and is not purchasable.</summary>
@@ -182,12 +197,21 @@ namespace SpaceCleaner.Core.V2
         private readonly List<int> _volume = new List<int>();
         private readonly List<V2Rare> _rare = new List<V2Rare>();
         private readonly int[] _outstanding;
+        private readonly V2DebrisSpec[] _specs;
+        private readonly byte[] _collectedBy;
+
+        /// <summary>Owners below this value are the player (hands, tools, the player's containers); drones and buoys are above it.</summary>
+        public const int AutomationOwnerBase = 1000;
+
+        public static V2Collector CollectorOf(int owner) => owner <= 0 ? V2Collector.None : owner < AutomationOwnerBase ? V2Collector.Player : V2Collector.Automation;
 
         public V2Ledger(V2DebrisSpec[] world, V2WorldConfig config)
         {
             _config = config;
             _originalCount = world.Length;
             _outstanding = new int[world.Length];
+            _specs = world;
+            _collectedBy = new byte[world.Length];
             for (int i = 0; i < world.Length; i++)
             {
                 if (world[i].Id != i)
@@ -212,6 +236,21 @@ namespace SpaceCleaner.Core.V2
         /// <summary>Presentation hook: a piece entered or left the visible world states (InWorld/Reserved), or was created by a cut. Never affects rules.</summary>
         public Action<int> VisibilityChanged;
 
+        /// <summary>
+        /// Index hook: an ORIGINAL piece became free in the field (true) or stopped being free (false: reserved, taken, cut).
+        /// The field's spatial index keeps per-chunk counts with it so searches skip empty chunks. Not raised by snapshot loads
+        /// (consumers rebuild after a load).
+        /// </summary>
+        public Action<int, bool> FieldPresenceChanged;
+
+        private void Presence(int piece, bool free)
+        {
+            if (piece < _originalCount)
+            {
+                FieldPresenceChanged?.Invoke(piece, free);
+            }
+        }
+
         /// <summary>True while the piece floats in the field (free or reserved by a drone that has not reached it yet).</summary>
         public bool IsInField(int piece) => IsValidPiece(piece) && (StateOf(piece) == V2PieceState.InWorld || StateOf(piece) == V2PieceState.Reserved);
         public int BurnedOriginals { get; private set; }
@@ -226,6 +265,13 @@ namespace SpaceCleaner.Core.V2
         public long BaseFuelOf(int piece) => _fuel[piece];
         public int VolumeLitersOf(int piece) => _volume[piece];
         public V2Rare RareOf(int piece) => _rare[piece];
+
+        /// <summary>V2.2: size class of the piece (parts of an old cut original keep the original's class).</summary>
+        public V2SizeClass SizeOf(int piece) => _specs[_root[piece]].Size;
+
+        public bool IsMetal(int piece) => _specs[_root[piece]].IsMetal;
+
+        public V2Collector CollectedBy(int originalId) => (V2Collector)_collectedBy[originalId];
         public int OutstandingParts(int originalId) => _outstanding[originalId];
         public bool IsOriginalComplete(int originalId) => _outstanding[originalId] == 0;
         public int RemainingOriginals => _originalCount - BurnedOriginals;
@@ -257,6 +303,7 @@ namespace SpaceCleaner.Core.V2
 
             _state[piece] = (byte)V2PieceState.Reserved;
             _owner[piece] = owner;
+            Presence(piece, false);
             return true;
         }
 
@@ -269,6 +316,7 @@ namespace SpaceCleaner.Core.V2
 
             _state[piece] = (byte)V2PieceState.InWorld;
             _owner[piece] = 0;
+            Presence(piece, true);
             return true;
         }
 
@@ -290,6 +338,17 @@ namespace SpaceCleaner.Core.V2
 
             _state[piece] = (byte)V2PieceState.Carried;
             _owner[piece] = owner;
+            if (free)
+            {
+                Presence(piece, false);
+            }
+
+            int root = _root[piece];
+            if (_collectedBy[root] == (byte)V2Collector.None)
+            {
+                _collectedBy[root] = (byte)CollectorOf(owner); // first take out of the field decides the attribution
+            }
+
             VisibilityChanged?.Invoke(piece);
             return true;
         }
@@ -307,6 +366,12 @@ namespace SpaceCleaner.Core.V2
 
             _state[piece] = (byte)V2PieceState.InWorld;
             _owner[piece] = 0;
+            Presence(piece, true);
+            if (_root[piece] == piece)
+            {
+                _collectedBy[piece] = (byte)V2Collector.None; // back in the field: whoever takes it next did the work
+            }
+
             VisibilityChanged?.Invoke(piece);
             return true;
         }
@@ -383,6 +448,11 @@ namespace SpaceCleaner.Core.V2
                 _rare.Add(_rare[piece]);
             }
 
+            if (s == V2PieceState.InWorld)
+            {
+                Presence(piece, false);
+            }
+
             _state[piece] = (byte)V2PieceState.Split;
             _outstanding[root] += weights.Length - 1;
             parts = created;
@@ -452,7 +522,7 @@ namespace SpaceCleaner.Core.V2
                 BurnedOriginals++;
             }
 
-            receipt = new V2BurnReceipt(piece, root, credits, rareBonus, fuelProduced, fit, last, _rare[piece], overflowCredits);
+            receipt = new V2BurnReceipt(piece, root, credits, rareBonus, fuelProduced, fit, last, _rare[piece], overflowCredits, (V2Collector)_collectedBy[root]);
             return true;
         }
 
@@ -518,8 +588,33 @@ namespace SpaceCleaner.Core.V2
                 });
             }
 
+            // V2.2: originals held by the player, a tool, a container, a buoy or a drone are stored WITH their holder, so a load
+            // puts them back where they were (no piece returns to its field cell, none is lost or duplicated). Reservations are
+            // not stored: a reserved piece is still in the field and is simply searched again.
+            for (int i = 0; i < _originalCount; i++)
+            {
+                var st = (V2PieceState)_state[i];
+                if ((st == V2PieceState.Carried || st == V2PieceState.InContainer) && _outstanding[i] == 1 && !cutRoots.Contains(i))
+                {
+                    snap.Holders.Add(new V2HolderRecord { Index = i, State = (byte)st, Owner = _owner[i], CollectedBy = _collectedBy[i] });
+                }
+            }
+
             snap.TotalPieces = _state.Count;
             return snap;
+        }
+
+        /// <summary>Calls <paramref name="visit"/>(piece, state, owner) for every piece that is held (Carried or InContainer).</summary>
+        public void ForEachHeld(Action<int, V2PieceState, int> visit)
+        {
+            for (int p = 0; p < _state.Count; p++)
+            {
+                var st = (V2PieceState)_state[p];
+                if (st == V2PieceState.Carried || st == V2PieceState.InContainer)
+                {
+                    visit(p, st, _owner[p]);
+                }
+            }
         }
 
         /// <summary>Rebuilds the ledger of a freshly generated world from a snapshot. Returns false (leaving the ledger untouched) if inconsistent.</summary>
@@ -568,6 +663,18 @@ namespace SpaceCleaner.Core.V2
             if (burned != snap.BurnedOriginals)
             {
                 return false;
+            }
+
+            var held = new HashSet<int>();
+            foreach (var h in snap.Holders)
+            {
+                bool carried = h.State == (byte)V2PieceState.Carried && h.Owner > 0;
+                bool stored = h.State == (byte)V2PieceState.InContainer && h.Owner < 0;
+                if (h.Index < 0 || h.Index >= _originalCount || (!carried && !stored) || h.CollectedBy > (byte)V2Collector.Automation
+                    || (snap.BurnedBits[h.Index >> 3] & (1 << (h.Index & 7))) != 0 || recordsByRoot.ContainsKey(h.Index) || !held.Add(h.Index))
+                {
+                    return false; // a burned, cut or duplicated holder record would pay or show an object twice
+                }
             }
 
             foreach (var kv in recordsByRoot)
@@ -655,6 +762,13 @@ namespace SpaceCleaner.Core.V2
                 _outstanding[kv.Key] = outstanding;
             }
 
+            foreach (var h in snap.Holders)
+            {
+                _state[h.Index] = h.State;
+                _owner[h.Index] = h.Owner;
+                _collectedBy[h.Index] = h.CollectedBy;
+            }
+
             BurnedOriginals = snap.BurnedOriginals;
             PartsBurned = snap.PartsBurned;
             BaseCreditsBurnedCents = snap.BaseCreditsBurnedCents;
@@ -687,7 +801,16 @@ namespace SpaceCleaner.Core.V2
         public byte Rare;
     }
 
-    /// <summary>Compact ledger snapshot: ~12.5 KB bitset plus records of unfinished cut originals.</summary>
+    /// <summary>V2.2: an original that is held (by the player, a tool, a container, a buoy or a drone) when the game is saved.</summary>
+    public sealed class V2HolderRecord
+    {
+        public int Index;
+        public byte State;
+        public int Owner;
+        public byte CollectedBy;
+    }
+
+    /// <summary>Compact ledger snapshot: ~12.5 KB bitset plus records of unfinished cut originals (old saves) and of held originals.</summary>
     public sealed class V2LedgerSnapshot
     {
         public int OriginalCount;
@@ -698,5 +821,6 @@ namespace SpaceCleaner.Core.V2
         public long BaseCreditsBurnedCents;
         public long BaseFuelBurnedMilli;
         public readonly List<V2PieceRecord> Pieces = new List<V2PieceRecord>();
+        public readonly List<V2HolderRecord> Holders = new List<V2HolderRecord>();
     }
 }

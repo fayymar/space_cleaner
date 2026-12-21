@@ -6,35 +6,36 @@ using UnityEngine;
 
 namespace SpaceCleaner.Gameplay.V2
 {
+    /// <summary>The five V2.2 tools (keys 1–5, mouse wheel). Buoys are placed with B; containers are used with E.</summary>
     public enum V2Tool
     {
         Hands = 0,
         Magnet = 1,
-        Cutter = 2,
+        Net = 2,
         Gravity = 3,
-        /// <summary>Places magnetic buoys (slot 5); emptying a buoy is the interact key at the buoy.</summary>
-        Buoy = 4,
+        Grabber = 4,
     }
 
     /// <summary>
-    /// Composition root of the V2 game in Unity. All rules (IDs, rewards, fuel, purchases, drones, victory) live in
+    /// Composition root of the V2 game in Unity. All rules (objects, rewards, fuel, purchases, drones, containers, victory) live in
     /// SpaceCleaner.Core.V2 and are tested without Unity; this class feeds them player actions and the clock, owns the
-    /// presentation-only state (suit cargo list, loose-part positions, oxygen in the suit) and saves to the V2 profile.
-    /// It never reads or writes the legacy save.
+    /// presentation-only state (oxygen in the suit, pulls in flight, the tutorial) and saves to the V2.2 profile.
+    /// It never reads or writes the legacy save, and never writes the V2.1 save file.
     /// </summary>
     public sealed partial class V2Root : MonoBehaviour
     {
         public const int PlayerOwner = 1;
         public const int GravityContainerId = 1;
+        public const int GrabberContainerId = 3;
         public const float AutosaveSeconds = 60f;
 
-        /// <summary>Tests and QA runs redirect the V2 profile to a temporary folder.</summary>
+        /// <summary>QA only (set by V2QaMode after its checks): the V2 profile goes to an isolated folder.</summary>
         public static string SaveDirectoryOverride;
 
-        /// <summary>Tests and QA can fix the seed of a new run (normal play derives a new seed for every run).</summary>
+        /// <summary>QA only: the seed of a new run (normal play derives a new seed for every run).</summary>
         public static ulong? SeedOverride;
 
-        /// <summary>Tests skip the title screen.</summary>
+        /// <summary>QA and tests: skip the title screen.</summary>
         public static bool SkipTitle;
 
         public static V2Root Active { get; private set; }
@@ -52,6 +53,7 @@ namespace SpaceCleaner.Gameplay.V2
         public V2FieldLayout Field { get; private set; }
         public V2DroneFleet Fleet { get; private set; }
         public V2BuoyField Buoys { get; private set; }
+        public V2ContainerField Containers { get; private set; }
         public OxygenTank Oxygen { get; private set; }
         public PlayerController Player => player;
         public PlayerInputHub Input => input;
@@ -60,45 +62,42 @@ namespace SpaceCleaner.Gameplay.V2
         public Camera ViewCamera { get; private set; }
         public bool FieldVisible { get; set; } = true;
         public GameBalance Balance { get; private set; }
+        public V2Tutorial Tutorial { get; } = new V2Tutorial();
+
+        /// <summary>The last objects after 95 % (markers, where everything left is).</summary>
+        public V2Remaining Remaining { get; private set; }
 
         public string SaveDirectory => SaveDirectoryOverride ?? Path.Combine(Application.persistentDataPath, "V2");
 
-        // ---- suit cargo and gravity container (piece ids in the ledger, Carried / InContainer by the player)
-        private readonly List<int> _cargo = new List<int>();
+        // ---- the player's holds (piece ids in the ledger): backpack = Carried by the player; tool holds = InContainer
+        private readonly List<int> _backpack = new List<int>();
         private readonly List<int> _gravity = new List<int>();
-        public IReadOnlyList<int> Cargo => _cargo;
-        public int CargoCount => _cargo.Count;
-        public int CargoLiters { get; private set; }
+        private readonly List<int> _grabber = new List<int>();
+        public IReadOnlyList<int> Backpack => _backpack;
+        public int BackpackCount => _backpack.Count;
+        public int BackpackCapacity => (int)Game.Stats[V2Stat.BackpackCap];
+        public int BackpackFree => System.Math.Max(0, BackpackCapacity - _backpack.Count);
         public int GravityCount => _gravity.Count;
-        public int GravityLiters { get; private set; }
-        public int CarryCapacityLiters => (int)Game.Stats[V2Stat.CarryLiters];
-        public int GravityCapacityLiters => (int)Game.Stats[V2Stat.GravityCapacityL];
+        public int GravityCapacity => (int)Game.Stats[V2Stat.GravityCapacity];
+        public int GrabberCount => _grabber.Count;
+        public int GrabberCapacity => (int)Game.Stats[V2Stat.GrabberCapacity];
 
-        // ---- towed container (capacity x compressor ratio): takes what no longer fits into the suit while it is close
-        [SerializeField] private V2Container container;
-        private readonly List<int> _containerItems = new List<int>();
-        public V2Container Container => container;
-        public int ContainerCount => _containerItems.Count;
-        public int ContainerLiters { get; private set; }
-        public int ContainerCapacityLiters => (int)(Game.Stats[V2Stat.ContainerCapacityL] * System.Math.Max(1.0, Game.Stats[V2Stat.CompressorRatio]));
-        public bool ContainerReachable => container != null && ContainerCapacityLiters > 0 && player != null && container.IsNear(player.Head.position);
-        public int CargoFreeLiters => System.Math.Max(0, CarryCapacityLiters - CargoLiters);
-        public int ContainerFreeLiters => ContainerReachable ? System.Math.Max(0, ContainerCapacityLiters - ContainerLiters) : 0;
+        /// <summary>Everything the player carries right now (backpack, tool holds and the towed container).</summary>
+        public int CarriedTotal => _backpack.Count + _gravity.Count + _grabber.Count + (TowedContainer != null ? TowedContainer.Count : 0);
 
-        /// <summary>Largest single piece the player can take right now (suit or, when close, the towed container).</summary>
-        public int FreeForOnePiece => System.Math.Max(CargoFreeLiters, ContainerFreeLiters);
+        /// <summary>Free room for objects the hands, magnet and net take: the backpack, then the towed container.</summary>
+        public int PickupRoom => BackpackFree + TowedFree;
 
-        public void SetContainer(V2Container towed) => container = towed;
+        public V2StorageContainer TowedContainer => Containers?.Towed;
+        public int TowedFree => TowedContainer != null && Containers != null ? Containers.Free(TowedContainer) : 0;
 
-        // ---- loose parts (pieces created by cutting), positions are presentation only
-        private readonly HashSet<int> _looseVisible = new HashSet<int>();
-        private readonly Dictionary<int, Vector3> _loosePos = new Dictionary<int, Vector3>();
-        public IReadOnlyCollection<int> LooseVisible => _looseVisible;
+        // ---- legacy split pieces (V2.1 saves only; a V2.2 run never cuts): kept so the view code stays uniform
+        private static readonly HashSet<int> NoLoose = new HashSet<int>();
+        public IReadOnlyCollection<int> LooseVisible => NoLoose;
 
-        // ---- run statistics the result screen needs (manual vs automated share by original ID; persisted by the Core save)
+        // ---- run statistics the result screen needs (manual vs automated share by original object; persisted by the Core save)
         public int ManualOriginalsBurned => Game.ManualOriginalsBurned;
         public int AutomatedOriginalsBurned => Game.AutomatedOriginalsBurned;
-        private readonly HashSet<int> _manualPieces = new HashSet<int>();
         private readonly List<int> _buoyCaptured = new List<int>();
         private readonly List<int> _unloadBatch = new List<int>();
         private readonly List<int> _unloadRejected = new List<int>();
@@ -113,23 +112,21 @@ namespace SpaceCleaner.Gameplay.V2
         public bool TitleOpen { get; private set; }
         public bool Paused { get; private set; }
         public bool ShopOpen { get; private set; }
+        public bool StatsOpen { get; private set; }
         public bool ResultOpen { get; private set; }
         public bool CutsceneRunning => _cutscene != null && _cutscene.Running;
-        public bool IsModalOpen => TitleOpen || Paused || ShopOpen || ResultOpen || CutsceneRunning;
+        public bool IsModalOpen => TitleOpen || Paused || ShopOpen || StatsOpen || ResultOpen || CutsceneRunning;
         public bool PlayerInAir { get; private set; }
         public V2Tool SelectedTool { get; private set; }
         public string LastSaveError { get; private set; }
+
+        /// <summary>Set when a V2.1 save exists beside the V2.2 profile (it is never read or written; the HUD says so once).</summary>
+        public bool OldProfileKept { get; private set; }
 
         // ---- aim
         public int AimPiece { get; private set; } = -1;
         public float AimDistance { get; private set; }
         public IV2Interactable AimInteractable { get; private set; }
-
-        // ---- hand work (slow universal path)
-        public int WorkPiece { get; private set; } = -1;
-        public float WorkProgress { get; private set; }
-        public float WorkNeeded { get; private set; }
-        private int _workTake;
 
         // ---- reward ticker (HUD)
         public long TickerCreditsCents { get; private set; }
@@ -137,6 +134,9 @@ namespace SpaceCleaner.Gameplay.V2
         public float TickerAge { get; private set; } = 99f;
         public V2Rare LastRare { get; private set; }
         public float LastRareAge { get; private set; } = 99f;
+
+        /// <summary>Pieces the player took this frame (presentation: hand grab animation, pickup sound).</summary>
+        public int PickedThisFrame { get; private set; }
 
         private readonly V2Messages _messages = new V2Messages();
         public V2Messages Messages => _messages;
@@ -177,6 +177,7 @@ namespace SpaceCleaner.Gameplay.V2
                 _cutscene = GetComponent<V2Cutscene>();
             }
 
+            OldProfileKept = File.Exists(Path.Combine(SaveDirectory, V2SaveStore.V21FileName));
             V2Game game = null;
             if (V2SaveStore.TryLoad(SaveDirectory, out var data, out string loadError))
             {
@@ -190,14 +191,19 @@ namespace SpaceCleaner.Gameplay.V2
             }
             else if (!string.IsNullOrEmpty(loadError) && File.Exists(Path.Combine(SaveDirectory, V2SaveStore.DefaultFileName)))
             {
-                // e.g. a V2.0 test save (schema 2001): not migrated (its furnace branches and world no longer exist), kept as a copy
                 string copy = V2SaveStore.TryKeepRefusedCopy(SaveDirectory, "unreadable");
                 Debug.LogWarning("[V2] save unreadable: " + loadError + " (an exact copy is kept as " + copy + ")");
                 _messages.Post(V2Text.SaveRefused, true);
             }
 
             StartRun(game ?? NewGame(SeedOverride ?? NewSeed()), game != null);
+            if (game == null && OldProfileKept)
+            {
+                _messages.Post(V2Text.OldProfileKept, false, 10f);
+            }
+
             TitleOpen = !SkipTitle;
+            ApplySettings();
             ApplyTimeScale();
         }
 
@@ -212,6 +218,7 @@ namespace SpaceCleaner.Gameplay.V2
             if (Game != null)
             {
                 Game.Ledger.VisibilityChanged = null;
+                Field?.BindLedger(null);
             }
         }
 
@@ -221,7 +228,7 @@ namespace SpaceCleaner.Gameplay.V2
             return t == 0 ? 1UL : t;
         }
 
-        /// <summary>QA only (benchmarks 10k/50k): scales every category of a NEW run to this total. The real game is always 100 000.</summary>
+        /// <summary>QA only (benchmarks 10k/50k, set by V2QaMode): scales every category of a NEW run. The real game is always 100 000.</summary>
         public static int? QaTotalCount;
 
         public static V2Game NewGame(ulong seed)
@@ -229,69 +236,70 @@ namespace SpaceCleaner.Gameplay.V2
             var cfg = V2WorldConfig.Default(seed, V2Balance.RareCount);
             if (QaTotalCount.HasValue && QaTotalCount.Value > 0 && QaTotalCount.Value != cfg.TotalCount)
             {
-                int total = QaTotalCount.Value;
-                var weights = new long[cfg.Categories.Count];
-                for (int i = 0; i < weights.Length; i++)
-                {
-                    weights[i] = cfg.Categories[i].Count;
-                }
-
-                long[] counts = V2Units.Apportion(total, weights, true);
-                for (int i = 0; i < weights.Length; i++)
-                {
-                    cfg.Categories[i].Count = (int)counts[i];
-                }
-
-                cfg.RareCount = System.Math.Max(4, (int)((long)cfg.RareCount * total / cfg.TotalCount));
-                cfg.TotalCount = total;
+                Core.V2.Sim.V2EconomySim.ScaleWorld(cfg, QaTotalCount.Value);
             }
 
             return new V2Game(cfg);
         }
 
-        /// <summary>Binds a run to the scene: field layout, drones, oxygen, view caches. The player starts inside the ship.</summary>
+        /// <summary>Binds a run to the scene: field layout, equipment, drones, oxygen, the player's holds. A new run starts in the ship.</summary>
         public void StartRun(V2Game game, bool restored)
         {
             if (Game != null)
             {
                 Game.Ledger.VisibilityChanged = null;
+                Field?.BindLedger(null);
             }
 
             Game = game;
             Field = V2FieldLayout.Build(game.World, game.Specs, V2FieldConfig.Default());
+            Field.BindLedger(game.Ledger);
             Buoys = new V2BuoyField(game, Field);
             Buoys.ImportPlacements(game.BuoyPlacements);
-            Fleet = new V2DroneFleet(game, Field, Buoys);
+            Buoys.RebuildFromLedger();
+            Containers = new V2ContainerField(game);
+            Containers.ImportPlacements(game.ContainerPlacements);
+            Containers.RebuildFromLedger();
+            Fleet = new V2DroneFleet(game, Field, Buoys, Containers);
+            Fleet.Restore(game.DronePositions);
+            Remaining = new V2Remaining(this);
             Oxygen = new OxygenTank(game.Stats[V2Stat.OxygenSec], Balance.OxygenWarningFraction, Balance.OxygenCriticalFraction);
-            _cargo.Clear();
-            _gravity.Clear();
-            _containerItems.Clear();
-            CargoLiters = 0;
-            GravityLiters = 0;
-            ContainerLiters = 0;
-            _looseVisible.Clear();
-            _loosePos.Clear();
-            _manualPieces.Clear();
+            StopTools();
+            RebuildHoldsFromLedger();
             game.ClearReceipts();
             _tankFullAnnounced = game.Tank.IsFull;
-            for (int p = game.Ledger.OriginalCount; p < game.Ledger.PieceCount; p++)
-            {
-                if (game.Ledger.IsInField(p))
-                {
-                    _looseVisible.Add(p);
-                }
-            }
-
             game.Ledger.VisibilityChanged = OnVisibilityChanged;
-            ResetWork();
             SelectedTool = V2Tool.Hands;
             ResultOpen = false;
+            Tutorial.Restore(game.TutorialFlags);
             if (fieldView != null)
             {
                 fieldView.Bind(this);
             }
 
-            RespawnInShip();
+            if (restored && game.PlayerPose != null && game.PlayerPose.Length >= 5 && player != null)
+            {
+                var p = game.PlayerPose;
+                player.Teleport(new Vector3(p[0], p[1], p[2]), p[3], p[4]);
+                if (game.OxygenSec > 0)
+                {
+                    Oxygen.SetCurrent(game.OxygenSec);
+                }
+                else
+                {
+                    Oxygen.FillToMax();
+                }
+
+                if (game.SelectedTool >= 0 && game.SelectedTool <= (int)V2Tool.Grabber && Owns((V2Tool)game.SelectedTool))
+                {
+                    SelectedTool = (V2Tool)game.SelectedTool;
+                }
+            }
+            else
+            {
+                RespawnInShip();
+            }
+
             _autosave = AutosaveSeconds;
             if (!restored)
             {
@@ -299,20 +307,31 @@ namespace SpaceCleaner.Gameplay.V2
             }
         }
 
+        /// <summary>After a load: the backpack and the tool holds are rebuilt from the ledger (the pieces never went back to the field).</summary>
+        private void RebuildHoldsFromLedger()
+        {
+            _backpack.Clear();
+            _gravity.Clear();
+            _grabber.Clear();
+            Game.Ledger.ForEachHeld((piece, st, owner) =>
+            {
+                if (st == V2PieceState.Carried && owner == PlayerOwner)
+                {
+                    _backpack.Add(piece);
+                }
+                else if (st == V2PieceState.InContainer && owner == -GravityContainerId)
+                {
+                    _gravity.Add(piece);
+                }
+                else if (st == V2PieceState.InContainer && owner == -GrabberContainerId)
+                {
+                    _grabber.Add(piece);
+                }
+            });
+        }
+
         private void OnVisibilityChanged(int piece)
         {
-            if (piece >= Game.Ledger.OriginalCount)
-            {
-                if (Game.Ledger.IsInField(piece))
-                {
-                    _looseVisible.Add(piece);
-                }
-                else
-                {
-                    _looseVisible.Remove(piece);
-                }
-            }
-
             if (fieldView != null)
             {
                 fieldView.OnPieceChanged(piece);
@@ -321,26 +340,14 @@ namespace SpaceCleaner.Gameplay.V2
 
         public bool IsVisible(int piece) => Game.Ledger.IsInField(piece);
 
-        /// <summary>World position of a piece in the field (originals: their cell; parts: where they were cut, else near their original).</summary>
+        /// <summary>World position of a free piece in the field (its cell).</summary>
         public Vector3 PositionOf(int piece)
         {
-            if (_loosePos.TryGetValue(piece, out var p))
-            {
-                return p;
-            }
-
             int root = Game.Ledger.RootOf(piece);
-            var basePos = V2Space.ToWorld(Field.X[root], Field.Y[root], Field.Z[root]);
-            if (piece == root)
-            {
-                return basePos;
-            }
-
-            float r = Field.Radius[root] + 0.4f;
-            return basePos + new Vector3(V2Space.Hash01(piece, 7) - 0.5f, V2Space.Hash01(piece, 8) - 0.5f, V2Space.Hash01(piece, 9) - 0.5f) * (2f * r);
+            return V2Space.ToWorld(Field.X[root], Field.Y[root], Field.Z[root]);
         }
 
-        public float RadiusOf(int piece) => piece < Field.Count ? Field.Radius[piece] : Mathf.Max(0.08f, V2FieldLayout.RadiusFromLiters(Game.Ledger.VolumeLitersOf(piece)));
+        public float RadiusOf(int piece) => Field.Radius[Game.Ledger.RootOf(piece)];
 
         public void RespawnInShip()
         {
@@ -350,6 +357,21 @@ namespace SpaceCleaner.Gameplay.V2
             }
 
             Oxygen.FillToMax();
+        }
+
+        /// <summary>Applies the player's settings like V1: field of view, volumes; the jetpack speed follows the jetpack upgrade.</summary>
+        public void ApplySettings()
+        {
+            AudioListener.volume = GameSettings.MasterVolume;
+            if (sfx != null)
+            {
+                sfx.SetVolumeScale(GameSettings.EffectsVolume);
+            }
+
+            if (ViewCamera != null)
+            {
+                ViewCamera.fieldOfView = GameSettings.FieldOfView;
+            }
         }
 
         // ------------------------------------------------------------------ frame
@@ -363,6 +385,7 @@ namespace SpaceCleaner.Gameplay.V2
 
             HandleMenuKeys();
             float dt = Time.deltaTime;
+            PickedThisFrame = 0;
             if (CutsceneRunning)
             {
                 return;
@@ -375,6 +398,11 @@ namespace SpaceCleaner.Gameplay.V2
                 input.SetGameplayEnabled(gameplay);
             }
 
+            if (player != null)
+            {
+                player.FlightSpeedMultiplier = (float)Game.Stats[V2Stat.JetpackSpeedK];
+            }
+
             UpdateAim();
             if (gameplay)
             {
@@ -382,6 +410,11 @@ namespace SpaceCleaner.Gameplay.V2
                 if (frame.InteractPressed && AimInteractable != null && AimInteractable.CanInteract(this))
                 {
                     AimInteractable.Interact(this);
+                }
+
+                if (frame.DeployPressed)
+                {
+                    PlaceBuoyAhead();
                 }
 
                 TickTools(frame, dt);
@@ -398,6 +431,7 @@ namespace SpaceCleaner.Gameplay.V2
                 Buoys.Tick(dt, _buoyCaptured);
                 BuoyCapturesThisFrame = _buoyCaptured.Count;
                 Fleet.Tick(dt);
+                SyncTowedContainer();
                 var before = Game.Endgame.State;
                 Game.Advance(dt);
                 if (before != V2EndState.Ready && Game.Endgame.State == V2EndState.Ready)
@@ -407,6 +441,8 @@ namespace SpaceCleaner.Gameplay.V2
             }
 
             ProcessReceipts();
+            Tutorial.Tick(this, Time.unscaledDeltaTime);
+            Remaining.Tick(Time.unscaledDeltaTime);
 
             _recycleSoundGate -= Time.unscaledDeltaTime;
             TickerAge += Time.unscaledDeltaTime;
@@ -423,7 +459,19 @@ namespace SpaceCleaner.Gameplay.V2
         private void HandleMenuKeys()
         {
             var frame = input != null ? input.Frame : default;
-            if (!frame.PausePressed || TitleOpen || CutsceneRunning)
+            if (TitleOpen || CutsceneRunning)
+            {
+                return;
+            }
+
+            if (frame.InventoryPressed && !ShopOpen && !Paused && !ResultOpen)
+            {
+                StatsOpen = !StatsOpen; // Tab: the extended statistics screen
+                ApplyTimeScale();
+                return;
+            }
+
+            if (!frame.PausePressed)
             {
                 return;
             }
@@ -431,6 +479,11 @@ namespace SpaceCleaner.Gameplay.V2
             if (ShopOpen)
             {
                 SetShopOpen(false);
+            }
+            else if (StatsOpen)
+            {
+                StatsOpen = false;
+                ApplyTimeScale();
             }
             else if (!ResultOpen)
             {
@@ -467,11 +520,10 @@ namespace SpaceCleaner.Gameplay.V2
             }
         }
 
-        /// <summary>Out of oxygen: the suit cargo drifts back into the field (nothing is lost or paid), the player wakes in the ship.</summary>
+        /// <summary>Out of oxygen: the backpack and the tool holds drift back into the field (nothing is lost or paid), the player wakes in the ship.</summary>
         private void Die()
         {
             DropAll();
-            ResetWork();
             RespawnInShip();
             Play(SfxKind.Death);
             _messages.Post(V2Text.Died, true, 8f);
@@ -480,40 +532,43 @@ namespace SpaceCleaner.Gameplay.V2
 
         private void DropAll()
         {
-            var head = player != null ? player.Head.position : Vector3.zero;
-            foreach (int p in _cargo)
+            StopTools();
+            var l = Game.Ledger;
+            foreach (int p in _backpack)
             {
-                Game.Ledger.TryDrop(p, PlayerOwner);
+                l.TryDrop(p, PlayerOwner);
             }
 
             foreach (int p in _gravity)
             {
-                if (Game.Ledger.TryTakeFromContainer(p, GravityContainerId, PlayerOwner))
+                if (l.TryTakeFromContainer(p, GravityContainerId, PlayerOwner))
                 {
-                    Game.Ledger.TryDrop(p, PlayerOwner);
+                    l.TryDrop(p, PlayerOwner);
                 }
             }
 
-            foreach (int p in _containerItems)
+            foreach (int p in _grabber)
             {
-                if (Game.Ledger.TryTakeFromContainer(p, V2Container.LedgerId, PlayerOwner))
+                if (l.TryTakeFromContainer(p, GrabberContainerId, PlayerOwner))
                 {
-                    Game.Ledger.TryDrop(p, PlayerOwner);
+                    l.TryDrop(p, PlayerOwner);
                 }
             }
 
-            _manualPieces.Clear(); // only the suit, gravity and towed holds are tracked here, and all of them were just emptied
-            _cargo.Clear();
+            _backpack.Clear();
             _gravity.Clear();
-            _containerItems.Clear();
-            CargoLiters = 0;
-            GravityLiters = 0;
-            ContainerLiters = 0;
+            _grabber.Clear();
+            // the towed container stays where the player was (anchored) with its load: nothing in it is lost
+            var tow = TowedContainer;
+            if (tow != null)
+            {
+                Containers.SetMode(tow, V2ContainerMode.Anchored);
+            }
         }
 
         private void ProcessReceipts()
         {
-            // Rewards were applied atomically at delivery; this only presents them. A burst (a full suit, a container, a whole drone
+            // Rewards were applied atomically at delivery; this only presents them. A burst (a full backpack, a container, a whole drone
             // hold or many drones in one frame) becomes ONE ticker update, ONE furnace flash, ONE sound and at most one rare message.
             var receipts = Game.LastReceipts;
             if (receipts.Count == 0)
@@ -529,12 +584,6 @@ namespace SpaceCleaner.Gameplay.V2
                 var r = receipts[i];
                 credits += r.TotalCreditsCents;
                 fuel += r.FuelAddedToTankMilli;
-                bool manual = _manualPieces.Remove(r.Piece);
-                if (r.CompletedOriginal)
-                {
-                    Game.RecordContribution(manual);
-                }
-
                 if (r.RareBonusCents > 0)
                 {
                     rares++;
@@ -581,120 +630,27 @@ namespace SpaceCleaner.Gameplay.V2
             }
         }
 
-        // ------------------------------------------------------------------ aim and interaction
-
-        private void UpdateAim()
+        /// <summary>Adds a piece the player just took (state Carried, owner = player) to the backpack, or to the towed container.</summary>
+        private bool Stow(int piece)
         {
-            AimPiece = -1;
-            AimInteractable = null;
-            AimDistance = 0f;
-            if (player == null || IsModalOpen)
+            if (_backpack.Count < BackpackCapacity)
             {
-                return;
+                _backpack.Add(piece);
+                PickedThisFrame++;
+                return true;
             }
 
-            var head = player.Head;
-            // Solid geometry (hull, furnace, terminal) blocks the view; triggers (oxygen and gravity volumes) do not.
-            float wall = V2Balance.AimRange;
-            IV2Interactable hitInteractable = null;
-            if (Physics.Raycast(head.position, head.forward, out var hit, V2Balance.AimRange, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            var tow = TowedContainer;
+            if (tow != null && Containers.TryStore(tow, piece, PlayerOwner))
             {
-                wall = hit.distance;
-                hitInteractable = hit.collider.GetComponentInParent<IV2Interactable>();
+                PickedThisFrame++;
+                return true;
             }
 
-            int piece = fieldView != null ? fieldView.RaycastPieces(head.position, head.forward, wall, 0.12f, out float d) : -1;
-            if (piece >= 0 && IsVisible(piece))
-            {
-                AimPiece = piece;
-                AimDistance = Vector3.Distance(head.position, PositionOf(piece));
-                return;
-            }
-
-            if (hitInteractable != null && wall <= V2Balance.InteractRange)
-            {
-                AimInteractable = hitInteractable;
-                AimDistance = wall;
-            }
-        }
-
-
-        /// <summary>
-        /// Instant furnace delivery (V2.1): the suit cargo, the gravity container and, when it is parked at the furnace, the towed
-        /// container are processed in the same frame. The furnace never refuses volume and never makes the player wait.
-        /// </summary>
-        public int UnloadToFurnace()
-        {
-            _unloadBatch.Clear();
-            foreach (int p in _gravity)
-            {
-                if (Game.Ledger.TryTakeFromContainer(p, GravityContainerId, PlayerOwner))
-                {
-                    _unloadBatch.Add(p);
-                }
-            }
-
-            bool containerHere = container != null && furnace != null && container.IsNear(furnace.transform.position);
-            if (containerHere)
-            {
-                foreach (int p in _containerItems)
-                {
-                    if (Game.Ledger.TryTakeFromContainer(p, V2Container.LedgerId, PlayerOwner))
-                    {
-                        _unloadBatch.Add(p);
-                    }
-                }
-
-                _containerItems.Clear();
-                ContainerLiters = 0;
-            }
-
-            _unloadBatch.AddRange(_cargo);
-            _gravity.Clear();
-            _cargo.Clear();
-            GravityLiters = 0;
-            CargoLiters = 0;
-            _unloadRejected.Clear();
-            int moved = Game.DeliverAll(_unloadBatch, PlayerOwner, _unloadRejected);
-            foreach (int p in _unloadRejected)
-            {
-                // cannot happen through normal play (the player holds every piece); defensive: never keep an untracked piece
-                Game.Ledger.TryDrop(p, PlayerOwner);
-                _manualPieces.Remove(p);
-            }
-
-            if (moved == 0)
-            {
-                Play(SfxKind.Denied, 0.5f);
-            }
-
-            return moved;
-        }
-
-        /// <summary>Adds a piece the player just took (state Carried, owner = player) to the suit cargo.</summary>
-        private void AddToCargo(int piece)
-        {
-            int liters = Game.Ledger.VolumeLitersOf(piece);
-            _manualPieces.Add(piece);
-            _loosePos.Remove(piece);
-            if (liters <= CargoFreeLiters)
-            {
-                _cargo.Add(piece);
-                CargoLiters += liters;
-                return;
-            }
-
-            if (liters <= ContainerFreeLiters && Game.Ledger.TryStoreInContainer(piece, PlayerOwner, V2Container.LedgerId))
-            {
-                _containerItems.Add(piece);
-                ContainerLiters += liters;
-                return;
-            }
-
-            // no room after all (the container drifted away meanwhile): the piece goes back into the field
-            _manualPieces.Remove(piece);
+            // no room after all: the piece goes back into the field where it was
             Game.Ledger.TryDrop(piece, PlayerOwner);
-            Hint(V2Text.CargoFull);
+            Hint(V2Text.BackpackFull);
+            return false;
         }
 
         public bool TryBuy(string itemId)
@@ -704,6 +660,7 @@ namespace SpaceCleaner.Gameplay.V2
             {
                 Play(SfxKind.Purchase);
                 Oxygen.SetCapacity(Game.Stats[V2Stat.OxygenSec]);
+                Tutorial.OnPurchase(this, itemId);
                 Save();
                 return true;
             }
@@ -733,9 +690,15 @@ namespace SpaceCleaner.Gameplay.V2
             ApplyTimeScale();
         }
 
+        public void SetStatsOpen(bool open)
+        {
+            StatsOpen = open;
+            ApplyTimeScale();
+        }
+
         public void ApplyTimeScale()
         {
-            // The shop does not pause the world: drones and the furnace keep working while the player shops (no offline income).
+            // The shop and the statistics do not pause the world: drones and buoys keep working (no offline income).
             Time.timeScale = TitleOpen || Paused || ResultOpen ? 0f : 1f;
             Cursor.lockState = IsModalOpen ? CursorLockMode.None : CursorLockMode.Locked;
             Cursor.visible = IsModalOpen;
@@ -791,6 +754,7 @@ namespace SpaceCleaner.Gameplay.V2
         {
             var previous = Game.Endgame.Result;
             var game = previous != null ? V2Game.StartNewRun(previous) : NewGame(NewSeed());
+            game.TutorialFlags = Game.TutorialFlags; // the hints were read already
             ResultOpen = false;
             StartRun(game, false);
             Save();
@@ -806,12 +770,21 @@ namespace SpaceCleaner.Gameplay.V2
                 return false;
             }
 
-            if (Buoys != null)
+            Game.BuoyPlacements.Clear();
+            Game.BuoyPlacements.AddRange(Buoys.ExportPlacements());
+            Game.ContainerPlacements.Clear();
+            Game.ContainerPlacements.AddRange(Containers.ExportPlacements());
+            Game.DronePositions.Clear();
+            Game.DronePositions.AddRange(Fleet.ExportPositions());
+            if (player != null)
             {
-                Game.BuoyPlacements.Clear();
-                Game.BuoyPlacements.AddRange(Buoys.ExportPlacements());
+                var p = player.transform.position;
+                Game.PlayerPose = new[] { p.x, p.y, p.z, player.Look.Yaw, player.Look.Pitch };
             }
 
+            Game.OxygenSec = Oxygen != null ? Oxygen.Current : -1;
+            Game.SelectedTool = (int)SelectedTool;
+            Game.TutorialFlags = Tutorial.Flags;
             bool ok = V2SaveStore.TrySave(SaveDirectory, Game.CaptureSave(), out string error);
             LastSaveError = ok ? null : error;
             if (!ok)
@@ -827,9 +800,9 @@ namespace SpaceCleaner.Gameplay.V2
             try
             {
                 Directory.CreateDirectory(SaveDirectory);
-                string file = Path.Combine(SaveDirectory, V2SaveStore.FilePrefix + "completed_" + r.Seed.ToString("X16") + ".txt");
+                string file = Path.Combine(SaveDirectory, V2SaveStore.FilePrefix + "2_completed_" + r.Seed.ToString("X16") + ".txt");
                 File.WriteAllText(file, V2Text.ResultRecord(r, this));
-                V2SaveStore.TrySave(SaveDirectory, Game.CaptureSave(), out _, V2SaveStore.FilePrefix + "completed_" + r.Seed.ToString("X16") + ".sav");
+                V2SaveStore.TrySave(SaveDirectory, Game.CaptureSave(), out _, V2SaveStore.FilePrefix + "2_completed_" + r.Seed.ToString("X16") + ".sav");
             }
             catch (System.Exception e)
             {
@@ -855,6 +828,14 @@ namespace SpaceCleaner.Gameplay.V2
             if (sfx != null)
             {
                 sfx.Play(kind, volume);
+            }
+        }
+
+        public void SetLoop(SfxLoop loop, bool on)
+        {
+            if (sfx != null)
+            {
+                sfx.SetLoop(loop, on);
             }
         }
     }

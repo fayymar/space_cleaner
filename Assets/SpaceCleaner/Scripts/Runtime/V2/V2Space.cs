@@ -3,9 +3,9 @@ using UnityEngine;
 namespace SpaceCleaner.Gameplay.V2
 {
     /// <summary>
-    /// World placement of the V2 scene. The mother ship sits at the world origin with its airlock corridor opening towards -Z;
-    /// the single junk field starts a short safety gap beyond the corridor end and extends away from the ship.
-    /// Field coordinates (Core): x = depth away from the ship, y = lateral, z = vertical (see V2FieldLayout).
+    /// World placement of the V2 scene. V2.2: the mother ship sits at the world origin IN THE CENTRE of the junk field; field
+    /// coordinates (Core) have their origin at the hull's centre: x = towards -Z (the airlock side), y = world X (the furnace
+    /// side), z = up. The field box surrounds the ship with a clear sphere (<see cref="SpaceCleaner.Core.V2.V2FieldConfig.ClearRadiusM"/>).
     /// </summary>
     public static class V2Space
     {
@@ -14,11 +14,8 @@ namespace SpaceCleaner.Gameplay.V2
         /// <summary>The corridor's open end (ship local z = -CorridorLength): the airlock to open space.</summary>
         public static readonly Vector3 AirlockPosition = new Vector3(0f, 1.5f, -8f);
 
-        /// <summary>Safety gap between the airlock and the first debris cell, metres (no debris near the entrance and the furnace).</summary>
-        public const float SafetyGapM = 18f;
-
-        /// <summary>Field origin in world space (field x = 0 plane, centre of its cross-section).</summary>
-        public static readonly Vector3 FieldOrigin = new Vector3(0f, 1.5f, -8f - SafetyGapM);
+        /// <summary>Field origin in world space: the centre of the ship's hull (corridor, hall, pods and engines around it).</summary>
+        public static readonly Vector3 FieldOrigin = new Vector3(0f, 3f, 8f);
 
         public static Vector3 ToWorld(float fx, float fy, float fz) => new Vector3(FieldOrigin.x + fy, FieldOrigin.y + fz, FieldOrigin.z - fx);
 

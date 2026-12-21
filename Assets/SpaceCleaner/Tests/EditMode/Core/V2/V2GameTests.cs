@@ -64,7 +64,7 @@ namespace SpaceCleaner.Tests.Core.V2
         {
             var g = new V2Game(V2WorldConfig.Default(12UL));
             g.Wallet.TryAdd(1_000_000_00);
-            Assert.That(g.TryBuy("carry"), Is.EqualTo(V2PurchaseResult.Ok));
+            Assert.That(g.TryBuy("backpack"), Is.EqualTo(V2PurchaseResult.Ok));
             BurnRange(g, 0, g.Ledger.PieceCount);
             Assert.That(g.Ledger.UnburnedPieces(), Is.EqualTo(0));
             Assert.That(g.Tank.IsFull, Is.True);
@@ -138,21 +138,32 @@ namespace SpaceCleaner.Tests.Core.V2
         }
 
         [Test]
-        public void Save_InFlightPieces_AreStoredAsInWorld_AndNothingIsPaidTwice()
+        public void Save_HeldPiecesKeepTheirHolder_ReservationsAreReleased_AndNothingIsPaidTwice()
         {
             var a = new V2Game(V2WorldConfig.Default(22UL));
             // piece 7 is burned, piece 8 is carried, piece 9 is reserved, piece 10 sits in a container
             Assert.That(a.Ledger.TryReserve(7, Owner) && a.Ledger.TryPickUp(7, Owner) && a.Deliver(7, Owner), Is.True);
             Assert.That(a.Ledger.TryReserve(8, Owner) && a.Ledger.TryPickUp(8, Owner), Is.True);
             Assert.That(a.Ledger.TryReserve(9, Owner), Is.True);
-            Assert.That(a.Ledger.TryPickUp(10, Owner) && a.Ledger.TryStoreInContainer(10, Owner, 2), Is.True);
+            Assert.That(a.Ledger.TryPickUp(10, Owner) && a.Ledger.TryStoreInContainer(10, Owner, 201), Is.True);
             long paid = a.Wallet.CreditsCents;
             var restored = V2Game.TryRestore(V2SaveCodec.TryDecode(V2SaveCodec.Encode(a.CaptureSave()), out var d, out _) ? d : null, out string err);
             Assert.That(restored, Is.Not.Null, err);
-            foreach (int p in new[] { 8, 9, 10 })
-            {
-                Assert.That(restored.Ledger.StateOf(p), Is.EqualTo(V2PieceState.InWorld));
-            }
+            // V2.2: carried and stored pieces stay with their holder (they do not jump back to their field cell)
+            Assert.That(restored.Ledger.StateOf(8), Is.EqualTo(V2PieceState.Carried));
+            Assert.That(restored.Ledger.OwnerOf(8), Is.EqualTo(Owner));
+            Assert.That(restored.Ledger.StateOf(10), Is.EqualTo(V2PieceState.InContainer));
+            Assert.That(restored.Ledger.OwnerOf(10), Is.EqualTo(-201));
+            Assert.That(restored.Ledger.CollectedBy(8), Is.EqualTo(V2Collector.Player));
+            // a reservation is not a holder: the piece is still in the field
+            Assert.That(restored.Ledger.StateOf(9), Is.EqualTo(V2PieceState.InWorld));
+            // a forged holder record of a burned piece is refused (it would pay twice)
+            var forged = a.CaptureSave();
+            forged.Ledger.Holders.Add(new V2HolderRecord { Index = 7, State = (byte)V2PieceState.Carried, Owner = Owner });
+            Assert.That(V2Game.TryRestore(forged, out _), Is.Null);
+            var dup = a.CaptureSave();
+            dup.Ledger.Holders.Add(new V2HolderRecord { Index = 8, State = (byte)V2PieceState.Carried, Owner = Owner });
+            Assert.That(V2Game.TryRestore(dup, out _), Is.Null, "a piece held twice would be shown and paid twice");
 
             Assert.That(restored.Ledger.StateOf(7), Is.EqualTo(V2PieceState.Burned), "save/load never repeats a processing");
             Assert.That(restored.Wallet.CreditsCents, Is.EqualTo(paid));
@@ -240,11 +251,18 @@ namespace SpaceCleaner.Tests.Core.V2
                 }
             }
 
-            Assert.That(Burn(a, rare), Is.True);
-            a.RecordContribution(true);
-            Assert.That(Burn(a, rare == 0 ? 1 : 0), Is.True);
-            a.RecordContribution(false);
+            Assert.That(Burn(a, rare), Is.True); // taken by the player: manual
+            int auto = rare == 0 ? 1 : 0;
+            const int drone = V2DroneFleet.CollectorOwnerBase + 1;
+            Assert.That(a.Ledger.TryPickUp(auto, drone), Is.True); // taken out of the field by a drone: automation
+            Assert.That(a.Ledger.CollectedBy(auto), Is.EqualTo(V2Collector.Automation));
+            Assert.That(a.Deliver(auto, drone), Is.True);
+            Assert.That(a.ManualByHour[0] + a.AutomatedByHour[0], Is.EqualTo(2));
             a.BuoyPlacements.Add(new[] { 1f, 12.5f, -3f, 4f });
+            a.ContainerPlacements.Add(new[] { 1f, 1f, -40f, 2f, 3f });
+            a.PlayerPose = new[] { 1f, 2f, 3f, 90f, -10f };
+            a.OxygenSec = 77.5;
+            a.TutorialFlags = 0x15;
             var b = V2Game.TryRestore(V2SaveCodec.TryDecode(V2SaveCodec.Encode(a.CaptureSave()), out var d, out string e) ? d : null, out string err);
             Assert.That(b, Is.Not.Null, e + " " + err);
             Assert.That(b.RareBonusPaidCents, Is.EqualTo(a.RareBonusPaidCents).And.GreaterThan(0));
@@ -252,10 +270,25 @@ namespace SpaceCleaner.Tests.Core.V2
             Assert.That(b.AutomatedOriginalsBurned, Is.EqualTo(1));
             Assert.That(b.BuoyPlacements.Count, Is.EqualTo(1));
             Assert.That(b.BuoyPlacements[0], Is.EqualTo(new[] { 1f, 12.5f, -3f, 4f }));
+            Assert.That(b.ContainerPlacements[0], Is.EqualTo(new[] { 1f, 1f, -40f, 2f, 3f }));
+            Assert.That(b.PlayerPose, Is.EqualTo(new[] { 1f, 2f, 3f, 90f, -10f }));
+            Assert.That(b.OxygenSec, Is.EqualTo(77.5));
+            Assert.That(b.TutorialFlags, Is.EqualTo(0x15));
+            Assert.That(b.ManualByHour[0], Is.EqualTo(1));
+            Assert.That(b.AutomatedByHour[0], Is.EqualTo(1));
 
             var bad = a.CaptureSave();
             bad.ManualOriginals = 5; // more than burned
             Assert.That(V2Game.TryRestore(bad, out _), Is.Null);
+        }
+
+        [Test]
+        public void Save_V21FileIsNeverTheV22Slot_AndItsSchemaIsRefusedWithoutTouchingIt()
+        {
+            Assert.That(V2SaveStore.DefaultFileName, Is.Not.EqualTo(V2SaveStore.V21FileName), "V2.2 writes its own profile file");
+            Assert.That(V2SaveStore.IsV2FileName(V2SaveStore.DefaultFileName), Is.True);
+            Assert.That(V2SaveData.PreviousSchema, Is.EqualTo(2002));
+            Assert.That(V2SaveData.CurrentSchema, Is.EqualTo(2003));
         }
 
         [Test]
@@ -268,7 +301,7 @@ namespace SpaceCleaner.Tests.Core.V2
                 var g = new V2Game(V2WorldConfig.Default(27UL));
                 var data = g.CaptureSave();
                 byte[] bytes = V2SaveCodec.Encode(data);
-                // rewrite the schema field to 2001 and fix the checksum: a V2.0 test save
+                // rewrite the schema field to 2002 and fix the checksum: a V2.1 save
                 byte[] body = new byte[bytes.Length - 8];
                 Buffer.BlockCopy(bytes, 0, body, 0, body.Length);
                 BitConverter.GetBytes(V2SaveData.PreviousSchema).CopyTo(body, 4);
@@ -289,8 +322,8 @@ namespace SpaceCleaner.Tests.Core.V2
                 string path = Path.Combine(dir, V2SaveStore.DefaultFileName);
                 File.WriteAllBytes(path, old);
                 Assert.That(V2SaveStore.TryLoad(dir, out _, out string err), Is.False);
-                StringAssert.Contains("2001", err);
-                string copy = V2SaveStore.TryKeepRefusedCopy(dir, "schema2001");
+                StringAssert.Contains("2002", err);
+                string copy = V2SaveStore.TryKeepRefusedCopy(dir, "schema2002");
                 Assert.That(copy, Is.Not.Null);
                 Assert.That(V2SaveStore.IsV2FileName(copy), Is.True);
                 Assert.That(File.ReadAllBytes(Path.Combine(dir, copy)), Is.EqualTo(old), "exact copy");

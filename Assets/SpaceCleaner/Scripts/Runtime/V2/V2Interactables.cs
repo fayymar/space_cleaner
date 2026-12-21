@@ -12,16 +12,28 @@ namespace SpaceCleaner.Gameplay.V2
     }
 
     /// <summary>
-    /// Intake of the external furnace module. The player unloads the suit cargo, the gravity container and the towed container
-    /// here; processing is instant (V2.1). The chamber glow, sparks and sound are presentation only and never delay a reward:
-    /// a burst of deliveries in one frame gives one flash whose strength grows with the burst size.
+    /// Intake of the external furnace module. The player unloads the backpack, the tool holds and the towed container here;
+    /// processing is instant. V2.2: usable from the intake zone (distance + line of sight, see V2Root.FurnaceInReach) whatever
+    /// debris floats nearby, highlighted while it is the E target. The chamber glow, sparks and sound are presentation only and never
+    /// delay a reward: a burst of deliveries in one frame gives one flash whose strength grows with the burst size.
     /// </summary>
     public sealed class V2FurnaceIntake : MonoBehaviour, IV2Interactable
     {
         [SerializeField] private Light glow;
         [SerializeField] private Renderer mouth;
         [SerializeField] private ParticleSystem sparks;
+        [SerializeField] private Transform intake;
         private float _flash;
+        private bool _highlighted;
+
+        /// <summary>The point in front of the mouth the player and the drones deliver to (world space).</summary>
+        public Vector3 IntakePoint => intake != null ? intake.position : transform.position;
+
+        public bool Highlighted => _highlighted;
+
+        public void SetHighlighted(bool on) => _highlighted = on;
+
+        public void SetIntake(Transform point) => intake = point;
         private MaterialPropertyBlock _mpb;
 
         public void Setup(Light glowLight, Renderer mouthRenderer, ParticleSystem sparkSystem = null)
@@ -31,11 +43,19 @@ namespace SpaceCleaner.Gameplay.V2
             sparks = sparkSystem;
         }
 
-        public bool CanInteract(V2Root root) => root != null && root.Game != null;
+        public bool CanInteract(V2Root root) => root != null && root.Game != null && root.FurnaceInReach(out _);
 
         public string Prompt(V2Root root)
         {
-            int n = root.CargoCount + root.GravityCount + root.ContainerCount;
+            int n = root.CarriedTotal;
+            foreach (var c in root.Containers.Items)
+            {
+                if (c.Mode == SpaceCleaner.Core.V2.V2ContainerMode.Parked)
+                {
+                    n += c.Count;
+                }
+            }
+
             return n == 0 ? V2Text.FurnaceEmptyHands : V2Text.FurnaceUnload(n);
         }
 
@@ -55,7 +75,7 @@ namespace SpaceCleaner.Gameplay.V2
             var root = V2Root.Active;
             bool busy = _flash > 0.05f;
             _flash = Mathf.MoveTowards(_flash, 0f, Time.deltaTime * 2.5f);
-            float target = (busy ? 2.2f : 0.6f) + _flash * 3f;
+            float target = (busy ? 2.2f : 0.6f) + _flash * 3f + (_highlighted ? 1.4f + 0.5f * Mathf.Sin(Time.unscaledTime * 5f) : 0f);
             if (glow != null)
             {
                 glow.intensity = Mathf.Lerp(glow.intensity, target, Time.deltaTime * 6f);
@@ -65,7 +85,7 @@ namespace SpaceCleaner.Gameplay.V2
             {
                 _mpb ??= new MaterialPropertyBlock();
                 mouth.GetPropertyBlock(_mpb);
-                float k = busy ? 1f + 0.25f * Mathf.Sin(Time.time * 9f) + _flash : 0.35f;
+                float k = busy ? 1f + 0.25f * Mathf.Sin(Time.time * 9f) + _flash : (_highlighted ? 0.9f + 0.3f * Mathf.Sin(Time.unscaledTime * 5f) : 0.35f);
                 _mpb.SetColor("_EmissionColor", new Color(3f, 1.1f, 0.2f) * k);
                 mouth.SetPropertyBlock(_mpb);
             }

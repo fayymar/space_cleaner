@@ -18,14 +18,43 @@ namespace SpaceCleaner.Tests.Core.V2
             var c = f.Config;
             for (int i = 0; i < f.Count; i++)
             {
-                Assert.That(f.X[i], Is.InRange(0f, c.LengthM));
+                Assert.That(Math.Abs(f.X[i]), Is.LessThanOrEqualTo(c.LengthM / 2f + 1e-3f));
                 Assert.That(Math.Abs(f.Y[i]), Is.LessThanOrEqualTo(c.WidthM / 2f + 1e-3f));
                 Assert.That(Math.Abs(f.Z[i]), Is.LessThanOrEqualTo(c.HeightM / 2f + 1e-3f));
+                Assert.That(f.DistanceFromShip(i), Is.GreaterThanOrEqualTo(c.ClearRadiusM), "no debris in the clear zone around the ship");
             }
 
             var rep = V2DensityMetrics.Measure(f, specs);
             Assert.That(rep.OverlapPairs, Is.EqualTo(0));
             Assert.That(rep.NnP05M, Is.GreaterThan(0.2));
+        }
+
+        [Test]
+        public void Ship_IsInTheCentre_WithASmallClearZone_AndDebrisCloseToTheFurnace()
+        {
+            var w = World();
+            var specs = V2WorldGenerator.Generate(w);
+            var c = V2FieldConfig.Default();
+            var f = V2FieldLayout.Build(w, specs, c);
+            double mx = 0, my = 0, mz = 0;
+            for (int i = 0; i < f.Count; i++)
+            {
+                mx += f.X[i];
+                my += f.Y[i];
+                mz += f.Z[i];
+            }
+
+            Assert.That(Math.Abs(mx / f.Count), Is.LessThan(2.0), "debris all around the ship (centroid at the ship)");
+            Assert.That(Math.Abs(my / f.Count), Is.LessThan(2.0));
+            Assert.That(Math.Abs(mz / f.Count), Is.LessThan(2.0));
+            Assert.That(c.ClearShare, Is.LessThan(0.03), "the clear zone is a small share of the field");
+            Assert.That(c.ClearRadiusM, Is.GreaterThan(c.HullRadiusM + 8f), "room to leave the ship, use the furnace and turn the camera");
+            int nearest = f.Nearest(c.FurnaceX, c.FurnaceY, c.FurnaceZ, 60f, null);
+            Assert.That(nearest, Is.GreaterThanOrEqualTo(0));
+            double dx = f.X[nearest] - c.FurnaceX, dy = f.Y[nearest] - c.FurnaceY, dz = f.Z[nearest] - c.FurnaceZ;
+            Assert.That(Math.Sqrt(dx * dx + dy * dy + dz * dz), Is.LessThan(25.0), "the first objects are a short flight from the furnace");
+            double furnace = Math.Sqrt(c.FurnaceX * c.FurnaceX + c.FurnaceY * c.FurnaceY + c.FurnaceZ * c.FurnaceZ);
+            Assert.That(furnace, Is.GreaterThan(c.HullRadiusM).And.LessThan(c.ClearRadiusM), "the furnace is outside the hull, inside the clear zone");
         }
 
         [Test]
@@ -74,7 +103,7 @@ namespace SpaceCleaner.Tests.Core.V2
             var w = World();
             var specs = V2WorldGenerator.Generate(w);
             var f = V2FieldLayout.Build(w, specs, V2FieldConfig.Default());
-            float px = 90f, py = 10f, pz = -5f, r = 17f;
+            float px = 60f, py = 10f, pz = -5f, r = 17f;
             int expected = 0;
             for (int i = 0; i < f.Count; i++)
             {

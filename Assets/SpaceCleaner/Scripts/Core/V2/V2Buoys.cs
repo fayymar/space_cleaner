@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace SpaceCleaner.Core.V2
 {
-    /// <summary>One placed magnetic buoy. Position is in field coordinates (x away from the ship).</summary>
+    /// <summary>One placed magnetic buoy. Position is in field coordinates (the ship at the origin).</summary>
     public sealed class V2Buoy
     {
         public readonly int Index;
@@ -11,8 +11,7 @@ namespace SpaceCleaner.Core.V2
         public bool Placed;
         /// <summary>Pieces in the buoy's hold (ledger state InContainer, container id = <see cref="ContainerId"/>).</summary>
         public readonly List<int> Hold = new List<int>();
-        public int HoldLiters;
-        /// <summary>Liters of pull work accumulated toward the next capture.</summary>
+        /// <summary>Pull work accumulated toward the next capture (pieces).</summary>
         public double Charge;
         public double SearchCooldown;
         public long PiecesCaptured;
@@ -24,14 +23,14 @@ namespace SpaceCleaner.Core.V2
 
         public int Owner => V2BuoyField.OwnerBase + Index;
         public int ContainerId => V2BuoyField.ContainerBase + Index;
+        public int Count => Hold.Count;
     }
 
     /// <summary>
-    /// Magnetic buoys (approved for V2.1): the player places them in the field; each one pulls free debris within its radius into its own
-    /// hold at a steady rate (liters per second) until the hold is full. The player or transporter drones empty it and carry the pieces
-    /// to the furnace. Buoys never burn anything, need no charging or fuel, and own pieces only through the ledger (no double capture).
-    /// Their role differs from the gravity collector (carried by the player) and the drones (they move): a buoy concentrates a
-    /// remote patch of the field into one pickup point.
+    /// Magnetic buoys: the player places them in the field; each one pulls free METAL debris (small and medium) within its radius into
+    /// its own hold at a steady rate (pieces per second) until the hold is full. The player or transporter drones empty it and carry
+    /// the pieces to the furnace. Buoys never burn anything, need no charging or fuel, and own pieces only through the ledger.
+    /// A buoy concentrates a remote patch of the field into one pickup point (the gravity collector is carried, drones move).
     /// </summary>
     public sealed class V2BuoyField
     {
@@ -39,12 +38,14 @@ namespace SpaceCleaner.Core.V2
         public const int ContainerBase = 100;
         private const double SearchCooldownSec = 0.25;
 
+        /// <summary>Buoys pull metal up to this size class (the large wreckage needs the grabber or heavy drones).</summary>
+        public const V2SizeClass MaxSize = V2SizeClass.Medium;
+
         private readonly V2Game _game;
         private readonly V2FieldLayout _field;
         private readonly List<V2Buoy> _buoys = new List<V2Buoy>();
         private float _limit;
         private float _qx, _qy, _qz;
-        private int _qMax;
         private readonly Func<int, bool> _accept;
 
         public V2BuoyField(V2Game game, V2FieldLayout field)
@@ -54,11 +55,19 @@ namespace SpaceCleaner.Core.V2
             _accept = Accept;
         }
 
-        public IReadOnlyList<V2Buoy> Buoys => _buoys;
+        public IReadOnlyList<V2Buoy> Buoys
+        {
+            get
+            {
+                Sync();
+                return _buoys;
+            }
+        }
+
         public int Owned => (int)_game.Stats[V2Stat.BuoyCount];
         public double RadiusM => _game.Stats[V2Stat.BuoyRadiusM];
-        public double RateLps => _game.Stats[V2Stat.BuoyRateLps];
-        public int CapacityLiters => (int)_game.Stats[V2Stat.BuoyCapacityL];
+        public double RatePps => _game.Stats[V2Stat.BuoyRatePps];
+        public int Capacity => (int)_game.Stats[V2Stat.BuoyCapacity];
         public long PiecesCaptured { get; private set; }
 
         private void Sync()
@@ -123,12 +132,16 @@ namespace SpaceCleaner.Core.V2
             return target;
         }
 
-        public V2Buoy Find(int index) => index > 0 && index <= _buoys.Count ? _buoys[index - 1] : null;
+        public V2Buoy Find(int index)
+        {
+            Sync();
+            return index > 0 && index <= _buoys.Count ? _buoys[index - 1] : null;
+        }
 
         private bool Accept(int id)
         {
             var l = _game.Ledger;
-            return id < l.OriginalCount && l.StateOf(id) == V2PieceState.InWorld && l.VolumeLitersOf(id) <= _qMax
+            return id < l.OriginalCount && l.StateOf(id) == V2PieceState.InWorld && l.IsMetal(id) && l.SizeOf(id) <= MaxSize
                 && Dist2(_field.X[id] - _qx, _field.Y[id] - _qy, _field.Z[id] - _qz) <= _limit;
         }
 
@@ -144,18 +157,18 @@ namespace SpaceCleaner.Core.V2
 
             Sync();
             float radius = (float)RadiusM;
-            int cap = CapacityLiters;
-            double rate = RateLps;
+            int cap = Capacity;
+            double rate = RatePps;
             var l = _game.Ledger;
             foreach (var b in _buoys)
             {
-                if (!b.Placed || b.HoldLiters >= cap)
+                if (!b.Placed || b.Count >= cap)
                 {
                     b.Charge = 0;
                     continue;
                 }
 
-                b.Charge = Math.Min(b.Charge + rate * dt, cap);
+                b.Charge = Math.Min(b.Charge + rate * dt, cap - b.Count);
                 b.SearchCooldown -= dt;
                 if (b.SearchCooldown > 0)
                 {
@@ -163,24 +176,16 @@ namespace SpaceCleaner.Core.V2
                 }
 
                 // several captures per tick are allowed when the charge covers them (keeps the rate frame-rate independent)
-                for (int guard = 0; guard < 16; guard++)
+                for (int guard = 0; guard < 16 && b.Charge >= 1.0 && b.Count < cap; guard++)
                 {
                     _qx = b.X;
                     _qy = b.Y;
                     _qz = b.Z;
-                    _qMax = (int)Math.Min(cap - b.HoldLiters, int.MaxValue);
                     _limit = radius * radius;
-                    int id = _field.Nearest(b.X, b.Y, b.Z, radius, _accept);
+                    int id = _field.Nearest(b.X, b.Y, b.Z, radius, _accept, V2SizeClass.Small, MaxSize);
                     if (id < 0)
                     {
                         b.SearchCooldown = SearchCooldownSec * 4; // nothing left nearby: look again later
-                        break;
-                    }
-
-                    int v = l.VolumeLitersOf(id);
-                    if (b.Charge < v)
-                    {
-                        b.SearchCooldown = SearchCooldownSec;
                         break;
                     }
 
@@ -190,57 +195,49 @@ namespace SpaceCleaner.Core.V2
                         break;
                     }
 
-                    b.Charge -= v;
+                    b.Charge -= 1.0;
                     b.Hold.Add(id);
-                    b.HoldLiters += v;
                     b.PiecesCaptured++;
                     PiecesCaptured++;
                     captured?.Add(id);
+                }
+
+                if (b.Charge < 1.0)
+                {
+                    b.SearchCooldown = SearchCooldownSec;
                 }
             }
         }
 
         /// <summary>
-        /// Moves pieces from a buoy's hold to a new owner (player hand / drone), up to <paramref name="maxLiters"/>.
-        /// Returns the moved pieces (state Carried, owner = <paramref name="newOwner"/>); nothing is lost on partial moves.
+        /// Moves up to <paramref name="max"/> pieces from a buoy's hold to a new owner (player / drone, state Carried).
+        /// Returns how many moved; nothing is lost on partial moves.
         /// </summary>
-        public int TakeFrom(V2Buoy b, int newOwner, int maxLiters, List<int> into)
+        public int TakeFrom(V2Buoy b, int newOwner, int max, List<int> into)
         {
             var l = _game.Ledger;
             int moved = 0;
-            for (int i = 0; i < b.Hold.Count;)
+            for (int i = b.Hold.Count - 1; i >= 0 && moved < max; i--)
             {
                 int p = b.Hold[i];
-                int v = l.VolumeLitersOf(p);
-                if (v > maxLiters)
-                {
-                    i++;
-                    continue;
-                }
-
-                if (!l.TryTakeFromContainer(p, b.ContainerId, newOwner))
-                {
-                    b.Hold.RemoveAt(i); // stale entry (cannot happen through the public API)
-                    continue;
-                }
-
                 b.Hold.RemoveAt(i);
-                b.HoldLiters -= v;
-                maxLiters -= v;
-                into.Add(p);
-                moved++;
+                if (l.TryTakeFromContainer(p, b.ContainerId, newOwner))
+                {
+                    into.Add(p);
+                    moved++;
+                }
             }
 
             return moved;
         }
 
-        /// <summary>Fullest placed buoy with something in its hold (transporters empty buoys like depots), or null.</summary>
-        public V2Buoy Fullest()
+        /// <summary>Fullest placed buoy with at least <paramref name="minPieces"/> in its hold, or null.</summary>
+        public V2Buoy Fullest(int minPieces = 1)
         {
             V2Buoy best = null;
             foreach (var b in _buoys)
             {
-                if (b.Placed && b.Hold.Count > 0 && (best == null || b.HoldLiters > best.HoldLiters))
+                if (b.Placed && b.Count >= minPieces && (best == null || b.Count > best.Count))
                 {
                     best = b;
                 }
@@ -249,23 +246,23 @@ namespace SpaceCleaner.Core.V2
             return best;
         }
 
-        /// <summary>Puts everything back into the field (used before a save: holds are stored as free pieces, positions are kept).</summary>
-        public void ReleaseAll()
+        /// <summary>Rebuilds every hold from the ledger after a load (pieces InContainer with a buoy container id).</summary>
+        public void RebuildFromLedger()
         {
-            var l = _game.Ledger;
+            Sync();
             foreach (var b in _buoys)
             {
-                foreach (int p in b.Hold)
-                {
-                    if (l.TryTakeFromContainer(p, b.ContainerId, b.Owner))
-                    {
-                        l.TryDrop(p, b.Owner);
-                    }
-                }
-
                 b.Hold.Clear();
-                b.HoldLiters = 0;
             }
+
+            _game.Ledger.ForEachHeld((p, st, owner) =>
+            {
+                int id = -owner;
+                if (st == V2PieceState.InContainer && id > ContainerBase && id <= ContainerBase + _buoys.Count)
+                {
+                    _buoys[id - ContainerBase - 1].Hold.Add(p);
+                }
+            });
         }
 
         /// <summary>Saved placements (index, x, y, z) of placed buoys.</summary>

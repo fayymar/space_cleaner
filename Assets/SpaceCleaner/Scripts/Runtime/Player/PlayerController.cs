@@ -62,6 +62,9 @@ namespace SpaceCleaner.Gameplay
         /// <summary>Jetpack speed and acceleration multiplier from upgrades (1 = base).</summary>
         public float FlightSpeedMultiplier { get; set; } = 1f;
 
+        /// <summary>Degrees of turn per unit of mouse delta (config x the player's setting). QA input drivers aim through it.</summary>
+        public float LookSensitivity => config != null ? config.MouseSensitivity * GameSettings.MouseScale : 0.1f;
+
         public void Setup(Transform headTransform, PlayerInputHub inputHub, SpaceCleanerConfig gameConfig)
         {
             head = headTransform;

@@ -7,7 +7,8 @@ namespace SpaceCleaner.Core.V2
     {
         Collector = 0,
         Transporter = 1,
-        Dismantler = 2,
+        /// <summary>V2.2: replaces the dismantler. Takes large objects WHOLE to the furnace; never cuts, never creates pieces.</summary>
+        Heavy = 2,
     }
 
     public enum V2DroneState
@@ -28,104 +29,139 @@ namespace SpaceCleaner.Core.V2
         public float X, Y, Z;
         public double Timer;
         public int Target = -1;
-        public int Depot;
-        /// <summary>Transporters only: buoy being emptied (0 = none, a field depot or the furnace).</summary>
-        public int Buoy;
+        /// <summary>Collectors: index of the container it unloads into (0 = the furnace).</summary>
+        public int DropContainer;
+        /// <summary>Transporters: source being emptied (+k = storage container k, -k = buoy k, 0 = none).</summary>
+        public int Source;
         /// <summary>Seconds before an idle drone searches again after finding nothing (keeps empty-field searches cheap).</summary>
         public double SearchCooldown;
         public readonly List<int> Load = new List<int>();
-        public int LoadLiters;
+
+        /// <summary>Telemetry: seconds spent idle (nothing to do) and busy (flying, working, delivering).</summary>
+        public double IdleSeconds, BusySeconds;
 
         public V2Drone(V2DroneKind kind, int owner)
         {
             Kind = kind;
             Owner = owner;
         }
+
+        public int LoadCount => Load.Count;
     }
 
     /// <summary>
-    /// The automation layer: collectors gather pieces, transporters relay them from field depots to the furnace and dismantlers cut oversized pieces.
-    /// Reservation through the ledger guarantees one owner per piece; the ledger's absorbing states guarantee exactly-once rewards.
-    /// Purchased instance counts grow the fleet; upgrades are read from the shared stat block, so they apply to every drone of the type at once.
+    /// The automation layer (V2.2). Routes:
+    /// collector → furnace, or collector → storage container → transporter → furnace; buoy → transporter → furnace;
+    /// heavy collector → furnace. Drones choose the shorter available route on their own; containers and transporters are never
+    /// required. Reservation through the ledger guarantees one owner per piece; the ledger's absorbing states guarantee
+    /// exactly-once rewards; transporters deliver only to the furnace, so cargo never cycles between containers. Upgrades are read
+    /// from the shared stat block, so they apply to every drone of the type at once. Drones fly around the ship's hull.
     /// </summary>
     public sealed class V2DroneFleet
     {
         public const int CollectorOwnerBase = 10_000;
         public const int TransporterOwnerBase = 20_000;
-        public const int DismantlerOwnerBase = 30_000;
-        private const int MaxDepots = 5;
+        public const int HeavyOwnerBase = 30_000;
         private const double PickupSeconds = 0.4;
-        private const double CutOverheadSeconds = 0.5;
         private const double EmptySearchBackoffSec = 0.75;
+        /// <summary>A collector unloads into a container only when it saves at least this share of the way to the furnace.</summary>
+        private const float ContainerAdvantage = 0.7f;
+        /// <summary>Transporters only leave for a source holding at least this many pieces (or a full one).</summary>
+        private const int MinHaul = 8;
 
         private readonly V2Game _game;
         private readonly V2FieldLayout _field;
         private readonly V2BuoyField _buoys;
+        private readonly V2ContainerField _containers;
         private readonly List<V2Drone> _collectors = new List<V2Drone>();
         private readonly List<V2Drone> _transporters = new List<V2Drone>();
-        private readonly List<V2Drone> _dismantlers = new List<V2Drone>();
-        private readonly List<int>[] _depot = new List<int>[MaxDepots + 1];
-        private readonly List<int> _loose = new List<int>();
+        private readonly List<V2Drone> _heavies = new List<V2Drone>();
         private readonly List<int> _rejected = new List<int>();
+        private readonly float _fx, _fy, _fz;
 
         // search scratch (a cached delegate instead of a capturing lambda: no allocation per search)
-        private readonly Func<int, bool> _acceptOriginal;
-        private int _qMaxLiters;
-        private bool _qOversized;
-        private float _qRadiusFromShip;
+        private readonly Func<int, bool> _accept;
+        private V2SizeClass _qMin, _qMax;
+        private float _qRadius2;
 
-        public V2DroneFleet(V2Game game, V2FieldLayout field, V2BuoyField buoys = null)
+        public V2DroneFleet(V2Game game, V2FieldLayout field, V2BuoyField buoys = null, V2ContainerField containers = null)
         {
             _game = game;
             _field = field;
             _buoys = buoys;
-            _acceptOriginal = AcceptOriginal;
-            for (int i = 0; i < _depot.Length; i++)
-            {
-                _depot[i] = new List<int>();
-            }
+            _containers = containers;
+            _accept = Accept;
+            _fx = field.Config.FurnaceX;
+            _fy = field.Config.FurnaceY;
+            _fz = field.Config.FurnaceZ;
         }
 
-        /// <summary>Profiling counters (M8): searches run and searches that found nothing.</summary>
+        /// <summary>Profiling counters: searches run and searches that found nothing.</summary>
         public long Searches { get; private set; }
         public long EmptySearches { get; private set; }
         public long PiecesFromBuoys { get; private set; }
-
-        private bool AcceptOriginal(int id) => id < _game.Ledger.OriginalCount && Accept(id, _qMaxLiters, _qOversized)
-            && Dist0(_field.X[id], _field.Y[id], _field.Z[id]) <= _qRadiusFromShip;
+        public long PiecesFromContainers { get; private set; }
+        public long PiecesIntoContainers { get; private set; }
+        public long PiecesDelivered { get; private set; }
+        /// <summary>Pieces taken out of the field by each drone kind (index = (int)V2DroneKind).</summary>
+        public readonly long[] Captured = new long[3];
 
         public int CollectorCount => _collectors.Count;
         public int TransporterCount => _transporters.Count;
-        public int DismantlerCount => _dismantlers.Count;
-        public int LoosePieces => _loose.Count;
-        public int DepotCount => Math.Min(_transporters.Count, MaxDepots);
-        public long PiecesDelivered { get; private set; }
-        public long PiecesCut { get; private set; }
+        public int HeavyCount => _heavies.Count;
         public IReadOnlyList<V2Drone> Collectors => _collectors;
         public IReadOnlyList<V2Drone> Transporters => _transporters;
-        public IReadOnlyList<V2Drone> Dismantlers => _dismantlers;
+        public IReadOnlyList<V2Drone> Heavies => _heavies;
 
-        public static int PieceVolumeLimit(V2Game g) => (int)g.Stats[V2Stat.CollectorCapacityL];
-
-        private void SyncFleetSize()
+        public IEnumerable<V2Drone> All
         {
-            Grow(_collectors, (int)_game.Stats[V2Stat.CollectorCount], V2DroneKind.Collector, CollectorOwnerBase);
-            Grow(_transporters, (int)_game.Stats[V2Stat.TransporterCount], V2DroneKind.Transporter, TransporterOwnerBase);
-            Grow(_dismantlers, (int)_game.Stats[V2Stat.DismantlerCount], V2DroneKind.Dismantler, DismantlerOwnerBase);
-        }
-
-        private static void Grow(List<V2Drone> list, int target, V2DroneKind kind, int ownerBase)
-        {
-            while (list.Count < target)
+            get
             {
-                list.Add(new V2Drone(kind, ownerBase + list.Count + 1));
+                foreach (var d in _collectors)
+                {
+                    yield return d;
+                }
+
+                foreach (var d in _transporters)
+                {
+                    yield return d;
+                }
+
+                foreach (var d in _heavies)
+                {
+                    yield return d;
+                }
             }
         }
 
-        private float DepotX(int depot)
+        public void SyncFleetSize()
         {
-            int d = DepotCount;
-            return depot <= 0 || d == 0 ? 0f : _field.Config.LengthM * depot / (d + 1);
+            Grow(_collectors, (int)_game.Stats[V2Stat.CollectorCount], V2DroneKind.Collector, CollectorOwnerBase);
+            Grow(_transporters, (int)_game.Stats[V2Stat.TransporterCount], V2DroneKind.Transporter, TransporterOwnerBase);
+            Grow(_heavies, (int)_game.Stats[V2Stat.HeavyCount], V2DroneKind.Heavy, HeavyOwnerBase);
+        }
+
+        private void Grow(List<V2Drone> list, int target, V2DroneKind kind, int ownerBase)
+        {
+            while (list.Count < target)
+            {
+                // a new drone leaves from the furnace bay
+                list.Add(new V2Drone(kind, ownerBase + list.Count + 1) { X = _fx, Y = _fy, Z = _fz });
+            }
+        }
+
+        public V2Drone FindByOwner(int owner)
+        {
+            SyncFleetSize();
+            foreach (var d in All)
+            {
+                if (d.Owner == owner)
+                {
+                    return d;
+                }
+            }
+
+            return null;
         }
 
         private float PosX(int piece) => _field.X[_game.Ledger.RootOf(piece)];
@@ -141,14 +177,18 @@ namespace SpaceCleaner.Core.V2
             }
 
             SyncFleetSize();
-            foreach (var d in _dismantlers)
+            foreach (var d in _heavies)
             {
-                TickDismantler(d, dt);
+                TickGatherer(d, dt, (float)_game.Stats[V2Stat.HeavySpeedMps], (float)_game.Stats[V2Stat.HeavyRadiusM],
+                    Math.Max(1, (int)_game.Stats[V2Stat.HeavyCapacity]), V2SizeClass.Large, _game.Stats.Size(V2Stat.HeavyMaxSize),
+                    _game.Stats[V2Stat.HeavyCycleSec], false);
             }
 
             foreach (var d in _collectors)
             {
-                TickCollector(d, dt);
+                TickGatherer(d, dt, (float)_game.Stats[V2Stat.CollectorSpeedMps], (float)_game.Stats[V2Stat.CollectorRadiusM],
+                    Math.Max(1, (int)_game.Stats[V2Stat.CollectorCapacity]), V2SizeClass.Small, _game.Stats.Size(V2Stat.CollectorMaxSize),
+                    PickupSeconds, true);
             }
 
             foreach (var d in _transporters)
@@ -159,92 +199,147 @@ namespace SpaceCleaner.Core.V2
 
         // ---------------- selection ----------------
 
-        private bool Accept(int piece, int maxLiters, bool oversized)
+        private bool Accept(int id)
         {
             var l = _game.Ledger;
-            if (l.StateOf(piece) != V2PieceState.InWorld)
+            if (id >= l.OriginalCount || l.StateOf(id) != V2PieceState.InWorld)
             {
                 return false;
             }
 
-            int v = l.VolumeLitersOf(piece);
-            return oversized ? v > maxLiters : v <= maxLiters;
-        }
-
-        private int FindTarget(float px, float py, float pz, float radiusFromShip, int maxLiters, bool oversized)
-        {
-            Searches++;
-            int best = -1;
-            float bestD = float.MaxValue;
-            // loose parts first (cut pieces have no spatial index of their own)
-            for (int i = _loose.Count - 1; i >= 0; i--)
+            var s = l.SizeOf(id);
+            if (s < _qMin || s > _qMax)
             {
-                int p = _loose[i];
-                if (_game.Ledger.StateOf(p) != V2PieceState.InWorld)
-                {
-                    _loose.RemoveAt(i);
-                    continue;
-                }
-
-                if (!Accept(p, maxLiters, oversized))
-                {
-                    continue;
-                }
-
-                float dx = PosX(p) - px, dy = PosY(p) - py, dz = PosZ(p) - pz;
-                float d = dx * dx + dy * dy + dz * dz;
-                if (d < bestD && Dist0(PosX(p), PosY(p), PosZ(p)) <= radiusFromShip)
-                {
-                    bestD = d;
-                    best = p;
-                }
+                return false;
             }
 
-            _qMaxLiters = maxLiters;
-            _qOversized = oversized;
-            _qRadiusFromShip = radiusFromShip;
-            float step = 20f;
-            while (step <= radiusFromShip * 2f + 40f)
+            float x = _field.X[id], y = _field.Y[id], z = _field.Z[id];
+            return x * x + y * y + z * z <= _qRadius2;
+        }
+
+        /// <summary>Nearest free original of the given size range within the work radius (measured from the ship).</summary>
+        private int FindTarget(float px, float py, float pz, float radiusFromShip, V2SizeClass min, V2SizeClass max)
+        {
+            Searches++;
+            _qMin = min;
+            _qMax = max;
+            _qRadius2 = radiusFromShip * radiusFromShip;
+            float step = 16f;
+            float limit = radiusFromShip * 2f + 40f;
+            while (step <= limit)
             {
-                int n = _field.Nearest(px, py, pz, step, _acceptOriginal);
+                int n = _field.Nearest(px, py, pz, step, _accept, min, max);
                 if (n >= 0)
                 {
-                    float dx = _field.X[n] - px, dy = _field.Y[n] - py, dz = _field.Z[n] - pz;
-                    float d = dx * dx + dy * dy + dz * dz;
-                    if (d < bestD)
-                    {
-                        best = n;
-                    }
-
-                    break;
+                    return n;
                 }
 
                 step *= 2f;
             }
 
-            if (best < 0)
+            EmptySearches++;
+            return -1;
+        }
+
+        // ---------------- movement (straight lines, around the hull) ----------------
+
+        /// <summary>
+        /// Flies towards (tx, ty, tz) for at most <paramref name="left"/> seconds. Returns true on arrival (the time used is taken
+        /// from <paramref name="left"/>). A straight line through the ship's hull is replaced by a detour around it.
+        /// </summary>
+        private bool Fly(V2Drone d, float tx, float ty, float tz, double speed, ref double left)
+        {
+            for (int guard = 0; guard < 4; guard++)
             {
-                EmptySearches++;
+                Steer(d.X, d.Y, d.Z, tx, ty, tz, out float sx, out float sy, out float sz, out bool direct);
+                float dx = sx - d.X, dy = sy - d.Y, dz = sz - d.Z;
+                double dist = Math.Sqrt(dx * dx + dy * dy + dz * dz);
+                double need = dist / speed;
+                if (need > left)
+                {
+                    double k = left * speed / Math.Max(dist, 1e-6);
+                    d.X += (float)(dx * k);
+                    d.Y += (float)(dy * k);
+                    d.Z += (float)(dz * k);
+                    left = 0;
+                    return false;
+                }
+
+                left -= need;
+                d.X = sx;
+                d.Y = sy;
+                d.Z = sz;
+                if (direct)
+                {
+                    return true;
+                }
             }
 
-            return best;
+            return false;
         }
 
-        private static float Dist0(float x, float y, float z) => (float)Math.Sqrt(x * x + y * y + z * z);
-
-        private static double Dist(V2Drone d, float x, float y, float z)
+        /// <summary>
+        /// Where to fly now: the target itself, or a waypoint beside the hull when the straight line would cross it. The waypoint is
+        /// refined until the line to IT is clear as well (each refinement halves the turn), so a drone never cuts through the hull.
+        /// </summary>
+        private void Steer(float px, float py, float pz, float tx, float ty, float tz, out float sx, out float sy, out float sz, out bool direct)
         {
-            float dx = d.X - x, dy = d.Y - y, dz = d.Z - z;
-            return Math.Sqrt(dx * dx + dy * dy + dz * dz);
+            SteerOnce(px, py, pz, tx, ty, tz, out sx, out sy, out sz, out direct);
+            for (int depth = 0; depth < 8 && !direct; depth++)
+            {
+                SteerOnce(px, py, pz, sx, sy, sz, out float wx, out float wy, out float wz, out bool clear);
+                if (clear)
+                {
+                    return; // the line to the waypoint is clear: fly there
+                }
+
+                sx = wx;
+                sy = wy;
+                sz = wz;
+            }
         }
 
-        // ---------------- collectors ----------------
-
-        private void TickCollector(V2Drone d, double dt)
+        private void SteerOnce(float px, float py, float pz, float tx, float ty, float tz, out float sx, out float sy, out float sz, out bool direct)
         {
-            double speed = Math.Max(0.1, _game.Stats[V2Stat.CollectorSpeedMps]);
-            int cap = (int)_game.Stats[V2Stat.CollectorCapacityL];
-            float radius = (float)_game.Stats[V2Stat.CollectorRadiusM];
+            float r = _field.Config.HullRadiusM;
+            float ux = tx - px, uy = ty - py, uz = tz - pz;
+            float len2 = ux * ux + uy * uy + uz * uz;
+            float t = len2 > 1e-6f ? -(px * ux + py * uy + pz * uz) / len2 : 0f;
+            t = t < 0f ? 0f : t > 1f ? 1f : t;
+            float cx = px + ux * t, cy = py + uy * t, cz = pz + uz * t;
+            float c2 = cx * cx + cy * cy + cz * cz;
+            if (c2 >= r * r || t <= 0f || t >= 1f)
+            {
+                sx = tx;
+                sy = ty;
+                sz = tz;
+                direct = true;
+                return;
+            }
+
+            // push the closest point of the segment out of the hull sphere (straight up when the line passes the centre)
+            float c = (float)Math.Sqrt(c2);
+            float k = (r + 4f) / Math.Max(c, 1e-3f);
+            if (c < 1e-3f)
+            {
+                cx = 0f;
+                cy = 0f;
+                cz = 1f;
+                k = r + 4f;
+            }
+
+            sx = cx * k;
+            sy = cy * k;
+            sz = cz * k;
+            direct = false;
+        }
+
+        // ---------------- collectors and heavy collectors ----------------
+
+        private void TickGatherer(V2Drone d, double dt, float speed, float radius, int cap, V2SizeClass minSize, V2SizeClass maxSize,
+            double workSeconds, bool mayUseContainers)
+        {
+            speed = Math.Max(0.1f, speed);
             var l = _game.Ledger;
             double left = dt;
             for (int guard = 0; guard < 64 && (left > 1e-9 || d.State == V2DroneState.Delivering); guard++)
@@ -253,34 +348,37 @@ namespace SpaceCleaner.Core.V2
                 {
                     case V2DroneState.Idle:
                     {
-                        if (d.LoadLiters >= cap)
+                        if (d.Load.Count >= cap)
                         {
-                            d.State = V2DroneState.Returning;
+                            BeginReturn(d, mayUseContainers);
                             break;
                         }
 
                         if (d.SearchCooldown > 0)
                         {
-                            d.SearchCooldown -= left;
-                            return;
+                            double wait = Math.Min(d.SearchCooldown, left);
+                            d.SearchCooldown -= wait;
+                            d.IdleSeconds += wait;
+                            left -= wait;
+                            if (d.SearchCooldown > 0)
+                            {
+                                return;
+                            }
+
+                            break;
                         }
 
-                        int t = FindTarget(d.X, d.Y, d.Z, radius, cap - d.LoadLiters, false);
-                        if (t < 0)
+                        int t = FindTarget(d.X, d.Y, d.Z, radius, minSize, maxSize);
+                        if (t < 0 || !l.TryReserve(t, d.Owner))
                         {
                             if (d.Load.Count > 0)
                             {
-                                d.State = V2DroneState.Returning;
+                                BeginReturn(d, mayUseContainers);
                                 break;
                             }
 
                             d.SearchCooldown = EmptySearchBackoffSec;
-                            return; // nothing to do right now
-                        }
-
-                        if (!l.TryReserve(t, d.Owner))
-                        {
-                            return;
+                            break;
                         }
 
                         d.Target = t;
@@ -290,20 +388,22 @@ namespace SpaceCleaner.Core.V2
 
                     case V2DroneState.ToTarget:
                     {
-                        float tx = PosX(d.Target), ty = PosY(d.Target), tz = PosZ(d.Target);
-                        double dist = Dist(d, tx, ty, tz);
-                        double need = dist / speed;
-                        if (need > left)
+                        if (l.StateOf(d.Target) != V2PieceState.Reserved || l.OwnerOf(d.Target) != d.Owner)
                         {
-                            Move(d, tx, ty, tz, left * speed / Math.Max(dist, 1e-6));
+                            d.Target = -1; // stale (cannot happen through the public API): search again
+                            d.State = V2DroneState.Idle;
+                            break;
+                        }
+
+                        double before = left;
+                        bool arrived = Fly(d, PosX(d.Target), PosY(d.Target), PosZ(d.Target), speed, ref left);
+                        d.BusySeconds += before - left;
+                        if (!arrived)
+                        {
                             return;
                         }
 
-                        left -= need;
-                        d.X = tx;
-                        d.Y = ty;
-                        d.Z = tz;
-                        d.Timer = PickupSeconds;
+                        d.Timer = workSeconds;
                         d.State = V2DroneState.Working;
                         break;
                     }
@@ -313,14 +413,16 @@ namespace SpaceCleaner.Core.V2
                         if (d.Timer > left)
                         {
                             d.Timer -= left;
+                            d.BusySeconds += left;
                             return;
                         }
 
                         left -= d.Timer;
+                        d.BusySeconds += d.Timer;
                         if (l.TryPickUp(d.Target, d.Owner))
                         {
                             d.Load.Add(d.Target);
-                            d.LoadLiters += l.VolumeLitersOf(d.Target);
+                            Captured[(int)d.Kind]++;
                         }
 
                         d.Target = -1;
@@ -330,41 +432,52 @@ namespace SpaceCleaner.Core.V2
 
                     case V2DroneState.Returning:
                     {
-                        int depot = NearestDepot(d.X);
-                        d.Depot = depot;
-                        float tx = DepotX(depot);
-                        double dist = Dist(d, tx, 0f, 0f);
-                        double need = dist / speed;
-                        if (need > left)
+                        float tx = _fx, ty = _fy, tz = _fz;
+                        var c = d.DropContainer > 0 ? _containers?.Find(d.DropContainer) : null;
+                        if (d.DropContainer > 0 && (c == null || c.Mode != V2ContainerMode.Anchored || _containers.Free(c) <= 0))
                         {
-                            Move(d, tx, 0f, 0f, left * speed / Math.Max(dist, 1e-6));
+                            BeginReturn(d, mayUseContainers); // the container moved or filled up meanwhile: choose again
+                            c = d.DropContainer > 0 ? _containers?.Find(d.DropContainer) : null;
+                        }
+
+                        if (c != null)
+                        {
+                            tx = c.X;
+                            ty = c.Y;
+                            tz = c.Z;
+                        }
+
+                        double before = left;
+                        bool arrived = Fly(d, tx, ty, tz, speed, ref left);
+                        d.BusySeconds += before - left;
+                        if (!arrived)
+                        {
                             return;
                         }
 
-                        left -= need;
-                        d.X = tx;
-                        d.Y = 0f;
-                        d.Z = 0f;
                         d.State = V2DroneState.Delivering;
                         break;
                     }
 
                     case V2DroneState.Delivering:
                     {
-                        // Drop everything: into the depot container (depot > 0) or straight into the furnace (depot 0), which
-                        // processes the whole hold instantly. Nothing ever waits at the furnace.
-                        if (d.Depot > 0)
+                        if (d.DropContainer > 0)
                         {
-                            foreach (int p in d.Load)
+                            var c = _containers?.Find(d.DropContainer);
+                            for (int i = d.Load.Count - 1; i >= 0; i--)
                             {
-                                if (l.TryStoreInContainer(p, d.Owner, d.Depot))
+                                if (c != null && _containers.TryStore(c, d.Load[i], d.Owner))
                                 {
-                                    _depot[d.Depot].Add(p);
+                                    PiecesIntoContainers++;
+                                    d.Load.RemoveAt(i);
                                 }
-                                else
-                                {
-                                    l.TryDrop(p, d.Owner); // defensive: never keep a piece nobody tracks
-                                }
+                            }
+
+                            d.DropContainer = 0;
+                            if (d.Load.Count > 0)
+                            {
+                                d.State = V2DroneState.Returning; // the rest goes on to the furnace
+                                break;
                             }
                         }
                         else
@@ -372,12 +485,29 @@ namespace SpaceCleaner.Core.V2
                             DeliverHold(d);
                         }
 
-                        d.Load.Clear();
-                        d.LoadLiters = 0;
                         d.State = V2DroneState.Idle;
                         break;
                     }
                 }
+            }
+        }
+
+        /// <summary>Chooses where a gatherer unloads: an anchored container with room that clearly shortens the way, else the furnace.</summary>
+        private void BeginReturn(V2Drone d, bool mayUseContainers)
+        {
+            d.State = V2DroneState.Returning;
+            d.DropContainer = 0;
+            if (!mayUseContainers || _containers == null)
+            {
+                return;
+            }
+
+            float fdx = d.X - _fx, fdy = d.Y - _fy, fdz = d.Z - _fz;
+            float toFurnace = (float)Math.Sqrt(fdx * fdx + fdy * fdy + fdz * fdz);
+            var c = _containers.NearestAnchoredWithRoom(d.X, d.Y, d.Z, toFurnace * ContainerAdvantage);
+            if (c != null)
+            {
+                d.DropContainer = c.Index;
             }
         }
 
@@ -390,13 +520,17 @@ namespace SpaceCleaner.Core.V2
             {
                 _game.Ledger.TryDrop(p, d.Owner);
             }
+
+            d.Load.Clear();
         }
 
-        private bool BuoyTaken(int buoy, V2Drone self)
+        // ---------------- transporters ----------------
+
+        private bool SourceTaken(int source, V2Drone self)
         {
             foreach (var t in _transporters)
             {
-                if (!ReferenceEquals(t, self) && t.Buoy == buoy)
+                if (!ReferenceEquals(t, self) && t.Source == source && t.State != V2DroneState.Returning && t.State != V2DroneState.Delivering)
                 {
                     return true;
                 }
@@ -405,38 +539,92 @@ namespace SpaceCleaner.Core.V2
             return false;
         }
 
-        private int NearestDepot(float x)
+        private bool SourcePosition(int source, out float x, out float y, out float z, out int count)
         {
-            int n = DepotCount;
-            int best = 0;
-            float bestD = Math.Abs(x);
-            for (int i = 1; i <= n; i++)
+            x = y = z = 0f;
+            count = 0;
+            if (source > 0)
             {
-                float dd = Math.Abs(x - DepotX(i));
-                if (dd < bestD)
+                var c = _containers?.Find(source);
+                if (c == null || c.Mode != V2ContainerMode.Anchored)
                 {
-                    bestD = dd;
-                    best = i;
+                    return false;
+                }
+
+                x = c.X;
+                y = c.Y;
+                z = c.Z;
+                count = c.Count;
+                return true;
+            }
+
+            if (source < 0)
+            {
+                var b = _buoys?.Find(-source);
+                if (b == null || !b.Placed)
+                {
+                    return false;
+                }
+
+                x = b.X;
+                y = b.Y;
+                z = b.Z;
+                count = b.Count;
+                return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// The fullest source (anchored container or placed buoy) in the service radius that no other transporter serves. A source
+        /// is worth a trip from <see cref="MinHaul"/> pieces; when nothing has that much, any non-empty source is emptied (the last
+        /// leftovers must reach the furnace too, otherwise the final objects would wait forever in a container).
+        /// </summary>
+        private int ChooseSource(V2Drone d, int cap)
+        {
+            int s = ChooseSourceMin(d, Math.Max(1, Math.Min(MinHaul, cap / 4)));
+            return s != 0 ? s : ChooseSourceMin(d, 1);
+        }
+
+        private int ChooseSourceMin(V2Drone d, int min)
+        {
+            float radius = (float)_game.Stats[V2Stat.TransporterRadiusM];
+            float r2 = radius * radius;
+            int best = 0, bestCount = 0;
+            if (_containers != null)
+            {
+                foreach (var c in _containers.Items)
+                {
+                    if (c.Mode == V2ContainerMode.Anchored && c.Count > bestCount && (c.Count >= min || _containers.Free(c) == 0)
+                        && c.X * c.X + c.Y * c.Y + c.Z * c.Z <= r2 && !SourceTaken(c.Index, d))
+                    {
+                        best = c.Index;
+                        bestCount = c.Count;
+                    }
+                }
+            }
+
+            if (_buoys != null)
+            {
+                foreach (var b in _buoys.Buoys)
+                {
+                    if (b.Placed && b.Count > bestCount && (b.Count >= min || b.Count >= _buoys.Capacity)
+                        && b.X * b.X + b.Y * b.Y + b.Z * b.Z <= r2 && !SourceTaken(-b.Index, d))
+                    {
+                        best = -b.Index;
+                        bestCount = b.Count;
+                    }
                 }
             }
 
             return best;
         }
 
-        private static void Move(V2Drone d, float tx, float ty, float tz, double fraction)
-        {
-            d.X += (float)((tx - d.X) * fraction);
-            d.Y += (float)((ty - d.Y) * fraction);
-            d.Z += (float)((tz - d.Z) * fraction);
-        }
-
-        // ---------------- transporters ----------------
-
         private void TickTransporter(V2Drone d, double dt)
         {
             double speed = Math.Max(0.1, _game.Stats[V2Stat.TransporterSpeedMps]);
-            int cap = (int)_game.Stats[V2Stat.TransporterCapacityL];
-            var l = _game.Ledger;
+            int cap = Math.Max(1, (int)_game.Stats[V2Stat.TransporterCapacity]);
             double left = dt;
             for (int guard = 0; guard < 64 && (left > 1e-9 || d.State == V2DroneState.Delivering); guard++)
             {
@@ -444,67 +632,55 @@ namespace SpaceCleaner.Core.V2
                 {
                     case V2DroneState.Idle:
                     {
-                        int bestDepot = 0;
-                        long bestLiters = 0;
-                        for (int i = 1; i <= DepotCount; i++)
+                        if (d.Load.Count > 0)
                         {
-                            long liters = 0;
-                            foreach (int p in _depot[i])
-                            {
-                                liters += l.VolumeLitersOf(p);
-                            }
-
-                            if (liters > bestLiters)
-                            {
-                                bestLiters = liters;
-                                bestDepot = i;
-                            }
-                        }
-
-                        // Magnetic buoys are emptied like depots: whichever holds more goes first.
-                        var buoy = _buoys?.Fullest();
-                        if (buoy != null && buoy.HoldLiters > bestLiters && !BuoyTaken(buoy.Index, d))
-                        {
-                            d.Buoy = buoy.Index;
-                            d.Depot = 0;
-                            d.State = V2DroneState.ToTarget;
+                            d.State = V2DroneState.Returning;
                             break;
                         }
 
-                        if (bestDepot == 0)
+                        if (d.SearchCooldown > 0)
                         {
-                            return;
+                            double wait = Math.Min(d.SearchCooldown, left);
+                            d.SearchCooldown -= wait;
+                            d.IdleSeconds += wait;
+                            left -= wait;
+                            if (d.SearchCooldown > 0)
+                            {
+                                return;
+                            }
+
+                            break;
                         }
 
-                        d.Buoy = 0;
-                        d.Depot = bestDepot;
+                        int s = ChooseSource(d, cap);
+                        if (s == 0)
+                        {
+                            d.SearchCooldown = EmptySearchBackoffSec * 2;
+                            break;
+                        }
+
+                        d.Source = s;
                         d.State = V2DroneState.ToTarget;
                         break;
                     }
 
                     case V2DroneState.ToTarget:
                     {
-                        float tx = DepotX(d.Depot), ty = 0f, tz = 0f;
-                        var b = d.Buoy > 0 ? _buoys?.Find(d.Buoy) : null;
-                        if (b != null)
+                        if (!SourcePosition(d.Source, out float tx, out float ty, out float tz, out _))
                         {
-                            tx = b.X;
-                            ty = b.Y;
-                            tz = b.Z;
+                            d.Source = 0;
+                            d.State = V2DroneState.Idle;
+                            break;
                         }
 
-                        double dist = Dist(d, tx, ty, tz);
-                        double need = dist / speed;
-                        if (need > left)
+                        double before = left;
+                        bool arrived = Fly(d, tx, ty, tz, speed, ref left);
+                        d.BusySeconds += before - left;
+                        if (!arrived)
                         {
-                            Move(d, tx, ty, tz, left * speed / Math.Max(dist, 1e-6));
                             return;
                         }
 
-                        left -= need;
-                        d.X = tx;
-                        d.Y = ty;
-                        d.Z = tz;
                         d.Timer = PickupSeconds;
                         d.State = V2DroneState.Working;
                         break;
@@ -515,67 +691,45 @@ namespace SpaceCleaner.Core.V2
                         if (d.Timer > left)
                         {
                             d.Timer -= left;
+                            d.BusySeconds += left;
                             return;
                         }
 
                         left -= d.Timer;
-                        var fromBuoy = d.Buoy > 0 ? _buoys?.Find(d.Buoy) : null;
-                        if (fromBuoy != null)
+                        d.BusySeconds += d.Timer;
+                        int room = cap - d.Load.Count;
+                        if (d.Source > 0)
                         {
-                            int before = d.Load.Count;
-                            _buoys.TakeFrom(fromBuoy, d.Owner, Math.Max(0, cap - d.LoadLiters), d.Load);
-                            for (int i = before; i < d.Load.Count; i++)
+                            var c = _containers?.Find(d.Source);
+                            if (c != null)
                             {
-                                d.LoadLiters += l.VolumeLitersOf(d.Load[i]);
+                                PiecesFromContainers += _containers.TakeFrom(c, d.Owner, room, d.Load);
                             }
-
-                            PiecesFromBuoys += d.Load.Count - before;
-                            d.Buoy = 0;
-                            d.State = d.Load.Count > 0 ? V2DroneState.Returning : V2DroneState.Idle;
-                            break;
                         }
-
-                        var list = _depot[d.Depot];
-                        for (int i = 0; i < list.Count;)
+                        else if (d.Source < 0)
                         {
-                            int p = list[i];
-                            int v = l.VolumeLitersOf(p);
-                            if (d.Load.Count > 0 && d.LoadLiters + v > cap)
+                            var b = _buoys?.Find(-d.Source);
+                            if (b != null)
                             {
-                                i++;
-                                continue;
-                            }
-
-                            if (l.TryTakeFromContainer(p, d.Depot, d.Owner))
-                            {
-                                d.Load.Add(p);
-                                d.LoadLiters += v;
-                                list.RemoveAt(i);
-                            }
-                            else
-                            {
-                                list.RemoveAt(i); // stale entry
+                                PiecesFromBuoys += _buoys.TakeFrom(b, d.Owner, room, d.Load);
                             }
                         }
 
+                        d.Source = 0;
                         d.State = d.Load.Count > 0 ? V2DroneState.Returning : V2DroneState.Idle;
                         break;
                     }
 
                     case V2DroneState.Returning:
                     {
-                        double dist = Dist(d, 0f, 0f, 0f);
-                        double need = dist / speed;
-                        if (need > left)
+                        double before = left;
+                        bool arrived = Fly(d, _fx, _fy, _fz, speed, ref left);
+                        d.BusySeconds += before - left;
+                        if (!arrived)
                         {
-                            Move(d, 0f, 0f, 0f, left * speed / Math.Max(dist, 1e-6));
                             return;
                         }
 
-                        left -= need;
-                        d.X = 0f;
-                        d.Y = 0f;
-                        d.Z = 0f;
                         d.State = V2DroneState.Delivering;
                         break;
                     }
@@ -583,8 +737,6 @@ namespace SpaceCleaner.Core.V2
                     case V2DroneState.Delivering:
                     {
                         DeliverHold(d);
-                        d.Load.Clear();
-                        d.LoadLiters = 0;
                         d.State = V2DroneState.Idle;
                         break;
                     }
@@ -592,105 +744,87 @@ namespace SpaceCleaner.Core.V2
             }
         }
 
-        // ---------------- dismantlers ----------------
+        // ---------------- persistence ----------------
 
-        private void TickDismantler(V2Drone d, double dt)
+        /// <summary>Saved drones: (owner, x, y, z) for every drone of the fleet.</summary>
+        public List<float[]> ExportPositions()
         {
-            double speed = 9.0;
-            double rate = Math.Max(1.0, _game.Stats[V2Stat.DismantlerRateLps]);
-            float radius = (float)_game.Stats[V2Stat.DismantlerRadiusM];
-            int cap = (int)_game.Stats[V2Stat.CollectorCapacityL];
-            var l = _game.Ledger;
-            double left = dt;
-            for (int guard = 0; guard < 32 && left > 1e-9; guard++)
+            var list = new List<float[]>();
+            foreach (var d in All)
             {
-                switch (d.State)
+                list.Add(new[] { d.Owner, d.X, d.Y, d.Z });
+            }
+
+            return list;
+        }
+
+        /// <summary>
+        /// After a load: puts every drone back where it was and gives it the pieces the ledger says it carries (state Carried, owner =
+        /// the drone). A drone with cargo heads for the furnace; reservations were not saved, so every other drone searches again.
+        /// </summary>
+        public void Restore(IEnumerable<float[]> positions)
+        {
+            SyncFleetSize();
+            if (positions != null)
+            {
+                foreach (var p in positions)
                 {
-                    case V2DroneState.Idle:
+                    if (p == null || p.Length < 4 || float.IsNaN(p[1]) || float.IsNaN(p[2]) || float.IsNaN(p[3]))
                     {
-                        if (d.SearchCooldown > 0)
-                        {
-                            d.SearchCooldown -= left;
-                            return;
-                        }
-
-                        int t = FindTarget(d.X, d.Y, d.Z, radius, cap, true);
-                        if (t < 0 || !l.TryReserve(t, d.Owner))
-                        {
-                            d.SearchCooldown = EmptySearchBackoffSec;
-                            return;
-                        }
-
-                        d.Target = t;
-                        d.State = V2DroneState.ToTarget;
-                        break;
+                        continue;
                     }
 
-                    case V2DroneState.ToTarget:
+                    var d = FindByOwner((int)p[0]);
+                    if (d != null)
                     {
-                        float tx = PosX(d.Target), ty = PosY(d.Target), tz = PosZ(d.Target);
-                        double dist = Dist(d, tx, ty, tz);
-                        double need = dist / speed;
-                        if (need > left)
-                        {
-                            Move(d, tx, ty, tz, left * speed / Math.Max(dist, 1e-6));
-                            return;
-                        }
-
-                        left -= need;
-                        d.X = tx;
-                        d.Y = ty;
-                        d.Z = tz;
-                        d.Timer = CutOverheadSeconds + l.VolumeLitersOf(d.Target) / rate;
-                        d.State = V2DroneState.Working;
-                        break;
+                        d.X = p[1];
+                        d.Y = p[2];
+                        d.Z = p[3];
                     }
-
-                    case V2DroneState.Working:
-                    {
-                        if (d.Timer > left)
-                        {
-                            d.Timer -= left;
-                            return;
-                        }
-
-                        left -= d.Timer;
-                        int piece = d.Target;
-                        int vol = l.VolumeLitersOf(piece);
-                        int n = Math.Min(l.MaxParts(piece), Math.Max(2, (int)Math.Ceiling(vol / (double)Math.Max(50, cap))));
-                        var w = new long[n];
-                        for (int i = 0; i < n; i++)
-                        {
-                            w[i] = 1;
-                        }
-
-                        if (l.TryCut(piece, w, out int[] parts))
-                        {
-                            PiecesCut++;
-                            foreach (int part in parts)
-                            {
-                                // parts inherit the reservation; hand them back to the world for collectors
-                                if (l.TryRelease(part, d.Owner))
-                                {
-                                    _loose.Add(part);
-                                }
-                            }
-                        }
-                        else
-                        {
-                            l.TryRelease(piece, d.Owner);
-                        }
-
-                        d.Target = -1;
-                        d.State = V2DroneState.Idle;
-                        break;
-                    }
-
-                    default:
-                        d.State = V2DroneState.Idle;
-                        break;
                 }
             }
+
+            foreach (var d in All)
+            {
+                d.Load.Clear();
+                d.State = V2DroneState.Idle;
+                d.Target = -1;
+                d.Source = 0;
+                d.DropContainer = 0;
+            }
+
+            _game.Ledger.ForEachHeld((piece, st, owner) =>
+            {
+                if (st == V2PieceState.Carried && owner >= CollectorOwnerBase && owner < V2BuoyField.OwnerBase)
+                {
+                    var d = FindByOwner(owner);
+                    if (d != null)
+                    {
+                        d.Load.Add(piece);
+                        d.State = V2DroneState.Returning;
+                    }
+                }
+            });
+        }
+
+        /// <summary>Telemetry: share of drone time spent idle, per kind (index = (int)V2DroneKind); -1 when the kind has no drones.</summary>
+        public double[] IdleShare()
+        {
+            var r = new double[3];
+            var lists = new[] { _collectors, _transporters, _heavies };
+            for (int k = 0; k < 3; k++)
+            {
+                double idle = 0, busy = 0;
+                foreach (var d in lists[k])
+                {
+                    idle += d.IdleSeconds;
+                    busy += d.BusySeconds;
+                }
+
+                r[k] = idle + busy > 0 ? idle / (idle + busy) : -1;
+            }
+
+            return r;
         }
     }
 }

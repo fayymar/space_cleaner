@@ -11,11 +11,13 @@ namespace SpaceCleaner.Core.V2
         /// <summary>
         /// V2 schema numbers start above the legacy range so the two can never be confused.
         /// 2002 (V2.1): instant furnace (no queue, yield-only branch), 750 rares, buoys, contribution and rare-bonus totals.
-        /// 2001 test saves are NOT migrated: their furnace branches and world (500 rares) no longer exist. The loader refuses them,
-        /// keeps a copy and starts a new run (documented in docs/V2_PROGRESS.md). Legacy (V1) saves are never touched at all.
+        /// 2003 (V2.2): pieces instead of litres, no cutter, ship in the centre (new layout), five tools, containers, heavy drones;
+        /// holders are saved (backpack, tools, containers, buoys, drones keep their cargo), plus the player pose and oxygen.
+        /// V2.2 writes its own file (<see cref="V2SaveStore.DefaultFileName"/>), so a V2.1 save (2002) is never overwritten:
+        /// its shop lines, world fingerprint and field layout no longer exist, so it is not migrated (docs/V22_FINAL_REPORT.md).
         /// </summary>
-        public const int CurrentSchema = 2002;
-        public const int PreviousSchema = 2001;
+        public const int CurrentSchema = 2003;
+        public const int PreviousSchema = 2002;
 
         public int SchemaVersion;
         public ulong Seed;
@@ -35,6 +37,19 @@ namespace SpaceCleaner.Core.V2
         public int AutomatedOriginals;
         /// <summary>Placed buoys: (index, x, y, z) in field coordinates.</summary>
         public readonly List<float[]> BuoyPlacements = new List<float[]>();
+        // ---- 2003 ----
+        public string BalanceVersion = "";
+        public readonly int[] ManualByHour = new int[V2Game.HourBuckets];
+        public readonly int[] AutomatedByHour = new int[V2Game.HourBuckets];
+        /// <summary>Storage containers: (index, mode, x, y, z) in field coordinates.</summary>
+        public readonly List<float[]> ContainerPlacements = new List<float[]>();
+        /// <summary>Drones: (owner, x, y, z) in field coordinates; their cargo is in the ledger holders.</summary>
+        public readonly List<float[]> DronePositions = new List<float[]>();
+        /// <summary>Player pose (world x, y, z, yaw, pitch) or empty (start in the ship).</summary>
+        public float[] PlayerPose = new float[0];
+        public double OxygenSec = -1;
+        public int SelectedTool;
+        public long TutorialFlags;
     }
 
     /// <summary>Binary codec: magic "SCV2", schema, payload, FNV-1a 64 checksum. Decoding never throws on corrupt input.</summary>
@@ -103,6 +118,35 @@ namespace SpaceCleaner.Core.V2
                         w.Write(b[i]);
                     }
                 }
+
+                // ---- 2003 ----
+                w.Write(d.BalanceVersion ?? "");
+                w.Write(l.Holders.Count);
+                foreach (var h in l.Holders)
+                {
+                    w.Write(h.Index);
+                    w.Write(h.State);
+                    w.Write(h.Owner);
+                    w.Write(h.CollectedBy);
+                }
+
+                for (int i = 0; i < V2Game.HourBuckets; i++)
+                {
+                    w.Write(d.ManualByHour[i]);
+                    w.Write(d.AutomatedByHour[i]);
+                }
+
+                WriteRows(w, d.ContainerPlacements, 5);
+                WriteRows(w, d.DronePositions, 4);
+                w.Write(d.PlayerPose.Length);
+                foreach (float v in d.PlayerPose)
+                {
+                    w.Write(v);
+                }
+
+                w.Write(d.OxygenSec);
+                w.Write(d.SelectedTool);
+                w.Write(d.TutorialFlags);
 
                 w.Flush();
                 byte[] body = ms.ToArray();
@@ -246,6 +290,49 @@ namespace SpaceCleaner.Core.V2
                         d.BuoyPlacements.Add(new[] { r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle() });
                     }
 
+                    // ---- 2003 ----
+                    d.BalanceVersion = r.ReadString();
+                    int holders = r.ReadInt32();
+                    if (holders < 0 || holders > l.OriginalCount)
+                    {
+                        error = "bad holder count";
+                        return false;
+                    }
+
+                    for (int i = 0; i < holders; i++)
+                    {
+                        l.Holders.Add(new V2HolderRecord { Index = r.ReadInt32(), State = r.ReadByte(), Owner = r.ReadInt32(), CollectedBy = r.ReadByte() });
+                    }
+
+                    for (int i = 0; i < V2Game.HourBuckets; i++)
+                    {
+                        d.ManualByHour[i] = r.ReadInt32();
+                        d.AutomatedByHour[i] = r.ReadInt32();
+                    }
+
+                    if (!ReadRows(r, d.ContainerPlacements, 5, 64) || !ReadRows(r, d.DronePositions, 4, 256))
+                    {
+                        error = "bad equipment rows";
+                        return false;
+                    }
+
+                    int pose = r.ReadInt32();
+                    if (pose < 0 || pose > 16)
+                    {
+                        error = "bad player pose";
+                        return false;
+                    }
+
+                    d.PlayerPose = new float[pose];
+                    for (int i = 0; i < pose; i++)
+                    {
+                        d.PlayerPose[i] = r.ReadSingle();
+                    }
+
+                    d.OxygenSec = r.ReadDouble();
+                    d.SelectedTool = r.ReadInt32();
+                    d.TutorialFlags = r.ReadInt64();
+
                     if (ms.Position != bodyLen)
                     {
                         error = "trailing data";
@@ -268,6 +355,40 @@ namespace SpaceCleaner.Core.V2
             }
         }
 
+        private static void WriteRows(BinaryWriter w, List<float[]> rows, int width)
+        {
+            w.Write(rows.Count);
+            foreach (var row in rows)
+            {
+                for (int i = 0; i < width; i++)
+                {
+                    w.Write(i < row.Length ? row[i] : 0f);
+                }
+            }
+        }
+
+        private static bool ReadRows(BinaryReader r, List<float[]> into, int width, int max)
+        {
+            int n = r.ReadInt32();
+            if (n < 0 || n > max)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < n; i++)
+            {
+                var row = new float[width];
+                for (int k = 0; k < width; k++)
+                {
+                    row[k] = r.ReadSingle();
+                }
+
+                into.Add(row);
+            }
+
+            return true;
+        }
+
         private static ulong Fnv(byte[] b, int len)
         {
             ulong h = 14695981039346656037UL;
@@ -285,7 +406,9 @@ namespace SpaceCleaner.Core.V2
     public static class V2SaveStore
     {
         public const string FilePrefix = "space_cleaner_v2_";
-        public const string DefaultFileName = "space_cleaner_v2_slot0.sav";
+        /// <summary>V2.2 profile (schema 2003). The V2.1 file <see cref="V21FileName"/> is never written by V2.2.</summary>
+        public const string DefaultFileName = "space_cleaner_v2_2_slot0.sav";
+        public const string V21FileName = "space_cleaner_v2_slot0.sav";
 
         public static bool IsV2FileName(string fileName) => fileName != null && fileName.StartsWith(FilePrefix, StringComparison.Ordinal) && fileName.EndsWith(".sav", StringComparison.Ordinal);
 

@@ -13,6 +13,31 @@ namespace SpaceCleaner.Gameplay
     /// Shape + colour per kind, chevrons for above / below, pointers at the ends for important targets behind the player,
     /// crowded markers merge into "+N", labels only for important targets and never overlapping, smooth fades.
     /// </summary>
+    /// <summary>
+    /// V2.2: where the compass gets its heading and targets. The legacy game and V2 share the same approved compass widget
+    /// (size 88 %, the owner's SVG mock-up); only this source differs.
+    /// </summary>
+    public interface ICompassSource
+    {
+        bool CompassActive { get; }
+        float Yaw { get; }
+        Vector3 Eye { get; }
+        void CollectTargets(Vector3 eye, List<NavTarget> into);
+    }
+
+    /// <summary>The legacy game's compass source (unchanged behaviour).</summary>
+    public sealed class GameRootCompassSource : ICompassSource
+    {
+        private readonly GameRoot _root;
+
+        public GameRootCompassSource(GameRoot root) => _root = root;
+
+        public bool CompassActive => _root != null && _root.Session != null && _root.Player != null && !_root.IsTraveling;
+        public float Yaw => _root.Player.Look.Yaw;
+        public Vector3 Eye => _root.Player.Head != null ? _root.Player.Head.position : _root.Player.transform.position;
+        public void CollectTargets(Vector3 eye, List<NavTarget> into) => NavigationTargets.Collect(_root, _root.Session, eye, into);
+    }
+
     public sealed class OrbitalCompass : MonoBehaviour
     {
         /// <summary>Owner's reference (SVG mock-up): ±60° around the heading, the ends fade out.</summary>
@@ -43,7 +68,7 @@ namespace SpaceCleaner.Gameplay
             public string LastLabel, LastSub, LastMerged;
         }
 
-        private GameRoot _root;
+        private ICompassSource _source;
         private RectTransform _strip;
         private CompassStripGraphic _scale;
         private CanvasGroup _group;
@@ -68,9 +93,11 @@ namespace SpaceCleaner.Gameplay
 
         private static readonly Color LabelTone = new Color(0.843f, 0.906f, 0.933f, 1f); // #d7e7ee
 
-        public void Build(GameRoot root, RectTransform safe, List<RectTransform> scaled)
+        public void Build(GameRoot root, RectTransform safe, List<RectTransform> scaled) => Build(new GameRootCompassSource(root), safe, scaled);
+
+        public void Build(ICompassSource source, RectTransform safe, List<RectTransform> scaled)
         {
-            _root = root;
+            _source = source;
             _strip = UiKit.At("OrbitalCompass", safe, new Vector2(0.5f, 1f), new Vector2(0f, -14f), new Vector2(_width, (94f - 4f) * K), new Vector2(0.5f, 1f));
             scaled.Add(_strip);
             _group = _strip.gameObject.AddComponent<CanvasGroup>();
@@ -123,8 +150,7 @@ namespace SpaceCleaner.Gameplay
         /// <summary>Called by the HUD every visible frame.</summary>
         public void Tick(float safeWidth, float dt, bool anim)
         {
-            var s = _root != null ? _root.Session : null;
-            bool on = s != null && GameSettings.CompassEnabled && _root.Player != null && !_root.IsTraveling;
+            bool on = _source != null && _source.CompassActive && GameSettings.CompassEnabled;
             if (_strip.gameObject.activeSelf != on)
             {
                 _strip.gameObject.SetActive(on);
@@ -146,7 +172,7 @@ namespace SpaceCleaner.Gameplay
             _strip.localScale = Vector3.one * GameSettings.HudScale * GameSettings.CompassScale * DefaultSize;
             _group.alpha = GameSettings.CompassOpacity;
 
-            Heading = CompassMath.Wrap360(_root.Player.Look.Yaw);
+            Heading = CompassMath.Wrap360(_source.Yaw);
             _scale.Heading = Heading;
             string h = CompassMath.HeadingText(Heading);
             if (h != _lastHeading)
@@ -157,11 +183,11 @@ namespace SpaceCleaner.Gameplay
 
             UpdateTickLabels();
             _rebuildTimer -= dt;
-            Vector3 eye = _root.Player.Head != null ? _root.Player.Head.position : _root.Player.transform.position;
+            Vector3 eye = _source.Eye;
             if (_rebuildTimer <= 0f)
             {
                 _rebuildTimer = 0.25f;
-                NavigationTargets.Collect(_root, s, eye, _targets);
+                _source.CollectTargets(eye, _targets);
             }
 
             // placement every frame (cheap: a few dozen targets) so markers follow the turn smoothly

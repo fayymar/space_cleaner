@@ -14,6 +14,18 @@ namespace SpaceCleaner.Core.V2
         HighValueLarge = 5,
     }
 
+    /// <summary>
+    /// V2.2: how big an object is for the tools. Every original object counts as ONE unit of capacity whatever its size; the size
+    /// class only decides which tool (and which power upgrade) can take it whole. There is no cutting in V2.2.
+    /// </summary>
+    public enum V2SizeClass
+    {
+        Small = 0,
+        Medium = 1,
+        Large = 2,
+        Huge = 3,
+    }
+
     /// <summary>Four rare finds. A rare ID is an ordinary ID that carries a fixed bonus; it never adds an object.</summary>
     public enum V2Rare
     {
@@ -25,8 +37,9 @@ namespace SpaceCleaner.Core.V2
     }
 
     /// <summary>
-    /// Static description of one category. Credits are whole credits (converted to cents at generation),
-    /// fuel is milli-units, volume is liters. Min/Max are hard bounds: they are what makes the fuel lower bound provable.
+    /// Static description of one category. Credits are whole credits (converted to cents at generation), fuel is milli-units.
+    /// Volume (litres) is TECHNICAL data only (render size, bounding radius); the player never sees litres and capacity is in pieces.
+    /// Min/Max are hard bounds: they are what makes the fuel lower bound provable.
     /// </summary>
     public sealed class V2CategoryDef
     {
@@ -40,6 +53,10 @@ namespace SpaceCleaner.Core.V2
         public int MaxVolumeLiters;
         public long MinFuelMilli;
         public long MaxFuelMilli;
+        /// <summary>V2.2: tool power needed to take an object of this category whole.</summary>
+        public V2SizeClass Size;
+        /// <summary>V2.2: share of metal objects in basis points (the electromagnet and the buoys pull metal only).</summary>
+        public int MetalShareBp;
 
         /// <summary>
         /// Exponent k of the skew u^k that makes the mean of a [Min, Max] draw equal AvgCredits:
@@ -52,7 +69,7 @@ namespace SpaceCleaner.Core.V2
     {
         public V2Rare Type;
         public V2Category HomeCategory;
-        /// <summary>Relative share of the rare population (master plan 6.2.1: 320/130/45/5 of 500).</summary>
+        /// <summary>Relative share of the rare population (V2.1: 480/195/67/8 of 750).</summary>
         public int Share;
         /// <summary>Fixed extra reward in credit cents, paid once per original ID (multiplied by the furnace yield).</summary>
         public long BonusCents;
@@ -61,14 +78,15 @@ namespace SpaceCleaner.Core.V2
     /// <summary>Complete, versioned definition of a generated world. Same config + seed =&gt; the same 100,000 IDs.</summary>
     public sealed class V2WorldConfig
     {
-        public const string CurrentVersion = "v2.1";
+        /// <summary>v2.2: size classes and metal flags added (the generator output and the fingerprint changed).</summary>
+        public const string CurrentVersion = "v2.2";
 
         /// <summary>Owner decision 21.12.2026: exactly 750 rare IDs inside the 100 000.</summary>
         public const int DefaultRareCount = 750;
 
         /// <summary>
         /// Fuel that no longer fits into the full tank is paid out in credits: cents per milli-unit of fuel (1 = 10 credits per fuel unit).
-        /// Fixed rate, no upgrade, the furnace yield is not applied. Calibrated by the Economy Lab (docs/V2_ECONOMY.md).
+        /// Fixed rate, no upgrade, the furnace yield is not applied.
         /// </summary>
         public const long DefaultOverflowCentsPerFuelMilli = 1;
 
@@ -90,16 +108,16 @@ namespace SpaceCleaner.Core.V2
 
         public static List<V2CategoryDef> DefaultCategories()
         {
-            // Counts and mean credits: master plan 6.2 (starting hypotheses, tuned by the M1 simulation).
-            // Fuel per ID is deliberately narrow (+-10% around the mean) so the guaranteed minimum is close to the real total.
+            // Counts, credits and fuel unchanged from V2.1 (the tank of 123 000 units stays reachable for any seed).
+            // V2.2: size class per category (which tool takes it whole) and the metal share (magnet and buoys).
             return new List<V2CategoryDef>
             {
-                new V2CategoryDef { Category = V2Category.SmallDebris, Count = 45000, MinCredits = 1, MaxCredits = 5, AvgCredits = 3, MinVolumeLiters = 60, MaxVolumeLiters = 100, MinFuelMilli = 360, MaxFuelMilli = 440 },
-                new V2CategoryDef { Category = V2Category.IndustrialScrap, Count = 30000, MinCredits = 5, MaxCredits = 20, AvgCredits = 12, MinVolumeLiters = 140, MaxVolumeLiters = 260, MinFuelMilli = 900, MaxFuelMilli = 1100 },
-                new V2CategoryDef { Category = V2Category.Electronics, Count = 17000, MinCredits = 20, MaxCredits = 80, AvgCredits = 45, MinVolumeLiters = 110, MaxVolumeLiters = 210, MinFuelMilli = 720, MaxFuelMilli = 880 },
-                new V2CategoryDef { Category = V2Category.TechModules, Count = 6000, MinCredits = 80, MaxCredits = 300, AvgCredits = 160, MinVolumeLiters = 350, MaxVolumeLiters = 650, MinFuelMilli = 2250, MaxFuelMilli = 2750 },
-                new V2CategoryDef { Category = V2Category.LargeWreckage, Count = 1800, MinCredits = 300, MaxCredits = 2000, AvgCredits = 750, MinVolumeLiters = 3000, MaxVolumeLiters = 7000, MinFuelMilli = 22500, MaxFuelMilli = 27500 },
-                new V2CategoryDef { Category = V2Category.HighValueLarge, Count = 200, MinCredits = 2000, MaxCredits = 10000, AvgCredits = 4000, MinVolumeLiters = 12000, MaxVolumeLiters = 20000, MinFuelMilli = 72000, MaxFuelMilli = 88000 },
+                new V2CategoryDef { Category = V2Category.SmallDebris, Count = 45000, MinCredits = 1, MaxCredits = 5, AvgCredits = 3, MinVolumeLiters = 60, MaxVolumeLiters = 100, MinFuelMilli = 360, MaxFuelMilli = 440, Size = V2SizeClass.Small, MetalShareBp = 5000 },
+                new V2CategoryDef { Category = V2Category.IndustrialScrap, Count = 30000, MinCredits = 5, MaxCredits = 20, AvgCredits = 12, MinVolumeLiters = 140, MaxVolumeLiters = 260, MinFuelMilli = 900, MaxFuelMilli = 1100, Size = V2SizeClass.Medium, MetalShareBp = 9000 },
+                new V2CategoryDef { Category = V2Category.Electronics, Count = 17000, MinCredits = 20, MaxCredits = 80, AvgCredits = 45, MinVolumeLiters = 110, MaxVolumeLiters = 210, MinFuelMilli = 720, MaxFuelMilli = 880, Size = V2SizeClass.Small, MetalShareBp = 4000 },
+                new V2CategoryDef { Category = V2Category.TechModules, Count = 6000, MinCredits = 80, MaxCredits = 300, AvgCredits = 160, MinVolumeLiters = 350, MaxVolumeLiters = 650, MinFuelMilli = 2250, MaxFuelMilli = 2750, Size = V2SizeClass.Medium, MetalShareBp = 7000 },
+                new V2CategoryDef { Category = V2Category.LargeWreckage, Count = 1800, MinCredits = 300, MaxCredits = 2000, AvgCredits = 750, MinVolumeLiters = 3000, MaxVolumeLiters = 7000, MinFuelMilli = 22500, MaxFuelMilli = 27500, Size = V2SizeClass.Large, MetalShareBp = 8000 },
+                new V2CategoryDef { Category = V2Category.HighValueLarge, Count = 200, MinCredits = 2000, MaxCredits = 10000, AvgCredits = 4000, MinVolumeLiters = 12000, MaxVolumeLiters = 20000, MinFuelMilli = 72000, MaxFuelMilli = 88000, Size = V2SizeClass.Huge, MetalShareBp = 6000 },
             };
         }
 
@@ -143,7 +161,7 @@ namespace SpaceCleaner.Core.V2
 
         /// <summary>
         /// Analytic lower bound of the total base fuel over ANY valid generation of this config:
-        /// every ID of a category has at least that category's MinFuelMilli, and fuel is conserved by cutting.
+        /// every ID of a category has at least that category's MinFuelMilli, and every ID is processed whole.
         /// </summary>
         public long FuelLowerBoundMilli()
         {
@@ -181,6 +199,18 @@ namespace SpaceCleaner.Core.V2
             return V2Units.Apportion(RareCount, shares, false);
         }
 
+        /// <summary>Number of originals of each size class (index = (int)V2SizeClass).</summary>
+        public int[] CountBySize()
+        {
+            var n = new int[4];
+            foreach (var c in Categories)
+            {
+                n[(int)c.Size] += c.Count;
+            }
+
+            return n;
+        }
+
         public List<string> Validate()
         {
             var errors = new List<string>();
@@ -213,6 +243,11 @@ namespace SpaceCleaner.Core.V2
                 if (c.MinFuelMilli < 1 || c.MaxFuelMilli < c.MinFuelMilli)
                 {
                     errors.Add(c.Category + ": fuel must be positive (every burned object yields fuel).");
+                }
+
+                if (c.MetalShareBp < 0 || c.MetalShareBp > V2Units.BasisPoints)
+                {
+                    errors.Add(c.Category + ": metal share must be 0..10000 bp.");
                 }
             }
 
@@ -262,7 +297,7 @@ namespace SpaceCleaner.Core.V2
         }
     }
 
-    /// <summary>One original (pre-cut) object of the field. This is the unit of the 100,000 counter.</summary>
+    /// <summary>One original object of the field. This is the unit of the 100,000 counter and of every capacity (1 object = 1 unit).</summary>
     public readonly struct V2DebrisSpec
     {
         public readonly int Id;
@@ -270,9 +305,13 @@ namespace SpaceCleaner.Core.V2
         public readonly V2Rare Rare;
         public readonly long BaseCreditsCents;
         public readonly long BaseFuelMilli;
+        /// <summary>Technical only (render size and bounding radius); never shown and never a capacity.</summary>
         public readonly int VolumeLiters;
+        public readonly V2SizeClass Size;
+        public readonly bool IsMetal;
 
-        public V2DebrisSpec(int id, V2Category category, V2Rare rare, long baseCreditsCents, long baseFuelMilli, int volumeLiters)
+        public V2DebrisSpec(int id, V2Category category, V2Rare rare, long baseCreditsCents, long baseFuelMilli, int volumeLiters,
+            V2SizeClass size = V2SizeClass.Small, bool isMetal = false)
         {
             Id = id;
             Category = category;
@@ -280,6 +319,8 @@ namespace SpaceCleaner.Core.V2
             BaseCreditsCents = baseCreditsCents;
             BaseFuelMilli = baseFuelMilli;
             VolumeLiters = volumeLiters;
+            Size = size;
+            IsMetal = isMetal;
         }
     }
 }

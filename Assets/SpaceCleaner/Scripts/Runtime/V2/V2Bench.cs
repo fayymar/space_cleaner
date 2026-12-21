@@ -9,8 +9,8 @@ using UnityEngine;
 namespace SpaceCleaner.Gameplay.V2
 {
     /// <summary>
-    /// Reproducible V2 benchmark: <c>-sc-v2-bench &lt;dir&gt; [-sc-v2-count 10000|50000|100000] [-sc-v2-runs 3]</c>.
-    /// Temporary profile, seed 1, vsync off. Each run: 10 s static at the airlock looking into the field, 30 s flight at
+    /// Reproducible V2 benchmark: <c>-sc-qa &lt;dir&gt; -sc-v2-bench &lt;dir&gt; [-sc-v2-count 10000|50000|100000] [-sc-v2-runs 3]</c>.
+    /// QA mode only (V2QaMode: isolated profile, never the player's saves), seed 1, vsync off. Each run: 10 s static at the airlock looking into the field, 30 s flight at
     /// 10 m/s (between the existing cruise 6 and boost 13.2 m/s) from the airlock deep into the field with a slow side-to-side
     /// look, 10 s turning on the spot 150 m inside. Per run: average FPS, 1 % low (mean of the slowest 1 % frames),
     /// P95/P99 frame time, worst frame, frames over 50 ms, GC collections. Start-up is measured separately.
@@ -27,16 +27,17 @@ namespace SpaceCleaner.Gameplay.V2
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Boot()
         {
+            if (!V2QaMode.Has("-sc-v2-bench") || !V2QaMode.TryEnter("V2Bench"))
+            {
+                return; // V2.2: no QA feature without the explicit QA mode
+            }
+
             var args = Environment.GetCommandLineArgs();
             for (int i = 0; i < args.Length - 1; i++)
             {
                 if (args[i] == "-sc-v2-bench")
                 {
                     _dir = args[i + 1];
-                }
-                else if (args[i] == "-sc-v2-count" && int.TryParse(args[i + 1], out int n))
-                {
-                    V2Root.QaTotalCount = n;
                 }
                 else if (args[i] == "-sc-v2-runs" && int.TryParse(args[i + 1], out int r))
                 {
@@ -55,15 +56,10 @@ namespace SpaceCleaner.Gameplay.V2
             }
 
             Directory.CreateDirectory(_dir);
-            string profile = Path.Combine(_dir, "profile");
-            if (Directory.Exists(profile))
+            if (V2Root.SeedOverride == null)
             {
-                Directory.Delete(profile, true);
+                V2Root.SeedOverride = 1UL;
             }
-
-            V2Root.SaveDirectoryOverride = profile;
-            V2Root.SkipTitle = true;
-            V2Root.SeedOverride = 1UL;
             var go = new GameObject("V2Bench");
             DontDestroyOnLoad(go);
             go.AddComponent<V2Bench>();
@@ -98,12 +94,9 @@ namespace SpaceCleaner.Gameplay.V2
             {
                 var times = new List<float>();
                 yield return Phase(root, run, "static", 10f, times, t => Pose(root, V2Space.AirlockPosition + new Vector3(0f, 0f, -1f), 180f, 0f));
-                yield return Phase(root, run, "flight", 30f, times, t =>
-                {
-                    var p = V2Space.AirlockPosition + new Vector3(Mathf.Sin(t * 0.4f) * 12f, Mathf.Sin(t * 0.27f) * 6f, -10f * t);
-                    Pose(root, p, 180f + Mathf.Sin(t * 0.5f) * 35f, Mathf.Sin(t * 0.33f) * 12f);
-                });
-                yield return Phase(root, run, "turn", 10f, times, t => Pose(root, V2Space.FieldOrigin + new Vector3(0f, 0f, -150f), t * 36f, 0f));
+                // V2.2: the ship is in the centre: the flight circles it at 70 m through the dense field (10 m/s, looking ahead and aside)
+                yield return Phase(root, run, "flight", 30f, times, t => Orbit(root, t, 70f));
+                yield return Phase(root, run, "turn", 10f, times, t => Pose(root, V2Space.FieldOrigin + new Vector3(0f, 0f, -90f), t * 36f, 0f));
                 Summarize(run, "all", times);
                 all.AddRange(times);
             }
@@ -145,18 +138,25 @@ namespace SpaceCleaner.Gameplay.V2
 
             for (int b = 0; b < root.Buoys.Owned; b++)
             {
-                root.Buoys.Place(20f + b * 40f, (b % 2 == 0 ? -1 : 1) * 25f, (b % 3 - 1) * 20f);
+                float a = b * 1.047f;
+                root.Buoys.Place(Mathf.Cos(a) * 60f, Mathf.Sin(a) * 60f, (b % 3 - 1) * 20f);
             }
 
-            info.AppendLine("fleet=" + g.Stats[Core.V2.V2Stat.CollectorCount] + "/" + g.Stats[Core.V2.V2Stat.TransporterCount] + "/" + g.Stats[Core.V2.V2Stat.DismantlerCount]
-                            + " buoys=" + root.Buoys.Owned);
+            foreach (var c in root.Containers.Items)
+            {
+                float a = c.Index * 1.4f;
+                root.Containers.SetPosition(c, Mathf.Cos(a) * 70f, Mathf.Sin(a) * 70f, 0f);
+                root.Containers.SetMode(c, Core.V2.V2ContainerMode.Anchored);
+            }
+
+            info.AppendLine("fleet=" + g.Stats[Core.V2.V2Stat.CollectorCount] + "/" + g.Stats[Core.V2.V2Stat.TransporterCount] + "/" + g.Stats[Core.V2.V2Stat.HeavyCount]
+                            + " buoys=" + root.Buoys.Owned + " containers=" + root.Containers.Owned);
             for (int run = 1; run <= _runs; run++)
             {
                 var times = new List<float>();
                 yield return Phase(root, run, "drones_full", 30f, times, t =>
                 {
-                    var p = V2Space.AirlockPosition + new Vector3(Mathf.Sin(t * 0.4f) * 12f, Mathf.Sin(t * 0.27f) * 6f, -6f * t);
-                    Pose(root, p, 180f + Mathf.Sin(t * 0.8f) * 60f, Mathf.Sin(t * 0.33f) * 15f); // fast turns
+                    Orbit(root, t, 55f, 60f); // fast turns
                 });
             }
 
@@ -176,7 +176,7 @@ namespace SpaceCleaner.Gameplay.V2
             sw.Stop();
             float deliverMs = (float)sw.Elapsed.TotalMilliseconds;
             var burst = new List<float>();
-            yield return Phase(root, 1, "mass_delivery_frames", 3f, burst, t => Pose(root, root.Furnace.transform.position + new Vector3(0f, 0f, -6f), 0f, 0f));
+            yield return Phase(root, 1, "mass_delivery_frames", 3f, burst, t => Pose(root, root.Furnace.IntakePoint + new Vector3(0f, 0f, -6f), 0f, 0f));
             info.AppendLine("mass_delivery pieces=" + delivered + " core_ms=" + deliverMs.ToString("0.00", CultureInfo.InvariantCulture));
 
             var scan = new List<float>();
@@ -190,10 +190,10 @@ namespace SpaceCleaner.Gameplay.V2
                 {
                     nextPulse += 2f;
                     hud?.ResetScanCooldown();
-                    scripted.Press(new PlayerInputFrame { TrackPressed = true }); // [T] scanner pulse every 2 s
+                    scripted.Press(new PlayerInputFrame { FlashlightPressed = true }); // [F] scanner pulse every 2 s
                 }
 
-                Pose(root, V2Space.FieldOrigin + new Vector3(0f, 0f, -40f - t * 4f), 180f + t * 20f, 0f);
+                Orbit(root, t, 45f);
             });
 
             sw.Restart();
@@ -225,7 +225,7 @@ namespace SpaceCleaner.Gameplay.V2
             for (int run = 1; run <= _runs; run++)
             {
                 var times = new List<float>();
-                yield return Phase(root, run, "last1pct", 20f, times, t => Pose(root, V2Space.FieldOrigin + new Vector3(0f, 0f, -60f - t * 3f), 180f + t * 15f, 0f));
+                yield return Phase(root, run, "last1pct", 20f, times, t => Orbit(root, t, 60f));
             }
 
             info.AppendLine("drone searches=" + root.Fleet.Searches + " empty=" + root.Fleet.EmptySearches + " delivered=" + root.Fleet.PiecesDelivered);
@@ -245,13 +245,23 @@ namespace SpaceCleaner.Gameplay.V2
                         UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong() / (1024 * 1024), GC.CollectionCount(0)));
                 }
 
-                Pose(root, V2Space.FieldOrigin + new Vector3(Mathf.Sin(t * 0.05f) * 50f, Mathf.Sin(t * 0.03f) * 30f, -20f - Mathf.Repeat(t * 3f, 260f)), 180f + Mathf.Sin(t * 0.2f) * 40f, 0f);
+                Orbit(root, t, 40f + 40f * Mathf.Abs(Mathf.Sin(t * 0.01f)));
             });
             File.WriteAllText(Path.Combine(_dir, "memory.csv"), mem.ToString());
             File.WriteAllText(Path.Combine(_dir, "bench.csv"), _csv.ToString());
             File.WriteAllText(Path.Combine(_dir, "bench_info.txt"), info + "gpu=" + SystemInfo.graphicsDeviceName + " (" + SystemInfo.graphicsDeviceType + ")\ncpu=" + SystemInfo.processorType
                 + "\nscreen=" + Screen.width + "x" + Screen.height + "\nnote=performance-only scenario with QA credits and fast-forwarded ledger; not economy evidence\n");
             Application.Quit(0);
+        }
+
+        /// <summary>Camera circling the ship at <paramref name="radius"/> m (10 m/s), looking along the path and swinging aside.</summary>
+        private static void Orbit(V2Root root, float t, float radius, float swing = 35f)
+        {
+            float w = 10f / radius;
+            float a = t * w;
+            var p = V2Space.FieldOrigin + new Vector3(Mathf.Cos(a) * radius, Mathf.Sin(t * 0.27f) * 8f, Mathf.Sin(a) * radius);
+            float yaw = Mathf.Atan2(-Mathf.Sin(a), Mathf.Cos(a)) * Mathf.Rad2Deg; // tangent of the circle
+            Pose(root, p, yaw + Mathf.Sin(t * 0.5f) * swing, Mathf.Sin(t * 0.33f) * 12f);
         }
 
         private static void Pose(V2Root root, Vector3 eye, float yaw, float pitch)

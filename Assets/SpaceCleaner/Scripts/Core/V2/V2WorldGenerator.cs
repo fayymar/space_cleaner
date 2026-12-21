@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 
 namespace SpaceCleaner.Core.V2
 {
@@ -15,6 +15,8 @@ namespace SpaceCleaner.Core.V2
         public readonly long[] CategoryFuelMilli = new long[6];
         public readonly long[] CategoryVolumeLiters = new long[6];
         public readonly int[] RareCount = new int[5];
+        public readonly int[] SizeCount = new int[4];
+        public int MetalCount;
         public ulong Fingerprint;
     }
 
@@ -28,6 +30,7 @@ namespace SpaceCleaner.Core.V2
         private const ulong CategoryShuffleSalt = 0xC47E60C47E60UL;
         private const ulong RareSalt = 0x4A4AE5EEDUL;
         private const ulong PropertySalt = 0x9B07E07E57UL;
+        private const ulong MetalSalt = 0x3E7A15A17UL;
 
         public static V2DebrisSpec[] Generate(V2WorldConfig config)
         {
@@ -59,7 +62,9 @@ namespace SpaceCleaner.Core.V2
                 long fuel = def.MinFuelMilli + (long)(rng.NextDouble() * (def.MaxFuelMilli - def.MinFuelMilli + 1));
                 fuel = Math.Min(def.MaxFuelMilli, fuel);
 
-                result[id] = new V2DebrisSpec(id, categoryOfId[id], rareOfId[id], cents, fuel, volume);
+                // V2.2: the metal flag has its own stream, so credits, fuel and volume keep their V2.1 values for a seed
+                bool metal = DeterministicRandom.Derive(config.Seed, MetalSalt + (ulong)id).Range(0, V2Units.BasisPoints) < def.MetalShareBp;
+                result[id] = new V2DebrisSpec(id, categoryOfId[id], rareOfId[id], cents, fuel, volume, def.Size, metal);
             }
 
             return result;
@@ -81,6 +86,11 @@ namespace SpaceCleaner.Core.V2
                 s.TotalFuelMilli += d.BaseFuelMilli;
                 s.TotalVolumeLiters += d.VolumeLiters;
                 s.RareCount[(int)d.Rare]++;
+                s.SizeCount[(int)d.Size]++;
+                if (d.IsMetal)
+                {
+                    s.MetalCount++;
+                }
                 if (d.Rare != V2Rare.None)
                 {
                     s.TotalRareBonusCents += config.RareDef(d.Rare).BonusCents;
@@ -94,6 +104,7 @@ namespace SpaceCleaner.Core.V2
                     h = (h ^ (ulong)d.BaseCreditsCents) * 1099511628211UL;
                     h = (h ^ (ulong)d.BaseFuelMilli) * 1099511628211UL;
                     h = (h ^ (ulong)d.VolumeLiters) * 1099511628211UL;
+                    h = (h ^ ((ulong)d.Size | (d.IsMetal ? 0x100UL : 0UL))) * 1099511628211UL;
                 }
             }
 
