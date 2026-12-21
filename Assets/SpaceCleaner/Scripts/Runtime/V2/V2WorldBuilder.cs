@@ -97,6 +97,7 @@ namespace SpaceCleaner.Gameplay.V2
             var env = PrototypeWorldBuilder.Child("EnvironmentArt", systems.transform).AddComponent<EnvironmentArt>();
             env.Bind(null);
             env.gameObject.AddComponent<V2ProbeRefresh>().Setup(env);
+            ArtFx.Create(systems.transform, null); // V1 pooled particle effects (pickup motes, rings, flashes, incineration)
             var graphics = PrototypeWorldBuilder.Child("GraphicsPresets", systems.transform).AddComponent<GraphicsPresets>();
             graphics.Bind(null);
             var music = PrototypeWorldBuilder.Child("AmbientMusic", systems.transform).AddComponent<AmbientMusic>();

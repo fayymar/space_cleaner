@@ -176,9 +176,9 @@ namespace SpaceCleaner.Core.V2
             c.Add(Requires(Line("collector_radius", "Collector work radius", "Радиус сборщиков", A, 3, V2Stat.CollectorRadiusM,
                 95, 120, 145, 170, 190), "collector_count"));
             c.Add(Requires(Line("collector_capacity", "Collector hold", "Вместимость сборщиков", A, 3, V2Stat.CollectorCapacity,
-                8, 10, 13, 16, 20), "collector_count"));
+                8, 10, 13, 17, 22), "collector_count"));
             c.Add(Requires(Line("collector_speed", "Collector speed", "Скорость сборщиков", A, 3, V2Stat.CollectorSpeedMps,
-                9.5, 11, 12.5, 14, 16), "collector_count"));
+                9.5, 11, 12.5, 14.5, 17), "collector_count"));
             c.Add(Requires(Line("collector_power", "Collector grip", "Мощность захвата сборщиков", A, 3, V2Stat.CollectorMaxSize, M), "collector_count"));
             c.Add(Line("transporter_count", "Transporter drone", "Дрон-транспортировщик", A, 3, V2Stat.TransporterCount, 1, 2, 3, 4, 5, 6, 7, 8));
             c.Add(Requires(Line("transporter_capacity", "Transporter hold", "Вместимость транспортировщиков", A, 3, V2Stat.TransporterCapacity,

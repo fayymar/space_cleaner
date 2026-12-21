@@ -25,6 +25,7 @@ namespace SpaceCleaner.Gameplay.V2
             into.Clear();
             var furnace = _root.Furnace;
             var low = _root.Oxygen != null && _root.Oxygen.Fraction <= _root.Balance.OxygenCriticalFraction && !_root.PlayerInAir;
+            if (!_root.PlayerInAir)
             into.Add(new NavTarget
             {
                 Kind = NavTargetKind.MotherShip, Key = 1, Position = V2Space.AirlockPosition.ToFloat3(), Label = V2Text.ToShip, Remaining = -1f, Urgent = low,

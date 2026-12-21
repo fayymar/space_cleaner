@@ -167,6 +167,7 @@ namespace SpaceCleaner.Gameplay.V2
 
             if (moved > 0)
             {
+                ArtFx.Instance?.Incinerate(furnace.IntakePoint, (furnace.IntakePoint - furnace.transform.position).normalized);
                 Tutorial.Mark(V2Tutorial.Step.FirstUnload);
             }
             else

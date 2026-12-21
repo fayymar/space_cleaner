@@ -85,6 +85,28 @@ namespace SpaceCleaner.EconomySim
 
             File.WriteAllText(Path.Combine(dir, "v22_catalog.csv"), sb.ToString(), new UTF8Encoding(false));
 
+            // the price model's parameters (the XLSX Model sheet recomputes the prices from them)
+            var pm = new StringBuilder("balance_version,variant,parameter,index,value\n");
+            foreach (var v in V2CatalogModel.Variants())
+            {
+                for (int i = 0; i < v.TierBase.Length; i++)
+                {
+                    pm.AppendLine(string.Join(",", V2CatalogData.Version, v.Name, "tier_base", i, F(v.TierBase[i])));
+                }
+
+                for (int i = 0; i < v.Growth.Length; i++)
+                {
+                    pm.AppendLine(string.Join(",", V2CatalogData.Version, v.Name, "growth", (V2ShopCategory)i, F(v.Growth[i])));
+                }
+
+                pm.AppendLine(string.Join(",", V2CatalogData.Version, v.Name, "unlock_factor", 0, F(v.UnlockFactor)));
+                pm.AppendLine(string.Join(",", V2CatalogData.Version, v.Name, "automation_factor", 0, F(v.AutomationFactor)));
+                pm.AppendLine(string.Join(",", V2CatalogData.Version, v.Name, "first_collector", 0, v.FirstCollectorPrice));
+                pm.AppendLine(string.Join(",", V2CatalogData.Version, v.Name, "first_container", 0, v.FirstContainerPrice));
+            }
+
+            File.WriteAllText(Path.Combine(dir, "v22_price_model.csv"), pm.ToString(), new UTF8Encoding(false));
+
             var st = new StringBuilder("balance_version,stat,start_value\n");
             var start = V2StatBlock.Start();
             for (int i = 0; i < (int)V2Stat.Count; i++)

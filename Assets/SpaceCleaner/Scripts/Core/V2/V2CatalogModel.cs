@@ -11,7 +11,7 @@ namespace SpaceCleaner.Core.V2
     {
         public string Name = "smooth";
         /// <summary>Level-1 price of a line in each equipment tier (0 = first purchases … 4 = late automation and the grabber).</summary>
-        public double[] TierBase = { 900, 1200, 2800, 8500, 40000 };
+        public double[] TierBase = { 1300, 1200, 2400, 8500, 40000 };
         /// <summary>Growth per level by shop category (index = (int)V2ShopCategory: tools, gear, furnace, automation, equipment); no per-item tuning.</summary>
         public double[] Growth = { 1.72, 1.65, 2.3, 1.85, 1.85 };
         /// <summary>The first level of a tool line (the unlock) costs this many times the tier base: a new tool is a goal.</summary>
@@ -86,7 +86,7 @@ namespace SpaceCleaner.Core.V2
                         price *= p.UnlockFactor;
                     }
 
-                    it.Prices[i] = Math.Max(1, (long)Math.Round(price / 10.0) * 10); // round to tens: readable prices
+                    it.Prices[i] = Math.Max(1, (long)Math.Round(price / 10.0, MidpointRounding.AwayFromZero) * 10); // round to tens like Excel ROUND
                 }
 
                 if (it.Id == "collector_count")

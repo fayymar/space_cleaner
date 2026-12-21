@@ -462,6 +462,39 @@ namespace SpaceCleaner.Tests.PlayMode
             Assert.AreEqual(0, _root.Game.Wallet.CreditsCents, "no carry-over");
         }
 
+        // ------------------------------------------------------------------ visual pipeline (Unity Agent Plugin, urp-postprocessing pre-flight checks)
+
+        [UnityTest]
+        public IEnumerator PostProcessing_TheV1VolumeAndCameraStack_AreActive()
+        {
+            yield return Build();
+            for (int i = 0; i < 5; i++)
+            {
+                yield return null;
+            }
+
+            var cam = _root.ViewCamera;
+            var data = UnityEngine.Rendering.Universal.CameraExtensions.GetUniversalAdditionalCameraData(cam);
+            Assert.AreEqual(UnityEngine.Rendering.Universal.CameraRenderType.Base, data.renderType);
+            var vm = Object.FindAnyObjectByType<ToolViewModel>();
+            Assert.IsNotNull(vm.ViewCamera, "the hands are drawn by the V1 overlay camera");
+            Assert.Contains(vm.ViewCamera, data.cameraStack, "the overlay camera is stacked on the player camera");
+            var last = data.cameraStack[data.cameraStack.Count - 1];
+            var lastData = UnityEngine.Rendering.Universal.CameraExtensions.GetUniversalAdditionalCameraData(last);
+            Assert.IsTrue(data.renderPostProcessing || lastData.renderPostProcessing, "post-processing runs on the stack (V1: on its last camera)");
+            int active = 0;
+            foreach (var vol in Object.FindObjectsByType<UnityEngine.Rendering.Volume>(FindObjectsSortMode.None))
+            {
+                var profile = vol.sharedProfile != null ? vol.sharedProfile : vol.profile;
+                if (vol.enabled && vol.isGlobal && profile != null && profile.components.Count > 0 && (lastData.volumeLayerMask & (1 << vol.gameObject.layer)) != 0)
+                {
+                    active++;
+                }
+            }
+
+            Assert.Greater(active, 0, "a global volume with overrides is seen by the camera (tonemapping, bloom of the V1 look)");
+        }
+
         // ------------------------------------------------------------------ 42: QA isolation
 
         [Test]

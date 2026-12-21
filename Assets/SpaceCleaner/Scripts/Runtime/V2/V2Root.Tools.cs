@@ -287,8 +287,10 @@ namespace SpaceCleaner.Gameplay.V2
             }
 
             _toolCooldown = (float)Game.Stats[V2Stat.HandCooldownSec];
+            var at = PositionOf(piece);
             if (Stow(piece))
             {
+                ArtFx.Instance?.Collected(at, ToolTarget()); // V1 pickup motes, alongside the grab animation (never blocking)
                 Play(SfxKind.Pickup, 0.8f);
                 Tutorial.Mark(V2Tutorial.Step.FirstPickup);
                 return true;
@@ -378,6 +380,8 @@ namespace SpaceCleaner.Gameplay.V2
             LastNetPoint = point;
             LastNetAge = 0f;
             Play(SfxKind.Click, 0.9f);
+            ArtFx.Instance?.Ring(point, ArtFx.Cyan, (float)Game.Stats[V2Stat.NetSpreadM] * 0.8f);
+            ArtFx.Instance?.Sparks(point, (head.position - point).normalized, 10, ArtFx.Cyan, 4f);
             FindCandidates(point, Vector3.zero, (float)Game.Stats[V2Stat.NetSpreadM], -2f, MaxSizeOf(V2Tool.Net), false);
             int max = Mathf.Min((int)Game.Stats[V2Stat.NetMaxPieces], room);
             int n = 0;
@@ -478,6 +482,7 @@ namespace SpaceCleaner.Gameplay.V2
                         _grabber.Add(piece);
                         PickedThisFrame++;
                         Play(SfxKind.Pickup, 1f);
+                        ArtFx.Instance?.Flash(ToolTarget() + player.Head.forward * 3f, ArtFx.Amber, 1.6f, 0.25f);
                     }
                     else
                     {
@@ -705,6 +710,11 @@ namespace SpaceCleaner.Gameplay.V2
                 else if (!Stow(p.Piece))
                 {
                     fieldView?.OnPieceChanged(p.Piece);
+                }
+
+                if (_pulls.Count % 3 == 0)
+                {
+                    ArtFx.Instance?.Collected(target + player.Head.forward * 0.6f, target); // a small burst, not one per piece in a stream
                 }
 
                 Play(SfxKind.Pickup, 0.5f);

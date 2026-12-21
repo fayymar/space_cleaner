@@ -376,6 +376,11 @@ namespace SpaceCleaner.Gameplay.V2
 
         // ------------------------------------------------------------------ frame
 
+        /// <summary>QA diagnostics: CPU time of the last V2Root.Update (ms).</summary>
+        public static double LastUpdateMs { get; private set; }
+
+        private readonly System.Diagnostics.Stopwatch _updateWatch = new System.Diagnostics.Stopwatch();
+
         private void Update()
         {
             if (Game == null)
@@ -383,6 +388,13 @@ namespace SpaceCleaner.Gameplay.V2
                 return;
             }
 
+            _updateWatch.Restart();
+            UpdateFrame();
+            LastUpdateMs = _updateWatch.Elapsed.TotalMilliseconds;
+        }
+
+        private void UpdateFrame()
+        {
             HandleMenuKeys();
             float dt = Time.deltaTime;
             PickedThisFrame = 0;

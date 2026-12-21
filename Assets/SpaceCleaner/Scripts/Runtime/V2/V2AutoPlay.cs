@@ -61,11 +61,15 @@ namespace SpaceCleaner.Gameplay.V2
             Unload,
             ToShop,
             Shop,
+            Refill,
             Done,
         }
 
         private V2Root _root;
         private ScriptedInputSource _input;
+        private int _stucks;
+        private readonly Dictionary<int, float> _skip = new Dictionary<int, float>();
+        private float _debugTimer;
         private Phase _phase = Phase.Start;
         private float _phaseTime;
         private int _target = -1;
@@ -87,7 +91,7 @@ namespace SpaceCleaner.Gameplay.V2
         private int _shopFailures;
 
         // geometry of the ship (world): the hall, the corridor, the airlock and the point in front of it
-        private static readonly Vector3 AirlockInside = new Vector3(0f, 1.0f, -6.5f);
+        private static readonly Vector3 AirlockInside = new Vector3(0f, 1.6f, -6.5f); // eye height: the body just clears the corridor floor
         private static readonly Vector3 AirlockOutside = new Vector3(0f, 1.6f, -13f);
         private static readonly Vector3 Approach = new Vector3(3f, 1.8f, -22f);
 
@@ -129,6 +133,16 @@ namespace SpaceCleaner.Gameplay.V2
 
             _frames++;
             _fpsAcc += Time.unscaledDeltaTime;
+            if (Time.unscaledDeltaTime > 0.2f && _spikes < 200)
+            {
+                _spikes++;
+                var hp = _root.Player.Head.position;
+                Log(string.Format(CultureInfo.InvariantCulture, "SPIKE frame_ms={0:0} root_ms={1:0.0} field_ms={2:0.0} bot_ms={3:0.0} phase={4} pos=({5:0.0},{6:0.0},{7:0.0}) vel={8:0.0} target={9} pulls={10} near={11} inAir={12}",
+                    Time.unscaledDeltaTime * 1000f, V2Root.LastUpdateMs, _root.FieldView.LastCpuMs, _botMs, _phase, hp.x, hp.y, hp.z, _root.Player.Velocity.magnitude,
+                    _target, _root.PullCount, _root.FieldView.ActiveNearCount, _root.PlayerInAir));
+            }
+
+            _botWatch.Restart();
             float dt = Time.deltaTime;
             _phaseTime += dt;
             _actionCooldown -= dt;
@@ -166,10 +180,18 @@ namespace SpaceCleaner.Gameplay.V2
                 case Phase.Shop:
                     held = TickShop();
                     break;
+                case Phase.Refill:
+                    held = TickRefill();
+                    break;
             }
 
             _input.Held = held;
+            _botMs = _botWatch.Elapsed.TotalMilliseconds;
         }
+
+        private int _spikes;
+        private double _botMs;
+        private readonly System.Diagnostics.Stopwatch _botWatch = new System.Diagnostics.Stopwatch();
 
         private void SetPhase(Phase p)
         {
@@ -238,11 +260,13 @@ namespace SpaceCleaner.Gameplay.V2
             if ((head - _lastPos).sqrMagnitude < 0.0004f && f.Move.y > 0f)
             {
                 _stuckTimer += Time.deltaTime;
-                if (_stuckTimer > 1.5f)
+                if (_stuckTimer > 1.0f)
                 {
+                    // pressed against the hull or a module: back off sideways and up/down for a moment, like a player would
                     _stuckTimer = 0f;
-                    _unstickLeft = 0.8f;
-                    _unstickDir = new Vector3(UnityEngine.Random.value < 0.5f ? -1f : 1f, UnityEngine.Random.value < 0.5f ? -1f : 1f, 0f);
+                    _unstickLeft = 1.0f;
+                    _unstickDir = new Vector3(UnityEngine.Random.value < 0.5f ? -1f : 1f, head.y >= V2Space.FieldOrigin.y ? 1f : -1f, 0f);
+                    _stucks++;
                 }
             }
             else
@@ -360,12 +384,19 @@ namespace SpaceCleaner.Gameplay.V2
             var head = _root.Player.Head.position;
             V2Space.ToField(head, out float fx, out float fy, out float fz);
             var l = _root.Game.Ledger;
-            return _root.Field.Nearest(fx, fy, fz, radius, id => l.StateOf(id) == V2PieceState.InWorld && l.SizeOf(id) >= min && l.SizeOf(id) <= max && (!metal || l.IsMetal(id)), min, max);
+            float now = Time.time;
+            return _root.Field.Nearest(fx, fy, fz, radius, id => l.StateOf(id) == V2PieceState.InWorld && l.SizeOf(id) >= min && l.SizeOf(id) <= max && (!metal || l.IsMetal(id))
+                && (!_skip.TryGetValue(id, out float until) || until < now), min, max);
         }
 
         private PlayerInputFrame TickWork(float dt)
         {
             var f = default(PlayerInputFrame);
+            if (LeaveShipFirst(ref f))
+            {
+                return f;
+            }
+
             if (ShouldReturn())
             {
                 SetPhase(Phase.ToFurnace);
@@ -380,7 +411,13 @@ namespace SpaceCleaner.Gameplay.V2
                 return f;
             }
 
-            if (_target < 0 || !_root.IsVisible(_target) || _targetTime > 25f)
+            if (_target >= 0 && _targetTime > 10f && _root.IsVisible(_target))
+            {
+                _skip[_target] = Time.time + 90f; // could not take it in 10 s (hidden behind others, an awkward spot): try another
+                _target = -1;
+            }
+
+            if (_target < 0 || !_root.IsVisible(_target))
             {
                 _target = NearestOf(min, max, metal, 400f);
                 _targetTime = 0f;
@@ -415,10 +452,21 @@ namespace SpaceCleaner.Gameplay.V2
             }
 
             float angle = LookAt(ref f, tp, 400f);
+            _debugTimer -= dt;
+            if (_debugTimer <= 0f)
+            {
+                _debugTimer = 30f;
+                Log("work tool=" + tool + " target=" + _target + " dist=" + Vector3.Distance(_root.Player.Head.position, tp).ToString("0.0", CultureInfo.InvariantCulture)
+                    + " aim=" + _root.AimPiece + " angle=" + angle.ToString("0", CultureInfo.InvariantCulture) + " stucks=" + _stucks);
+            }
+
+            // any takeable object under the crosshair is taken, like a player would (not only the planned one)
+            int aimed = _root.AimPiece;
+            bool aimedOk = aimed >= 0 && _root.Game.Ledger.SizeOf(aimed) <= max && _root.Game.Ledger.SizeOf(aimed) >= min && (!metal || _root.Game.Ledger.IsMetal(aimed));
             switch (tool)
             {
                 case V2Tool.Hands:
-                    if (angle < 3f && _root.AimPiece == _target && _actionCooldown <= 0f)
+                    if (aimedOk && _root.AimDistance <= _root.HandReach(aimed) && _actionCooldown <= 0f)
                     {
                         _input.Press(new PlayerInputFrame { PrimaryPressed = true });
                         _actionCooldown = 0.25f;
@@ -441,7 +489,7 @@ namespace SpaceCleaner.Gameplay.V2
                     f.Move = new Vector2(0f, 0.35f); // keep sweeping forward slowly
                     break;
                 case V2Tool.Grabber:
-                    if (_root.GrabTarget < 0 && angle < 3f && _root.AimPiece == _target && _actionCooldown <= 0f)
+                    if (_root.GrabTarget < 0 && aimedOk && _actionCooldown <= 0f)
                     {
                         _input.Press(new PlayerInputFrame { PrimaryPressed = true });
                         _actionCooldown = 1f;
@@ -476,9 +524,47 @@ namespace SpaceCleaner.Gameplay.V2
             }
         }
 
+        /// <summary>Inside the ship (after a respawn or the shop) every way out goes through the corridor and the airlock.</summary>
+        private bool LeaveShipFirst(ref PlayerInputFrame f)
+        {
+            var head = _root.Player.Head.position;
+            if (!_root.PlayerInAir && head.z < AirlockInside.z - 1f)
+            {
+                return false;
+            }
+
+            var goal = head.z > AirlockInside.z + 1f ? new Vector3(0f, head.y, AirlockInside.z) : AirlockOutside;
+            FlyTo(ref f, goal, 1.2f, false);
+            return true;
+        }
+
+        /// <summary>Into the airlock until the suit's oxygen is full again (the furnace is outside, the air is inside).</summary>
+        private PlayerInputFrame TickRefill()
+        {
+            var f = default(PlayerInputFrame);
+            if (!_root.PlayerInAir)
+            {
+                var head = _root.Player.Head.position;
+                FlyTo(ref f, head.z < AirlockInside.z - 1f ? ((head - AirlockOutside).sqrMagnitude > 9f ? AirlockOutside : AirlockInside) : new Vector3(0f, 1.6f, 1.5f), 1.0f, (head - AirlockOutside).sqrMagnitude > 64f);
+                return f;
+            }
+
+            if (_root.Oxygen.Fraction >= 0.98 || _phaseTime > 30f)
+            {
+                SetPhase(_wantShop ? Phase.ToShop : Phase.ToAirlock);
+            }
+
+            return f;
+        }
+
         private PlayerInputFrame TickToFurnace(float dt)
         {
             var f = default(PlayerInputFrame);
+            if (LeaveShipFirst(ref f))
+            {
+                return f;
+            }
+
             var intake = _root.Furnace.IntakePoint;
             var stand = intake + new Vector3(0f, 0f, -3.5f);
             if (FlyTo(ref f, stand, 2.0f))
@@ -509,8 +595,15 @@ namespace SpaceCleaner.Gameplay.V2
 
                 var wanted = V2EconomySim.Wanted(_root.Game, _strategy);
                 _wantShop = wanted != null && _root.Game.Catalog.NextPriceCents(wanted, _root.Game.Shop) <= _root.Game.Wallet.CreditsCents;
-                SetPhase(_wantShop ? Phase.ToShop : Phase.ToAirlock);
-                if (!_wantShop)
+                if (_wantShop)
+                {
+                    SetPhase(Phase.ToShop);
+                }
+                else if (_root.Oxygen.Fraction < 0.75)
+                {
+                    SetPhase(Phase.Refill);
+                }
+                else
                 {
                     SetPhase(Phase.Work);
                 }
@@ -610,8 +703,20 @@ namespace SpaceCleaner.Gameplay.V2
                 return f;
             }
 
-            var stand = _terminal.position + _terminal.forward * 1.8f;
+            // stand 1.8 m from the terminal towards the middle of the hall (whatever way the model faces)
+            var hallMid = new Vector3(0f, _terminal.position.y, 8f);
+            var toMid = hallMid - _terminal.position;
+            toMid.y = 0f;
+            var stand = _terminal.position + (toMid.sqrMagnitude > 0.01f ? toMid.normalized : Vector3.forward) * 1.8f;
             stand.y = head.y;
+            _debugTimer -= dt;
+            if (_debugTimer <= 0f)
+            {
+                _debugTimer = 5f;
+                Log(string.Format(CultureInfo.InvariantCulture, "to shop: head=({0:0.0},{1:0.0},{2:0.0}) stand=({3:0.0},{4:0.0},{5:0.0}) terminal=({6:0.0},{7:0.0},{8:0.0}) mode={9} inAir={10} aim={11}",
+                    head.x, head.y, head.z, stand.x, stand.y, stand.z, _terminal.position.x, _terminal.position.y, _terminal.position.z, _root.Player.Mode, _root.PlayerInAir,
+                    _root.AimInteractable != null ? _root.AimInteractable.GetType().Name : "-"));
+            }
             if (head.z < 0.5f)
             {
                 FlyTo(ref f, new Vector3(0f, head.y, 2f), 1f, false); // along the corridor into the hall
