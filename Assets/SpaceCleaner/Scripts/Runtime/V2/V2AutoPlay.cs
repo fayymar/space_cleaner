@@ -74,6 +74,7 @@ namespace SpaceCleaner.Gameplay.V2
         private float _phaseTime;
         private int _target = -1;
         private float _targetTime;
+        private float _flightTime;
         private float _stuckTimer;
         private Vector3 _lastPos;
         private float _unstickLeft;
@@ -411,9 +412,16 @@ namespace SpaceCleaner.Gameplay.V2
                 return f;
             }
 
-            if (_target >= 0 && _targetTime > 10f && _root.IsVisible(_target))
+            // could not take it in 10 s at the target (hidden behind others, an awkward spot) or could not reach it in 60 s: try another.
+            // Only the time spent at the target counts towards the 10 s: once the near field is cleared, every target is a long flight away.
+            if (_target >= 0 && (_targetTime > 10f || _flightTime > 60f) && _root.IsVisible(_target))
             {
-                _skip[_target] = Time.time + 90f; // could not take it in 10 s (hidden behind others, an awkward spot): try another
+                if (_flightTime > 60f)
+                {
+                    Log("skip target=" + _target + " (not reached in 60 s, dist=" + Vector3.Distance(_root.Player.Head.position, _root.PositionOf(_target)).ToString("0", CultureInfo.InvariantCulture) + " m)");
+                }
+
+                _skip[_target] = Time.time + 90f;
                 _target = -1;
             }
 
@@ -421,6 +429,7 @@ namespace SpaceCleaner.Gameplay.V2
             {
                 _target = NearestOf(min, max, metal, 400f);
                 _targetTime = 0f;
+                _flightTime = 0f;
                 if (_target < 0)
                 {
                     SetPhase(Phase.ToFurnace); // nothing this tool can take: unload, shop, try the next tool
@@ -428,7 +437,6 @@ namespace SpaceCleaner.Gameplay.V2
                 }
             }
 
-            _targetTime += dt;
             var tp = _root.PositionOf(_target);
             float range;
             switch (tool)
@@ -443,6 +451,7 @@ namespace SpaceCleaner.Gameplay.V2
             range += _root.RadiusOf(_target);
             if (!FlyTo(ref f, tp, range))
             {
+                _flightTime += dt;
                 if (tool == V2Tool.Gravity)
                 {
                     f.PrimaryHeld = true; // sweeping while flying
@@ -451,6 +460,7 @@ namespace SpaceCleaner.Gameplay.V2
                 return f;
             }
 
+            _targetTime += dt;
             float angle = LookAt(ref f, tp, 400f);
             _debugTimer -= dt;
             if (_debugTimer <= 0f)

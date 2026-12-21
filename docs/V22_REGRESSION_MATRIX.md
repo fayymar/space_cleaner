@@ -16,8 +16,9 @@
 | Набор | Команда | Результат |
 |---|---|---|
 | Core (.NET 8) | `dotnet test Tools/DotNet/Tests -c Release` | 559 / 559 PASS |
-| Unity EditMode | `u.ps1 edit` | 695 / 696: 1 FAIL — `LocalPayload` (сценарий 41) |
-| Unity PlayMode | `u.ps1 play` | 132 / 133 PASS, 0 FAIL, 1 SKIPPED (`CaptureFixedViews` — съёмка по запросу) |
+| Unity EditMode | `u.ps1 edit` | на коммите `0d7ec37`: 695 / 696, 1 FAIL — `LocalPayload` (сценарий 41). На итоговом коммите **NOT RUN**: прогон остановлен из-за нехватки памяти |
+| Unity PlayMode | `u.ps1 play` | на коммите `0d7ec37`: 132 / 133 PASS, 0 FAIL, 1 SKIPPED (`CaptureFixedViews` — съёмка по запросу). На итоговом коммите **NOT RUN** |
+| Core на итоговом коде | `dotnet test` (22.12, 03:3x) | 559 / 559 PASS |
 | Windows x64 сборка | `u.ps1 build` | PASS, `Builds/Windows64/SpaceCleaner.exe` |
 | Экономика (модель) | `EconomySim v22 56`, `studies 24` | 1008 + 336 прогонов, 0 тупиков |
 
@@ -64,9 +65,9 @@
 | 37 | После 95 % — маркеры последних объектов; финал со статистикой; новая игра — новый seed | PlayMode `LastObjects_MarkersAfter95_Ending_Statistics_AndANewSeed`, `Endgame_*` | PASS |
 | 38 | Победа требует все объекты и полный бак, в любом порядке; запуск один раз | `Victory_NeedsEveryIdAndAFullTank_InBothOrders`, `Endgame_RequiresAllIdsAndFullTank_AndIsIdempotent` | PASS |
 | 39 | Пост-обработка V1 и стек камер (руки в overlay) активны | PlayMode `PostProcessing_TheV1VolumeAndCameraStack_AreActive` | PASS |
-| 40 | Реалистичный прогон только через ввод игрока: x1, 60–90 мин | `v2auto=x1long` (90 мин, x1) | см. V22_FINAL_REPORT |
-| 41 | Контракт внешнего искусства (масштаб ±12 %) | `LocalPayload_WhenBuilt_KeepsFootprintBudgetAndMaterials` | FAIL до исправления (8 дефектов). Исправлены при импорте 5 моделей техники; корпуса — решение владельца; итог — в отчёте |
-| 42 | Производительность 10k / 50k / 100k, максимум дронов, ≥ 3 прогона | `v2bench` | см. V22_PERFORMANCE |
+| 40 | Реалистичный прогон только через ввод игрока: x1, 60–90 мин | `v2auto=x1long` (90 мин, x1), 2 прогона | AUTO-RUN: стабильно 90 мин, без падений. Прогон 1 выявил дефект автоигрока (застревал после 60 мин), исправлен; прогон 2 работал всё время. Первый дрон за 90 мин не куплен (V22_FINAL_REPORT, раздел 3) |
+| 41 | Контракт внешнего искусства (масштаб ±12 %) | `LocalPayload_WhenBuilt_KeepsFootprintBudgetAndMaterials` | FAIL до исправления (8 дефектов). Исправлены при импорте 5 моделей техники; корпуса — решение владельца. **Повтор после исправления NOT RUN** (прогон остановлен из-за нехватки памяти) |
+| 42 | Производительность 10k / 50k / 100k, максимум дронов, ≥ 3 прогона | `v2bench`, по 3 прогона | PASS маршрута (100k: средний 96,3, 1 % low 68,7). Полный флот: 2 из 3 прогонов PASS, 1 прогон — 1 % low 58,0 (ниже порога на 2 FPS). V22_PERFORMANCE |
 | 43 | Визуал V1: HUD, руки, компас, плотное поле (кадры) | `V2CaptureDriver`, 27 кадров; сравнение — V22_VISUAL_COMPARISON | AUTO-RUN (кадры) + OWNER |
 
 Ручная приёмка владельца — V22_MANUAL_QA.
