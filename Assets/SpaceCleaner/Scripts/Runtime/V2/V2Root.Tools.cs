@@ -36,6 +36,8 @@ namespace SpaceCleaner.Gameplay.V2
         private Vector3 _candidateDir;
         private float _candidateCos;
 
+        public const int ToolCount = 5;
+
         public bool IsPulling(int piece) => _pulling.Contains(piece);
         public int PullCount => _pulls.Count;
         public float CutterCooldown => _cutterCooldown;
@@ -48,6 +50,7 @@ namespace SpaceCleaner.Gameplay.V2
                 case V2Tool.Magnet: return Game.Stats[V2Stat.MagnetUnlocked] > 0;
                 case V2Tool.Cutter: return Game.Stats[V2Stat.CutterUnlocked] > 0;
                 case V2Tool.Gravity: return Game.Stats[V2Stat.GravityUnlocked] > 0;
+                case V2Tool.Buoy: return Game.Stats[V2Stat.BuoyCount] > 0;
                 default: return false;
             }
         }
@@ -66,7 +69,7 @@ namespace SpaceCleaner.Gameplay.V2
 
         private void HandleToolKeys(PlayerInputFrame frame)
         {
-            if (frame.ToolSlotPressed >= 1 && frame.ToolSlotPressed <= 4)
+            if (frame.ToolSlotPressed >= 1 && frame.ToolSlotPressed <= ToolCount)
             {
                 SelectTool((V2Tool)(frame.ToolSlotPressed - 1));
             }
@@ -74,9 +77,9 @@ namespace SpaceCleaner.Gameplay.V2
             if (frame.ToolScroll != 0)
             {
                 int t = (int)SelectedTool;
-                for (int i = 0; i < 4; i++)
+                for (int i = 0; i < ToolCount; i++)
                 {
-                    t = (t + (frame.ToolScroll > 0 ? 1 : 3)) % 4;
+                    t = (t + (frame.ToolScroll > 0 ? 1 : ToolCount - 1)) % ToolCount;
                     if (Owns((V2Tool)t))
                     {
                         SelectTool((V2Tool)t);
@@ -190,8 +193,94 @@ namespace SpaceCleaner.Gameplay.V2
                 case V2Tool.Gravity:
                     TickGravity(frame.PrimaryHeld, dt);
                     break;
+                case V2Tool.Buoy:
+                    if (frame.PrimaryPressed)
+                    {
+                        PlaceBuoyAhead();
+                    }
+
+                    SetToolLoop(SfxLoop.None);
+                    break;
             }
         }
+
+        // ------------------------------------------------------------------ buoys
+
+        /// <summary>Metres in front of the player where a buoy is placed.</summary>
+        public const float BuoyPlaceDistance = 6f;
+
+        /// <summary>
+        /// Places the next unplaced buoy in front of the player; when every buoy is out already, moves the one farthest away
+        /// (its hold travels with it). Buoys stay inside the field box.
+        /// </summary>
+        public bool PlaceBuoyAhead()
+        {
+            if (Buoys == null || player == null || Buoys.Owned <= 0)
+            {
+                return false;
+            }
+
+            var pos = player.Head.position + player.Head.forward * BuoyPlaceDistance;
+            V2Space.ToField(pos, out float fx, out float fy, out float fz);
+            var cfg = Field.Config;
+            fx = Mathf.Clamp(fx, 0f, cfg.LengthM);
+            fy = Mathf.Clamp(fy, -cfg.WidthM * 0.5f, cfg.WidthM * 0.5f);
+            fz = Mathf.Clamp(fz, -cfg.HeightM * 0.5f, cfg.HeightM * 0.5f);
+            int prefer = -1;
+            if (Buoys.Unplaced == 0)
+            {
+                float far = -1f;
+                foreach (var b in Buoys.Buoys)
+                {
+                    float d = (V2Space.ToWorld(b.X, b.Y, b.Z) - pos).sqrMagnitude;
+                    if (d > far)
+                    {
+                        far = d;
+                        prefer = b.Index;
+                    }
+                }
+            }
+
+            var placed = Buoys.Place(fx, fy, fz, prefer);
+            if (placed == null)
+            {
+                return false;
+            }
+
+            Play(SfxKind.Purchase, 0.5f);
+            Hint(V2Text.BuoyPlaced(placed.Index));
+            return true;
+        }
+
+        /// <summary>Takes a buoy's hold into the suit (and the towed container when it is close), as much as fits.</summary>
+        public int EmptyBuoy(V2Buoy b)
+        {
+            if (b == null || Buoys == null)
+            {
+                return 0;
+            }
+
+            _buoyTake.Clear();
+            int free = CargoFreeLiters + ContainerFreeLiters;
+            Buoys.TakeFrom(b, PlayerOwner, free, _buoyTake);
+            foreach (int p in _buoyTake)
+            {
+                AddToCargo(p);
+            }
+
+            if (_buoyTake.Count > 0)
+            {
+                Play(SfxKind.Pickup);
+            }
+            else
+            {
+                Hint(V2Text.CargoFull);
+            }
+
+            return _buoyTake.Count;
+        }
+
+        private readonly List<int> _buoyTake = new List<int>();
 
         // ------------------------------------------------------------------ hand
 

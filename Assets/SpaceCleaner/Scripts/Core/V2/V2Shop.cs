@@ -16,8 +16,10 @@ namespace SpaceCleaner.Core.V2
         GravityUnlocked, GravityRadiusM, GravityCapacityL, GravityMaxLiters,
         // Towed container + compressor
         ContainerUnlocked, ContainerCapacityL, CompressorRatio,
-        // Furnace (four independent branches)
-        FurnaceCreditBp, FurnaceFuelBp, FurnaceLps, FurnaceSecPerPiece, FurnaceQueueL,
+        // Furnace (V2.1): the credit yield is the ONLY furnace stat; processing is instant and unlimited
+        FurnaceCreditBp,
+        // Magnetic buoys: placed in the field, they pull nearby debris into their own hold until someone empties them
+        BuoyCount, BuoyRadiusM, BuoyRateLps, BuoyCapacityL,
         // Drones: three types, each bought per piece and upgraded per type
         CollectorCount, CollectorRadiusM, CollectorCapacityL, CollectorSpeedMps,
         TransporterCount, TransporterCapacityL, TransporterSpeedMps,
@@ -63,17 +65,16 @@ namespace SpaceCleaner.Core.V2
             b[V2Stat.MagnetMaxLiters] = 600;
             b[V2Stat.CompressorRatio] = 1.0;
             b[V2Stat.FurnaceCreditBp] = V2Units.BasisPoints;
-            b[V2Stat.FurnaceFuelBp] = V2Units.BasisPoints;
-            b[V2Stat.FurnaceLps] = 80;
-            b[V2Stat.FurnaceSecPerPiece] = 1.0;
-            b[V2Stat.FurnaceQueueL] = 600;
-            b[V2Stat.CollectorRadiusM] = 45;
+            b[V2Stat.BuoyRadiusM] = 10;
+            b[V2Stat.BuoyRateLps] = 40;
+            b[V2Stat.BuoyCapacityL] = 2000;
+            b[V2Stat.CollectorRadiusM] = 75; // V2.1: chosen by the drone-bench radius study (45 m idles once the airlock area is cleared)
             b[V2Stat.CollectorCapacityL] = 400;
             b[V2Stat.CollectorSpeedMps] = 8;
             b[V2Stat.TransporterCapacityL] = 1500;
             b[V2Stat.TransporterSpeedMps] = 10;
             b[V2Stat.DismantlerRateLps] = 30;
-            b[V2Stat.DismantlerRadiusM] = 45;
+            b[V2Stat.DismantlerRadiusM] = 75;
             return b;
         }
     }
@@ -282,7 +283,15 @@ namespace SpaceCleaner.Core.V2
             return item;
         }
 
-        public static V2ShopCatalog CreateDefault()
+        /// <summary>
+        /// The game's catalog (V2.1): the item structure and effects below with the prices of the selected economy model
+        /// (model B, "tiered equipment", chosen by the Economy Lab over 945 simulated runs; see docs/V2_ECONOMY.md).
+        /// The Economy Lab, Core and the Unity build all read prices from here, so they cannot drift apart.
+        /// </summary>
+        public static V2ShopCatalog CreateDefault() => V2CatalogModel.ApplyTiered(CreateHandTuned(), V2CatalogModel.Selected);
+
+        /// <summary>Model A of the Economy Lab: the same items with the hand-tuned starting prices of M1 (kept for comparison).</summary>
+        public static V2ShopCatalog CreateHandTuned()
         {
             var c = new V2ShopCatalog();
             var G = V2ShopCategory.Gear;
@@ -305,44 +314,45 @@ namespace SpaceCleaner.Core.V2
             c.Add(Requires(Chain("cutter_size", "Cutter max size", "Предельный размер резака", T, 2380, 1.65, V2Stat.CutterMaxLiters,
                 1500, 3000, 6000, 10000, 16000, 24000, 40000), "cutter", 1));
             c.Add(Multi("gravity", "Gravity collector", "Гравитационный сборщик", T, 16320, 1.74, new[] { V2Stat.GravityUnlocked, V2Stat.GravityRadiusM },
-                new[] { new[] { 1.0, 12 }, new[] { 1.0, 16 }, new[] { 1.0, 21 }, new[] { 1.0, 27 }, new[] { 1.0, 34 }, new[] { 1.0, 42 } }));
+                new[] { new[] { 1.0, 12 }, new[] { 1.0, 17 }, new[] { 1.0, 23 }, new[] { 1.0, 31 }, new[] { 1.0, 41 }, new[] { 1.0, 55 } }));
             c.Add(Requires(Chain("gravity_capacity", "Gravity container volume", "Объём гравитационного контейнера", T, 13770, 1.64, V2Stat.GravityCapacityL,
-                3000, 6000, 11000, 20000, 36000, 64000, 110000), "gravity", 1));
+                3000, 6000, 12000, 24000, 45000, 85000, 160000), "gravity", 1));
             c.Add(Requires(Chain("gravity_size", "Gravity max object size", "Предельный размер гравитации", T, 16320, 1.74, V2Stat.GravityMaxLiters,
-                1200, 2500, 5000, 9000, 15000, 24000), "gravity", 1));
+                1200, 2500, 5000, 10000, 20000, 40000), "gravity", 1));
             c.Add(Chain("container", "Towed container", "Буксируемый контейнер", T, 7140, 1.74, V2Stat.ContainerCapacityL,
                 8000, 15000, 27000, 48000, 85000, 150000));
             c.Add(Requires(Chain("compressor", "Container compressor", "Компрессор контейнера", T, 11900, 1.79, V2Stat.CompressorRatio, 1.3, 1.7, 2.2, 2.8, 3.5), "container", 1));
 
-            // ---- Furnace: four independent branches ----
+            // ---- Furnace (V2.1): ONE branch, the credit yield (also scales the rare bonus, never fuel). 10 levels incl. the base x1.0 ----
             c.Add(Chain("furnace_yield", "Furnace yield", "Доходность печи", F, 850, 2, V2Stat.FurnaceCreditBp,
-                11500, 13000, 14500, 16000, 17500, 19000, 20500, 22000));
-            c.Add(Chain("furnace_fuel", "Fuel output", "Выработка топлива", F, 760, 1.74, V2Stat.FurnaceFuelBp,
-                11000, 12000, 13000, 14000, 15000, 16000));
-            c.Add(Multi("furnace_speed", "Processing speed", "Скорость переработки", F, 480, 1.75, new[] { V2Stat.FurnaceLps, V2Stat.FurnaceSecPerPiece },
-                new[] { new[] { 70.0, 1.4 }, new[] { 120, 1.0 }, new[] { 200, 0.7 }, new[] { 350, 0.45 }, new[] { 600, 0.28 }, new[] { 1000, 0.16 },
-                    new[] { 1700, 0.09 }, new[] { 3000, 0.05 }, new[] { 6000, 0.03 } }));
-            c.Add(Chain("furnace_capacity", "Intake capacity", "Вместимость печи", F, 610, 1.8, V2Stat.FurnaceQueueL,
-                1000, 1800, 3200, 5800, 10000, 18000, 32000));
+                12000, 15000, 18000, 22000, 27000, 33000, 40000, 50000, 60000));
+
+            // ---- Magnetic buoys: first purchase places a buoy; more buoys and per-type upgrades follow ----
+            c.Add(Chain("buoy_count", "Magnetic buoy", "Магнитный буй", T, 5000, 1.6, V2Stat.BuoyCount, 1, 2, 3, 4, 5, 6));
+            c.Add(Requires(Chain("buoy_radius", "Buoy field radius", "Радиус буёв", T, 4000, 1.7, V2Stat.BuoyRadiusM,
+                13, 16, 20, 25, 31, 38), "buoy_count", 1));
+            c.Add(Requires(Multi("buoy_power", "Buoy pull and hold", "Сила и трюм буёв", T, 4500, 1.7, new[] { V2Stat.BuoyRateLps, V2Stat.BuoyCapacityL },
+                new[] { new[] { 70.0, 3500 }, new[] { 120.0, 6000 }, new[] { 200.0, 10000 }, new[] { 330.0, 17000 }, new[] { 550.0, 28000 }, new[] { 900.0, 45000 } }),
+                "buoy_count", 1));
 
             // ---- Automation: instances per type, then upgrades of the whole type ----
-            c.Add(Chain("collector_count", "Collector drone", "Дрон-сборщик", A, 3660, 1.46, V2Stat.CollectorCount, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12));
+            c.Add(Chain("collector_count", "Collector drone", "Дрон-сборщик", A, 3660, 1.46, V2Stat.CollectorCount, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10));
             c.Add(Requires(Chain("collector_radius", "Collector search radius", "Радиус поиска сборщиков", A, 2680, 1.65, V2Stat.CollectorRadiusM,
-                70, 100, 140, 190, 260, 350), "collector_count", 1));
+                100, 140, 190, 260, 330), "collector_count", 1));
             c.Add(Requires(Chain("collector_capacity", "Collector capacity", "Ёмкость сборщиков", A, 2980, 1.65, V2Stat.CollectorCapacityL,
-                700, 1200, 2000, 3400, 5600, 9000), "collector_count", 1));
+                650, 1000, 1500, 2300, 3400, 5000), "collector_count", 1));
             c.Add(Requires(Chain("collector_speed", "Collector speed", "Скорость сборщиков", A, 2820, 1.65, V2Stat.CollectorSpeedMps,
-                11, 15, 20, 26, 33, 42), "collector_count", 1));
-            c.Add(Chain("transporter_count", "Transporter drone", "Дрон-транспортировщик", A, 5360, 1.48, V2Stat.TransporterCount, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10));
+                10, 12.5, 15.5, 19, 23, 28), "collector_count", 1));
+            c.Add(Chain("transporter_count", "Transporter drone", "Дрон-транспортировщик", A, 5360, 1.48, V2Stat.TransporterCount, 1, 2, 3, 4, 5, 6));
             c.Add(Requires(Chain("transporter_capacity", "Transporter capacity", "Ёмкость транспортировщиков", A, 4160, 1.65, V2Stat.TransporterCapacityL,
-                3000, 6000, 12000, 24000, 45000, 80000), "transporter_count", 1));
+                3000, 5500, 10000, 18000, 32000), "transporter_count", 1));
             c.Add(Requires(Chain("transporter_speed", "Transporter speed", "Скорость транспортировщиков", A, 3570, 1.65, V2Stat.TransporterSpeedMps,
                 14, 19, 25, 32, 40, 50), "transporter_count", 1));
-            c.Add(Chain("dismantler_count", "Dismantler drone", "Дрон-демонтажник", A, 7650, 1.5, V2Stat.DismantlerCount, 1, 2, 3, 4, 5, 6, 7, 8));
+            c.Add(Chain("dismantler_count", "Dismantler drone", "Дрон-демонтажник", A, 7650, 1.5, V2Stat.DismantlerCount, 1, 2, 3, 4, 5));
             c.Add(Requires(Chain("dismantler_rate", "Dismantler work rate", "Скорость демонтажников", A, 5360, 1.7, V2Stat.DismantlerRateLps,
-                60, 110, 200, 360, 650, 1200), "dismantler_count", 1));
+                55, 90, 150, 250, 420), "dismantler_count", 1));
             c.Add(Requires(Chain("dismantler_radius", "Dismantler radius", "Радиус демонтажников", A, 4460, 1.7, V2Stat.DismantlerRadiusM,
-                70, 100, 140, 190, 260, 350), "dismantler_count", 1));
+                100, 140, 190, 260, 330), "dismantler_count", 1));
             return c;
         }
     }

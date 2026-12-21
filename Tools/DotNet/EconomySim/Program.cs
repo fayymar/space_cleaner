@@ -89,6 +89,8 @@ namespace SpaceCleaner.EconomySim
                     Console.WriteLine("wrote " + path);
                     return 0;
                 }
+                case "v21": return V21(opt);
+                case "drone-bench": return DroneBench(opt);
                 case "density": return Density(opt);
                 case "rare-sweep": return RareSweep(opt);
                 case "strategies": return Strategies(opt);
@@ -329,6 +331,524 @@ namespace SpaceCleaner.EconomySim
             Console.WriteLine("first collector min: P10 {0:0.0} median {1:0.0} P90 {2:0.0}   (target 45-60)", Pct(fc, 0.1), Pct(fc, 0.5), Pct(fc, 0.9));
             Console.WriteLine("automation share last quarter: P10 {0:P0} median {1:P0} P90 {2:P0}; last hour: median {3:P0}   (target 80-90%)", Pct(aq, 0.1), Pct(aq, 0.5), Pct(aq, 0.9), Pct(ah, 0.5));
             return 0;
+        }
+
+        // ================================================================================================
+        // V2.1: three economy models (A/B/C), nine player strategies, 300+ runs per model, drone radius study
+        // ================================================================================================
+
+        /// <summary>The nine strategies of the V2.1 brief: name, purchase bias key, skill, greed (theta), patience, shop visit seconds.</summary>
+        private static readonly (string Name, string Bias, double Skill, double Theta, double Patience, double Shop)[] Strategies21 =
+        {
+            ("tools_first", "tools_first", 1.0, 1.0, 150, 15),
+            ("early_automation", "early_automation", 1.0, 1.0, 150, 15),
+            ("furnace_first", "furnace_first", 1.0, 1.0, 150, 15),
+            ("container_first", "container_first", 1.0, 1.0, 150, 15),
+            ("mixed", "greedy", 1.0, 1.0, 150, 15),
+            ("novice", "greedy", 0.7, 0.4, 60, 35),
+            ("normal", "greedy", 0.9, 0.8, 120, 20),
+            ("efficient", "greedy", 1.2, 1.5, 240, 10),
+            ("wasteful", "wasteful", 0.9, 0.8, 120, 20),
+        };
+
+        private static V2SimConfig Strat(V2SimConfig tmpl, (string Name, string Bias, double Skill, double Theta, double Patience, double Shop) s, ulong seed)
+        {
+            var c = Clone(tmpl);
+            c.Strategy = s.Bias;
+            c.PlayerSkill = s.Skill;
+            c.Theta = s.Theta;
+            c.PatienceSec = s.Patience;
+            c.ShopVisitSec = s.Shop;
+            c.RunSeed = seed;
+            return c;
+        }
+
+        private static V2SimResult RunWith(ulong seed, V2ShopCatalog cat, V2SimConfig cfg)
+        {
+            var world = V2WorldConfig.Default(seed);
+            var summary = V2WorldGenerator.Summarize(V2WorldGenerator.Generate(world), world);
+            return new V2EconomySim(world, summary, cat, cfg).Run();
+        }
+
+        private static V2ShopCatalog Scale(V2ShopCatalog c, double k)
+        {
+            foreach (var it in c.Items)
+            {
+                for (int i = 0; i < it.Prices.Length; i++)
+                {
+                    it.Prices[i] = Math.Max(1, (long)Math.Round(it.Prices[i] * k));
+                }
+            }
+
+            return c;
+        }
+
+        private static string Tier(string id)
+        {
+            if (id.StartsWith("transporter") || id.StartsWith("dismantler"))
+            {
+                return "T4";
+            }
+
+            if (id.StartsWith("gravity") || id.StartsWith("collector"))
+            {
+                return "T3";
+            }
+
+            if (id.StartsWith("cutter") || id.StartsWith("container") || id == "compressor" || id.StartsWith("buoy"))
+            {
+                return "T2";
+            }
+
+            return "T1";
+        }
+
+        /// <summary>
+        /// Model B ("tiered mining" / "incremental digging", Machinations community diagrams): no per-item tuning. Every line grows by
+        /// the same factor per level and starts at its tier's base; tiers are a fixed ladder (x3.2 per tier) so higher equipment
+        /// tiers overtake the starting income over time.
+        /// </summary>
+        private static V2ShopCatalog ModelB(double growth = 1.6)
+        {
+            // the same formula the game ships with (Core V2CatalogModel), before the two calibrated knobs are applied
+            var raw = new V2TieredPrices { Growth = growth, AutomationFactor = 1.0, FirstCollectorPrice = (long)Math.Round(6100 * 1.6) };
+            return V2CatalogModel.ApplyTiered(V2ShopCatalog.CreateHandTuned(), raw);
+        }
+
+        /// <summary>
+        /// Model C (Pecorella, "The Math of Idle Games": buy by best income gain per cost; idle-balance timeToNext): every level is
+        /// priced as payback x its marginal credits/s gain at the moment the model's player would buy it, with the payback target
+        /// growing over the run (short early, long late), so each purchase is "worth it" for a similar share of the remaining time.
+        /// Two fixed-point passes on seed 1, greedy. Levels the player never reaches keep model A's price.
+        /// </summary>
+        private static V2ShopCatalog ModelC(V2SimConfig tmpl, double paybackEarly = 150, double paybackLate = 1500, int passes = 2)
+        {
+            var c = V2ShopCatalog.CreateHandTuned();
+            for (int pass = 0; pass < passes; pass++)
+            {
+                var cfg = Strat(tmpl, Strategies21[4], 1);
+                var world = V2WorldConfig.Default(1);
+                var summary = V2WorldGenerator.Summarize(V2WorldGenerator.Generate(world), world);
+                var r = new V2EconomySim(world, summary, c, cfg).Run();
+                double prevRate = 0;
+                double end = Math.Max(1, r.FinishMinutes);
+                foreach (var p in r.Log)
+                {
+                    double gain = Math.Max(0.01, p.CreditsPerSecAfter - prevRate);
+                    prevRate = p.CreditsPerSecAfter;
+                    double f = Math.Min(1.0, p.TimeSec / 60.0 / end);
+                    double payback = paybackEarly + (paybackLate - paybackEarly) * f;
+                    var it = c.Find(p.Item);
+                    long priced = (long)Math.Round(gain * payback);
+                    // keep prices increasing within a line and never more than 3x a jump from the previous level
+                    long floor = p.Level > 1 ? (long)(it.Prices[p.Level - 2] * 1.15) : 100;
+                    long ceil = p.Level > 1 ? it.Prices[p.Level - 2] * 3 : long.MaxValue;
+                    it.Prices[p.Level - 1] = Math.Min(ceil, Math.Max(floor, priced));
+                }
+
+                foreach (var it in c.Items)
+                {
+                    // a first purchase must cost a few minutes of starting income (target 3–5 min), never pocket change
+                    it.Prices[0] = Math.Max(it.Prices[0], FirstLevelFloor);
+                    for (int i = 1; i < it.Prices.Length; i++)
+                    {
+                        if (it.Prices[i] <= it.Prices[i - 1])
+                        {
+                            it.Prices[i] = (long)Math.Ceiling(it.Prices[i - 1] * 1.15);
+                        }
+                    }
+                }
+            }
+
+            return c;
+        }
+
+        private const long FirstLevelFloor = 560;
+
+        private static V2ShopCatalog BuildModel(string m, V2SimConfig tmpl)
+        {
+            switch (m)
+            {
+                case "B": return ModelB();
+                case "C": return ModelC(tmpl);
+                case "S": return V2ShopCatalog.CreateDefault(); // the shipped catalog, no calibration
+                default: return V2ShopCatalog.CreateHandTuned();
+            }
+        }
+
+        private static V2ShopCatalog CloneCatalog(V2ShopCatalog src)
+        {
+            var c = V2ShopCatalog.CreateDefault();
+            foreach (var it in c.Items)
+            {
+                var s = src.Find(it.Id);
+                Array.Copy(s.Prices, it.Prices, it.Prices.Length);
+            }
+
+            return c;
+        }
+
+        /// <summary>Global price factor so the median first collector (normal player, 7 seeds) lands at <paramref name="targetMin"/>.</summary>
+        private static double CalibrateScale(V2ShopCatalog baseCat, V2SimConfig tmpl, double targetMin)
+        {
+            double lo = 0.2, hi = 5.0;
+            for (int it = 0; it < 14; it++)
+            {
+                double mid = Math.Sqrt(lo * hi);
+                var cat = Scale(CloneCatalog(baseCat), mid);
+                var firsts = new List<double>();
+                var rs = new V2SimResult[7];
+                Parallel.For(0, 7, i => rs[i] = RunWith((ulong)(500 + i), cat, Strat(tmpl, Strategies21[6], (ulong)(500 + i))));
+                foreach (var r in rs)
+                {
+                    firsts.Add(r.FirstCollectorMin < 0 ? 999 : r.FirstCollectorMin);
+                }
+
+                double med = Pct(firsts, 0.5);
+                if (med < targetMin)
+                {
+                    lo = mid;
+                }
+                else
+                {
+                    hi = mid;
+                }
+            }
+
+            return Math.Sqrt(lo * hi);
+        }
+
+        /// <summary>Multiplies the prices of every automation line except the first collector (the door into automation).</summary>
+        private static V2ShopCatalog ScaleAutomation(V2ShopCatalog c, double m)
+        {
+            foreach (var it in c.Items)
+            {
+                if (it.Category != V2ShopCategory.Automation)
+                {
+                    continue;
+                }
+
+                for (int i = it.Id == "collector_count" ? 1 : 0; i < it.Prices.Length; i++)
+                {
+                    it.Prices[i] = Math.Max(1, (long)Math.Round(it.Prices[i] * m));
+                }
+
+                for (int i = 1; i < it.Prices.Length; i++)
+                {
+                    it.Prices[i] = Math.Max(it.Prices[i], it.Prices[i - 1] + 1);
+                }
+            }
+
+            return c;
+        }
+
+        private static void FixMonotonic(V2ShopCatalog c)
+        {
+            foreach (var it in c.Items)
+            {
+                for (int i = 1; i < it.Prices.Length; i++)
+                {
+                    it.Prices[i] = Math.Max(it.Prices[i], it.Prices[i - 1] + 1);
+                }
+            }
+        }
+
+        /// <summary>Price of the first collector so the median first drone of the normal player lands at <paramref name="targetMin"/>.</summary>
+        private static long CalibrateDoor(V2ShopCatalog baseCat, V2SimConfig tmpl, double targetMin)
+        {
+            double lo = 300, hi = 2_000_000;
+            for (int it = 0; it < 18; it++)
+            {
+                double mid = Math.Sqrt(lo * hi);
+                var cat = CloneCatalog(baseCat);
+                cat.Find("collector_count").Prices[0] = (long)mid;
+                FixMonotonic(cat);
+                var rs = new V2SimResult[9];
+                Parallel.For(0, 9, i => rs[i] = RunWith((ulong)(500 + i), cat, Strat(tmpl, Strategies21[6], (ulong)(500 + i))));
+                double med = Pct(rs.Select(r => r.FirstCollectorMin < 0 ? 999 : r.FirstCollectorMin).ToList(), 0.5);
+                if (med < targetMin)
+                {
+                    lo = mid;
+                }
+                else
+                {
+                    hi = mid;
+                }
+            }
+
+            return (long)Math.Sqrt(lo * hi);
+        }
+
+        /// <summary>Automation price factor so the median finish of the normal player lands at <paramref name="targetMin"/>.</summary>
+        private static double CalibrateAutomation(V2ShopCatalog baseCat, V2SimConfig tmpl, double targetMin)
+        {
+            double lo = 0.3, hi = 30.0;
+            for (int it = 0; it < 14; it++)
+            {
+                double mid = Math.Sqrt(lo * hi);
+                var cat = ScaleAutomation(CloneCatalog(baseCat), mid);
+                var rs = new V2SimResult[7];
+                Parallel.For(0, 7, i => rs[i] = RunWith((ulong)(500 + i), cat, Strat(tmpl, Strategies21[6], (ulong)(500 + i))));
+                double med = Pct(rs.Select(r => r.Finished ? r.FinishMinutes : 9999).ToList(), 0.5);
+                if (med < targetMin)
+                {
+                    lo = mid;
+                }
+                else
+                {
+                    hi = mid;
+                }
+            }
+
+            return Math.Sqrt(lo * hi);
+        }
+
+        private static int V21(Dictionary<string, string> o)
+        {
+            var tmpl = Template(o);
+            int seeds = I(o, "seeds", 35);
+            double target = D(o, "first-drone", 52);
+            string only = S(o, "models", "A,B,C");
+            var summary = new StringBuilder("model,scale,runs,finished_pct,finish_p10,finish_med,finish_p90,in_4_6h_pct,first_buy_med,first_drone_p10,first_drone_med,first_drone_p90,drone_45_60_pct,auto_last_hour_med,auto_last_quarter_med,last_buy_progress_med,last_buy_min_med,wallet_end_med,earned_med,rare_share_med,overflow_cr_med,wasteful_finish_med,novice_finish_med,efficient_finish_med\n");
+            var runs = new StringBuilder("model,strategy,seed,finished,finish_min,first_purchase_min,first_collector_min,min_10pct,min_50pct,min_90pct,tank_full_min,tank_full_at_pct,auto_overall,auto_last_quarter,auto_last_hour,earned,spent,wallet_end,purchases,last_purchase_min,last_purchase_progress,rare_credits,overflow_credits\n");
+            foreach (string m in only.Split(','))
+            {
+                var baseCat = BuildModel(m, tmpl);
+                double k = 1.0, a = 1.0;
+                long door = baseCat.Find("collector_count").Prices[0];
+                for (int round = 0; round < (m == "S" ? 0 : 3); round++)
+                {
+                    // two knobs, alternated: the automation price factor sets the length, the price of the first collector
+                    // (the door into automation) sets the first drone; every other price stays as the model built it
+                    var withDoor = CloneCatalog(baseCat);
+                    withDoor.Find("collector_count").Prices[0] = door;
+                    a = CalibrateAutomation(withDoor, tmpl, D(o, "finish", 300));
+                    door = CalibrateDoor(ScaleAutomation(CloneCatalog(baseCat), a), tmpl, target);
+                }
+
+                var cat = m == "S" ? CloneCatalog(baseCat) : ScaleAutomation(CloneCatalog(baseCat), a);
+                cat.Find("collector_count").Prices[0] = door;
+                FixMonotonic(cat);
+                Console.WriteLine("model " + m + ": automation x" + a.ToString("0.000", Inv) + ", first collector " + door + " cr");
+                File.WriteAllText(Path.Combine(_out, "v21_catalog_" + m + ".csv"), CatalogCsv(cat));
+                WriteGolden(m, cat, tmpl);
+                var list = new List<(string S, ulong Seed)>();
+                foreach (var s in Strategies21)
+                {
+                    for (int i = 0; i < seeds; i++)
+                    {
+                        list.Add((s.Name, (ulong)(1000 + i)));
+                    }
+                }
+
+                var res = new V2SimResult[list.Count];
+                Parallel.For(0, list.Count, i =>
+                {
+                    var s = Array.Find(Strategies21, x => x.Name == list[i].S);
+                    res[i] = RunWith(list[i].Seed, cat, Strat(tmpl, s, list[i].Seed));
+                });
+                for (int i = 0; i < res.Length; i++)
+                {
+                    var r = res[i];
+                    runs.AppendLine(string.Join(",", m, list[i].S, list[i].Seed, r.Finished, F(r.FinishMinutes), F(r.FirstPurchaseMin), F(r.FirstCollectorMin), F(r.Min10Pct), F(r.Min50Pct), F(r.Min90Pct),
+                        F(r.TankFullMin), F(r.TankFullAtProgressPercent), r.AutomationShareOverall.ToString("0.000", Inv), r.AutomationShareLastQuarter.ToString("0.000", Inv),
+                        r.AutomationShareLastHour.ToString("0.000", Inv), r.TotalEarnedCredits.ToString("0", Inv), r.TotalSpentCredits.ToString("0", Inv), r.WalletAtEnd.ToString("0", Inv),
+                        r.Purchases, F(r.LastPurchaseMin), F(r.LastPurchaseProgressPercent), r.RareCreditsEarned.ToString("0", Inv), r.OverflowCredits.ToString("0", Inv)));
+                }
+
+                var sensible = res.Where((r, i) => list[i].S != "wasteful" && list[i].S != "novice").ToList();
+                var normal = res.Where((r, i) => list[i].S == "normal").ToList();
+                List<double> Sel(IEnumerable<V2SimResult> rr, Func<V2SimResult, double> f) => rr.Select(f).Where(x => x >= 0).ToList();
+                var fin = Sel(sensible.Where(r => r.Finished), r => r.FinishMinutes);
+                var fd = Sel(normal, r => r.FirstCollectorMin);
+                summary.AppendLine(string.Join(",", m, k.ToString("0.000", Inv), res.Length,
+                    (100.0 * res.Count(r => r.Finished) / res.Length).ToString("0.0", Inv),
+                    F(Pct(fin, 0.1)), F(Pct(fin, 0.5)), F(Pct(fin, 0.9)),
+                    (100.0 * sensible.Count(r => r.Finished && r.FinishMinutes >= 240 && r.FinishMinutes <= 360) / Math.Max(1, sensible.Count)).ToString("0.0", Inv),
+                    F(Pct(Sel(normal, r => r.FirstPurchaseMin), 0.5)), F(Pct(fd, 0.1)), F(Pct(fd, 0.5)), F(Pct(fd, 0.9)),
+                    (100.0 * normal.Count(r => r.FirstCollectorMin >= 45 && r.FirstCollectorMin <= 60) / Math.Max(1, normal.Count)).ToString("0.0", Inv),
+                    Pct(Sel(sensible, r => r.AutomationShareLastHour), 0.5).ToString("0.000", Inv), Pct(Sel(sensible, r => r.AutomationShareLastQuarter), 0.5).ToString("0.000", Inv),
+                    F(Pct(Sel(normal, r => r.LastPurchaseProgressPercent), 0.5)), F(Pct(Sel(normal, r => r.LastPurchaseMin), 0.5)),
+                    Pct(Sel(normal, r => r.WalletAtEnd), 0.5).ToString("0", Inv), Pct(Sel(normal, r => r.TotalEarnedCredits), 0.5).ToString("0", Inv),
+                    Pct(Sel(normal, r => r.RareCreditsEarned / Math.Max(1, r.TotalEarnedCredits)), 0.5).ToString("0.000", Inv),
+                    Pct(Sel(normal, r => r.OverflowCredits), 0.5).ToString("0", Inv),
+                    F(Pct(Sel(res.Where((r, i) => list[i].S == "wasteful" && r.Finished), r => r.FinishMinutes), 0.5)),
+                    F(Pct(Sel(res.Where((r, i) => list[i].S == "novice" && r.Finished), r => r.FinishMinutes), 0.5)),
+                    F(Pct(Sel(res.Where((r, i) => list[i].S == "efficient" && r.Finished), r => r.FinishMinutes), 0.5))));
+                Console.WriteLine("model " + m + " done, scale " + k.ToString("0.000", Inv));
+            }
+
+            File.WriteAllText(Path.Combine(_out, "v21_models_summary.csv"), summary.ToString());
+            File.WriteAllText(Path.Combine(_out, "v21_runs.csv"), runs.ToString());
+            Console.WriteLine(summary.ToString());
+            return 0;
+        }
+
+        /// <summary>
+        /// Measures the REAL drone code (Core V2DroneFleet on the real 100 000-ID field layout, the same code the Unity build runs)
+        /// for a set of fleets: IDs and liters delivered per minute, search CPU cost and idle share. Also the start-radius study
+        /// (45 / 60 / 75 / 100 m). Output: docs/economy/results/v21_drone_bench.csv.
+        /// </summary>
+        private static int DroneBench(Dictionary<string, string> o)
+        {
+            double minutes = D(o, "minutes", 20);
+            var configs = new List<(string Name, string[] Buys, double StartRadius)>
+            {
+                ("radius45_1c", new[] { "collector_count" }, 45),
+                ("radius60_1c", new[] { "collector_count" }, 60),
+                ("radius75_1c", new[] { "collector_count" }, 75),
+                ("radius100_1c", new[] { "collector_count" }, 100),
+                ("radius45_3c", new[] { "collector_count", "collector_count", "collector_count" }, 45),
+                ("radius75_3c", new[] { "collector_count", "collector_count", "collector_count" }, 75),
+                ("mid_4c_1t", new[] { "collector_count", "collector_count", "collector_count", "collector_count", "transporter_count", "collector_radius", "collector_radius" }, 0),
+                ("mid_4c_1t_cap", new[] { "collector_count", "collector_count", "collector_count", "collector_count", "transporter_count", "collector_radius", "collector_radius", "collector_capacity", "collector_capacity" }, 0),
+                ("late_12c_10t_8d", null, 0),
+            };
+            var sb = new StringBuilder("config,start_radius_m,collectors,transporters,dismantlers,minutes,ids_per_min,liters_per_min,credits_per_min_base,ids_per_min_per_collector,searches,empty_search_pct,cpu_ms_per_tick,idle_collector_pct,reachable_ids\n");
+            foreach (var c in configs)
+            {
+                var world = V2WorldConfig.Default(1);
+                var g = new V2Game(world);
+                if (c.StartRadius > 0)
+                {
+                    // the start radius is a catalog start value: emulate it by overriding the base stat block through a 1-level item
+                    g.Catalog.Find("collector_radius").Effects[0][0].Value = c.StartRadius;
+                }
+
+                var field = V2FieldLayout.Build(g.World, g.Specs, V2FieldConfig.Default());
+                g.Wallet.TryAdd(10_000_000_000L);
+                var buys = c.Buys ?? LateBuys();
+                foreach (var id in buys)
+                {
+                    g.TryBuy(id);
+                }
+
+                if (c.StartRadius > 0)
+                {
+                    // apply the emulated start radius
+                    g.TryBuy("collector_radius");
+                }
+
+                int preclear = I(o, "preclear", 0);
+                if (preclear > 0)
+                {
+                    // the player has already cleared the area around the airlock before the first drone arrives
+                    var order = Enumerable.Range(0, field.Count).OrderBy(id => (double)field.X[id] * field.X[id] + field.Y[id] * field.Y[id] + field.Z[id] * field.Z[id]).Take(preclear);
+                    foreach (int id in order)
+                    {
+                        g.Ledger.TryPickUp(id, 1);
+                        g.Deliver(id, 1);
+                    }
+                }
+
+                int burnedStart = g.Ledger.BurnedOriginals;
+                long baseStart = g.Ledger.BaseCreditsBurnedCents;
+                var fleet = new V2DroneFleet(g, field);
+                double dt = 1.0 / 30.0;
+                int ticks = (int)(minutes * 60 / dt);
+                var sw = System.Diagnostics.Stopwatch.StartNew();
+                long idleTicks = 0, collectorTicks = 0;
+                long litersBefore = 0;
+                for (int i = 0; i < ticks; i++)
+                {
+                    fleet.Tick(dt);
+                    g.Advance(dt);
+                    foreach (var d in fleet.Collectors)
+                    {
+                        collectorTicks++;
+                        if (d.State == V2DroneState.Idle && d.Load.Count == 0)
+                        {
+                            idleTicks++;
+                        }
+                    }
+                }
+
+                sw.Stop();
+                double r = g.Stats[V2Stat.CollectorRadiusM];
+                int reachable = 0;
+                for (int id = 0; id < field.Count; id++)
+                {
+                    double d0 = Math.Sqrt((double)field.X[id] * field.X[id] + field.Y[id] * field.Y[id] + field.Z[id] * field.Z[id]);
+                    if (d0 <= r)
+                    {
+                        reachable++;
+                    }
+                }
+
+                _ = litersBefore;
+                double ids = (g.Ledger.BurnedOriginals - burnedStart) / minutes;
+                double liters = 0;
+                for (int id = 0; id < g.Ledger.OriginalCount; id++)
+                {
+                    if (g.Ledger.StateOf(id) == V2PieceState.Burned)
+                    {
+                        liters += g.Specs[id].VolumeLiters;
+                    }
+                }
+
+                reachable -= burnedStart;
+
+                var probe = new V2EconomySim(g.World, V2WorldGenerator.Summarize(g.Specs, g.World), g.Catalog, new V2SimConfig());
+                double model = probe.ProbeDroneIdsPerSec(g.Stats) * 60.0;
+                Console.WriteLine("  model estimate ids/min " + model.ToString("0.0", Inv));
+                sb.AppendLine(string.Join(",", c.Name + "|model=" + model.ToString("0.0", Inv), r.ToString("0", Inv), fleet.CollectorCount, fleet.TransporterCount, fleet.DismantlerCount, minutes.ToString("0", Inv),
+                    ids.ToString("0.0", Inv), (liters / minutes).ToString("0", Inv), ((g.Ledger.BaseCreditsBurnedCents - baseStart) / 100.0 / minutes).ToString("0", Inv),
+                    (ids / Math.Max(1, fleet.CollectorCount)).ToString("0.0", Inv), fleet.Searches, (100.0 * fleet.EmptySearches / Math.Max(1, fleet.Searches)).ToString("0.0", Inv),
+                    (sw.Elapsed.TotalMilliseconds / ticks).ToString("0.000", Inv), (100.0 * idleTicks / Math.Max(1, collectorTicks)).ToString("0.0", Inv), reachable));
+                Console.WriteLine(sb.ToString().Split('\n')[sb.ToString().Split('\n').Length - 2]);
+            }
+
+            File.WriteAllText(Path.Combine(_out, "v21_drone_bench" + S(o, "tag", "") + ".csv"), sb.ToString());
+            return 0;
+        }
+
+        private static string[] LateBuys()
+        {
+            var l = new List<string>();
+            for (int i = 0; i < 12; i++) { l.Add("collector_count"); }
+            for (int i = 0; i < 10; i++) { l.Add("transporter_count"); }
+            for (int i = 0; i < 8; i++) { l.Add("dismantler_count"); }
+            for (int i = 0; i < 6; i++) { l.Add("collector_radius"); l.Add("collector_capacity"); l.Add("collector_speed"); l.Add("transporter_capacity"); l.Add("transporter_speed"); l.Add("dismantler_rate"); l.Add("dismantler_radius"); }
+            return l.ToArray();
+        }
+
+        /// <summary>Golden path of the normal player on seed 1: per-minute timeline and purchase log (charts and the runtime comparison).</summary>
+        private static void WriteGolden(string m, V2ShopCatalog cat, V2SimConfig tmpl)
+        {
+            var r = RunWith(1, cat, Strat(tmpl, Strategies21[6], 1));
+            var sb = new StringBuilder("minute,cleared,progress_pct,wallet,earned,credits_per_min,ids_per_min,drone_ids_per_min,fuel_pct,drones\n");
+            foreach (var s in r.Samples)
+            {
+                sb.AppendLine(string.Join(",", s.Minute.ToString("0", Inv), s.Cleared.ToString("0", Inv), s.ProgressPercent.ToString("0.00", Inv), s.CreditsWallet.ToString("0", Inv),
+                    s.CreditsEarned.ToString("0", Inv), s.CreditsPerMin.ToString("0", Inv), s.IdsPerMin.ToString("0.0", Inv), s.DroneIdsPerMin.ToString("0.0", Inv),
+                    s.FuelPercent.ToString("0.0", Inv), s.Drones));
+            }
+
+            File.WriteAllText(Path.Combine(_out, "v21_golden_" + m + "_timeline.csv"), sb.ToString());
+            var pb = new StringBuilder("minute,item,level,price_credits,credits_per_sec_after\n");
+            foreach (var p in r.Log)
+            {
+                pb.AppendLine(string.Join(",", (p.TimeSec / 60.0).ToString("0.0", Inv), p.Item, p.Level, p.PriceCredits, p.CreditsPerSecAfter.ToString("0.00", Inv)));
+            }
+
+            File.WriteAllText(Path.Combine(_out, "v21_golden_" + m + "_purchases.csv"), pb.ToString());
+            PrintSummary(r);
+        }
+
+        private static string CatalogCsv(V2ShopCatalog cat)
+        {
+            var sb = new StringBuilder("id,category,name_en,name_ru,level,price_credits,requires,effects\n");
+            foreach (var it in cat.Items)
+            {
+                for (int l = 0; l < it.Prices.Length; l++)
+                {
+                    var eff = string.Join(";", it.Effects[l].Select(e => e.Stat + "=" + e.Value.ToString(Inv)));
+                    sb.AppendLine(string.Join(",", it.Id, it.Category, "\"" + it.NameEn + "\"", "\"" + it.NameRu + "\"", l + 1, it.Prices[l],
+                        it.RequiresItem == null ? "" : it.RequiresItem + ">=" + it.RequiresLevel, "\"" + eff + "\""));
+                }
+            }
+
+            return sb.ToString();
         }
 
         private static int FieldSweep(Dictionary<string, string> o)

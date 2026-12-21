@@ -34,9 +34,11 @@ namespace SpaceCleaner.Core.V2.Sim
         /// </summary>
         public double[] HandDifficultySec = { 0.0, 0.6, 12.0, 40.0, 110.0, 300.0 };
 
-        public double DroneGrabSec = 1.5;
-        public double DroneDropSec = 3.0;
-        public double TransporterLoadSec = 8.0;
+        public double DroneGrabSec = 0.4;   // V2DroneFleet.PickupSeconds
+        public double DroneDropSec = 0.0;   // V2.1: delivery is instant
+        public double TransporterLoadSec = 0.4;
+        /// <summary>Real collectors hop farther than the ideal nearest neighbour (reservations, size limits): fitted to drone-bench.</summary>
+        public double DroneHopFactor = 1.6;
 
         /// <summary>The player's share of time actually collecting once drones exist (micromanagement, relocation, shopping).</summary>
         public double AttentionWithDrones = 0.85;
@@ -44,6 +46,11 @@ namespace SpaceCleaner.Core.V2.Sim
         public double Theta = 1.0;
         /// <summary>Scanner highlight: how much more likely the player is to take a rare ID than an ordinary one next to it.</summary>
         public double RareSeekManual = 3.0;
+
+        /// <summary>Seconds to fly to a buoy and take its hold (on top of the normal trip home).</summary>
+        public double BuoyVisitSec = 8.0;
+        /// <summary>Largest share of the player's attention buoy runs can take (the player still hunts junk with tools).</summary>
+        public double BuoyMaxAttention = 0.6;
 
         public double PatienceSec = 150.0;
         public double DtSec = 5.0;
@@ -99,8 +106,15 @@ namespace SpaceCleaner.Core.V2.Sim
         public double RareFoundFirst30Min;
         public double RareFoundFirst60Min;
         public double FuelOverflowUnits;
+        /// <summary>V2.1: credits from overflow fuel conversion.</summary>
+        public double OverflowCredits;
+        /// <summary>Rare bonus credits actually earned in this run (with the furnace yield at the time).</summary>
+        public double RareCreditsEarned;
         public int Purchases;
         public double LastPurchaseMin = -1;
+        /// <summary>Share of the 100 000 IDs cleared when the last purchase happened (target: late, about 90–95 %).</summary>
+        public double LastPurchaseProgressPercent = -1;
+        public double BuoyIdsShare;
         public double WalletAtEnd;
         public readonly List<V2SimPurchase> Log = new List<V2SimPurchase>();
         public readonly List<V2SimSample> Samples = new List<V2SimSample>();
@@ -146,12 +160,19 @@ namespace SpaceCleaner.Core.V2.Sim
         private double _tankCapacityUnits;
         private double _time;
         private double _idleUntil;
+        private readonly double _overflowCreditsPerUnit;
+        private double _overflowCredits;
+        private double _rareCredits;
+        private double _lastRareRate;
 
         // per-tick scratch
         private readonly double[] _manualIds = new double[Cat];
         private readonly double[] _droneIds = new double[Cat];
         private readonly double[] _tau = new double[Cat];
         private readonly double[] _share = new double[Cat];
+        private readonly double[] _buoyShare = new double[Cat];
+        private double _lastBuoyIdsPerSec;
+        private double _buoyIdsTotal;
 
         private sealed class TickRates
         {
@@ -186,10 +207,41 @@ namespace SpaceCleaner.Core.V2.Sim
             }
 
             _tankCapacityUnits = world.ResolveFuelTankCapacityMilli() / 1000.0;
+            _overflowCreditsPerUnit = world.OverflowCentsPerFuelMilli * V2Units.FuelMilliPerUnit / (double)V2Units.CreditCentsPerCredit;
             _stats = catalog.BuildStats(_shop);
         }
 
         public V2ShopState Shop => _shop;
+
+        /// <summary>
+        /// Model estimate of the drones alone (no player) for a stat block on the untouched field, IDs per second.
+        /// Used to calibrate the fluid drone formula against the real Core fleet (Economy Lab "drone-bench").
+        /// </summary>
+        public double ProbeDroneIdsPerSec(V2StatBlock st)
+        {
+            double skill = _cfg.PlayerSkill;
+            _cfg.PlayerSkill = 0;
+            var r = Compute(st, false);
+            _cfg.PlayerSkill = skill;
+            return r.DroneIdsPerSec;
+        }
+
+        /// <summary>
+        /// The purchase order the model's player follows on this world (the "golden path" of a strategy). The Unity autoplayer
+        /// buys in exactly this order, so a runtime run and the model can be compared purchase by purchase.
+        /// </summary>
+        public static List<string> PlanPurchaseOrder(V2WorldConfig world, V2ShopCatalog catalog, V2SimConfig cfg)
+        {
+            var summary = V2WorldGenerator.Summarize(V2WorldGenerator.Generate(world), world);
+            var r = new V2EconomySim(world, summary, catalog, cfg).Run();
+            var order = new List<string>(r.Log.Count);
+            foreach (var p in r.Log)
+            {
+                order.Add(p.Item);
+            }
+
+            return order;
+        }
         public double TankCapacityUnits => _tankCapacityUnits;
 
         // ------------------------------------------------------------------------------------------------
@@ -223,10 +275,9 @@ namespace SpaceCleaner.Core.V2.Sim
             double dnn = 0.554 * Math.Pow(1.0 / Math.Max(rhoLoc, 1e-9), 1.0 / 3.0);
 
             double yieldMul = st[V2Stat.FurnaceCreditBp] / V2Units.BasisPoints;
-            double fuelMul = st[V2Stat.FurnaceFuelBp] / V2Units.BasisPoints;
-            double furnaceLps = st[V2Stat.FurnaceLps];
-            double furnaceSec = st[V2Stat.FurnaceSecPerPiece];
-            double queueL = st[V2Stat.FurnaceQueueL];
+            // V2.1: the furnace processes any delivery instantly and without limits; it is never a bottleneck in the model.
+            const double queueL = double.MaxValue;
+            const double furnaceLps = double.MaxValue;
 
             double carry = st[V2Stat.CarryLiters];
             if (st[V2Stat.ContainerCapacityL] > 0)
@@ -347,6 +398,7 @@ namespace SpaceCleaner.Core.V2.Sim
             double[] dIds = _droneIds;
             Array.Clear(dIds, 0, Cat);
             double droneTotal = 0;
+            double transporterSpareLps = 0;
             if (drones)
             {
                 double nC = st[V2Stat.CollectorCount];
@@ -367,17 +419,33 @@ namespace SpaceCleaner.Core.V2.Sim
                     }
                 }
 
-                double poolFrac = Math.Min(1.0, Sphere(rC) / cfg.FieldVolumeM3);
-                double nPool = nRem * poolFrac;
-                double utilC = 1.0 - Math.Exp(-nPool / 30.0);
+                // V2.1: mirrors the real Core fleet (calibrated with the Economy Lab "drone-bench" on the 100 000-ID field):
+                // a collector flies from its drop point to the nearest uncleared piece inside its radius (measured from the ship),
+                // hops piece to piece (pickup 0.4 s each) until its hold is full and flies back; delivery is instant.
+                double hemi = 0.5 * Sphere(rC);                       // the ship sits at the edge: the reachable part is a half-ball
+                double poolFrac = Math.Min(1.0, hemi / cfg.FieldVolumeM3);
+                double clearedShare = Math.Min(1.0, cleared / _n0);
+                // the region near the ship is cleared first (by the player and by the drones themselves)
+                double clearedHemiM3 = clearedShare * cfg.FieldVolumeM3;
+                double front = Math.Pow(clearedHemiM3 * 3.0 / (2.0 * Math.PI), 1.0 / 3.0);
+                double reachM3 = Math.Max(0.0, Math.Min(hemi, cfg.FieldVolumeM3) - Math.Min(clearedHemiM3, hemi));
+                // remaining eligible pieces are spread over the uncleared part of the field
+                double rhoPool = eligCount / Math.Max(1.0, cfg.FieldVolumeM3 * (1.0 - clearedShare));
+                double nPool = rhoPool * reachM3;
+                double utilC = 1.0 - Math.Exp(-nPool / Math.Max(1.0, 6.0 * nC));
                 double vMean = eligCount > 0 ? eligLiters / eligCount : 100.0;
-                double nPerTrip = Math.Max(1.0, capC / Math.Max(1.0, vMean));
-                double vPoolM3 = Math.Min(cfg.FieldVolumeM3, Sphere(rC));
-                double dnnPool = 0.554 * Math.Pow(vPoolM3 / Math.Max(nPool, 1.0), 1.0 / 3.0);
-                double dLocal = Math.Min(0.75 * rC, Math.Max(5.0, 1.5 * dnnPool));
-                double dCollect = nT > 0 ? dLocal : Math.Max(dLocal, dist);
-                double cycle = 2.0 * dCollect / vC + nPerTrip * cfg.DroneGrabSec + cfg.DroneDropSec;
-                double collectorLps = nC * (nPerTrip * vMean) / cycle * utilC; // liters per second the collectors can move
+                // the last piece of a trip must fit the remaining hold: about 0.7 pieces of capacity stay unused on average
+                double nPerTrip = Math.Max(1.0, capC / Math.Max(1.0, vMean) - 0.7);
+                double hop = cfg.DroneHopFactor * 0.554 * Math.Pow(1.0 / Math.Max(rhoPool, 1e-9), 1.0 / 3.0);
+                double dReturn = Math.Max(8.0, Math.Min(rC, front) + hop);
+                int depots = (int)Math.Min(nT, 5);
+                if (depots > 0)
+                {
+                    dReturn = Math.Min(dReturn, cfg.FieldLengthM / (2.0 * (depots + 1)) + 10.0);
+                }
+
+                double cycle = 2.0 * dReturn / vC + nPerTrip * (hop / vC + cfg.DroneGrabSec) + cfg.DroneDropSec;
+                double collectorLps = poolFrac > 0 ? nC * (nPerTrip * vMean) / cycle * utilC : 0; // liters per second the collectors move
 
                 double dismantleLps = 0;
                 double bigLiters = 0;
@@ -399,21 +467,29 @@ namespace SpaceCleaner.Core.V2.Sim
                     dismantleLps = nD * st[V2Stat.DismantlerRateLps] * utilD;
                 }
 
-                // collectors serve parts of dismantled pieces first, then whole small pieces
-                double bigFlow = Math.Min(dismantleLps, collectorLps);
+                // collectors pick whatever is nearest, so dismantled parts and whole small pieces share their capacity by volume
+                double bigShare = bigLiters + eligLiters > 0 ? bigLiters / (bigLiters + eligLiters) : 0;
+                double bigFlow = Math.Min(dismantleLps, collectorLps * bigShare);
                 double smallFlow = Math.Max(0.0, collectorLps - bigFlow);
 
-                // transporters cap the whole chain when they are the link to the furnace
+                // transporters cap the whole chain when they are the link to the furnace (depots sit along the field axis)
                 if (nT > 0)
                 {
-                    double qT = nT * st[V2Stat.TransporterCapacityL] / (2.0 * dist / st[V2Stat.TransporterSpeedMps] + cfg.TransporterLoadSec);
+                    // collectors closer to the ship than to the first depot deliver straight to the furnace (depot 0 is the ship)
+                    double firstDepot = cfg.FieldLengthM / (depots + 1);
+                    double viaDepots = Math.Max(0.0, Math.Min(1.0, (front - firstDepot * 0.5) / Math.Max(1.0, cfg.FieldLengthM * 0.5)));
+                    double depotDist = cfg.FieldLengthM * 0.5;
+                    double qT = nT * st[V2Stat.TransporterCapacityL] / (2.0 * depotDist / st[V2Stat.TransporterSpeedMps] + cfg.TransporterLoadSec);
                     double total = bigFlow + smallFlow;
-                    if (total > qT && total > 0)
+                    double relayed = total * viaDepots;
+                    if (relayed > qT && relayed > 0)
                     {
-                        double f = qT / total;
+                        double f = (total - relayed + qT) / total;
                         bigFlow *= f;
                         smallFlow *= f;
                     }
+
+                    transporterSpareLps = Math.Max(0.0, qT - relayed);
                 }
 
                 for (int c = 0; c < Cat; c++)
@@ -431,12 +507,58 @@ namespace SpaceCleaner.Core.V2.Sim
                 }
             }
 
-            // ----- merge flows, furnace as the final bottleneck -----
+            // ----- magnetic buoys: a remote patch is pulled into a hold; the player (or spare transporter capacity) carries it home -----
+            double buoyPlayerIds = 0, buoyDroneIds = 0;
+            double nB = st[V2Stat.BuoyCount];
+            double[] bShare = _buoyShare;
+            Array.Clear(bShare, 0, Cat);
+            if (nB > 0)
+            {
+                double capB = st[V2Stat.BuoyCapacityL];
+                double eligB = 0, eligBL = 0;
+                for (int c = 0; c < Cat; c++)
+                {
+                    if (_liters[c] <= capB)
+                    {
+                        eligB += _rem[c];
+                        eligBL += _rem[c] * _liters[c];
+                    }
+                }
+
+                if (eligB > 0)
+                {
+                    double poolB = rhoLoc * (eligB / nRem) * Sphere(st[V2Stat.BuoyRadiusM]);
+                    double utilB = 1.0 - Math.Exp(-poolB / 8.0);
+                    double supplyL = nB * st[V2Stat.BuoyRateLps] * utilB;
+                    double vB = eligBL / eligB;
+                    double droneL = Math.Min(supplyL, transporterSpareLps);
+                    double playerL = supplyL - droneL;
+                    // one visit per load: fly to the buoy, take, then the usual trip home (only the trip: no search, no hand work)
+                    double load = Math.Max(1.0, Math.Min(carry, capB));
+                    double tauL = (tripBase + cfg.BuoyVisitSec) / load;
+                    double f = Math.Min(attention * cfg.BuoyMaxAttention, playerL * tauL);
+                    double usedL = tauL > 0 ? f / tauL : 0;
+                    buoyPlayerIds = usedL / vB;
+                    buoyDroneIds = droneL / vB;
+                    manualIds *= attention > 0 ? Math.Max(0.0, 1.0 - f / attention) : 0;
+                    for (int c = 0; c < Cat; c++)
+                    {
+                        bShare[c] = _liters[c] <= capB ? _rem[c] / eligB : 0;
+                    }
+                }
+            }
+
+            if (fillScratch)
+            {
+                _lastBuoyIdsPerSec = buoyPlayerIds + buoyDroneIds;
+            }
+
+            // ----- merge flows (V2.1: the furnace takes everything instantly, so there is no final bottleneck) -----
             double[] mIds = _manualIds;
-            double inflow = 0, furnaceTime = 0;
             for (int c = 0; c < Cat; c++)
             {
-                mIds[c] = manualIds * w[c];
+                mIds[c] = manualIds * w[c] + buoyPlayerIds * bShare[c];
+                dIds[c] += buoyDroneIds * bShare[c];
                 double f = mIds[c] + dIds[c];
                 // never process more than exists
                 double maxPerSec = _rem[c] / Math.Max(1.0, cfg.DtSec);
@@ -445,30 +567,29 @@ namespace SpaceCleaner.Core.V2.Sim
                     double k = maxPerSec / f;
                     mIds[c] *= k;
                     dIds[c] *= k;
-                    f = maxPerSec;
                 }
-
-                inflow += f;
-                furnaceTime += f * (furnaceSec + _liters[c] / furnaceLps);
             }
 
-            double scale = furnaceTime > 1.0 ? 1.0 / furnaceTime : 1.0;
-            var r = new TickRates { Scale = scale, FurnaceUtilization = furnaceTime };
+            var r = new TickRates { Scale = 1.0, FurnaceUtilization = 0.0 };
             double credits = 0, fuel = 0, ids = 0, dro = 0;
             for (int c = 0; c < Cat; c++)
             {
-                mIds[c] *= scale;
-                dIds[c] *= scale;
                 double f = mIds[c] + dIds[c];
                 ids += mIds[c];
                 dro += dIds[c];
                 credits += f * _credits[c] * yieldMul;
-                fuel += f * _fuel[c] * fuelMul;
+                fuel += f * _fuel[c];
             }
 
             r.ManualIdsPerSec = ids;
             r.DroneIdsPerSec = dro;
-            r.CreditsPerSec = credits + RareBonusRate(yieldMul);
+            double rareRate = RareBonusRate(yieldMul);
+            if (fillScratch)
+            {
+                _lastRareRate = rareRate;
+            }
+
+            r.CreditsPerSec = credits + rareRate;
             r.FuelUnitsPerSec = fuel;
             _ = fillScratch;
             return r;
@@ -521,8 +642,10 @@ namespace SpaceCleaner.Core.V2.Sim
             double workBudget = Math.Max(5.0, 0.85 * o2 - tripBase);
             double litersByOxygen = workBudget / Math.Max(1e-9, workPerLiter);
             double litersPerTrip = Math.Max(1.0, Math.Min(carry, litersByOxygen));
-            double wait = Math.Max(0.0, litersPerTrip - queueL) / Math.Max(1.0, furnaceLps);
-            return (tripBase + wait) / litersPerTrip;
+            // V2.1: unloading is instant (no furnace queue, no waiting); only the trip itself and the fixed unload time remain.
+            _ = queueL;
+            _ = furnaceLps;
+            return tripBase / litersPerTrip;
         }
 
         // ------------------------------------------------------------------------------------------------
@@ -538,13 +661,11 @@ namespace SpaceCleaner.Core.V2.Sim
                 case "early_automation":
                     return automation ? 4.0 : 1.0;
                 case "furnace_first":
-                    return item.Category == V2ShopCategory.Furnace && item.Id != "furnace_fuel" ? 3.0 : 1.0;
-                case "fuel_heavy":
-                    return item.Id == "furnace_fuel" ? 25.0 : (item.Id == "furnace_capacity" ? 3.0 : 1.0);
+                    return item.Category == V2ShopCategory.Furnace ? 3.0 : 1.0;
+                case "container_first":
+                    return item.Id == "container" || item.Id == "compressor" || item.Id == "carry" ? 3.0 : 1.0;
                 case "manual_only":
                     return automation ? 0.0 : 1.0;
-                case "greedy_nofuel":
-                    return item.Id == "furnace_fuel" ? 0.0 : 1.0;
                 case "tools_first":
                     return item.Category == V2ShopCategory.Tools ? 3.0 : 1.0;
                 default:
@@ -666,6 +787,7 @@ namespace SpaceCleaner.Core.V2.Sim
                 _result.Log.Add(new V2SimPurchase { TimeSec = _time, Item = buy.Id, Level = lvl + 1, PriceCredits = price2, CreditsPerSecAfter = rate });
                 _result.Purchases++;
                 _result.LastPurchaseMin = _time / 60.0;
+                _result.LastPurchaseProgressPercent = _clearedTotal / _n0 * 100.0;
                 if (_result.FirstPurchaseMin < 0)
                 {
                     _result.FirstPurchaseMin = _time / 60.0;
@@ -748,6 +870,13 @@ namespace SpaceCleaner.Core.V2.Sim
                 _fuelTankUnits += fit;
                 _fuelProducedUnits += fuelBurn;
                 _fuelOverflowUnits += fuelBurn - fit;
+                // V2.1: overflow fuel is paid out at the world's fixed rate (furnace yield not applied)
+                double overflowCredits = (fuelBurn - fit) * _overflowCreditsPerUnit;
+                _wallet += overflowCredits;
+                _earned += overflowCredits;
+                _overflowCredits += overflowCredits;
+                _rareCredits += _lastRareRate * dt;
+                _buoyIdsTotal += _lastBuoyIdsPerSec * dt;
 
                 _time += dt;
                 double progress = _clearedTotal / _n0 * 100.0;
@@ -807,6 +936,9 @@ namespace SpaceCleaner.Core.V2.Sim
             _result.TotalSpentCredits = _spent;
             _result.WalletAtEnd = _wallet;
             _result.FuelOverflowUnits = _fuelOverflowUnits;
+            _result.OverflowCredits = _overflowCredits;
+            _result.RareCreditsEarned = _rareCredits;
+            _result.BuoyIdsShare = _clearedTotal > 0 ? Math.Min(1.0, _buoyIdsTotal / _clearedTotal) : 0;
             double rareBase = 0;
             for (int t = 1; t < 5; t++)
             {

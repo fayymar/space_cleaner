@@ -221,8 +221,9 @@ namespace SpaceCleaner.Gameplay.V2
             GUI.Label(new Rect(left.x + 16, left.y + 100, 400, 24), V2Text.FuelLabel + ": " + V2Text.Fuel(tank.ContentMilli) + " / " + V2Text.Fuel(tank.CapacityMilli)
                 + "  (" + (tank.Fraction * 100).ToString("0.0") + " %)" + (tank.IsFull ? "  ✓ " + V2Text.FuelFull : ""), _small);
             Bar(new Rect(left.x + 16, left.y + 128, 388, 12), (float)tank.Fraction, new Color(1f, 0.6f, 0.2f));
-            GUI.Label(new Rect(left.x + 16, left.y + 144, 400, 24), V2Text.FurnaceQueue + ": " + g.Furnace.QueueLength + "   " + V2Text.Drones + ": "
-                + _root.Fleet.CollectorCount + " / " + _root.Fleet.TransporterCount + " / " + _root.Fleet.DismantlerCount, _small);
+            GUI.Label(new Rect(left.x + 16, left.y + 144, 400, 24), V2Text.FurnaceYield + " ×" + (g.FurnaceStats.CreditYieldBp / 10000.0).ToString("0.0#") + "   " + V2Text.Drones + ": "
+                + _root.Fleet.CollectorCount + " / " + _root.Fleet.TransporterCount + " / " + _root.Fleet.DismantlerCount
+                + (_root.Buoys.Owned > 0 ? "   " + V2Text.Buoys + ": " + (_root.Buoys.Owned - _root.Buoys.Unplaced) + "/" + _root.Buoys.Owned : ""), _small);
 
             // bottom left: oxygen, cargo, gravity container
             bool towed = _root.ContainerCapacityLiters > 0;
@@ -247,8 +248,8 @@ namespace SpaceCleaner.Gameplay.V2
             }
 
             // bottom centre: tools (every bought tool stays selectable)
-            float tx = w * 0.5f - 2 * 230;
-            for (int i = 0; i < 4; i++)
+            float tx = w * 0.5f - 2.5f * 200;
+            for (int i = 0; i < V2Root.ToolCount; i++)
             {
                 var tool = (V2Tool)i;
                 if (!_root.Owns(tool))
@@ -256,7 +257,7 @@ namespace SpaceCleaner.Gameplay.V2
                     continue;
                 }
 
-                var r = new Rect(tx + i * 230, RefH - 76, 222, 52);
+                var r = new Rect(tx + i * 200, RefH - 76, 194, 52);
                 GUI.Toggle(r, _root.SelectedTool == tool, (i + 1) + "  " + V2Text.ToolName(tool), _tab);
             }
 
@@ -288,6 +289,11 @@ namespace SpaceCleaner.Gameplay.V2
             else if (_root.AimPiece >= 0)
             {
                 prompt = PiecePrompt(_root.AimPiece);
+            }
+
+            if (prompt == null && _root.SelectedTool == V2Tool.Buoy && !_root.PlayerInAir)
+            {
+                prompt = V2Text.BuoyPlacePrompt(_root.Buoys.Unplaced);
             }
 
             if (prompt != null)
@@ -518,7 +524,7 @@ namespace SpaceCleaner.Gameplay.V2
             GUI.Label(new Rect(r.x + 16, r.y + 8, 460, 30), "<b>" + name + "</b>", _label);
             GUI.Label(new Rect(r.x + 16, r.y + 42, 460, 26), V2Text.Level(level, it.MaxLevel), _small);
             string now = Effect(it, level - 1), next = level < it.MaxLevel ? Effect(it, level) : null;
-            GUI.Label(new Rect(r.x + 480, r.y + 10, 420, 60), (now ?? "—") + (next != null ? "\n→ <color=#73DB80>" + next + "</color>" : ""), _small);
+            GUI.Label(new Rect(r.x + 480, r.y + 10, 420, 60), V2Text.ShopNow + ": " + (now ?? "—") + (next != null ? "\n" + V2Text.ShopNext + ": <color=#73DB80>" + next + "</color>" : ""), _small);
             long price = g.Catalog.NextPriceCents(it, g.Shop);
             var buy = new Rect(r.xMax - 300, r.y + 12, 284, 56);
             if (price < 0)
@@ -542,6 +548,10 @@ namespace SpaceCleaner.Gameplay.V2
             }
 
             GUI.enabled = true;
+            if (!afford)
+            {
+                GUI.Label(new Rect(buy.x - 4, buy.yMax - 2, buy.width + 8, 20), "<color=#E7A04D>" + V2Text.NeedCredits(price - g.Wallet.CreditsCents) + "</color>", _small);
+            }
         }
 
         private static string Effect(V2ShopItem it, int levelIndex)
@@ -621,10 +631,10 @@ namespace SpaceCleaner.Gameplay.V2
                 return;
             }
 
-            var r = new Rect(w * 0.5f - 480, 120, 960, 800);
+            var r = new Rect(w * 0.5f - 480, 40, 960, 1000);
             GUI.Box(r, GUIContent.none, _box);
             GUI.Label(new Rect(r.x, r.y + 24, r.width, 64), V2Text.ResultTitle, _title);
-            float y = r.y + 120;
+            float y = r.y + 110;
             Line(r, ref y, V2Text.PlayTime, V2Text.Duration(res.PlaySeconds));
             Line(r, ref y, V2Text.Cleared, V2Text.N(res.IdsBurned) + " / " + V2Text.N(_root.Game.Ledger.OriginalCount));
             Line(r, ref y, V2Text.FuelLabel, V2Text.FuelFull);
@@ -632,6 +642,9 @@ namespace SpaceCleaner.Gameplay.V2
             Line(r, ref y, V2Text.Spent, V2Text.Credits(_root.Game.Wallet.TotalSpentCents));
             Line(r, ref y, V2Text.FuelProduced, V2Text.Fuel(res.FuelProducedMilli));
             Line(r, ref y, V2Text.RareFound, res.RareBurned + " / " + res.RareCount);
+            Line(r, ref y, V2Text.RareIncome, V2Text.Credits(res.RareBonusCents));
+            Line(r, ref y, V2Text.OverflowIncome, V2Text.Credits(res.OverflowCreditsCents));
+            Line(r, ref y, V2Text.DroneCount, (_root.Fleet.CollectorCount + _root.Fleet.TransporterCount + _root.Fleet.DismantlerCount).ToString());
             Line(r, ref y, V2Text.Purchases, res.Purchases.ToString());
             int all = Mathf.Max(1, _root.ManualOriginalsBurned + _root.AutomatedOriginalsBurned);
             Line(r, ref y, V2Text.ManualShare, (_root.ManualOriginalsBurned * 100 / all) + " % / " + (_root.AutomatedOriginalsBurned * 100 / all) + " %");

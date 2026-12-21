@@ -35,7 +35,7 @@ namespace SpaceCleaner.Tests.Core.V2
         {
             g.Wallet.TryAdd(50_000_000_00L);
             var buy = new List<string> { "collector_count", "collector_count", "transporter_count", "dismantler_count" };
-            for (int i = 0; i < 6; i++)
+            for (int i = 0; i < 5; i++) // V2.1: radius lines have 5 levels (start 75 m, max 330 m)
             {
                 buy.Add("collector_radius");
                 buy.Add("dismantler_radius");
@@ -83,11 +83,157 @@ namespace SpaceCleaner.Tests.Core.V2
             // Exactly-once: the wallet received every piece's credits (apportioned parts lose at most 1 cent each) and every rare bonus once.
             long expectedBase = g.Specs.Sum(s => s.BaseCreditsCents);
             long expectedRare = g.Specs.Where(s => s.Rare != V2Rare.None).Sum(s => g.World.RareDef(s.Rare).BonusCents);
-            long earned = g.Wallet.TotalEarnedCents - 50_000_000_00L;
+            long earned = g.Wallet.TotalEarnedCents - 50_000_000_00L - g.OverflowCreditsCents;
             Assert.That(earned, Is.LessThanOrEqualTo(expectedBase + expectedRare));
             Assert.That(earned, Is.GreaterThanOrEqualTo(expectedBase + expectedRare - g.Ledger.PartsBurned));
             Assert.That(g.Ledger.BurnedOriginals, Is.EqualTo(g.Specs.Length));
             Assert.That(g.Tank.ContentMilli, Is.GreaterThan(fuelBefore), "the furnace filled the tank; drones spent nothing");
+        }
+
+        [Test]
+        public void Drones_NeverWaitAtTheFurnace_TheWholeHoldIsProcessedOnArrival()
+        {
+            var g = new V2Game(SmallWorld(35UL));
+            var field = V2FieldLayout.Build(g.World, g.Specs, SmallField());
+            Fund(g);
+            for (int i = 0; i < 10; i++)
+            {
+                g.TryBuy("collector_count");
+                g.TryBuy("transporter_count");
+                g.TryBuy("collector_capacity");
+                g.TryBuy("transporter_capacity");
+            }
+
+            var fleet = new V2DroneFleet(g, field);
+            int delivering = 0;
+            long burnedBefore = 0;
+            for (int step = 0; step < 40000 && g.Endgame.State != V2EndState.Ready; step++)
+            {
+                fleet.Tick(0.5);
+                g.Advance(0.5);
+                foreach (var d in fleet.Collectors.Concat(fleet.Transporters))
+                {
+                    if (d.State == V2DroneState.Delivering)
+                    {
+                        delivering++;
+                    }
+                }
+
+                Assert.That(g.Ledger.BurnedOriginals, Is.GreaterThanOrEqualTo(burnedBefore));
+                burnedBefore = g.Ledger.BurnedOriginals;
+            }
+
+            Assert.That(delivering, Is.EqualTo(0), "Delivering is resolved inside the same tick: no drone ever stays at the furnace");
+            Assert.That(fleet.PiecesDelivered, Is.GreaterThan(0));
+            Assert.That(g.Ledger.UnburnedPieces(), Is.EqualTo(0), "everything collected; nothing lost or stuck");
+        }
+
+        [Test]
+        public void IdleDrones_BackOffWhenNothingIsInRange()
+        {
+            var g = new V2Game(SmallWorld(36UL, 1500));
+            var f = V2FieldLayout.Build(g.World, g.Specs, new V2FieldConfig { LengthM = 300f, WidthM = 40f, HeightM = 40f });
+            g.Wallet.TryAdd(10_000_000_00L);
+            g.TryBuy("collector_count");
+            var fleet = new V2DroneFleet(g, f);
+            // burn everything within the start radius by hand: afterwards the drone finds nothing
+            double r = g.Stats[V2Stat.CollectorRadiusM];
+            for (int id = 0; id < g.Ledger.OriginalCount; id++)
+            {
+                if (System.Math.Sqrt((double)f.X[id] * f.X[id] + f.Y[id] * f.Y[id] + f.Z[id] * f.Z[id]) <= r + 1)
+                {
+                    g.Ledger.TryPickUp(id, 1);
+                    g.Deliver(id, 1);
+                }
+            }
+
+            for (int i = 0; i < 600; i++)
+            {
+                fleet.Tick(1.0 / 60.0); // ten seconds at 60 FPS
+            }
+
+            Assert.That(fleet.Searches, Is.LessThan(40), "an idle drone searches about once per 0.75 s, not every frame (" + fleet.Searches + ")");
+            Assert.That(fleet.EmptySearches, Is.EqualTo(fleet.Searches));
+        }
+
+        [Test]
+        public void Buoys_PullDebrisIntoTheirHold_WithinRadius_AndTransportersEmptyThem()
+        {
+            var g = new V2Game(SmallWorld(37UL));
+            var f = V2FieldLayout.Build(g.World, g.Specs, SmallField());
+            g.Wallet.TryAdd(10_000_000_00L);
+            Assert.That(g.TryBuy("buoy_count"), Is.EqualTo(V2PurchaseResult.Ok));
+            var buoys = new V2BuoyField(g, f);
+            Assert.That(buoys.Unplaced, Is.EqualTo(1));
+            var b = buoys.Place(45f, 0f, 0f);
+            Assert.That(b, Is.Not.Null);
+            Assert.That(buoys.Place(10f, 0f, 0f), Is.Null, "only owned buoys can be placed");
+            var captured = new List<int>();
+            for (int i = 0; i < 600; i++)
+            {
+                buoys.Tick(0.1, captured);
+            }
+
+            Assert.That(b.Hold.Count, Is.GreaterThan(0));
+            Assert.That(b.HoldLiters, Is.LessThanOrEqualTo(buoys.CapacityLiters));
+            foreach (int p in b.Hold)
+            {
+                Assert.That(g.Ledger.StateOf(p), Is.EqualTo(V2PieceState.InContainer));
+                double dx = f.X[p] - 45f, dy = f.Y[p], dz = f.Z[p];
+                Assert.That(System.Math.Sqrt(dx * dx + dy * dy + dz * dz), Is.LessThanOrEqualTo(buoys.RadiusM + 0.01));
+            }
+
+            Assert.That(g.Ledger.BurnedOriginals, Is.EqualTo(0), "buoys never burn anything themselves");
+            int held = b.Hold.Count;
+            Assert.That(g.TryBuy("transporter_count"), Is.EqualTo(V2PurchaseResult.Ok));
+            var fleet = new V2DroneFleet(g, f, buoys);
+            for (int i = 0; i < 2000 && (b.Hold.Count > 0 || fleet.Transporters.Any(t => t.Load.Count > 0)); i++)
+            {
+                fleet.Tick(0.5);
+                g.Advance(0.5);
+            }
+
+            Assert.That(fleet.PiecesFromBuoys, Is.GreaterThanOrEqualTo(held));
+            Assert.That(g.Ledger.BurnedOriginals, Is.GreaterThanOrEqualTo(held), "emptied pieces were processed by the furnace");
+        }
+
+        [Test]
+        public void Buoys_PlayerTakesUpToFreeVolume_NothingLost_AndPlacementsRoundTrip()
+        {
+            var g = new V2Game(SmallWorld(38UL));
+            var f = V2FieldLayout.Build(g.World, g.Specs, SmallField());
+            g.Wallet.TryAdd(10_000_000_00L);
+            g.TryBuy("buoy_count");
+            g.TryBuy("buoy_count");
+            var buoys = new V2BuoyField(g, f);
+            var b = buoys.Place(30f, 5f, -5f);
+            for (int i = 0; i < 300; i++)
+            {
+                buoys.Tick(0.1);
+            }
+
+            int before = b.Hold.Count;
+            Assert.That(before, Is.GreaterThan(1));
+            var into = new List<int>();
+            int moved = buoys.TakeFrom(b, 1, 150, into);
+            int liters = into.Sum(p => g.Ledger.VolumeLitersOf(p));
+            Assert.That(liters, Is.LessThanOrEqualTo(150));
+            Assert.That(b.Hold.Count + moved, Is.EqualTo(before));
+            foreach (int p in into)
+            {
+                Assert.That(g.Ledger.StateOf(p), Is.EqualTo(V2PieceState.Carried));
+                Assert.That(g.Ledger.OwnerOf(p), Is.EqualTo(1));
+            }
+
+            var placements = buoys.ExportPlacements();
+            var again = new V2BuoyField(g, f);
+            again.ImportPlacements(placements);
+            Assert.That(again.Find(1).Placed, Is.True);
+            Assert.That(again.Find(1).X, Is.EqualTo(30f));
+            Assert.That(again.Unplaced, Is.EqualTo(1));
+
+            buoys.ReleaseAll();
+            Assert.That(b.Hold.Count, Is.EqualTo(0));
         }
 
         [Test]

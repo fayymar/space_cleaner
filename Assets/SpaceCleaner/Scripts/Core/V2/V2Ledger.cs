@@ -13,25 +13,23 @@ namespace SpaceCleaner.Core.V2
         Reserved = 1,
         Carried = 2,
         InContainer = 3,
-        InFurnaceQueue = 4,
+        // 4 was InFurnaceQueue until V2.1. Processing is instant now; the number stays unused so stored states keep their meaning.
         Burned = 5,
         /// <summary>The piece was cut; its value now lives in its parts.</summary>
         Split = 6,
     }
 
-    /// <summary>Furnace multipliers frozen at the moment a piece is accepted into the queue (later purchases do not touch it).</summary>
+    /// <summary>The furnace multiplier applied at the moment of delivery (processing is instant, so nothing is ever "in flight").</summary>
     public readonly struct V2FurnaceSnapshot
     {
         public readonly int CreditYieldBp;
-        public readonly int FuelYieldBp;
 
-        public V2FurnaceSnapshot(int creditYieldBp, int fuelYieldBp)
+        public V2FurnaceSnapshot(int creditYieldBp)
         {
             CreditYieldBp = creditYieldBp;
-            FuelYieldBp = fuelYieldBp;
         }
 
-        public static V2FurnaceSnapshot Base => new V2FurnaceSnapshot(V2Units.BasisPoints, V2Units.BasisPoints);
+        public static V2FurnaceSnapshot Base => new V2FurnaceSnapshot(V2Units.BasisPoints);
     }
 
     /// <summary>Result of burning one piece. All amounts are the amounts actually applied.</summary>
@@ -46,8 +44,11 @@ namespace SpaceCleaner.Core.V2
         public readonly bool CompletedOriginal;
         public readonly V2Rare Rare;
 
+        /// <summary>Credits paid for the fuel that did not fit into the full tank (fixed rate, the furnace yield is NOT applied).</summary>
+        public readonly long OverflowCreditsCents;
+
         public V2BurnReceipt(int piece, int originalId, long creditsCents, long rareBonusCents, long fuelProducedMilli,
-            long fuelAddedToTankMilli, bool completedOriginal, V2Rare rare)
+            long fuelAddedToTankMilli, bool completedOriginal, V2Rare rare, long overflowCreditsCents = 0)
         {
             Piece = piece;
             OriginalId = originalId;
@@ -57,9 +58,11 @@ namespace SpaceCleaner.Core.V2
             FuelAddedToTankMilli = fuelAddedToTankMilli;
             CompletedOriginal = completedOriginal;
             Rare = rare;
+            OverflowCreditsCents = overflowCreditsCents;
         }
 
-        public long TotalCreditsCents => CreditsCents + RareBonusCents;
+        public long FuelOverflowMilli => FuelProducedMilli - FuelAddedToTankMilli;
+        public long TotalCreditsCents => CreditsCents + RareBonusCents + OverflowCreditsCents;
     }
 
     /// <summary>Fuel tank for the trip home. Never spent; capacity is fixed at game start and is not purchasable.</summary>
@@ -82,6 +85,7 @@ namespace SpaceCleaner.Core.V2
         /// <summary>Produced fuel that exceeded the capacity. Never credited, never carried over.</summary>
         public long OverflowMilli { get; private set; }
         public bool IsFull => ContentMilli >= CapacityMilli;
+        public long RoomMilli => CapacityMilli - ContentMilli;
         public double Fraction => (double)ContentMilli / CapacityMilli;
 
         /// <summary>Adds produced fuel, clamped to the capacity. Returns the amount that fit.</summary>
@@ -120,6 +124,8 @@ namespace SpaceCleaner.Core.V2
         public long TotalEarnedCents { get; private set; }
         public long TotalSpentCents { get; private set; }
         public long WholeCredits => V2Units.CentsToCredits(CreditsCents);
+
+        public bool CanAdd(long cents) => cents >= 0 && SafeMath.TryAdd(CreditsCents, cents, out _) && SafeMath.TryAdd(TotalEarnedCents, cents, out _);
 
         public bool TryAdd(long cents)
         {
@@ -329,27 +335,6 @@ namespace SpaceCleaner.Core.V2
             return true;
         }
 
-        /// <summary>The furnace accepts a carried piece (from a hand, tool or the owner's container). Called by <see cref="V2Furnace"/>.</summary>
-        internal bool TryMarkQueued(int piece, int owner)
-        {
-            if (!IsValidPiece(piece) || StateOf(piece) != V2PieceState.Carried || _owner[piece] != owner)
-            {
-                return false;
-            }
-
-            _state[piece] = (byte)V2PieceState.InFurnaceQueue;
-            return true;
-        }
-
-        /// <summary>Undoes <see cref="TryMarkQueued"/> when the furnace queue turned out to be full.</summary>
-        internal void UnmarkQueued(int piece)
-        {
-            if (StateOf(piece) == V2PieceState.InFurnaceQueue)
-            {
-                _state[piece] = (byte)V2PieceState.Carried;
-            }
-        }
-
         /// <summary>The largest number of parts a piece can be cut into: every part must keep at least 1 cent, 1 milli-fuel and 1 liter.</summary>
         public int MaxParts(int piece)
         {
@@ -360,7 +345,7 @@ namespace SpaceCleaner.Core.V2
         /// <summary>
         /// Cuts an unqueued piece into <c>weights.Length</c> parts. Credits, fuel and volume are apportioned so the sum of the parts
         /// equals the parent exactly; the parent becomes <c>Split</c>. The original ID stays uncompleted until every part is burned.
-        /// The parts inherit the parent's state and owner. Fails (changing nothing) for queued, burned, already split or too small pieces.
+        /// The parts inherit the parent's state and owner. Fails (changing nothing) for burned, already split or too small pieces.
         /// </summary>
         public bool TryCut(int piece, long[] weights, out int[] parts)
         {
@@ -371,7 +356,7 @@ namespace SpaceCleaner.Core.V2
             }
 
             var s = StateOf(piece);
-            if (s == V2PieceState.InFurnaceQueue || s == V2PieceState.Burned || s == V2PieceState.Split)
+            if (s == V2PieceState.Burned || s == V2PieceState.Split)
             {
                 return false;
             }
@@ -414,36 +399,48 @@ namespace SpaceCleaner.Core.V2
         }
 
         /// <summary>
-        /// Burns a queued piece exactly once. credits = floor(base * creditYield); fuel = floor(base * fuelYield);
-        /// the rare bonus (fixed per type) is floor(bonus * creditYield) and is paid only with the burn of the last outstanding part.
-        /// A second call for the same piece, or a call for a piece in any other state, returns false and changes nothing.
+        /// Instantly burns a piece the owner holds (state Carried), exactly once, as ONE atomic transaction:
+        /// credits = floor(base * yield); fuel = the piece's base fuel (no multiplier exists for fuel); the rare bonus is
+        /// floor(bonus * yield) and is paid only with the last outstanding part of the original ID; fuel that does not fit into the
+        /// tank is converted to credits at <paramref name="overflowCentsPerFuelMilli"/> (yield NOT applied).
+        /// Every amount is computed and checked before anything changes; on any failure nothing changes and false is returned.
         /// </summary>
-        internal bool TryCompleteBurn(int piece, V2FurnaceSnapshot snapshot, V2FuelTank tank, out V2BurnReceipt receipt)
+        internal bool TryBurnHeld(int piece, int owner, V2FurnaceSnapshot snapshot, V2FuelTank tank, V2Wallet wallet,
+            long overflowCentsPerFuelMilli, out V2BurnReceipt receipt)
         {
             receipt = default;
-            if (!IsValidPiece(piece) || StateOf(piece) != V2PieceState.InFurnaceQueue)
+            if (!IsValidPiece(piece) || owner <= 0 || StateOf(piece) != V2PieceState.Carried || _owner[piece] != owner)
             {
                 return false;
             }
 
-            if (!V2Units.TryApplyBasisPoints(_credits[piece], snapshot.CreditYieldBp, out long credits)
-                || !V2Units.TryApplyBasisPoints(_fuel[piece], snapshot.FuelYieldBp, out long fuelProduced))
+            if (!V2Units.TryApplyBasisPoints(_credits[piece], snapshot.CreditYieldBp, out long credits))
             {
                 return false;
             }
 
+            long fuelProduced = _fuel[piece];
             int root = _root[piece];
             bool last = _outstanding[root] == 1;
             long rareBonus = 0;
-            if (last && _rare[piece] != V2Rare.None)
+            if (last && _rare[piece] != V2Rare.None
+                && !V2Units.TryApplyBasisPoints(_config.RareDef(_rare[piece]).BonusCents, snapshot.CreditYieldBp, out rareBonus))
             {
-                if (!V2Units.TryApplyBasisPoints(_config.RareDef(_rare[piece]).BonusCents, snapshot.CreditYieldBp, out rareBonus))
-                {
-                    return false;
-                }
+                return false;
             }
 
-            long fit = tank.Add(fuelProduced);
+            long fit = Math.Min(tank.RoomMilli, fuelProduced);
+            long overflow = fuelProduced - fit;
+            if (!SafeMath.TryMultiply(overflow, overflowCentsPerFuelMilli, out long overflowCredits)
+                || !SafeMath.TryAdd(credits, rareBonus, out long sum) || !SafeMath.TryAdd(sum, overflowCredits, out long total)
+                || !wallet.CanAdd(total))
+            {
+                return false;
+            }
+
+            // commit (nothing below can fail)
+            tank.Add(fuelProduced);
+            wallet.TryAdd(total);
             _state[piece] = (byte)V2PieceState.Burned;
             _owner[piece] = 0;
             _outstanding[root] -= 1;
@@ -455,7 +452,7 @@ namespace SpaceCleaner.Core.V2
                 BurnedOriginals++;
             }
 
-            receipt = new V2BurnReceipt(piece, root, credits, rareBonus, fuelProduced, fit, last, _rare[piece]);
+            receipt = new V2BurnReceipt(piece, root, credits, rareBonus, fuelProduced, fit, last, _rare[piece], overflowCredits);
             return true;
         }
 
@@ -463,7 +460,7 @@ namespace SpaceCleaner.Core.V2
 
         /// <summary>
         /// Captures a compact snapshot: a burned bitset for the original IDs plus full records for every original that was cut
-        /// and is still unfinished. Pieces in flight (reserved / carried / in a container / queued in the furnace) are stored as
+        /// and is still unfinished. Pieces in flight (reserved / carried / in a container or buoy) are stored as
         /// <c>InWorld</c>: nothing is lost or paid twice, the player simply has to pick them up again.
         /// </summary>
         public V2LedgerSnapshot ExportSnapshot()
@@ -538,7 +535,9 @@ namespace SpaceCleaner.Core.V2
             var recordsByRoot = new Dictionary<int, List<V2PieceRecord>>();
             foreach (var r in snap.Pieces)
             {
-                if (r.Root < 0 || r.Root >= _originalCount || r.CreditsCents < 1 || r.FuelMilli < 1 || r.VolumeLiters < 1 || r.State > (byte)V2PieceState.Split)
+                // Export only ever writes InWorld, Burned or Split (pieces in flight are stored as InWorld).
+                bool knownState = r.State == (byte)V2PieceState.InWorld || r.State == (byte)V2PieceState.Burned || r.State == (byte)V2PieceState.Split;
+                if (r.Root < 0 || r.Root >= _originalCount || r.CreditsCents < 1 || r.FuelMilli < 1 || r.VolumeLiters < 1 || !knownState)
                 {
                     return false;
                 }

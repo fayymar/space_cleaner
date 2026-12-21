@@ -11,8 +11,8 @@ namespace SpaceCleaner.Gameplay.V2
     {
         private static readonly V2SimConfig Sim = new V2SimConfig();
 
-        /// <summary>Rare count of a new run (M1 proposal: 500; owner decision pending, see docs/V2_ECONOMY.md).</summary>
-        public const int RareCount = 500;
+        /// <summary>Rare count of a new run: owner decision 21.12.2026, exactly 750 (one source: the Core world config).</summary>
+        public const int RareCount = V2WorldConfig.DefaultRareCount;
 
         public const float AimRange = 40f;
         public const float InteractRange = 3.2f;

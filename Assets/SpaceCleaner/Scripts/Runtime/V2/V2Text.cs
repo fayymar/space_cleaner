@@ -26,7 +26,8 @@ namespace SpaceCleaner.Gameplay.V2
         public static string ContainerFar => T("далеко", "out of reach");
         public static string PerMinute => T("/мин", "/min");
         public static string IdsPerMinute => T("объектов/мин", "objects/min");
-        public static string FurnaceQueue => T("Очередь печи", "Furnace queue");
+        public static string FurnaceYield => T("Доходность печи", "Furnace yield");
+        public static string Buoys => T("Буи", "Buoys");
         public static string Drones => T("Дроны", "Drones");
         public static string ToShip => T("Корабль", "Ship");
         public static string ToFurnace => T("Печь", "Furnace");
@@ -39,6 +40,7 @@ namespace SpaceCleaner.Gameplay.V2
                 case V2Tool.Hands: return T("Робо-рука", "Robo Hand");
                 case V2Tool.Magnet: return T("Магнит", "Magnet");
                 case V2Tool.Cutter: return T("Резак", "Cutter");
+                case V2Tool.Buoy: return T("Магнитный буй", "Magnetic buoy");
                 default: return T("Грависборщик", "Gravity collector");
             }
         }
@@ -74,19 +76,23 @@ namespace SpaceCleaner.Gameplay.V2
         public static string TooFar => T("Слишком далеко для руки", "Too far for the hand");
         public static string CutPrompt => T("[ЛКМ] — разрезать", "[LMB] — cut");
         public static string FurnaceUnload(int n) => T("[E] Выгрузить в печь (" + n + " шт.)", "[E] Unload into the furnace (" + n + ")");
-        public static string FurnaceEmptyHands(int queue) => queue > 0 ? T("Печь работает: " + queue + " в очереди", "Furnace busy: " + queue + " queued") : T("Печь: принесите мусор", "Furnace: bring junk");
+        public static string FurnaceEmptyHands => T("Печь: принесите мусор — переработка мгновенная", "Furnace: bring junk — processing is instant");
+        public static string BuoyPlacePrompt(int unplaced) => unplaced > 0 ? T("[ЛКМ] — поставить буй (свободно: " + unplaced + ")", "[LMB] — place a buoy (" + unplaced + " left)") : T("[ЛКМ] — переставить дальний буй сюда", "[LMB] — move the farthest buoy here");
+        public static string BuoyPrompt(int index, int pieces, int liters, int cap) => T("[E] Буй " + index + ": забрать " + pieces + " шт. (" + N(liters) + " / " + N(cap) + " л)", "[E] Buoy " + index + ": take " + pieces + " (" + N(liters) + " / " + N(cap) + " L)");
         public static string TerminalShop => T("[E] Терминал: магазин", "[E] Terminal: shop");
         public static string TerminalReady => T("[E] Терминал: ВЕРНУТЬСЯ ДОМОЙ", "[E] Terminal: RETURN HOME");
 
         // ---- messages
         public static string Welcome => T("Свалку нужно очистить полностью, а бак — заполнить. Выйдите через шлюз, соберите мусор рукой [ЛКМ] и выгрузите его в печь снаружи корабля [E].",
             "Clear the whole junkyard and fill the tank. Leave through the airlock, collect junk with the hand [LMB] and unload it into the furnace outside the ship [E].");
-        public static string SaveRefused => T("Сохранение V2 не подошло — начата новая игра (файл не изменён)", "The V2 save could not be used — a new run started (the file is untouched)");
+        public static string SaveRefused => T("Сохранение V2 не подошло — начата новая игра (копия старого файла сохранена рядом)", "The V2 save could not be used — a new run started (a copy of the old file was kept)");
         public static string OxygenLow => T("Кислород на исходе — возвращайтесь в корабль", "Oxygen low — return to the ship");
         public static string Died => T("Кислород кончился. Груз скафандра остался в свалке.", "Out of oxygen. The suit cargo drifted back into the junkyard.");
         public static string CargoFull => T("Груз полон — выгрузите его в печь", "Cargo full — unload it at the furnace");
         public static string GravityFull => T("Гравиконтейнер полон — выгрузите его в печь", "Gravity container full — unload it at the furnace");
-        public static string FurnaceFull => T("Приёмник печи заполнен — остаток у вас", "The furnace intake is full — the rest stays with you");
+        public static string TankFull => T("Топливный бак полон! Излишки топлива теперь превращаются в кредиты.", "The fuel tank is full! Surplus fuel now turns into credits.");
+        public static string BuoyPlaced(int index) => T("Буй " + index + " установлен: он сам притягивает мусор в свой трюм", "Buoy " + index + " placed: it pulls junk into its hold by itself");
+        public static string RaresBurned(int count, long bonusCents) => T("Редкие находки: " + count + " шт. +" + Credits(bonusCents) + " кр", "Rare finds: " + count + " +" + Credits(bonusCents) + " cr");
         public static string CutterTooSmall => T("Эту деталь уже не разрезать", "This piece cannot be cut any further");
         public static string CutterTooBig(int max) => T("Слишком крупно для резака (до " + N(max) + " л). Рука справится медленно.", "Too big for the cutter (up to " + N(max) + " L). The hand can do it slowly.");
         public static string ReadyToLaunch => T("Свалка очищена и бак полон! Терминал корабля: «Вернуться домой».", "The junkyard is clear and the tank is full! Ship terminal: \"Return home\".");
@@ -139,9 +145,10 @@ namespace SpaceCleaner.Gameplay.V2
                 case V2Stat.ContainerCapacityL: return T("объём " + N((long)v) + " л", "volume " + N((long)v) + " L");
                 case V2Stat.CompressorRatio: return T("сжатие ×" + v.ToString("0.0"), "compression ×" + v.ToString("0.0"));
                 case V2Stat.FurnaceCreditBp: return T("доходность ×" + (v / 10000.0).ToString("0.00") + " (и редкий бонус)", "yield ×" + (v / 10000.0).ToString("0.00") + " (incl. rare bonus)");
-                case V2Stat.FurnaceFuelBp: return T("топливо ×" + (v / 10000.0).ToString("0.00"), "fuel ×" + (v / 10000.0).ToString("0.00"));
-                case V2Stat.FurnaceLps: return T("переработка " + N((long)v) + " л/с", "processing " + N((long)v) + " L/s");
-                case V2Stat.FurnaceQueueL: return T("приёмник " + N((long)v) + " л", "intake " + N((long)v) + " L");
+                case V2Stat.BuoyCount: return T("буёв: " + v.ToString("0"), "buoys: " + v.ToString("0"));
+                case V2Stat.BuoyRadiusM: return T("радиус " + v.ToString("0") + " м", "radius " + v.ToString("0") + " m");
+                case V2Stat.BuoyRateLps: return T("притяжение " + N((long)v) + " л/с", "pull " + N((long)v) + " L/s");
+                case V2Stat.BuoyCapacityL: return T("трюм " + N((long)v) + " л", "hold " + N((long)v) + " L");
                 case V2Stat.CollectorCount: return T("сборщиков: " + v.ToString("0"), "collectors: " + v.ToString("0"));
                 case V2Stat.TransporterCount: return T("транспортировщиков: " + v.ToString("0"), "transporters: " + v.ToString("0"));
                 case V2Stat.DismantlerCount: return T("демонтажников: " + v.ToString("0"), "dismantlers: " + v.ToString("0"));
@@ -166,6 +173,12 @@ namespace SpaceCleaner.Gameplay.V2
         public static string RareFound => T("Редких находок сожжено", "Rare finds burned");
         public static string Purchases => T("Покупок", "Purchases");
         public static string ManualShare => T("Вручную / автоматикой", "Manual / automated");
+        public static string OverflowIncome => T("Кредиты за излишки топлива", "Credits from surplus fuel");
+        public static string RareIncome => T("Бонусы редких находок", "Rare find bonuses");
+        public static string DroneCount => T("Дронов", "Drones");
+        public static string ShopNow => T("сейчас", "now");
+        public static string ShopNext => T("после покупки", "after purchase");
+        public static string NeedCredits(long cents) => T("Не хватает " + Credits(cents) + " кр", "Need " + Credits(cents) + " more cr");
 
         public static string Duration(double seconds)
         {
@@ -181,7 +194,8 @@ namespace SpaceCleaner.Gameplay.V2
             sb.AppendLine("play_seconds=" + r.PlaySeconds.ToString("0"));
             sb.AppendLine("ids_burned=" + r.IdsBurned + " rare_burned=" + r.RareBurned);
             sb.AppendLine("credits_earned=" + V2Units.CentsToCredits(r.CreditsEarnedCents));
-            sb.AppendLine("fuel_produced_milli=" + r.FuelProducedMilli + " overflow_milli=" + r.FuelOverflowMilli);
+            sb.AppendLine("fuel_produced_milli=" + r.FuelProducedMilli + " overflow_milli=" + r.FuelOverflowMilli + " overflow_credits=" + V2Units.CentsToCredits(r.OverflowCreditsCents));
+            sb.AppendLine("rare_bonus_credits=" + V2Units.CentsToCredits(r.RareBonusCents));
             sb.AppendLine("purchases=" + r.Purchases);
             sb.AppendLine("manual_ids=" + root.ManualOriginalsBurned + " automated_ids=" + root.AutomatedOriginalsBurned);
             return sb.ToString();

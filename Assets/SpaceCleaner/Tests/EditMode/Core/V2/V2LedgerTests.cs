@@ -5,7 +5,10 @@ using SpaceCleaner.Core.V2;
 
 namespace SpaceCleaner.Tests.Core.V2
 {
-    /// <summary>M3: exactly-once credits and fuel, conservation under cutting, one rare bonus per original ID.</summary>
+    /// <summary>
+    /// M3 + V2.1: exactly-once credits and fuel at instant delivery, conservation under cutting, one rare bonus per original ID,
+    /// overflow fuel converted to credits at a fixed rate, atomic transactions.
+    /// </summary>
     public sealed class V2LedgerTests
     {
         private sealed class Rig
@@ -19,36 +22,40 @@ namespace SpaceCleaner.Tests.Core.V2
             public V2Furnace Furnace;
             public readonly List<V2BurnReceipt> Receipts = new List<V2BurnReceipt>();
 
-            public Rig(ulong seed = 3UL, int rare = 500, bool fastFurnace = true)
+            public Rig(ulong seed = 3UL, int rare = V2WorldConfig.DefaultRareCount, long overflowRate = V2WorldConfig.DefaultOverflowCentsPerFuelMilli)
             {
                 Config = V2WorldConfig.Default(seed, rare);
+                Config.OverflowCentsPerFuelMilli = overflowRate;
                 World = V2WorldGenerator.Generate(Config);
                 Ledger = new V2Ledger(World, Config);
                 Tank = new V2FuelTank(Config.ResolveFuelTankCapacityMilli());
                 Wallet = new V2Wallet();
                 Stats = new V2FurnaceStats();
-                if (fastFurnace)
-                {
-                    Stats.LitersPerSecond = 1e9;
-                    Stats.SecondsPerPiece = 0.0;
-                    Stats.QueueCapacityLiters = int.MaxValue / 2;
-                }
-
-                Furnace = new V2Furnace(Ledger, Tank, Wallet, Stats);
+                Furnace = new V2Furnace(Ledger, Tank, Wallet, Stats, Config.OverflowCentsPerFuelMilli);
             }
 
+            /// <summary>Hand the piece to the furnace (picked up first when it is still in the field).</summary>
             public bool Deliver(int piece, int owner = 1)
             {
-                return Ledger.TryPickUp(piece, owner) && Furnace.TryEnqueue(piece, owner);
+                if (Ledger.StateOf(piece) == V2PieceState.InWorld && !Ledger.TryPickUp(piece, owner))
+                {
+                    return false;
+                }
+
+                if (!Furnace.TryDeliver(piece, owner, out var r))
+                {
+                    return false;
+                }
+
+                Receipts.Add(r);
+                return true;
             }
 
-            public void Run(double seconds = 1.0) => Furnace.Advance(seconds, Receipts);
-
-            public int FindRare(V2Rare type)
+            public int FindRare(V2Rare type, int skip = 0)
             {
                 for (int i = 0; i < World.Length; i++)
                 {
-                    if (World[i].Rare == type)
+                    if (World[i].Rare == type && skip-- <= 0)
                     {
                         return i;
                     }
@@ -72,48 +79,40 @@ namespace SpaceCleaner.Tests.Core.V2
         }
 
         [Test]
-        public void Burning_PaysCreditsAndFuel_ExactlyOnce()
+        public void Delivery_PaysCreditsAndFuel_Instantly_ExactlyOnce()
         {
             var rig = new Rig();
             int id = rig.FindCategory(V2Category.Electronics);
             long credits = rig.World[id].BaseCreditsCents;
             long fuel = rig.World[id].BaseFuelMilli;
             Assert.That(rig.Deliver(id), Is.True);
-            Assert.That(rig.Deliver(id), Is.False, "a queued piece cannot be delivered again");
-            rig.Run();
-            Assert.That(rig.Wallet.CreditsCents, Is.EqualTo(credits));
+            Assert.That(rig.Wallet.CreditsCents, Is.EqualTo(credits), "paid in the same call, no waiting");
             Assert.That(rig.Tank.ContentMilli, Is.EqualTo(fuel));
             Assert.That(rig.Ledger.StateOf(id), Is.EqualTo(V2PieceState.Burned));
+            Assert.That(rig.Ledger.BurnedOriginals, Is.EqualTo(1), "progress updated at once");
+            Assert.That(rig.Deliver(id), Is.False, "a burned piece cannot be delivered again");
             Assert.That(rig.Ledger.TryPickUp(id, 1), Is.False, "burned is absorbing");
-            Assert.That(rig.Furnace.TryEnqueue(id, 1), Is.False);
-            rig.Run();
+            Assert.That(rig.Furnace.TryDeliver(id, 1, out _), Is.False);
             Assert.That(rig.Wallet.CreditsCents, Is.EqualTo(credits), "no second payment");
             Assert.That(rig.Tank.ContentMilli, Is.EqualTo(fuel));
-            Assert.That(rig.Ledger.BurnedOriginals, Is.EqualTo(1));
         }
 
         [Test]
-        public void YieldMultipliers_ApplyToCredits_AndFuelYieldOnlyToFuel()
+        public void Yield_ScalesCredits_NeverFuel()
         {
             var rig = new Rig();
             rig.Stats.CreditYieldBp = 13000;
-            rig.Stats.FuelYieldBp = 10000;
             int id = rig.FindCategory(V2Category.TechModules);
             long c = rig.World[id].BaseCreditsCents;
             long f = rig.World[id].BaseFuelMilli;
             rig.Deliver(id);
-            rig.Run();
             Assert.That(rig.Wallet.CreditsCents, Is.EqualTo(V2Units.ApplyBasisPoints(c, 13000)));
             Assert.That(rig.Tank.TotalProducedMilli, Is.EqualTo(f), "credit yield does not touch fuel");
 
             int id2 = rig.FindCategory(V2Category.TechModules, 1);
-            rig.Stats.CreditYieldBp = 10000;
-            rig.Stats.FuelYieldBp = 15000;
-            long before = rig.Wallet.CreditsCents;
+            rig.Stats.CreditYieldBp = 60000;
             rig.Deliver(id2);
-            rig.Run();
-            Assert.That(rig.Wallet.CreditsCents - before, Is.EqualTo(rig.World[id2].BaseCreditsCents), "fuel yield does not touch credits");
-            Assert.That(rig.Tank.TotalProducedMilli - f, Is.EqualTo(V2Units.ApplyBasisPoints(rig.World[id2].BaseFuelMilli, 15000)));
+            Assert.That(rig.Tank.TotalProducedMilli - f, Is.EqualTo(rig.World[id2].BaseFuelMilli), "fuel is the base fuel at any yield level");
         }
 
         [Test]
@@ -127,10 +126,10 @@ namespace SpaceCleaner.Tests.Core.V2
                 Assert.That(id, Is.GreaterThanOrEqualTo(0), type.ToString());
                 long before = rig.Wallet.CreditsCents;
                 rig.Deliver(id);
-                rig.Run();
                 long expected = V2Units.ApplyBasisPoints(rig.World[id].BaseCreditsCents, 12000)
                                 + V2Units.ApplyBasisPoints(rig.Config.RareDef(type).BonusCents, 12000);
                 Assert.That(rig.Wallet.CreditsCents - before, Is.EqualTo(expected), type.ToString());
+                Assert.That(rig.Receipts[rig.Receipts.Count - 1].RareBonusCents, Is.GreaterThan(0));
             }
 
             Assert.That(rig.Furnace.TotalRareBonusPaidCents, Is.GreaterThan(0));
@@ -165,17 +164,16 @@ namespace SpaceCleaner.Tests.Core.V2
 
             for (int i = 0; i < parts.Length; i++)
             {
-                Assert.That(rig.Furnace.TryEnqueue(parts[i], 1), Is.True);
-                rig.Run();
+                Assert.That(rig.Deliver(parts[i]), Is.True);
                 bool last = i == parts.Length - 1;
-                Assert.That(rig.Ledger.IsOriginalComplete(id), Is.EqualTo(last));
+                Assert.That(rig.Ledger.IsOriginalComplete(id), Is.EqualTo(last), "an original counts only when every fragment is processed");
                 Assert.That(rig.Receipts[rig.Receipts.Count - 1].RareBonusCents > 0, Is.EqualTo(last));
+                Assert.That(rig.Ledger.BurnedOriginals, Is.EqualTo(last ? 1 : 0));
             }
 
             long bonus = rig.Config.RareDef(V2Rare.ComputeModule).BonusCents;
             Assert.That(rig.Wallet.CreditsCents, Is.EqualTo(baseC + bonus), "unmultiplied total equals base + one bonus");
-            Assert.That(rig.Tank.TotalProducedMilli, Is.EqualTo(baseF));
-            Assert.That(rig.Ledger.BurnedOriginals, Is.EqualTo(1));
+            Assert.That(rig.Tank.TotalProducedMilli, Is.EqualTo(baseF), "fuel is conserved by cutting");
         }
 
         [Test]
@@ -189,8 +187,8 @@ namespace SpaceCleaner.Tests.Core.V2
             Assert.That(rig.Ledger.TryCut(id, new long[] { 1, 1 }, out _), Is.False, "a split parent cannot be cut again");
             Assert.That(rig.Ledger.TryCut(first[0], new long[] { 1, 2, 3 }, out int[] second), Is.True);
             Assert.That(rig.Ledger.OutstandingParts(id), Is.EqualTo(4));
-            Assert.That(rig.Furnace.TryEnqueue(second[0], 1), Is.True);
-            Assert.That(rig.Ledger.TryCut(second[0], new long[] { 1, 1 }, out _), Is.False, "queued pieces cannot be cut");
+            Assert.That(rig.Deliver(second[0]), Is.True);
+            Assert.That(rig.Ledger.TryCut(second[0], new long[] { 1, 1 }, out _), Is.False, "burned pieces cannot be cut");
 
             int tiny = rig.FindCategory(V2Category.SmallDebris);
             Assert.That(rig.Ledger.TryCut(tiny, new long[100], out _), Is.False, "too many parts for a tiny piece");
@@ -204,7 +202,7 @@ namespace SpaceCleaner.Tests.Core.V2
             {
                 var split = new Rig((ulong)(trial + 1), 100);
                 var whole = new Rig((ulong)(trial + 1), 100);
-                int bp = rng.Range(10000, 30000);
+                int bp = rng.Range(10000, 60001);
                 split.Stats.CreditYieldBp = bp;
                 whole.Stats.CreditYieldBp = bp;
                 int id = rng.Range(0, 100000);
@@ -224,54 +222,65 @@ namespace SpaceCleaner.Tests.Core.V2
                 Assert.That(split.Ledger.TryCut(id, w, out int[] parts), Is.True);
                 foreach (int p in parts)
                 {
-                    Assert.That(split.Furnace.TryEnqueue(p, 1), Is.True);
+                    Assert.That(split.Deliver(p), Is.True);
                 }
 
-                split.Run();
                 whole.Deliver(id);
-                whole.Run();
                 Assert.That(split.Wallet.CreditsCents, Is.LessThanOrEqualTo(whole.Wallet.CreditsCents));
                 Assert.That(whole.Wallet.CreditsCents - split.Wallet.CreditsCents, Is.LessThan(k + 1), "rounding loss is below one cent per part");
+                Assert.That(split.Tank.TotalProducedMilli, Is.EqualTo(whole.Tank.TotalProducedMilli), "fuel is exactly conserved");
             }
         }
 
         [Test]
-        public void PurchaseAfterEnqueue_DoesNotChangeTheQueuedReward_PurchaseBetweenPartsOnlyAffectsLaterParts()
+        public void PurchaseBetweenParts_OnlyAffectsLaterParts()
         {
-            var rig = new Rig(3UL, 500, fastFurnace: false);
-            rig.Stats.LitersPerSecond = 1.0;
-            rig.Stats.SecondsPerPiece = 100.0;
+            var rig = new Rig();
             int id = rig.FindCategory(V2Category.Electronics);
-            long baseC = rig.World[id].BaseCreditsCents;
             rig.Ledger.TryPickUp(id, 1);
             rig.Ledger.TryCut(id, new long[] { 1, 1 }, out int[] parts);
-            Assert.That(rig.Furnace.TryEnqueue(parts[0], 1), Is.True);
-            rig.Stats.CreditYieldBp = 20000; // bought while the first part waits in the queue
-            Assert.That(rig.Furnace.TryEnqueue(parts[1], 1), Is.True);
-            rig.Run(10000);
+            Assert.That(rig.Deliver(parts[0]), Is.True);
+            rig.Stats.CreditYieldBp = 20000; // bought between the two deliveries
+            Assert.That(rig.Deliver(parts[1]), Is.True);
             long first = V2Units.ApplyBasisPoints(rig.Ledger.BaseCreditsOf(parts[0]), 10000);
             long second = V2Units.ApplyBasisPoints(rig.Ledger.BaseCreditsOf(parts[1]), 20000);
             Assert.That(rig.Wallet.CreditsCents, Is.EqualTo(first + second));
-            Assert.That(rig.Wallet.CreditsCents, Is.GreaterThan(baseC));
         }
 
         [Test]
-        public void FullQueue_RefusesWithoutLoss_AndLaterAcceptsTheSamePiece()
+        public void Delivery_DoesNotDependOnBatchSize_HugeBatchIsAcceptedInOneCall()
         {
-            var rig = new Rig(3UL, 500, fastFurnace: false);
-            rig.Stats.QueueCapacityLiters = 300;
-            rig.Stats.SecondsPerPiece = 1.0;
-            rig.Stats.LitersPerSecond = 1000.0;
+            var rig = new Rig();
+            var batch = new List<int>();
+            long liters = 0;
+            for (int i = 0; i < 5000; i++)
+            {
+                Assert.That(rig.Ledger.TryPickUp(i, 3), Is.True);
+                batch.Add(i);
+                liters += rig.World[i].VolumeLiters;
+            }
+
+            Assert.That(liters, Is.GreaterThan(100_000), "far beyond any old intake capacity");
+            var rejected = new List<int>();
+            Assert.That(rig.Furnace.DeliverAll(batch, 3, rig.Receipts, rejected), Is.EqualTo(5000));
+            Assert.That(rejected, Is.Empty);
+            Assert.That(rig.Ledger.BurnedOriginals, Is.EqualTo(5000));
+        }
+
+        [Test]
+        public void Delivery_RefusesPiecesTheCallerDoesNotHold_WithoutSideEffects()
+        {
+            var rig = new Rig();
             int a = rig.FindCategory(V2Category.TechModules, 0);
             int b = rig.FindCategory(V2Category.TechModules, 1);
-            int c = rig.FindCategory(V2Category.TechModules, 2);
-            Assert.That(rig.Deliver(a), Is.True);
-            Assert.That(rig.Ledger.TryPickUp(b, 1), Is.True);
-            Assert.That(rig.Furnace.TryEnqueue(b, 1), Is.False, "over capacity (350+ liters each)");
-            Assert.That(rig.Ledger.StateOf(b), Is.EqualTo(V2PieceState.Carried), "the refused piece stays with the player");
-            rig.Run(5);
-            Assert.That(rig.Furnace.TryEnqueue(b, 1), Is.True, "accepted once there is room");
-            Assert.That(rig.Furnace.TryEnqueue(c, 1), Is.False, "unheld piece is refused");
+            Assert.That(rig.Furnace.TryDeliver(a, 1, out _), Is.False, "a piece in the field is not delivered");
+            Assert.That(rig.Ledger.TryPickUp(b, 2), Is.True);
+            Assert.That(rig.Furnace.TryDeliver(b, 1, out _), Is.False, "someone else's piece");
+            Assert.That(rig.Ledger.StateOf(b), Is.EqualTo(V2PieceState.Carried));
+            Assert.That(rig.Wallet.CreditsCents, Is.EqualTo(0));
+            Assert.That(rig.Tank.TotalProducedMilli, Is.EqualTo(0));
+            Assert.That(rig.Furnace.TryDeliver(-1, 1, out _), Is.False);
+            Assert.That(rig.Furnace.TryDeliver(1_000_000, 1, out _), Is.False);
         }
 
         [Test]
@@ -288,57 +297,89 @@ namespace SpaceCleaner.Tests.Core.V2
             Assert.That(rig.Ledger.TryStoreInContainer(id, 8, 3), Is.True);
             Assert.That(rig.Ledger.TryTakeFromContainer(id, 4, 9), Is.False, "wrong container");
             Assert.That(rig.Ledger.TryTakeFromContainer(id, 3, 9), Is.True);
-            Assert.That(rig.Furnace.TryEnqueue(id, 8), Is.False, "previous owner no longer holds it");
-            Assert.That(rig.Furnace.TryEnqueue(id, 9), Is.True);
+            Assert.That(rig.Furnace.TryDeliver(id, 8, out _), Is.False, "previous owner no longer holds it");
+            Assert.That(rig.Furnace.TryDeliver(id, 9, out _), Is.True);
         }
 
         [Test]
-        public void Tank_ClampsToCapacity_OverflowIsNeverCredited_AndNeverBlocksBurning()
+        public void FullTank_OverflowIsConvertedAtTheFixedRate_WithoutYield_AndBurningContinues()
         {
             var rig = new Rig();
-            rig.Stats.FuelYieldBp = 40000;
+            rig.Stats.CreditYieldBp = 40000;
             long capacity = rig.Tank.CapacityMilli;
-            int burned = 0;
-            for (int i = 0; i < rig.World.Length && !rig.Tank.IsFull; i++)
+            int i = 0;
+            for (; i < rig.World.Length && !rig.Tank.IsFull; i++)
             {
                 rig.Deliver(i);
-                rig.Run();
-                burned++;
             }
 
             Assert.That(rig.Tank.IsFull, Is.True);
             Assert.That(rig.Tank.ContentMilli, Is.EqualTo(capacity));
+            var crossing = rig.Receipts[rig.Receipts.Count - 1];
+            Assert.That(crossing.OverflowCreditsCents, Is.EqualTo(crossing.FuelOverflowMilli * rig.Config.OverflowCentsPerFuelMilli),
+                "the piece that filled the tank converts exactly its own surplus");
+
+            int next = i;
+            while (rig.World[next].Rare != V2Rare.None)
+            {
+                next++;
+            }
+
             long credits = rig.Wallet.CreditsCents;
-            int next = burned;
             Assert.That(rig.Deliver(next), Is.True);
-            rig.Run();
+            long fuel = rig.World[next].BaseFuelMilli;
+            long expected = V2Units.ApplyBasisPoints(rig.World[next].BaseCreditsCents, 40000) + fuel * rig.Config.OverflowCentsPerFuelMilli;
+            Assert.That(rig.Wallet.CreditsCents - credits, Is.EqualTo(expected), "yield applies to credits, the overflow rate is flat");
             Assert.That(rig.Tank.ContentMilli, Is.EqualTo(capacity));
-            Assert.That(rig.Tank.OverflowMilli, Is.GreaterThan(0));
-            Assert.That(rig.Wallet.CreditsCents, Is.GreaterThan(credits), "burning still pays credits with a full tank");
             Assert.That(rig.Tank.TotalProducedMilli, Is.EqualTo(rig.Tank.ContentMilli + rig.Tank.OverflowMilli));
+            Assert.That(rig.Furnace.TotalOverflowCreditsCents, Is.EqualTo(rig.Tank.OverflowMilli * rig.Config.OverflowCentsPerFuelMilli));
         }
 
         [Test]
-        public void BurningEveryOriginal_PaysExactlyTheBaseBudgetPlusRareBonuses_AndFillsTheTankWithoutUpgrades()
+        public void Overflow_WithZeroRate_PaysNothingExtra_AndNegativeRateIsInvalid()
         {
-            var rig = new Rig(5UL, 500);
+            var rig = new Rig(3UL, V2WorldConfig.DefaultRareCount, 0);
+            for (int i = 0; i < rig.World.Length && !rig.Tank.IsFull; i++)
+            {
+                rig.Deliver(i);
+            }
+
+            Assert.That(rig.Furnace.TotalOverflowCreditsCents, Is.EqualTo(0));
+            var bad = V2WorldConfig.Default(1UL);
+            bad.OverflowCentsPerFuelMilli = -1;
+            Assert.That(bad.Validate(), Is.Not.Empty);
+        }
+
+        [Test]
+        public void WalletOverflow_RefusesTheWholeTransaction_PieceStaysHeld()
+        {
+            var rig = new Rig();
+            Assert.That(rig.Wallet.TryAdd(long.MaxValue - 10), Is.True);
+            int id = rig.FindCategory(V2Category.LargeWreckage);
+            Assert.That(rig.Ledger.TryPickUp(id, 1), Is.True);
+            long tank = rig.Tank.TotalProducedMilli;
+            Assert.That(rig.Furnace.TryDeliver(id, 1, out _), Is.False);
+            Assert.That(rig.Ledger.StateOf(id), Is.EqualTo(V2PieceState.Carried), "atomic: nothing burned");
+            Assert.That(rig.Tank.TotalProducedMilli, Is.EqualTo(tank), "atomic: no fuel");
+            Assert.That(rig.Ledger.BurnedOriginals, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void BurningEveryOriginal_PaysBasePlusRaresPlusOverflow_AndFillsTheTank()
+        {
+            var rig = new Rig(5UL);
             for (int i = 0; i < rig.World.Length; i++)
             {
                 Assert.That(rig.Deliver(i), Is.True);
-                if (i % 500 == 0)
-                {
-                    rig.Run();
-                }
             }
 
-            rig.Run();
             var s = V2WorldGenerator.Summarize(rig.World, rig.Config);
             Assert.That(rig.Ledger.BurnedOriginals, Is.EqualTo(100000));
             Assert.That(rig.Ledger.UnburnedPieces(), Is.EqualTo(0));
-            Assert.That(rig.Wallet.CreditsCents, Is.EqualTo(s.TotalCreditsCents + s.TotalRareBonusCents));
             Assert.That(rig.Tank.TotalProducedMilli, Is.EqualTo(s.TotalFuelMilli));
-            Assert.That(rig.Tank.IsFull, Is.True, "zero fuel upgrades still fill the tank by 100%");
-            Assert.That(rig.Furnace.QueueLength, Is.EqualTo(0));
+            Assert.That(rig.Tank.IsFull, Is.True, "the whole field always fills the tank (no fuel upgrades exist)");
+            long overflowCredits = (s.TotalFuelMilli - rig.Tank.CapacityMilli) * rig.Config.OverflowCentsPerFuelMilli;
+            Assert.That(rig.Wallet.CreditsCents, Is.EqualTo(s.TotalCreditsCents + s.TotalRareBonusCents + overflowCredits));
         }
     }
 }

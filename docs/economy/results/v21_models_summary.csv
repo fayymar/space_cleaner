@@ -1,0 +1,5 @@
+model,scale,runs,finished_pct,finish_p10,finish_med,finish_p90,in_4_6h_pct,first_buy_med,first_drone_p10,first_drone_med,first_drone_p90,drone_45_60_pct,auto_last_hour_med,auto_last_quarter_med,last_buy_progress_med,last_buy_min_med,wallet_end_med,earned_med,rare_share_med,overflow_cr_med,wasteful_finish_med,novice_finish_med,efficient_finish_med
+A,1.000,315,100.0,134.9,189.2,236.4,5.7,4.3,37.9,38.2,53.7,45.7,0.960,0.979,98.5,237.5,469872,28399820,0.094,145642,366.5,430.3,133.6
+B,1.000,315,100.0,208.5,267.5,297.7,85.7,3.8,32.4,58.2,58.5,80.0,0.887,0.943,97.2,296.9,825843,29308770,0.099,145745,382.8,403.2,207.3
+C,1.000,315,100.0,187.7,273.8,294.8,85.7,3.6,24.3,24.3,74.6,0.0,0.889,0.942,91.6,268.7,2399385,25995828,0.090,145721,375.9,393.0,186.4
+S,1.000,315,100.0,208.0,266.7,297.1,85.7,3.8,32.4,58.2,58.5,80.0,0.888,0.945,98.9,296.3,330249,29308948,0.099,145741,382.0,402.3,206.8

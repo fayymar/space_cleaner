@@ -19,6 +19,12 @@ namespace SpaceCleaner.Core.V2
 
         public static V2FieldConfig Default() => new V2FieldConfig();
 
+        /// <summary>
+        /// Upper bound of the distance from the ship (the origin) to any point of the field, for ANY seed:
+        /// placement never leaves the box [0, L] x [-W/2, W/2] x [-H/2, H/2]. The largest drone radius must reach it.
+        /// </summary>
+        public double MaxDistanceFromShipM => Math.Sqrt((double)LengthM * LengthM + WidthM * WidthM / 4.0 + HeightM * HeightM / 4.0);
+
         public IReadOnlyList<string> Validate(int count)
         {
             var e = new List<string>();

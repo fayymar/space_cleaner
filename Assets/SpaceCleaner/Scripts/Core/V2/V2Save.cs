@@ -8,8 +8,14 @@ namespace SpaceCleaner.Core.V2
     /// <summary>All persisted V2 state. Legacy saves (schema 7, <c>space_cleaner_slot0.sav</c>) are never read or written by V2.</summary>
     public sealed class V2SaveData
     {
-        /// <summary>V2 schema numbers start above the legacy range so the two can never be confused.</summary>
-        public const int CurrentSchema = 2001;
+        /// <summary>
+        /// V2 schema numbers start above the legacy range so the two can never be confused.
+        /// 2002 (V2.1): instant furnace (no queue, yield-only branch), 750 rares, buoys, contribution and rare-bonus totals.
+        /// 2001 test saves are NOT migrated: their furnace branches and world (500 rares) no longer exist. The loader refuses them,
+        /// keeps a copy and starts a new run (documented in docs/V2_PROGRESS.md). Legacy (V1) saves are never touched at all.
+        /// </summary>
+        public const int CurrentSchema = 2002;
+        public const int PreviousSchema = 2001;
 
         public int SchemaVersion;
         public ulong Seed;
@@ -23,6 +29,12 @@ namespace SpaceCleaner.Core.V2
         public int EndState;
         public readonly SortedDictionary<string, int> ShopLevels = new SortedDictionary<string, int>(StringComparer.Ordinal);
         public V2LedgerSnapshot Ledger;
+        // ---- 2002 ----
+        public long RareBonusPaidCents;
+        public int ManualOriginals;
+        public int AutomatedOriginals;
+        /// <summary>Placed buoys: (index, x, y, z) in field coordinates.</summary>
+        public readonly List<float[]> BuoyPlacements = new List<float[]>();
     }
 
     /// <summary>Binary codec: magic "SCV2", schema, payload, FNV-1a 64 checksum. Decoding never throws on corrupt input.</summary>
@@ -78,6 +90,18 @@ namespace SpaceCleaner.Core.V2
                     w.Write(p.FuelMilli);
                     w.Write(p.VolumeLiters);
                     w.Write(p.Rare);
+                }
+
+                w.Write(d.RareBonusPaidCents);
+                w.Write(d.ManualOriginals);
+                w.Write(d.AutomatedOriginals);
+                w.Write(d.BuoyPlacements.Count);
+                foreach (var b in d.BuoyPlacements)
+                {
+                    for (int i = 0; i < 4; i++)
+                    {
+                        w.Write(b[i]);
+                    }
                 }
 
                 w.Flush();
@@ -207,6 +231,27 @@ namespace SpaceCleaner.Core.V2
                     }
 
                     d.Ledger = l;
+                    d.RareBonusPaidCents = r.ReadInt64();
+                    d.ManualOriginals = r.ReadInt32();
+                    d.AutomatedOriginals = r.ReadInt32();
+                    int buoys = r.ReadInt32();
+                    if (buoys < 0 || buoys > 64)
+                    {
+                        error = "bad buoy count";
+                        return false;
+                    }
+
+                    for (int i = 0; i < buoys; i++)
+                    {
+                        d.BuoyPlacements.Add(new[] { r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle() });
+                    }
+
+                    if (ms.Position != bodyLen)
+                    {
+                        error = "trailing data";
+                        return false;
+                    }
+
                     data = d;
                     return true;
                 }
@@ -274,6 +319,47 @@ namespace SpaceCleaner.Core.V2
             {
                 error = ex.Message;
                 return false;
+            }
+        }
+
+        /// <summary>
+        /// Keeps an exact copy of a V2 save the game cannot use (older test schema, other world generator) before a new run may
+        /// overwrite the slot. Never touches non-V2 files and never overwrites an existing copy. Returns the copy name or null.
+        /// </summary>
+        public static string TryKeepRefusedCopy(string directory, string tag, string fileName = DefaultFileName)
+        {
+            if (!IsV2FileName(fileName))
+            {
+                return null;
+            }
+
+            try
+            {
+                string path = Path.Combine(directory, fileName);
+                if (!File.Exists(path))
+                {
+                    return null;
+                }
+
+                string safeTag = string.IsNullOrEmpty(tag) ? "refused" : tag;
+                foreach (char c in Path.GetInvalidFileNameChars())
+                {
+                    safeTag = safeTag.Replace(c, '_');
+                }
+
+                string copy = FilePrefix + "refused_" + safeTag + "_" + DateTime.UtcNow.ToString("yyyyMMddHHmmss") + ".sav";
+                string copyPath = Path.Combine(directory, copy);
+                if (File.Exists(copyPath))
+                {
+                    return copy;
+                }
+
+                File.Copy(path, copyPath, false);
+                return copy;
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                return null;
             }
         }
 

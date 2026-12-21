@@ -61,19 +61,29 @@ namespace SpaceCleaner.Core.V2
     /// <summary>Complete, versioned definition of a generated world. Same config + seed =&gt; the same 100,000 IDs.</summary>
     public sealed class V2WorldConfig
     {
-        public const string CurrentVersion = "v2.0";
+        public const string CurrentVersion = "v2.1";
+
+        /// <summary>Owner decision 21.12.2026: exactly 750 rare IDs inside the 100 000.</summary>
+        public const int DefaultRareCount = 750;
+
+        /// <summary>
+        /// Fuel that no longer fits into the full tank is paid out in credits: cents per milli-unit of fuel (1 = 10 credits per fuel unit).
+        /// Fixed rate, no upgrade, the furnace yield is not applied. Calibrated by the Economy Lab (docs/V2_ECONOMY.md).
+        /// </summary>
+        public const long DefaultOverflowCentsPerFuelMilli = 1;
 
         public string Version = CurrentVersion;
         public ulong Seed = 1UL;
         public int TotalCount = 100000;
-        public int RareCount = 500;
+        public int RareCount = DefaultRareCount;
         public List<V2CategoryDef> Categories = DefaultCategories();
         public List<V2RareDef> Rares = DefaultRares();
+        public long OverflowCentsPerFuelMilli = DefaultOverflowCentsPerFuelMilli;
 
         /// <summary>Fuel tank target in milli-units. -1 means "derive": the proven lower bound rounded down to whole thousand units.</summary>
         public long FuelTankCapacityMilli = -1;
 
-        public static V2WorldConfig Default(ulong seed = 1UL, int rareCount = 500)
+        public static V2WorldConfig Default(ulong seed = 1UL, int rareCount = DefaultRareCount)
         {
             return new V2WorldConfig { Seed = seed, RareCount = rareCount };
         }
@@ -95,13 +105,13 @@ namespace SpaceCleaner.Core.V2
 
         public static List<V2RareDef> DefaultRares()
         {
-            // Master plan 6.2.1 starting hypothesis; the rare COUNT is chosen by the M1 sweep.
+            // V2.1 (owner 21.12.2026): 750 rare IDs = 480 / 195 / 67 / 8. With RareCount = 750 the shares reproduce these counts exactly.
             return new List<V2RareDef>
             {
-                new V2RareDef { Type = V2Rare.ValuablesContainer, HomeCategory = V2Category.IndustrialScrap, Share = 320, BonusCents = 250 * V2Units.CreditCentsPerCredit },
-                new V2RareDef { Type = V2Rare.FlightRecorder, HomeCategory = V2Category.Electronics, Share = 130, BonusCents = 600 * V2Units.CreditCentsPerCredit },
-                new V2RareDef { Type = V2Rare.ComputeModule, HomeCategory = V2Category.TechModules, Share = 45, BonusCents = 2000 * V2Units.CreditCentsPerCredit },
-                new V2RareDef { Type = V2Rare.PreciousComponent, HomeCategory = V2Category.Electronics, Share = 5, BonusCents = 15000 * V2Units.CreditCentsPerCredit },
+                new V2RareDef { Type = V2Rare.ValuablesContainer, HomeCategory = V2Category.IndustrialScrap, Share = 480, BonusCents = 250 * V2Units.CreditCentsPerCredit },
+                new V2RareDef { Type = V2Rare.FlightRecorder, HomeCategory = V2Category.Electronics, Share = 195, BonusCents = 600 * V2Units.CreditCentsPerCredit },
+                new V2RareDef { Type = V2Rare.ComputeModule, HomeCategory = V2Category.TechModules, Share = 67, BonusCents = 2000 * V2Units.CreditCentsPerCredit },
+                new V2RareDef { Type = V2Rare.PreciousComponent, HomeCategory = V2Category.Electronics, Share = 8, BonusCents = 15000 * V2Units.CreditCentsPerCredit },
             };
         }
 
@@ -214,6 +224,17 @@ namespace SpaceCleaner.Core.V2
             if (RareCount < 0 || RareCount > TotalCount)
             {
                 errors.Add("RareCount out of range.");
+            }
+
+            if (OverflowCentsPerFuelMilli < 0)
+            {
+                errors.Add("Overflow conversion rate must not be negative.");
+            }
+
+            long capacity = ResolveFuelTankCapacityMilli();
+            if (capacity <= 0 || capacity > FuelLowerBoundMilli())
+            {
+                errors.Add("Fuel tank capacity must be positive and not above the guaranteed fuel of the whole field.");
             }
 
             var rareCounts = RareCountsByType();

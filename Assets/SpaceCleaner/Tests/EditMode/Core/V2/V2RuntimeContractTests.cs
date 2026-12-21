@@ -11,7 +11,7 @@ namespace SpaceCleaner.Tests.Core.V2
     /// </summary>
     public sealed class V2RuntimeContractTests
     {
-        private static V2Game NewGame(ulong seed = 5UL) => new V2Game(V2WorldConfig.Default(seed, 500));
+        private static V2Game NewGame(ulong seed = 5UL) => new V2Game(V2WorldConfig.Default(seed));
 
         [Test]
         public void TryDrop_ReturnsACarriedPieceToTheField_OnlyForItsCarrier()
@@ -29,15 +29,13 @@ namespace SpaceCleaner.Tests.Core.V2
         }
 
         [Test]
-        public void TryDrop_RefusesQueuedAndBurnedPieces()
+        public void TryDrop_RefusesBurnedPieces_DeliveryIsInstant()
         {
             var g = NewGame();
             var l = g.Ledger;
             Assert.IsTrue(l.TryPickUp(3, 1));
-            Assert.IsTrue(g.Furnace.TryEnqueue(3, 1));
-            Assert.IsFalse(l.TryDrop(3, 1));
-            g.Advance(600);
-            Assert.AreEqual(V2PieceState.Burned, l.StateOf(3));
+            Assert.IsTrue(g.Deliver(3, 1));
+            Assert.AreEqual(V2PieceState.Burned, l.StateOf(3), "burned in the same call");
             Assert.IsFalse(l.TryDrop(3, 1));
         }
 
@@ -145,9 +143,10 @@ namespace SpaceCleaner.Tests.Core.V2
             for (int id = 0; id < l.OriginalCount - 1; id++)
             {
                 Assert.IsTrue(l.TryPickUp(id, 1));
-                Assert.IsTrue(g.Furnace.TryEnqueue(id, 1));
-                g.Advance(1e6);
+                Assert.IsTrue(g.Deliver(id, 1));
             }
+
+            g.Advance(1.0);
 
             Assert.AreEqual(l.OriginalCount - 1, l.BurnedOriginals);
             Assert.IsTrue(g.Tank.IsFull, "with zero fuel upgrades the tank is full before the last object (fuel lower bound)");
@@ -155,8 +154,8 @@ namespace SpaceCleaner.Tests.Core.V2
             Assert.AreEqual(V2EndState.NotReady, g.Endgame.State);
             int last = l.OriginalCount - 1;
             Assert.IsTrue(l.TryPickUp(last, 1));
-            Assert.IsTrue(g.Furnace.TryEnqueue(last, 1));
-            g.Advance(1e6);
+            Assert.IsTrue(g.Deliver(last, 1));
+            g.Advance(1.0);
             Assert.IsTrue(V2Endgame.IsWon(l, g.Tank));
             Assert.AreEqual(V2EndState.Ready, g.Endgame.State);
         }

@@ -90,6 +90,11 @@ namespace SpaceCleaner.Core.V2
         public int RareBurned;
         public long FuelProducedMilli;
         public long FuelOverflowMilli;
+        /// <summary>Credits from converted overflow fuel (fixed rate).</summary>
+        public long OverflowCreditsCents;
+        public long RareBonusCents;
+        public int ManualOriginals;
+        public int AutomatedOriginals;
         public int Purchases;
         public ulong Seed;
         public int RareCount;
@@ -161,6 +166,10 @@ namespace SpaceCleaner.Core.V2
                 RareBurned = rare,
                 FuelProducedMilli = game.Tank.TotalProducedMilli,
                 FuelOverflowMilli = game.Tank.OverflowMilli,
+                OverflowCreditsCents = game.OverflowCreditsCents,
+                RareBonusCents = game.RareBonusPaidCents,
+                ManualOriginals = game.ManualOriginalsBurned,
+                AutomatedOriginals = game.AutomatedOriginalsBurned,
                 Purchases = game.Shop.TotalPurchases,
                 Seed = game.World.Seed,
                 RareCount = game.World.RareCount,
@@ -211,8 +220,79 @@ namespace SpaceCleaner.Core.V2
 
         private readonly List<V2BurnReceipt> _receipts = new List<V2BurnReceipt>();
 
-        /// <summary>Burns completed by the last <see cref="Advance"/> call (presentation: furnace flash, floating rewards).</summary>
+        /// <summary>
+        /// Burns since the presentation last called <see cref="ClearReceipts"/> (furnace flash, aggregated reward ticker).
+        /// Purely informational: rewards were already applied when each delivery happened.
+        /// </summary>
         public IReadOnlyList<V2BurnReceipt> LastReceipts => _receipts;
+
+        public void ClearReceipts() => _receipts.Clear();
+
+        /// <summary>Original IDs finished by the player's own deliveries vs by automation (result screen, telemetry).</summary>
+        public int ManualOriginalsBurned { get; private set; }
+        public int AutomatedOriginalsBurned { get; private set; }
+
+        public void RecordContribution(bool manual)
+        {
+            if (manual)
+            {
+                ManualOriginalsBurned++;
+            }
+            else
+            {
+                AutomatedOriginalsBurned++;
+            }
+        }
+
+        /// <summary>Buoy placements to persist (index, x, y, z in field coordinates); the presentation keeps it current.</summary>
+        public readonly List<float[]> BuoyPlacements = new List<float[]>();
+        private long _restoredRareBonusCents;
+
+        /// <summary>All rare bonus credits of this run (survives saves).</summary>
+        public long RareBonusPaidCents => _restoredRareBonusCents + Furnace.TotalRareBonusPaidCents;
+
+        /// <summary>Credits paid for fuel that no longer fit into the full tank (derived from the tank, so it survives saves).</summary>
+        public long OverflowCreditsCents => Tank.OverflowMilli * World.OverflowCentsPerFuelMilli;
+
+        /// <summary>
+        /// Instant furnace delivery of one held piece: rewards, fuel, overflow conversion and progress are applied atomically now.
+        /// Returns false (nothing changed) when the owner does not hold the piece.
+        /// </summary>
+        public bool Deliver(int piece, int owner)
+        {
+            if (!Furnace.TryDeliver(piece, owner, out var r))
+            {
+                return false;
+            }
+
+            _receipts.Add(r);
+            Meter.Record(PlaySeconds, r.TotalCreditsCents, r.CompletedOriginal ? 1 : 0);
+            return true;
+        }
+
+        /// <summary>Delivers a whole hold in one call; pieces the owner does not hold are left untouched and listed in <paramref name="rejected"/>.</summary>
+        public int DeliverAll(IList<int> pieces, int owner, List<int> rejected = null)
+        {
+            int done = 0;
+            for (int i = 0; i < pieces.Count; i++)
+            {
+                if (Deliver(pieces[i], owner))
+                {
+                    done++;
+                }
+                else
+                {
+                    rejected?.Add(pieces[i]);
+                }
+            }
+
+            if (done > 0)
+            {
+                Endgame.Update(this);
+            }
+
+            return done;
+        }
 
         public V2Game(V2WorldConfig world, int runIndex = 0, V2ShopCatalog catalog = null)
         {
@@ -226,7 +306,7 @@ namespace SpaceCleaner.Core.V2
             Catalog = catalog ?? V2ShopCatalog.CreateDefault();
             Shop = new V2ShopState();
             FurnaceStats = new V2FurnaceStats();
-            Furnace = new V2Furnace(Ledger, Tank, Wallet, FurnaceStats);
+            Furnace = new V2Furnace(Ledger, Tank, Wallet, FurnaceStats, world.OverflowCentsPerFuelMilli);
             RefreshStats();
         }
 
@@ -251,31 +331,18 @@ namespace SpaceCleaner.Core.V2
         {
             Stats = Catalog.BuildStats(Shop);
             FurnaceStats.CreditYieldBp = (int)Stats[V2Stat.FurnaceCreditBp];
-            FurnaceStats.FuelYieldBp = (int)Stats[V2Stat.FurnaceFuelBp];
-            FurnaceStats.LitersPerSecond = Stats[V2Stat.FurnaceLps];
-            FurnaceStats.SecondsPerPiece = Stats[V2Stat.FurnaceSecPerPiece];
-            FurnaceStats.QueueCapacityLiters = (int)Stats[V2Stat.FurnaceQueueL];
         }
 
-        /// <summary>Advances the furnace and the clocks; rewards are credited exactly once per burned piece.</summary>
-        public int Advance(double dtSeconds)
+        /// <summary>Advances the play clock and re-evaluates the win state. The furnace has nothing to advance: delivery is instant.</summary>
+        public void Advance(double dtSeconds)
         {
-            if (dtSeconds <= 0)
+            if (!(dtSeconds > 0))
             {
-                return 0;
+                return;
             }
 
             PlaySeconds += dtSeconds;
-            _receipts.Clear();
-            int burned = Furnace.Advance(dtSeconds, _receipts);
-            for (int i = 0; i < _receipts.Count; i++)
-            {
-                var r = _receipts[i];
-                Meter.Record(PlaySeconds, r.TotalCreditsCents, r.CompletedOriginal ? 1 : 0);
-            }
-
             Endgame.Update(this);
-            return burned;
         }
 
         // ---- persistence ----
@@ -299,7 +366,15 @@ namespace SpaceCleaner.Core.V2
                 TankOverflow = Tank.OverflowMilli,
                 EndState = (int)Endgame.State,
                 Ledger = Ledger.ExportSnapshot(),
+                RareBonusPaidCents = RareBonusPaidCents,
+                ManualOriginals = ManualOriginalsBurned,
+                AutomatedOriginals = AutomatedOriginalsBurned,
             };
+            foreach (var b in BuoyPlacements)
+            {
+                d.BuoyPlacements.Add((float[])b.Clone());
+            }
+
             foreach (var kv in Shop.All)
             {
                 if (kv.Value > 0)
@@ -355,6 +430,21 @@ namespace SpaceCleaner.Core.V2
                 {
                     error = "ledger snapshot";
                     return null;
+                }
+
+                if (d.RareBonusPaidCents < 0 || d.ManualOriginals < 0 || d.AutomatedOriginals < 0
+                    || (long)d.ManualOriginals + d.AutomatedOriginals > g.Ledger.BurnedOriginals)
+                {
+                    error = "contribution totals";
+                    return null;
+                }
+
+                g._restoredRareBonusCents = d.RareBonusPaidCents;
+                g.ManualOriginalsBurned = d.ManualOriginals;
+                g.AutomatedOriginalsBurned = d.AutomatedOriginals;
+                foreach (var b in d.BuoyPlacements)
+                {
+                    g.BuoyPlacements.Add((float[])b.Clone());
                 }
 
                 g.PlaySeconds = d.PlaySeconds;

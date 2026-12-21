@@ -3,142 +3,97 @@ using System.Collections.Generic;
 
 namespace SpaceCleaner.Core.V2
 {
-    /// <summary>The four independent furnace upgrade branches (master plan 4.2). Each is bought separately.</summary>
-    public enum V2FurnaceBranch
-    {
-        Yield = 0,
-        Fuel = 1,
-        Speed = 2,
-        Capacity = 3,
-    }
-
-    /// <summary>Current furnace stats derived from the four branch levels (data-driven; the numbers come from the shop catalog).</summary>
+    /// <summary>
+    /// Furnace stats (V2.1, owner decision 21.12.2026): the furnace has exactly ONE upgradeable stat, the credit yield.
+    /// There is no burn speed, no intake capacity, no queue and no fuel-yield upgrade; processing is instant.
+    /// </summary>
     public sealed class V2FurnaceStats
     {
+        /// <summary>Credit multiplier in basis points (10000 = x1). Scales ordinary credits AND the rare bonus; never fuel.</summary>
         public int CreditYieldBp = V2Units.BasisPoints;
-        public int FuelYieldBp = V2Units.BasisPoints;
-        /// <summary>Burn speed: liters of debris processed per second.</summary>
-        public double LitersPerSecond = 40.0;
-        /// <summary>Fixed handling time per piece, seconds (limits pieces per minute for tiny pieces).</summary>
-        public double SecondsPerPiece = 2.0;
-        /// <summary>Intake queue capacity in liters. Anything above is refused (and stays with the sender), never lost.</summary>
-        public int QueueCapacityLiters = 600;
 
-        public V2FurnaceSnapshot Snapshot => new V2FurnaceSnapshot(CreditYieldBp, FuelYieldBp);
+        public V2FurnaceSnapshot Snapshot => new V2FurnaceSnapshot(CreditYieldBp);
     }
 
     /// <summary>
-    /// The external furnace. Pieces enter through <see cref="TryEnqueue"/> (owner must hold the piece), the multipliers are frozen
-    /// at that moment, <see cref="Advance"/> burns them FIFO at the current speed and pays credits to the wallet and fuel to the tank.
-    /// A piece is only ever paid once: the ledger state machine refuses everything else.
+    /// The external furnace. Whatever a player, drone or container delivers is processed in the same call:
+    /// the ledger burns the piece exactly once, credits go to the wallet, fuel fills the tank and any fuel that no longer fits
+    /// is converted into credits at the world's fixed rate. Nothing waits, nothing is refused because of volume.
+    /// A failed delivery (piece not held by the caller) changes nothing.
     /// </summary>
     public sealed class V2Furnace
     {
-        private struct Entry
-        {
-            public int Piece;
-            public V2FurnaceSnapshot Snapshot;
-        }
-
         private readonly V2Ledger _ledger;
         private readonly V2FuelTank _tank;
         private readonly V2Wallet _wallet;
-        private readonly Queue<Entry> _queue = new Queue<Entry>();
-        private int _queuedLiters;
-        private double _carrySeconds;
+        private readonly long _overflowCentsPerFuelMilli;
 
-        public V2Furnace(V2Ledger ledger, V2FuelTank tank, V2Wallet wallet, V2FurnaceStats stats)
+        public V2Furnace(V2Ledger ledger, V2FuelTank tank, V2Wallet wallet, V2FurnaceStats stats, long overflowCentsPerFuelMilli)
         {
+            if (overflowCentsPerFuelMilli < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(overflowCentsPerFuelMilli));
+            }
+
             _ledger = ledger;
             _tank = tank;
             _wallet = wallet;
+            _overflowCentsPerFuelMilli = overflowCentsPerFuelMilli;
             Stats = stats;
         }
 
         public V2FurnaceStats Stats { get; }
-        public int QueueLength => _queue.Count;
-        public int QueuedLiters => _queuedLiters;
         public long TotalCreditsPaidCents { get; private set; }
         public long TotalRareBonusPaidCents { get; private set; }
+        public long TotalOverflowCreditsCents { get; private set; }
+        public long PiecesProcessed { get; private set; }
 
-        /// <summary>Accepts a piece the owner is holding. Refuses (without side effects) when the queue is full or the piece is not a held debris piece.</summary>
-        public bool TryEnqueue(int piece, int owner)
+        /// <summary>
+        /// Instantly processes one piece the owner is holding (state Carried, owner == <paramref name="owner"/>).
+        /// Returns false and changes nothing for anything else (already burned, someone else's piece, piece in the field).
+        /// </summary>
+        public bool TryDeliver(int piece, int owner, out V2BurnReceipt receipt)
         {
+            receipt = default;
             if (!_ledger.IsValidPiece(piece))
             {
                 return false;
             }
 
-            int liters = _ledger.VolumeLitersOf(piece);
-            // An empty queue always takes one piece (even a piece larger than the whole queue) so nothing is ever unprocessable.
-            if (_queue.Count > 0 && _queuedLiters + liters > Stats.QueueCapacityLiters)
+            // One atomic step inside the ledger: piece state, tank, overflow conversion and wallet change together or not at all.
+            if (!_ledger.TryBurnHeld(piece, owner, Stats.Snapshot, _tank, _wallet, _overflowCentsPerFuelMilli, out receipt))
             {
                 return false;
             }
 
-            if (!_ledger.TryMarkQueued(piece, owner))
-            {
-                return false;
-            }
-
-            _queue.Enqueue(new Entry { Piece = piece, Snapshot = Stats.Snapshot });
-            _queuedLiters += liters;
+            TotalCreditsPaidCents += receipt.CreditsCents;
+            TotalRareBonusPaidCents += receipt.RareBonusCents;
+            TotalOverflowCreditsCents += receipt.OverflowCreditsCents;
+            PiecesProcessed++;
             return true;
         }
 
-        /// <summary>Burns queued pieces for <paramref name="dtSeconds"/> of game time. Returns the receipts of everything finished.</summary>
-        public int Advance(double dtSeconds, List<V2BurnReceipt> receipts)
+        /// <summary>
+        /// Processes a whole batch (suit, container, drone hold) in one call. Every held piece is burned; pieces the owner
+        /// does not hold are skipped and reported back in <paramref name="rejected"/> (never lost). Receipts are appended.
+        /// </summary>
+        public int DeliverAll(IList<int> pieces, int owner, List<V2BurnReceipt> receipts, List<int> rejected = null)
         {
-            if (!(dtSeconds > 0) || !SafeMath.IsFinite(dtSeconds))
-            {
-                return 0;
-            }
-
-            _carrySeconds += dtSeconds;
             int done = 0;
-            while (_queue.Count > 0)
+            for (int i = 0; i < pieces.Count; i++)
             {
-                var head = _queue.Peek();
-                int liters = _ledger.VolumeLitersOf(head.Piece);
-                double need = Stats.SecondsPerPiece + liters / Stats.LitersPerSecond;
-                if (_carrySeconds < need)
+                if (TryDeliver(pieces[i], owner, out var r))
                 {
-                    break;
+                    receipts?.Add(r);
+                    done++;
                 }
-
-                if (!_ledger.TryCompleteBurn(head.Piece, head.Snapshot, _tank, out V2BurnReceipt receipt))
+                else
                 {
-                    throw new InvalidOperationException("Furnace queue holds a piece the ledger cannot burn: " + head.Piece);
+                    rejected?.Add(pieces[i]);
                 }
-
-                if (!_wallet.TryAdd(receipt.TotalCreditsCents))
-                {
-                    throw new InvalidOperationException("Wallet overflow while paying a burn.");
-                }
-
-                _carrySeconds -= need;
-                _queue.Dequeue();
-                _queuedLiters -= liters;
-                TotalCreditsPaidCents += receipt.CreditsCents;
-                TotalRareBonusPaidCents += receipt.RareBonusCents;
-                receipts?.Add(receipt);
-                done++;
-            }
-
-            if (_queue.Count == 0)
-            {
-                _carrySeconds = 0.0; // idle furnace does not bank time
             }
 
             return done;
-        }
-
-        public IEnumerable<int> QueuedPieces()
-        {
-            foreach (var e in _queue)
-            {
-                yield return e.Piece;
-            }
         }
     }
 }

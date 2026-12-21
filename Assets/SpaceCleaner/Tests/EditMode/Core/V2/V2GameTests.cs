@@ -9,14 +9,8 @@ namespace SpaceCleaner.Tests.Core.V2
     {
         private const int Owner = 1;
 
-        private static void Drain(V2Game g)
-        {
-            int guard = 0;
-            while (g.Furnace.QueueLength > 0 && guard++ < 1_000_000)
-            {
-                g.Advance(5.0);
-            }
-        }
+        // V2.1: delivery is instant, nothing to drain; kept as a no-op clock tick so the endgame state is re-evaluated.
+        private static void Drain(V2Game g) => g.Advance(1.0);
 
         private static bool Burn(V2Game g, int piece)
         {
@@ -29,17 +23,7 @@ namespace SpaceCleaner.Tests.Core.V2
                 return false;
             }
 
-            int guard = 0;
-            while (!g.Furnace.TryEnqueue(piece, Owner))
-            {
-                g.Advance(2.0);
-                if (guard++ > 100000)
-                {
-                    return false;
-                }
-            }
-
-            return true;
+            return g.Deliver(piece, Owner);
         }
 
         private static void BurnRange(V2Game g, int from, int to)
@@ -59,22 +43,28 @@ namespace SpaceCleaner.Tests.Core.V2
         [Test]
         public void Endgame_RequiresAllIdsAndFullTank_AndIsIdempotent()
         {
-            var world = V2WorldConfig.Default(11UL, 500);
-            world.FuelTankCapacityMilli = 10_000_000_000L; // unreachable on purpose
-            var g = new V2Game(world);
+            // V2.1: a tank larger than the guaranteed fuel of the field is an invalid world, so a run can never dead-end on fuel.
+            var unreachable = V2WorldConfig.Default(11UL);
+            unreachable.FuelTankCapacityMilli = unreachable.FuelLowerBoundMilli() + 1;
+            Assert.That(unreachable.Validate(), Is.Not.Empty);
+            Assert.Throws<ArgumentException>(() => new V2Game(unreachable));
+
+            // The rule itself still needs BOTH conditions: every ID burned against a tank that is not full is not a win.
+            var g = new V2Game(V2WorldConfig.Default(11UL));
             BurnRange(g, 0, g.Ledger.PieceCount);
             Assert.That(g.Ledger.BurnedOriginals, Is.EqualTo(100000));
-            Assert.That(g.Tank.IsFull, Is.False);
-            Assert.That(g.Endgame.State, Is.EqualTo(V2EndState.NotReady), "all IDs burned but the tank is not full");
-            Assert.That(g.Endgame.TryLaunch(g), Is.False);
+            var notFull = new V2FuelTank(g.Tank.CapacityMilli * 2);
+            notFull.Add(g.Tank.CapacityMilli);
+            Assert.That(V2Endgame.IsWon(g.Ledger, notFull), Is.False, "all IDs burned but the tank is not full");
+            Assert.That(V2Endgame.IsWon(g.Ledger, g.Tank), Is.True);
         }
 
         [Test]
         public void Endgame_FullRun_ReachesReadyLaunchesOnce_AndNewRunHasNewSeedAndNoCarryOver()
         {
-            var g = new V2Game(V2WorldConfig.Default(12UL, 500));
+            var g = new V2Game(V2WorldConfig.Default(12UL));
             g.Wallet.TryAdd(1_000_000_00);
-            Assert.That(g.TryBuy("furnace_capacity"), Is.EqualTo(V2PurchaseResult.Ok));
+            Assert.That(g.TryBuy("carry"), Is.EqualTo(V2PurchaseResult.Ok));
             BurnRange(g, 0, g.Ledger.PieceCount);
             Assert.That(g.Ledger.UnburnedPieces(), Is.EqualTo(0));
             Assert.That(g.Tank.IsFull, Is.True);
@@ -87,7 +77,10 @@ namespace SpaceCleaner.Tests.Core.V2
             var r2 = g.Endgame.Complete(g);
             Assert.That(r2, Is.SameAs(r1));
             Assert.That(r1.IdsBurned, Is.EqualTo(100000));
-            Assert.That(r1.RareBurned, Is.EqualTo(500));
+            Assert.That(r1.RareBurned, Is.EqualTo(750));
+            Assert.That(r1.OverflowCreditsCents, Is.EqualTo(g.Tank.OverflowMilli * g.World.OverflowCentsPerFuelMilli));
+            Assert.That(r1.OverflowCreditsCents, Is.GreaterThan(0), "the field holds more fuel than the tank");
+            Assert.That(r1.RareBonusCents, Is.GreaterThan(0));
             Assert.That(r1.NextSeed, Is.Not.EqualTo(r1.Seed));
 
             var next = V2Game.StartNewRun(r1);
@@ -147,20 +140,24 @@ namespace SpaceCleaner.Tests.Core.V2
         [Test]
         public void Save_InFlightPieces_AreStoredAsInWorld_AndNothingIsPaidTwice()
         {
-            var a = new V2Game(V2WorldConfig.Default(22UL, 500));
-            // piece 7 is queued in the furnace, piece 8 is carried, piece 9 is reserved
-            Assert.That(a.Ledger.TryReserve(7, Owner) && a.Ledger.TryPickUp(7, Owner) && a.Furnace.TryEnqueue(7, Owner), Is.True);
+            var a = new V2Game(V2WorldConfig.Default(22UL));
+            // piece 7 is burned, piece 8 is carried, piece 9 is reserved, piece 10 sits in a container
+            Assert.That(a.Ledger.TryReserve(7, Owner) && a.Ledger.TryPickUp(7, Owner) && a.Deliver(7, Owner), Is.True);
             Assert.That(a.Ledger.TryReserve(8, Owner) && a.Ledger.TryPickUp(8, Owner), Is.True);
             Assert.That(a.Ledger.TryReserve(9, Owner), Is.True);
+            Assert.That(a.Ledger.TryPickUp(10, Owner) && a.Ledger.TryStoreInContainer(10, Owner, 2), Is.True);
+            long paid = a.Wallet.CreditsCents;
             var restored = V2Game.TryRestore(V2SaveCodec.TryDecode(V2SaveCodec.Encode(a.CaptureSave()), out var d, out _) ? d : null, out string err);
             Assert.That(restored, Is.Not.Null, err);
-            foreach (int p in new[] { 7, 8, 9 })
+            foreach (int p in new[] { 8, 9, 10 })
             {
                 Assert.That(restored.Ledger.StateOf(p), Is.EqualTo(V2PieceState.InWorld));
             }
 
-            Assert.That(restored.Wallet.CreditsCents, Is.EqualTo(0));
-            Assert.That(restored.Ledger.BurnedOriginals, Is.EqualTo(0));
+            Assert.That(restored.Ledger.StateOf(7), Is.EqualTo(V2PieceState.Burned), "save/load never repeats a processing");
+            Assert.That(restored.Wallet.CreditsCents, Is.EqualTo(paid));
+            Assert.That(restored.Ledger.BurnedOriginals, Is.EqualTo(1));
+            Assert.That(restored.Deliver(7, Owner), Is.False);
         }
 
         [Test]
@@ -228,6 +225,82 @@ namespace SpaceCleaner.Tests.Core.V2
             Assert.That(m.CreditsPerMinute(120.5), Is.EqualTo(120.0).Within(3.0));
             Assert.That(m.IdsPerMinute(120.5), Is.EqualTo(60.0).Within(2.0));
             Assert.That(m.IdsPerMinute(400), Is.EqualTo(0.0).Within(0.01), "old events fall out of the window");
+        }
+
+        [Test]
+        public void Save_V21Fields_RoundTrip_ContributionRareBonusAndBuoys()
+        {
+            var a = new V2Game(V2WorldConfig.Default(26UL));
+            int rare = -1;
+            for (int i = 0; i < a.Specs.Length && rare < 0; i++)
+            {
+                if (a.Specs[i].Rare != V2Rare.None)
+                {
+                    rare = i;
+                }
+            }
+
+            Assert.That(Burn(a, rare), Is.True);
+            a.RecordContribution(true);
+            Assert.That(Burn(a, rare == 0 ? 1 : 0), Is.True);
+            a.RecordContribution(false);
+            a.BuoyPlacements.Add(new[] { 1f, 12.5f, -3f, 4f });
+            var b = V2Game.TryRestore(V2SaveCodec.TryDecode(V2SaveCodec.Encode(a.CaptureSave()), out var d, out string e) ? d : null, out string err);
+            Assert.That(b, Is.Not.Null, e + " " + err);
+            Assert.That(b.RareBonusPaidCents, Is.EqualTo(a.RareBonusPaidCents).And.GreaterThan(0));
+            Assert.That(b.ManualOriginalsBurned, Is.EqualTo(1));
+            Assert.That(b.AutomatedOriginalsBurned, Is.EqualTo(1));
+            Assert.That(b.BuoyPlacements.Count, Is.EqualTo(1));
+            Assert.That(b.BuoyPlacements[0], Is.EqualTo(new[] { 1f, 12.5f, -3f, 4f }));
+
+            var bad = a.CaptureSave();
+            bad.ManualOriginals = 5; // more than burned
+            Assert.That(V2Game.TryRestore(bad, out _), Is.Null);
+        }
+
+        [Test]
+        public void Save_OldV20Schema_IsRefused_AndAKeptCopyIsMadeWithoutTouchingTheOriginal()
+        {
+            string dir = Path.Combine(Path.GetTempPath(), "sc_v2_old_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dir);
+            try
+            {
+                var g = new V2Game(V2WorldConfig.Default(27UL));
+                var data = g.CaptureSave();
+                byte[] bytes = V2SaveCodec.Encode(data);
+                // rewrite the schema field to 2001 and fix the checksum: a V2.0 test save
+                byte[] body = new byte[bytes.Length - 8];
+                Buffer.BlockCopy(bytes, 0, body, 0, body.Length);
+                BitConverter.GetBytes(V2SaveData.PreviousSchema).CopyTo(body, 4);
+                ulong h = 14695981039346656037UL;
+                foreach (byte x in body)
+                {
+                    h ^= x;
+                    h *= 1099511628211UL;
+                }
+
+                byte[] old = new byte[bytes.Length];
+                Buffer.BlockCopy(body, 0, old, 0, body.Length);
+                for (int i = 0; i < 8; i++)
+                {
+                    old[body.Length + i] = (byte)(h >> (8 * i));
+                }
+
+                string path = Path.Combine(dir, V2SaveStore.DefaultFileName);
+                File.WriteAllBytes(path, old);
+                Assert.That(V2SaveStore.TryLoad(dir, out _, out string err), Is.False);
+                StringAssert.Contains("2001", err);
+                string copy = V2SaveStore.TryKeepRefusedCopy(dir, "schema2001");
+                Assert.That(copy, Is.Not.Null);
+                Assert.That(V2SaveStore.IsV2FileName(copy), Is.True);
+                Assert.That(File.ReadAllBytes(Path.Combine(dir, copy)), Is.EqualTo(old), "exact copy");
+                Assert.That(File.ReadAllBytes(path), Is.EqualTo(old), "the original file is untouched");
+                Assert.That(V2SaveStore.TryKeepRefusedCopy(dir, "x", "space_cleaner_slot0.sav"), Is.Null, "never for legacy names");
+            }
+            finally
+            {
+                Directory.Delete(dir, true);
+            }
         }
 
         [Test]

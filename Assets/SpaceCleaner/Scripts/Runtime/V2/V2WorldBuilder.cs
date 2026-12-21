@@ -97,6 +97,7 @@ namespace SpaceCleaner.Gameplay.V2
             music.SetVolume(GameSettings.MusicVolume);
             music.Bind(null);
             PrototypeWorldBuilder.Child("V2Drones", rootT).AddComponent<V2DroneView>();
+            PrototypeWorldBuilder.Child("V2Buoys", rootT).AddComponent<V2BuoyView>();
             Footsteps.Install(player, sfx);
             RoomAcoustics.Install(null, shipT);
             return v2;

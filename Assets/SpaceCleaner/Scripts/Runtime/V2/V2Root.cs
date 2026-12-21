@@ -12,6 +12,8 @@ namespace SpaceCleaner.Gameplay.V2
         Magnet = 1,
         Cutter = 2,
         Gravity = 3,
+        /// <summary>Places magnetic buoys (slot 5); emptying a buoy is the interact key at the buoy.</summary>
+        Buoy = 4,
     }
 
     /// <summary>
@@ -49,6 +51,7 @@ namespace SpaceCleaner.Gameplay.V2
         public V2Game Game { get; private set; }
         public V2FieldLayout Field { get; private set; }
         public V2DroneFleet Fleet { get; private set; }
+        public V2BuoyField Buoys { get; private set; }
         public OxygenTank Oxygen { get; private set; }
         public PlayerController Player => player;
         public PlayerInputHub Input => input;
@@ -92,10 +95,19 @@ namespace SpaceCleaner.Gameplay.V2
         private readonly Dictionary<int, Vector3> _loosePos = new Dictionary<int, Vector3>();
         public IReadOnlyCollection<int> LooseVisible => _looseVisible;
 
-        // ---- run statistics the result screen needs (manual vs automated share by original ID)
-        public int ManualOriginalsBurned { get; private set; }
-        public int AutomatedOriginalsBurned { get; private set; }
+        // ---- run statistics the result screen needs (manual vs automated share by original ID; persisted by the Core save)
+        public int ManualOriginalsBurned => Game.ManualOriginalsBurned;
+        public int AutomatedOriginalsBurned => Game.AutomatedOriginalsBurned;
         private readonly HashSet<int> _manualPieces = new HashSet<int>();
+        private readonly List<int> _buoyCaptured = new List<int>();
+        private readonly List<int> _unloadBatch = new List<int>();
+        private readonly List<int> _unloadRejected = new List<int>();
+
+        /// <summary>Buoy captures since the last frame (presentation: pulse effect).</summary>
+        public int BuoyCapturesThisFrame { get; private set; }
+
+        /// <summary>Aggregated furnace event of the last delivery burst (presentation: one flash/sound per burst, not per piece).</summary>
+        public int LastBurstPieces { get; private set; }
 
         // ---- UI state
         public bool TitleOpen { get; private set; }
@@ -130,6 +142,8 @@ namespace SpaceCleaner.Gameplay.V2
         public V2Messages Messages => _messages;
 
         private V2Cutscene _cutscene;
+        private float _recycleSoundGate;
+        private bool _tankFullAnnounced;
         private float _autosave;
         private bool _wasDepletedWarned;
 
@@ -169,13 +183,16 @@ namespace SpaceCleaner.Gameplay.V2
                 game = V2Game.TryRestore(data, out string why);
                 if (game == null)
                 {
-                    Debug.LogWarning("[V2] save refused: " + why + " (the file is left untouched; a new run starts in memory)");
+                    string copy = V2SaveStore.TryKeepRefusedCopy(SaveDirectory, "restore");
+                    Debug.LogWarning("[V2] save refused: " + why + " (an exact copy is kept as " + copy + "; a new run starts)");
                     _messages.Post(V2Text.SaveRefused, true);
                 }
             }
             else if (!string.IsNullOrEmpty(loadError) && File.Exists(Path.Combine(SaveDirectory, V2SaveStore.DefaultFileName)))
             {
-                Debug.LogWarning("[V2] save unreadable: " + loadError);
+                // e.g. a V2.0 test save (schema 2001): not migrated (its furnace branches and world no longer exist), kept as a copy
+                string copy = V2SaveStore.TryKeepRefusedCopy(SaveDirectory, "unreadable");
+                Debug.LogWarning("[V2] save unreadable: " + loadError + " (an exact copy is kept as " + copy + ")");
                 _messages.Post(V2Text.SaveRefused, true);
             }
 
@@ -242,7 +259,9 @@ namespace SpaceCleaner.Gameplay.V2
 
             Game = game;
             Field = V2FieldLayout.Build(game.World, game.Specs, V2FieldConfig.Default());
-            Fleet = new V2DroneFleet(game, Field);
+            Buoys = new V2BuoyField(game, Field);
+            Buoys.ImportPlacements(game.BuoyPlacements);
+            Fleet = new V2DroneFleet(game, Field, Buoys);
             Oxygen = new OxygenTank(game.Stats[V2Stat.OxygenSec], Balance.OxygenWarningFraction, Balance.OxygenCriticalFraction);
             _cargo.Clear();
             _gravity.Clear();
@@ -253,8 +272,8 @@ namespace SpaceCleaner.Gameplay.V2
             _looseVisible.Clear();
             _loosePos.Clear();
             _manualPieces.Clear();
-            ManualOriginalsBurned = 0;
-            AutomatedOriginalsBurned = 0;
+            game.ClearReceipts();
+            _tankFullAnnounced = game.Tank.IsFull;
             for (int p = game.Ledger.OriginalCount; p < game.Ledger.PieceCount; p++)
             {
                 if (game.Ledger.IsInField(p))
@@ -375,16 +394,21 @@ namespace SpaceCleaner.Gameplay.V2
             if (dt > 0f)
             {
                 TickOxygen(dt);
+                _buoyCaptured.Clear();
+                Buoys.Tick(dt, _buoyCaptured);
+                BuoyCapturesThisFrame = _buoyCaptured.Count;
                 Fleet.Tick(dt);
-                int before = Game.Ledger.BurnedOriginals;
+                var before = Game.Endgame.State;
                 Game.Advance(dt);
-                ProcessReceipts();
-                if (Game.Ledger.BurnedOriginals != before && Game.Endgame.State == V2EndState.Ready)
+                if (before != V2EndState.Ready && Game.Endgame.State == V2EndState.Ready)
                 {
                     _messages.Post(V2Text.ReadyToLaunch, true, 12f);
                 }
             }
 
+            ProcessReceipts();
+
+            _recycleSoundGate -= Time.unscaledDeltaTime;
             TickerAge += Time.unscaledDeltaTime;
             LastRareAge += Time.unscaledDeltaTime;
             _messages.Tick(Time.unscaledDeltaTime);
@@ -478,6 +502,7 @@ namespace SpaceCleaner.Gameplay.V2
                 }
             }
 
+            _manualPieces.Clear(); // only the suit, gravity and towed holds are tracked here, and all of them were just emptied
             _cargo.Clear();
             _gravity.Clear();
             _containerItems.Clear();
@@ -488,38 +513,51 @@ namespace SpaceCleaner.Gameplay.V2
 
         private void ProcessReceipts()
         {
+            // Rewards were applied atomically at delivery; this only presents them. A burst (a full suit, a container, a whole drone
+            // hold or many drones in one frame) becomes ONE ticker update, ONE furnace flash, ONE sound and at most one rare message.
             var receipts = Game.LastReceipts;
             if (receipts.Count == 0)
             {
                 return;
             }
 
-            long credits = 0, fuel = 0;
+            long credits = 0, fuel = 0, rareCents = 0;
+            int rares = 0;
+            V2Rare lastRare = V2Rare.None;
             for (int i = 0; i < receipts.Count; i++)
             {
                 var r = receipts[i];
                 credits += r.TotalCreditsCents;
-                fuel += r.FuelProducedMilli;
+                fuel += r.FuelAddedToTankMilli;
                 bool manual = _manualPieces.Remove(r.Piece);
                 if (r.CompletedOriginal)
                 {
-                    if (manual)
-                    {
-                        ManualOriginalsBurned++;
-                    }
-                    else
-                    {
-                        AutomatedOriginalsBurned++;
-                    }
+                    Game.RecordContribution(manual);
                 }
 
                 if (r.RareBonusCents > 0)
                 {
-                    LastRare = r.Rare;
-                    LastRareAge = 0f;
-                    _messages.Post(V2Text.RareBurned(r.Rare, r.RareBonusCents), true, 7f);
-                    Play(SfxKind.ScanPing);
+                    rares++;
+                    rareCents += r.RareBonusCents;
+                    lastRare = r.Rare;
                 }
+            }
+
+            LastBurstPieces = receipts.Count;
+            Game.ClearReceipts();
+            if (rares > 0)
+            {
+                LastRare = lastRare;
+                LastRareAge = 0f;
+                _messages.Post(rares == 1 ? V2Text.RareBurned(lastRare, rareCents) : V2Text.RaresBurned(rares, rareCents), true, 7f);
+                Play(SfxKind.ScanPing);
+            }
+
+            if (!_tankFullAnnounced && Game.Tank.IsFull)
+            {
+                _tankFullAnnounced = true;
+                _messages.Post(V2Text.TankFull, true, 9f);
+                Play(SfxKind.Purchase, 0.8f);
             }
 
             if (TickerAge > 2.5f)
@@ -533,10 +571,14 @@ namespace SpaceCleaner.Gameplay.V2
             TickerAge = 0f;
             if (furnace != null)
             {
-                furnace.Flash();
+                furnace.Flash(receipts.Count);
             }
 
-            Play(SfxKind.Recycle, 0.35f);
+            if (_recycleSoundGate <= 0f)
+            {
+                Play(SfxKind.Recycle, 0.35f);
+                _recycleSoundGate = 0.25f; // many drones arriving together give one sound, not dozens
+            }
         }
 
         // ------------------------------------------------------------------ aim and interaction
@@ -577,74 +619,53 @@ namespace SpaceCleaner.Gameplay.V2
         }
 
 
-        /// <summary>Unloads the suit cargo and the gravity container into the furnace queue. What does not fit stays with the player.</summary>
+        /// <summary>
+        /// Instant furnace delivery (V2.1): the suit cargo, the gravity container and, when it is parked at the furnace, the towed
+        /// container are processed in the same frame. The furnace never refuses volume and never makes the player wait.
+        /// </summary>
         public int UnloadToFurnace()
         {
-            int moved = 0;
-            for (int i = 0; i < _gravity.Count; i++)
+            _unloadBatch.Clear();
+            foreach (int p in _gravity)
             {
-                int p = _gravity[i];
                 if (Game.Ledger.TryTakeFromContainer(p, GravityContainerId, PlayerOwner))
                 {
-                    if (Game.Furnace.TryEnqueue(p, PlayerOwner))
-                    {
-                        GravityLiters -= Game.Ledger.VolumeLitersOf(p);
-                        _gravity.RemoveAt(i--);
-                        moved++;
-                        continue;
-                    }
-
-                    Game.Ledger.TryStoreInContainer(p, PlayerOwner, GravityContainerId);
+                    _unloadBatch.Add(p);
                 }
-
-                break;
             }
 
             bool containerHere = container != null && furnace != null && container.IsNear(furnace.transform.position);
-            for (int i = 0; containerHere && i < _containerItems.Count; i++)
+            if (containerHere)
             {
-                int p = _containerItems[i];
-                if (Game.Ledger.TryTakeFromContainer(p, V2Container.LedgerId, PlayerOwner))
+                foreach (int p in _containerItems)
                 {
-                    if (Game.Furnace.TryEnqueue(p, PlayerOwner))
+                    if (Game.Ledger.TryTakeFromContainer(p, V2Container.LedgerId, PlayerOwner))
                     {
-                        ContainerLiters -= Game.Ledger.VolumeLitersOf(p);
-                        _containerItems.RemoveAt(i--);
-                        moved++;
-                        continue;
+                        _unloadBatch.Add(p);
                     }
-
-                    Game.Ledger.TryStoreInContainer(p, PlayerOwner, V2Container.LedgerId);
                 }
 
-                break;
+                _containerItems.Clear();
+                ContainerLiters = 0;
             }
 
-            for (int i = 0; i < _cargo.Count; i++)
+            _unloadBatch.AddRange(_cargo);
+            _gravity.Clear();
+            _cargo.Clear();
+            GravityLiters = 0;
+            CargoLiters = 0;
+            _unloadRejected.Clear();
+            int moved = Game.DeliverAll(_unloadBatch, PlayerOwner, _unloadRejected);
+            foreach (int p in _unloadRejected)
             {
-                int p = _cargo[i];
-                if (!Game.Furnace.TryEnqueue(p, PlayerOwner))
-                {
-                    break;
-                }
-
-                CargoLiters -= Game.Ledger.VolumeLitersOf(p);
-                _cargo.RemoveAt(i--);
-                moved++;
+                // cannot happen through normal play (the player holds every piece); defensive: never keep an untracked piece
+                Game.Ledger.TryDrop(p, PlayerOwner);
+                _manualPieces.Remove(p);
             }
 
-            if (moved > 0)
+            if (moved == 0)
             {
-                Play(SfxKind.Recycle);
-            }
-
-            if (_cargo.Count + _gravity.Count + (containerHere ? _containerItems.Count : 0) > 0)
-            {
-                _messages.Post(V2Text.FurnaceFull, false, 4f);
-                if (moved == 0)
-                {
-                    Play(SfxKind.Denied);
-                }
+                Play(SfxKind.Denied, 0.5f);
             }
 
             return moved;
@@ -783,6 +804,12 @@ namespace SpaceCleaner.Gameplay.V2
             if (Game == null)
             {
                 return false;
+            }
+
+            if (Buoys != null)
+            {
+                Game.BuoyPlacements.Clear();
+                Game.BuoyPlacements.AddRange(Buoys.ExportPlacements());
             }
 
             bool ok = V2SaveStore.TrySave(SaveDirectory, Game.CaptureSave(), out string error);
