@@ -35,6 +35,9 @@ namespace SpaceCleaner.EconomySim
                     return 0;
                 case "one":
                     return One(args);
+                case "studies":
+                    Studies(outDir, args.Length > 1 ? int.Parse(args[1], Inv) : 24);
+                    return 0;
                 case "v22":
                     int seeds = args.Length > 1 ? int.Parse(args[1], Inv) : 56;
                     string dir = args.Length > 2 ? args[2] : outDir;
@@ -179,6 +182,85 @@ namespace SpaceCleaner.EconomySim
             Console.WriteLine("player tools (hand/magnet/net/gravity/grabber): " + r.PlayerOriginalsByTool0 + "/" + r.PlayerOriginalsByTool1 + "/" + r.PlayerOriginalsByTool2 + "/" + r.PlayerOriginalsByTool3 + "/" + r.PlayerOriginalsByTool4);
             Console.WriteLine("drone idle share (collector/transporter/heavy): " + string.Join(" ", r.DroneIdleShare.Select(F)));
             return 0;
+        }
+
+        // ------------------------------------------------------------------ fleet size and drone radius studies (prompt 14.7, 14.8)
+
+        /// <summary>Sets the maximum count of a count line (truncating, or extending with the line's own growth).</summary>
+        private static void SetMaxCount(V2ShopCatalog c, string id, V2Stat stat, int max)
+        {
+            var it = c.Find(id);
+            var prices = new List<long>(it.Prices);
+            var effects = new List<V2StatEffect[]>(it.Effects);
+            while (prices.Count > max)
+            {
+                prices.RemoveAt(prices.Count - 1);
+                effects.RemoveAt(effects.Count - 1);
+            }
+
+            double g = prices.Count >= 2 ? (double)prices[prices.Count - 1] / prices[prices.Count - 2] : 1.85;
+            while (prices.Count < max)
+            {
+                prices.Add((long)Math.Round(prices[prices.Count - 1] * g / 10.0) * 10);
+                effects.Add(new[] { new V2StatEffect(stat, prices.Count) });
+            }
+
+            it.Prices = prices.ToArray();
+            it.Effects.Clear();
+            it.Effects.AddRange(effects);
+        }
+
+        private static void Studies(string dir, int seeds)
+        {
+            var strategies = new[] { V2SimStrategy.Normal, V2SimStrategy.AutomationFocused };
+            var fleets = new (string name, int c, int t, int h)[] { ("19 (8/6/5, V2.1)", 8, 6, 5), ("25 (12/8/5, V2.2)", 12, 8, 5), ("30 (15/9/6)", 15, 9, 6) };
+            var sb = new StringBuilder("study,config,strategy,runs,finish_median,finish_p10,finish_p90,late_automation_median,last_purchase_cleared_median,collector_idle_median,transporter_idle_median,heavy_idle_median,left_median\n");
+            void Add(string study, string cfgName, V2SimStrategy s, List<V2SimResult> rs)
+            {
+                List<double> Col(Func<V2SimResult, double> f) => rs.Select(f).Where(x => x >= 0).ToList();
+                sb.AppendLine(string.Join(",", study, Q(cfgName), s, rs.Count, F(Pct(Col(r => r.FinishMinutes), 0.5)), F(Pct(Col(r => r.FinishMinutes), 0.1)),
+                    F(Pct(Col(r => r.FinishMinutes), 0.9)), F(Pct(rs.Select(r => r.LateAutomationShare).ToList(), 0.5)), F(Pct(Col(r => r.LastPurchaseClearedPercent), 0.5)),
+                    F(Pct(Col(r => r.DroneIdleShare[0]), 0.5)), F(Pct(Col(r => r.DroneIdleShare[1]), 0.5)), F(Pct(Col(r => r.DroneIdleShare[2]), 0.5)),
+                    F(Pct(rs.Select(r => (double)r.CreditsLeft).ToList(), 0.5))));
+                Console.WriteLine(study + " " + cfgName + " " + s + " done");
+            }
+
+            foreach (var fl in fleets)
+            {
+                foreach (var s in strategies)
+                {
+                    var rs = new V2SimResult[seeds];
+                    Parallel.For(0, seeds, i =>
+                    {
+                        var c = V2ShopCatalog.CreateDefault();
+                        SetMaxCount(c, "collector_count", V2Stat.CollectorCount, fl.c);
+                        SetMaxCount(c, "transporter_count", V2Stat.TransporterCount, fl.t);
+                        SetMaxCount(c, "heavy_count", V2Stat.HeavyCount, fl.h);
+                        rs[i] = V2EconomySim.Run(c, s, 2000UL + (ulong)i);
+                    });
+                    Add("fleet", fl.name, s, rs.ToList());
+                }
+            }
+
+            foreach (int radius in new[] { 45, 60, 75, 100 })
+            {
+                foreach (var s in strategies)
+                {
+                    var rs = new V2SimResult[seeds];
+                    Parallel.For(0, seeds, i =>
+                    {
+                        var c = V2ShopCatalog.CreateDefault();
+                        var first = c.Find("collector_count").Effects[0];
+                        var withRadius = new List<V2StatEffect>(first) { new V2StatEffect(V2Stat.CollectorRadiusM, radius) };
+                        c.Find("collector_count").Effects[0] = withRadius.ToArray(); // the start radius of the first collector
+                        rs[i] = V2EconomySim.Run(c, s, 3000UL + (ulong)i);
+                    });
+                    Add("start_radius", radius + " m", s, rs.ToList());
+                }
+            }
+
+            File.WriteAllText(Path.Combine(dir, "v22_fleet_radius_study.csv"), sb.ToString(), new UTF8Encoding(false));
+            Console.WriteLine(sb.ToString());
         }
 
         // ------------------------------------------------------------------ the study
