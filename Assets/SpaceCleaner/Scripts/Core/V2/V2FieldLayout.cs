@@ -272,18 +272,35 @@ namespace SpaceCleaner.Core.V2
         /// <summary>Nearest ID to a point among those accepted by <paramref name="accept"/> (-1 if none within maxRadius).</summary>
         public int Nearest(float px, float py, float pz, float maxRadius, Func<int, bool> accept)
         {
+            // V2.1 (M8): inlined chunk walk, no per-call closure allocation (drones and buoys call this often)
             int best = -1;
             float bestD = maxRadius * maxRadius;
-            QuerySphere(px, py, pz, maxRadius, id =>
+            float cm = Config.ChunkM;
+            int x0 = Clamp((int)((px - maxRadius) / cm), _cx), x1 = Clamp((int)((px + maxRadius) / cm), _cx);
+            int y0 = Clamp((int)((py - maxRadius + Config.WidthM * 0.5f) / cm), _cy), y1 = Clamp((int)((py + maxRadius + Config.WidthM * 0.5f) / cm), _cy);
+            int z0 = Clamp((int)((pz - maxRadius + Config.HeightM * 0.5f) / cm), _cz), z1 = Clamp((int)((pz + maxRadius + Config.HeightM * 0.5f) / cm), _cz);
+            for (int z = z0; z <= z1; z++)
             {
-                float dx = X[id] - px, dy = Y[id] - py, dz = Z[id] - pz;
-                float d = dx * dx + dy * dy + dz * dz;
-                if (d <= bestD && (accept == null || accept(id)))
+                for (int y = y0; y <= y1; y++)
                 {
-                    bestD = d;
-                    best = id;
+                    for (int x = x0; x <= x1; x++)
+                    {
+                        int c = (z * _cy + y) * _cx + x;
+                        for (int k = _chunkStart[c]; k < _chunkStart[c + 1]; k++)
+                        {
+                            int id = _chunkItems[k];
+                            float dx = X[id] - px, dy = Y[id] - py, dz = Z[id] - pz;
+                            float d = dx * dx + dy * dy + dz * dz;
+                            if (d <= bestD && (accept == null || accept(id)))
+                            {
+                                bestD = d;
+                                best = id;
+                            }
+                        }
+                    }
                 }
-            });
+            }
+
             return best;
         }
     }

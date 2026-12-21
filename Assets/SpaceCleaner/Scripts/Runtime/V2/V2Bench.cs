@@ -21,6 +21,8 @@ namespace SpaceCleaner.Gameplay.V2
         private static string _dir;
         private static int _runs = 3;
         private static float _startupSeconds;
+        private static bool _load;
+        private static float _longMinutes = 10f;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Boot()
@@ -39,6 +41,11 @@ namespace SpaceCleaner.Gameplay.V2
                 else if (args[i] == "-sc-v2-runs" && int.TryParse(args[i + 1], out int r))
                 {
                     _runs = Mathf.Clamp(r, 1, 10);
+                }
+                else if (args[i] == "-sc-v2-bench-load")
+                {
+                    _load = true;
+                    float.TryParse(args[i + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out _longMinutes);
                 }
             }
 
@@ -80,6 +87,12 @@ namespace SpaceCleaner.Gameplay.V2
                 yield return null; // first-use warm-up (shader variants, chunk caches)
             }
 
+            if (_load)
+            {
+                yield return Load(root);
+                yield break;
+            }
+
             var all = new List<float>();
             for (int run = 1; run <= _runs; run++)
             {
@@ -104,6 +117,140 @@ namespace SpaceCleaner.Gameplay.V2
                 + "\ngpu=" + SystemInfo.graphicsDeviceName + " (" + SystemInfo.graphicsDeviceType + ")\ncpu=" + SystemInfo.processorType
                 + "\nmemory_mb=" + (UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() / (1024 * 1024))
                 + "\nlast_frame near=" + f.ActiveNearCount + " far_drawn=" + f.DrawnInstances + " calls=" + f.DrawCalls + "\n");
+            Application.Quit(0);
+        }
+
+        // ------------------------------------------------------------------ load scenarios (V2.1, M8)
+
+        /// <summary>
+        /// Gameplay-load benchmark (<c>-sc-v2-bench-load &lt;long minutes&gt;</c>). PERFORMANCE ONLY: to reach late-game states in minutes
+        /// it grants QA credits and fast-forwards the ledger — never use these numbers as economy or progression evidence.
+        /// Phases (each repeated <c>-sc-v2-runs</c> times where it makes sense):
+        ///  drones_full — the full late fleet (10 collectors, 6 transporters, 5 dismantlers, max stats) and 6 buoys working
+        ///  while the camera flies through the field; mass_delivery — one instant delivery of 5 000 pieces (worst frame);
+        ///  scanner — scanner pulses while flying; save — save time of the late state; last1pct — the field burned down to 1 %
+        ///  with every drone searching (empty-search worst case); long — a long session with memory sampling.
+        /// </summary>
+        private IEnumerator Load(V2Root root)
+        {
+            var g = root.Game;
+            var info = new StringBuilder();
+            g.Wallet.TryAdd(5_000_000_000_00L); // QA-only funding for the performance scenario (see summary above)
+            foreach (var it in g.Catalog.Items)
+            {
+                while (g.Shop.LevelOf(it.Id) < it.MaxLevel && root.TryBuy(it.Id))
+                {
+                }
+            }
+
+            for (int b = 0; b < root.Buoys.Owned; b++)
+            {
+                root.Buoys.Place(20f + b * 40f, (b % 2 == 0 ? -1 : 1) * 25f, (b % 3 - 1) * 20f);
+            }
+
+            info.AppendLine("fleet=" + g.Stats[Core.V2.V2Stat.CollectorCount] + "/" + g.Stats[Core.V2.V2Stat.TransporterCount] + "/" + g.Stats[Core.V2.V2Stat.DismantlerCount]
+                            + " buoys=" + root.Buoys.Owned);
+            for (int run = 1; run <= _runs; run++)
+            {
+                var times = new List<float>();
+                yield return Phase(root, run, "drones_full", 30f, times, t =>
+                {
+                    var p = V2Space.AirlockPosition + new Vector3(Mathf.Sin(t * 0.4f) * 12f, Mathf.Sin(t * 0.27f) * 6f, -6f * t);
+                    Pose(root, p, 180f + Mathf.Sin(t * 0.8f) * 60f, Mathf.Sin(t * 0.33f) * 15f); // fast turns
+                });
+            }
+
+            // one instant delivery of 5 000 pieces (worst single frame of the instant furnace)
+            var batch = new List<int>();
+            for (int id = 0; id < g.Ledger.OriginalCount && batch.Count < 5000; id++)
+            {
+                if (g.Ledger.StateOf(id) == Core.V2.V2PieceState.InWorld && g.Ledger.TryPickUp(id, 99))
+                {
+                    batch.Add(id);
+                }
+            }
+
+            yield return null;
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            int delivered = g.DeliverAll(batch, 99);
+            sw.Stop();
+            float deliverMs = (float)sw.Elapsed.TotalMilliseconds;
+            var burst = new List<float>();
+            yield return Phase(root, 1, "mass_delivery_frames", 3f, burst, t => Pose(root, root.Furnace.transform.position + new Vector3(0f, 0f, -6f), 0f, 0f));
+            info.AppendLine("mass_delivery pieces=" + delivered + " core_ms=" + deliverMs.ToString("0.00", CultureInfo.InvariantCulture));
+
+            var scan = new List<float>();
+            var scripted = new ScriptedInputSource();
+            root.Input.SetSource(scripted);
+            var hud = root.GetComponent<V2Hud>();
+            float nextPulse = 0f;
+            yield return Phase(root, 1, "scanner", 15f, scan, t =>
+            {
+                if (t >= nextPulse)
+                {
+                    nextPulse += 2f;
+                    hud?.ResetScanCooldown();
+                    scripted.Press(new PlayerInputFrame { TrackPressed = true }); // [T] scanner pulse every 2 s
+                }
+
+                Pose(root, V2Space.FieldOrigin + new Vector3(0f, 0f, -40f - t * 4f), 180f + t * 20f, 0f);
+            });
+
+            sw.Restart();
+            bool saved = root.Save();
+            sw.Stop();
+            info.AppendLine("save ok=" + saved + " ms=" + sw.Elapsed.TotalMilliseconds.ToString("0.0", CultureInfo.InvariantCulture)
+                            + " pieces=" + g.Ledger.PieceCount);
+
+            // last 1 %: burn everything but 1 000 originals (QA fast-forward), then every drone searches a nearly empty field
+            int keep = 1000;
+            var rest = new List<int>();
+            for (int id = 0; id < g.Ledger.OriginalCount; id++)
+            {
+                if (g.Ledger.StateOf(id) == Core.V2.V2PieceState.InWorld)
+                {
+                    if (keep-- > 0)
+                    {
+                        continue;
+                    }
+
+                    if (g.Ledger.TryPickUp(id, 98))
+                    {
+                        rest.Add(id);
+                    }
+                }
+            }
+
+            g.DeliverAll(rest, 98);
+            for (int run = 1; run <= _runs; run++)
+            {
+                var times = new List<float>();
+                yield return Phase(root, run, "last1pct", 20f, times, t => Pose(root, V2Space.FieldOrigin + new Vector3(0f, 0f, -60f - t * 3f), 180f + t * 15f, 0f));
+            }
+
+            info.AppendLine("drone searches=" + root.Fleet.Searches + " empty=" + root.Fleet.EmptySearches + " delivered=" + root.Fleet.PiecesDelivered);
+
+            // long session: memory sampled every 30 s (managed heap and total allocated); steady growth would show a leak
+            var longTimes = new List<float>();
+            var mem = new StringBuilder("minute,total_allocated_mb,mono_used_mb,gc0\n");
+            float minutes = Mathf.Max(1f, _longMinutes);
+            float next = 0f;
+            yield return Phase(root, 1, "long", minutes * 60f, longTimes, t =>
+            {
+                if (t >= next)
+                {
+                    next += 30f;
+                    mem.Append(string.Format(CultureInfo.InvariantCulture, "{0:0.0},{1},{2},{3}\n", t / 60f,
+                        UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() / (1024 * 1024),
+                        UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong() / (1024 * 1024), GC.CollectionCount(0)));
+                }
+
+                Pose(root, V2Space.FieldOrigin + new Vector3(Mathf.Sin(t * 0.05f) * 50f, Mathf.Sin(t * 0.03f) * 30f, -20f - Mathf.Repeat(t * 3f, 260f)), 180f + Mathf.Sin(t * 0.2f) * 40f, 0f);
+            });
+            File.WriteAllText(Path.Combine(_dir, "memory.csv"), mem.ToString());
+            File.WriteAllText(Path.Combine(_dir, "bench.csv"), _csv.ToString());
+            File.WriteAllText(Path.Combine(_dir, "bench_info.txt"), info + "gpu=" + SystemInfo.graphicsDeviceName + " (" + SystemInfo.graphicsDeviceType + ")\ncpu=" + SystemInfo.processorType
+                + "\nscreen=" + Screen.width + "x" + Screen.height + "\nnote=performance-only scenario with QA credits and fast-forwarded ledger; not economy evidence\n");
             Application.Quit(0);
         }
 

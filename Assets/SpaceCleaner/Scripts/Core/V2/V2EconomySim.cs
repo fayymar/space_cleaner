@@ -52,7 +52,7 @@ namespace SpaceCleaner.Core.V2.Sim
         /// <summary>Largest share of the player's attention buoy runs can take (the player still hunts junk with tools).</summary>
         public double BuoyMaxAttention = 0.6;
         /// <summary>How often the player moves a buoy to a fresh patch (its pool is only refilled by relocation).</summary>
-        public double BuoyRelocateSec = 180.0;
+        public double BuoyRelocateSec = 90.0;
 
         public double PatienceSec = 150.0;
         public double DtSec = 5.0;
@@ -702,6 +702,16 @@ namespace SpaceCleaner.Core.V2.Sim
             }
 
             double baseRate = Compute(_stats, false).CreditsPerSec;
+
+            // V2.1: players buy their first drone as soon as they can afford it (the long-awaited automation milestone);
+            // without this rule the greedy ratio made the first drone flip between ~32 and ~60 min from seed to seed.
+            var door = _catalog.Find("collector_count");
+            if (door != null && _shop.LevelOf(door.Id) == 0 && Bias(door) > 0 && _cfg.Strategy != "wasteful" && _wallet >= door.Prices[0])
+            {
+                Commit(door, baseRate);
+                return;
+            }
+
             {
                 V2ShopItem pick = null;
                 double bestRatio = -1.0;
@@ -781,42 +791,45 @@ namespace SpaceCleaner.Core.V2.Sim
                     }
                 }
 
-                int lvl = _shop.LevelOf(buy.Id);
-                long price2 = buy.Prices[lvl];
-                _wallet -= price2;
-                _spent += price2;
-                _shop.Set(buy.Id, lvl + 1);
-                _stats = _catalog.BuildStats(_shop);
-                var rate = Compute(_stats, false).CreditsPerSec;
-                _idleUntil = _time + _cfg.ShopVisitSec;
-                _result.Log.Add(new V2SimPurchase { TimeSec = _time, Item = buy.Id, Level = lvl + 1, PriceCredits = price2, CreditsPerSecAfter = rate });
-                _result.Purchases++;
-                _result.LastPurchaseMin = _time / 60.0;
-                _result.LastPurchaseProgressPercent = _clearedTotal / _n0 * 100.0;
-                if (_result.FirstPurchaseMin < 0)
-                {
-                    _result.FirstPurchaseMin = _time / 60.0;
-                }
-
-                if (buy.Id == "collector_count" && _result.FirstCollectorMin < 0)
-                {
-                    _result.FirstCollectorMin = _time / 60.0;
-                }
-
-                if (buy.Id == "transporter_count" && _result.FirstTransporterMin < 0)
-                {
-                    _result.FirstTransporterMin = _time / 60.0;
-                }
-
-                if (buy.Id == "dismantler_count" && _result.FirstDismantlerMin < 0)
-                {
-                    _result.FirstDismantlerMin = _time / 60.0;
-                }
-
-                return;
+                Commit(buy, baseRate);
             }
         }
 
+        private void Commit(V2ShopItem buy, double baseRate)
+        {
+            _ = baseRate;
+            int lvl = _shop.LevelOf(buy.Id);
+            long price2 = buy.Prices[lvl];
+            _wallet -= price2;
+            _spent += price2;
+            _shop.Set(buy.Id, lvl + 1);
+            _stats = _catalog.BuildStats(_shop);
+            var rate = Compute(_stats, false).CreditsPerSec;
+            _idleUntil = _time + _cfg.ShopVisitSec;
+            _result.Log.Add(new V2SimPurchase { TimeSec = _time, Item = buy.Id, Level = lvl + 1, PriceCredits = price2, CreditsPerSecAfter = rate });
+            _result.Purchases++;
+            _result.LastPurchaseMin = _time / 60.0;
+            _result.LastPurchaseProgressPercent = _clearedTotal / _n0 * 100.0;
+            if (_result.FirstPurchaseMin < 0)
+            {
+                _result.FirstPurchaseMin = _time / 60.0;
+            }
+
+            if (buy.Id == "collector_count" && _result.FirstCollectorMin < 0)
+            {
+                _result.FirstCollectorMin = _time / 60.0;
+            }
+
+            if (buy.Id == "transporter_count" && _result.FirstTransporterMin < 0)
+            {
+                _result.FirstTransporterMin = _time / 60.0;
+            }
+
+            if (buy.Id == "dismantler_count" && _result.FirstDismantlerMin < 0)
+            {
+                _result.FirstDismantlerMin = _time / 60.0;
+            }
+        }
         // ------------------------------------------------------------------------------------------------
         // Run
         // ------------------------------------------------------------------------------------------------

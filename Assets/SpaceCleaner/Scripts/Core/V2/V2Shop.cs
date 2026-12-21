@@ -314,9 +314,9 @@ namespace SpaceCleaner.Core.V2
             c.Add(Requires(Chain("cutter_size", "Cutter max size", "Предельный размер резака", T, 2380, 1.65, V2Stat.CutterMaxLiters,
                 1500, 3000, 6000, 10000, 16000, 24000, 40000), "cutter", 1));
             c.Add(Multi("gravity", "Gravity collector", "Гравитационный сборщик", T, 16320, 1.74, new[] { V2Stat.GravityUnlocked, V2Stat.GravityRadiusM },
-                new[] { new[] { 1.0, 12 }, new[] { 1.0, 17 }, new[] { 1.0, 23 }, new[] { 1.0, 31 }, new[] { 1.0, 41 }, new[] { 1.0, 55 } }));
+                new[] { new[] { 1.0, 12 }, new[] { 1.0, 18 }, new[] { 1.0, 26 }, new[] { 1.0, 36 }, new[] { 1.0, 50 }, new[] { 1.0, 70 } }));
             c.Add(Requires(Chain("gravity_capacity", "Gravity container volume", "Объём гравитационного контейнера", T, 13770, 1.64, V2Stat.GravityCapacityL,
-                3000, 6000, 12000, 24000, 45000, 85000, 160000), "gravity", 1));
+                3000, 6000, 12000, 25000, 50000, 100000, 200000), "gravity", 1));
             c.Add(Requires(Chain("gravity_size", "Gravity max object size", "Предельный размер гравитации", T, 16320, 1.74, V2Stat.GravityMaxLiters,
                 1200, 2500, 5000, 10000, 20000, 40000), "gravity", 1));
             c.Add(Chain("container", "Towed container", "Буксируемый контейнер", T, 7140, 1.74, V2Stat.ContainerCapacityL,
@@ -328,6 +328,8 @@ namespace SpaceCleaner.Core.V2
                 12000, 15000, 18000, 22000, 27000, 33000, 40000, 50000, 60000));
 
             // ---- Magnetic buoys: first purchase places a buoy; more buoys and per-type upgrades follow ----
+            // V2.1: buoys are a strong late tool (the player's main share of late cleaning), priced one tier up (CatalogModel tier 3)
+            // after the Unity build run showed cheap strong buoys clearing 21 % by minute 90
             c.Add(Chain("buoy_count", "Magnetic buoy", "Магнитный буй", T, 5000, 1.6, V2Stat.BuoyCount, 1, 2, 3, 4, 5, 6));
             c.Add(Requires(Chain("buoy_radius", "Buoy field radius", "Радиус буёв", T, 4000, 1.7, V2Stat.BuoyRadiusM,
                 13, 16, 20, 25, 31, 38), "buoy_count", 1));
@@ -336,7 +338,7 @@ namespace SpaceCleaner.Core.V2
                 "buoy_count", 1));
 
             // ---- Automation: instances per type, then upgrades of the whole type ----
-            c.Add(Chain("collector_count", "Collector drone", "Дрон-сборщик", A, 3660, 1.46, V2Stat.CollectorCount, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10));
+            c.Add(Chain("collector_count", "Collector drone", "Дрон-сборщик", A, 3660, 1.46, V2Stat.CollectorCount, 1, 2, 3, 4, 5, 6, 7, 8));
             c.Add(Requires(Chain("collector_radius", "Collector search radius", "Радиус поиска сборщиков", A, 2680, 1.65, V2Stat.CollectorRadiusM,
                 100, 140, 190, 260, 330), "collector_count", 1));
             c.Add(Requires(Chain("collector_capacity", "Collector capacity", "Ёмкость сборщиков", A, 2980, 1.65, V2Stat.CollectorCapacityL,

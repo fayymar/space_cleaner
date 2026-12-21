@@ -15,7 +15,8 @@ namespace SpaceCleaner.Gameplay.V2
         public const string RootName = PrototypeWorldBuilder.RootName;
 
         /// <summary>Ship-local position of the furnace module (outside the hull, right of the airlock, intake towards the field).</summary>
-        public static readonly Vector3 FurnaceLocal = new Vector3(7.2f, 1.8f, -3.9f);
+        /// V2.1: moved beside the right-hand hull pod so it no longer blocks the hall's panoramic window.
+        public static readonly Vector3 FurnaceLocal = new Vector3(11f, 1.8f, -5.8f);
 
         /// <summary>Ship-local spawn point in the hall, facing the corridor and the field.</summary>
         public static readonly Vector3 SpawnLocal = new Vector3(0f, 1.0f, 9f);

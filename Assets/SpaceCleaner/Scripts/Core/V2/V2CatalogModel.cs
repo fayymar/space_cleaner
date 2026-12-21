@@ -11,9 +11,9 @@ namespace SpaceCleaner.Core.V2
         /// <summary>Every line grows by the same factor per level (no per-item tuning).</summary>
         public double Growth = 1.6;
         /// <summary>Automation lines (all levels except the first collector) are multiplied by this factor: drones are a long-term goal.</summary>
-        public double AutomationFactor = 18.6;
+        public double AutomationFactor = 18.5;
         /// <summary>The first collector is the door into automation, priced on its own (calibrated: first drone at 45–60 min).</summary>
-        public long FirstCollectorPrice = 3270;
+        public long FirstCollectorPrice = 22000;
         /// <summary>The first collector's tier base is one level up from its tier (it opens the tier).</summary>
         public double CollectorLineBoost = 1.6;
     }
@@ -37,14 +37,14 @@ namespace SpaceCleaner.Core.V2
 
             // dismantlers sit one tier lower than transporters: at the top tier the upgrade-impact study showed a negative
             // marginal value (the line slowed the run down: it was bought late for little gain)
+            // buoys moved up to this tier after the Unity build run showed them dominating mid-game (21 % cleared at minute 90)
             if (id.StartsWith("gravity", StringComparison.Ordinal) || id.StartsWith("collector", StringComparison.Ordinal)
-                || id.StartsWith("dismantler", StringComparison.Ordinal))
+                || id.StartsWith("dismantler", StringComparison.Ordinal) || id.StartsWith("buoy", StringComparison.Ordinal))
             {
                 return 2;
             }
 
-            if (id.StartsWith("cutter", StringComparison.Ordinal) || id.StartsWith("container", StringComparison.Ordinal) || id == "compressor"
-                || id.StartsWith("buoy", StringComparison.Ordinal))
+            if (id.StartsWith("cutter", StringComparison.Ordinal) || id.StartsWith("container", StringComparison.Ordinal) || id == "compressor")
             {
                 return 1;
             }

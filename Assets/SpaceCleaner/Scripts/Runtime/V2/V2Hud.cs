@@ -31,6 +31,12 @@ namespace SpaceCleaner.Gameplay.V2
         /// <summary>QA captures only: allows a pulse right away.</summary>
         public void ResetScanCooldown() => _scanCd = 0f;
 
+        // cached HUD strings (rebuilt only when the value changes)
+        private int _cBurned = -1;
+        private long _cIdsMin = -1, _cWallet = -1, _cCpm = -1;
+        private bool _cEn;
+        private string _sProgress, _sIdsMin, _sWallet, _sCpm;
+
         private void Update()
         {
             if (_root == null || _root.Game == null)
@@ -198,20 +204,44 @@ namespace SpaceCleaner.Gameplay.V2
 
             // top centre: cleanup progress (source IDs, never rounded up to 100 % before the end)
             int burned = led.BurnedOriginals, total = led.OriginalCount;
-            double pct = total > 0 ? burned * 100.0 / total : 0;
-            string pctText = burned < total ? (System.Math.Floor(pct * 10) / 10).ToString("0.0") : "100";
             var top = new Rect(w * 0.5f - 330, 18, 660, 78);
             GUI.Box(top, GUIContent.none, _box);
-            GUI.Label(new Rect(top.x + 18, top.y + 6, 640, 32), V2Text.Cleared + ": <b>" + V2Text.N(burned) + " / " + V2Text.N(total) + "</b>  (" + pctText + " %) — " + V2Text.Remaining + " " + V2Text.N(total - burned), _label);
+            // V2.1 (M8): the per-frame HUD strings are rebuilt only when their value changes (they were the main GC source)
+            if (burned != _cBurned || UiText.En != _cEn)
+            {
+                _cBurned = burned;
+                double pct = total > 0 ? burned * 100.0 / total : 0;
+                string pctText = burned < total ? (System.Math.Floor(pct * 10) / 10).ToString("0.0") : "100";
+                _sProgress = V2Text.Cleared + ": <b>" + V2Text.N(burned) + " / " + V2Text.N(total) + "</b>  (" + pctText + " %) — " + V2Text.Remaining + " " + V2Text.N(total - burned);
+            }
+
+            GUI.Label(new Rect(top.x + 18, top.y + 6, 640, 32), _sProgress, _label);
             Bar(new Rect(top.x + 18, top.y + 40, 624, 10), (float)(burned / (double)total), UiTheme.Cyan);
-            GUI.Label(new Rect(top.x + 18, top.y + 52, 624, 24), V2Text.N((long)g.Meter.IdsPerMinute(t)) + " " + V2Text.IdsPerMinute, _small);
+            long idsMin = (long)g.Meter.IdsPerMinute(t);
+            if (idsMin != _cIdsMin || UiText.En != _cEn)
+            {
+                _cIdsMin = idsMin;
+                _sIdsMin = V2Text.N(idsMin) + " " + V2Text.IdsPerMinute;
+            }
+
+            GUI.Label(new Rect(top.x + 18, top.y + 52, 624, 24), _sIdsMin, _small);
 
             // top left: credits and fuel
             var left = new Rect(18, 18, 420, 176);
             GUI.Box(left, GUIContent.none, _box);
             GUI.Label(new Rect(left.x + 16, left.y + 8, 400, 26), V2Text.CreditsLabel, _small);
-            GUI.Label(new Rect(left.x + 16, left.y + 28, 400, 40), "<color=#F5BD37>" + V2Text.N(g.Wallet.WholeCredits) + "</color>", _big);
-            GUI.Label(new Rect(left.x + 16, left.y + 70, 400, 24), "+" + V2Text.N((long)g.Meter.CreditsPerMinute(t)) + V2Text.PerMinute, _small);
+            long wallet = g.Wallet.WholeCredits, cpm = (long)g.Meter.CreditsPerMinute(t);
+            if (wallet != _cWallet || cpm != _cCpm || UiText.En != _cEn)
+            {
+                _cWallet = wallet;
+                _cCpm = cpm;
+                _sWallet = "<color=#F5BD37>" + V2Text.N(wallet) + "</color>";
+                _sCpm = "+" + V2Text.N(cpm) + V2Text.PerMinute;
+            }
+
+            _cEn = UiText.En;
+            GUI.Label(new Rect(left.x + 16, left.y + 28, 400, 40), _sWallet, _big);
+            GUI.Label(new Rect(left.x + 16, left.y + 70, 400, 24), _sCpm, _small);
             if (_root.TickerAge < 2.5f)
             {
                 GUI.Label(new Rect(left.x + 200, left.y + 70, 220, 24), "<color=#73DB80>+" + V2Text.Credits(_root.TickerCreditsCents) + "  +" + V2Text.Fuel(_root.TickerFuelMilli) + "</color>", _small);
