@@ -105,6 +105,32 @@ namespace SpaceCleaner.Gameplay.V2
             // 7. the usual game view: hands, HUD, debris ahead
             yield return Look("s13_game_view", o + new Vector3(0f, 1f, -27f), o + new Vector3(0f, 0f, -60f), 1.2f);
 
+            // 8. V2.3 highlight: hover on an object the hands can take, then a scanner pulse (hands, then the magnet: metal only)
+            V2Space.ToField(o + new Vector3(0f, 1f, -27f), out float hx, out float hy, out float hz);
+            int near = root.Field.Nearest(hx, hy, hz, 40f, p => root.IsVisible(p) && root.CanTake(V2Tool.Hands, p) && root.Game.Specs[p].Rare == V2Rare.None);
+            if (near >= 0)
+            {
+                var np = root.PositionOf(near);
+                var away = (np - V2Space.FieldOrigin).normalized;
+                yield return Look("s14_hover_available", np - away * (1.6f + root.RadiusOf(near)) + Vector3.up * 0.2f, np, 0.6f);
+            }
+
+            var hud = FindAnyObjectByType<V2Hud>();
+            var scanEye = o + new Vector3(4f, 3f, -31f);
+            var scanAt = o + new Vector3(10f, -2f, -48f);
+            yield return Hold(scanEye, scanAt, 0.4f);
+            if (hud != null)
+            {
+                hud.ResetScanCooldown();
+                hud.Scan();
+            }
+
+            yield return Look("s15_scanner_hands", scanEye, scanAt, 0.3f);
+            root.Game.Wallet.TryAdd(5_000_000_00L);
+            root.TryBuy("magnet");
+            root.SelectTool(V2Tool.Magnet);
+            yield return Look("s16_scanner_magnet_metal_only", scanEye, scanAt, 0.3f);
+
             File.WriteAllText(Path.Combine(_dir, "shipcap_log.txt"), _log.ToString());
             Application.Quit(0);
         }

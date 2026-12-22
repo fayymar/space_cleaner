@@ -21,15 +21,17 @@ namespace SpaceCleaner.EditorTools.Art
     ///     and the _NORMALMAP keyword must not be on without one;
     ///   * metal/smooth map optional (constants are used then);
     ///   * LOD chain strictly lighter (same as debris);
-    ///   * LOD0 budget by on-screen count: hero vessels (ship / capsule exterior and stages, salvage vessels, hulk sites) ≤ 40 000, repeated equipment
-    ///     (drones up to 21 at once, buoys, containers, crates, terminals) ≤ 10 000, small gear ≤ 5 000 triangles;
+    ///   * LOD0 budget by on-screen count: hero models (ONE instance: the ship exterior and interior, capsule exterior and stages, salvage
+    ///     vessels, hulk sites) ≤ 200 000 (V2.3: the owner-approved Cargo Spaceship is 187 949 triangles and must not be simplified without need;
+    ///     measured cost against the 14 000-triangle V2.2 hull: −1.0 FPS / +0.1 ms at 100 000 objects, docs/V23_PERFORMANCE.md; the budget was
+    ///     40 000 before), repeated equipment (drones up to 25 at once, buoys, containers, crates, terminals) ≤ 10 000, small gear ≤ 5 000 triangles;
     ///   * footprint within ±12 % of the model it replaces (same as debris) when such a model exists.
     /// Licence data stays enforced elsewhere (sourceId must be present for the credits).
     /// </summary>
     public static class OverlayContract
     {
         public const int DebrisLod0Budget = 1500;
-        public const int HeroLod0Budget = 40000;
+        public const int HeroLod0Budget = 200000;
         public const int EquipmentLod0Budget = 10000;
         public const int GearLod0Budget = 5000;
         public const float FootprintTolerance = 0.12f;
@@ -45,7 +47,7 @@ namespace SpaceCleaner.EditorTools.Art
 
             // hero = unique large vessels and hulks (one to a few on screen): the player ship, the capsule and its stages,
             // salvage vessels and hulk sites of the world
-            if (role != null && (role == "ship:exterior" || role.StartsWith("ship:stage", System.StringComparison.Ordinal)
+            if (role != null && (role == "ship:exterior" || role == "ship:interior" || role.StartsWith("ship:stage", System.StringComparison.Ordinal)
                                  || role.StartsWith("capsule:exterior", System.StringComparison.Ordinal) || role.StartsWith("capsule:stage", System.StringComparison.Ordinal)
                                  || role.StartsWith("vessel:", System.StringComparison.Ordinal) || role.StartsWith("site:", System.StringComparison.Ordinal)))
             {

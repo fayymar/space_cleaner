@@ -216,6 +216,23 @@ namespace SpaceCleaner.Gameplay.V2
                 _messages.Post(V2Text.SaveRefused, true);
             }
 
+            // V2.3: no V2.3 save yet but a V2.2 run exists: continue it (read only; it keeps its own layout, so no debris moves);
+            // from now on it is saved to the V2.3 profile and the V2.2 file stays exactly as it was
+            if (game == null && string.Equals(loadError, "no save", System.StringComparison.Ordinal)
+                && V2SaveStore.TryLoad(SaveDirectory, out var v22, out _, V2SaveStore.V22FileName))
+            {
+                game = V2Game.TryRestore(v22, out string why22);
+                if (game != null)
+                {
+                    ContinuedFromV22 = true;
+                    _messages.Post(V2Text.ContinuedV22, false, 12f);
+                }
+                else
+                {
+                    Debug.LogWarning("[V2] the V2.2 run could not be continued: " + why22 + " (its file is left untouched; a new run starts)");
+                }
+            }
+
             StartRun(game ?? NewGame(SeedOverride ?? NewSeed()), game != null);
             if (game == null && OldProfileKept)
             {
@@ -780,6 +797,24 @@ namespace SpaceCleaner.Gameplay.V2
         }
 
         public V2RunResult Result => Game.Endgame.Result;
+
+        /// <summary>V2.3: this session continues a V2.2 run (read from its own file, saved to the V2.3 profile).</summary>
+        public bool ContinuedFromV22 { get; private set; }
+
+        /// <summary>
+        /// V2.3 title "New game": a new run with a new seed (the layered field) in the V2.3 slot. The run it replaces stays in the
+        /// .bak copy of the slot; the earlier-version profiles are never touched.
+        /// </summary>
+        public void StartFreshRun()
+        {
+            var game = NewGame(NewSeed());
+            game.TutorialFlags = Game != null ? Game.TutorialFlags : 0;
+            ResultOpen = false;
+            ContinuedFromV22 = false;
+            StartRun(game, false);
+            Save();
+            ApplyTimeScale();
+        }
 
         /// <summary>Starts a new run with a new seed in the active slot; the finished run is kept as a separate record file first.</summary>
         public void StartNextRun()

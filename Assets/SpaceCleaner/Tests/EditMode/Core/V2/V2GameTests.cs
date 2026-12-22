@@ -331,6 +331,26 @@ namespace SpaceCleaner.Tests.Core.V2
         }
 
         [Test]
+        public void SaveStore_NeverWritesTheProfilesOfEarlierVersions()
+        {
+            Assert.That(V2SaveStore.DefaultFileName, Is.EqualTo("space_cleaner_v2_3_slot0.sav"), "V2.3 writes its own profile");
+            string dir = Path.Combine(Path.GetTempPath(), "sc_v23_profiles_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dir);
+            try
+            {
+                var d = new V2Game(V2WorldConfig.Default(33UL)).CaptureSave();
+                Assert.That(V2SaveStore.TrySave(dir, d, out _, V2SaveStore.V22FileName), Is.False, "the V2.2 run is never overwritten");
+                Assert.That(V2SaveStore.TrySave(dir, d, out _, V2SaveStore.V21FileName), Is.False, "the V2.1 run is never overwritten");
+                Assert.That(File.Exists(Path.Combine(dir, V2SaveStore.V22FileName)), Is.False);
+                Assert.That(V2SaveStore.TrySave(dir, d, out string err), Is.True, err);
+            }
+            finally
+            {
+                Directory.Delete(dir, true);
+            }
+        }
+
+        [Test]
         public void Save_UnknownLayoutVersion_IsRefused()
         {
             var g = new V2Game(V2WorldConfig.Default(31UL));

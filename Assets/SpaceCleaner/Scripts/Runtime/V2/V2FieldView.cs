@@ -79,9 +79,9 @@ namespace SpaceCleaner.Gameplay.V2
         // ------------------------------------------------------------------ V2.3 highlight (hover and scanner)
 
         /// <summary>Scanner: objects the current tool can take (near tier, tinted while the scan shows).</summary>
-        public static readonly Color ScanTint = new Color(0.55f, 1.3f, 1.55f, 1f);
+        public static readonly Color ScanTint = new Color(0.45f, 2.1f, 2.8f, 1f); // V2.3: strong enough on the dark debris textures (measured on frames)
         /// <summary>Hover: the object under the crosshair that the current tool can take (a softer tint).</summary>
-        public static readonly Color HoverTint = new Color(0.85f, 1.2f, 1.3f, 1f);
+        public static readonly Color HoverTint = new Color(1.0f, 1.6f, 1.9f, 1f);
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private readonly HashSet<int> _scanLit = new HashSet<int>();
         private int _hoverLit = -1;

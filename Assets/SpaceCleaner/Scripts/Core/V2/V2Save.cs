@@ -429,11 +429,18 @@ namespace SpaceCleaner.Core.V2
     public static class V2SaveStore
     {
         public const string FilePrefix = "space_cleaner_v2_";
-        /// <summary>V2.2 profile (schema 2003). The V2.1 file <see cref="V21FileName"/> is never written by V2.2.</summary>
-        public const string DefaultFileName = "space_cleaner_v2_2_slot0.sav";
+        /// <summary>
+        /// V2.3 profile (schema 2004). Like V2.2 before it, V2.3 writes only its own file: the V2.2 file <see cref="V22FileName"/>
+        /// is read once to continue that run (it keeps its layout), never written; the V2.1 file is never touched at all.
+        /// </summary>
+        public const string DefaultFileName = "space_cleaner_v2_3_slot0.sav";
+        public const string V22FileName = "space_cleaner_v2_2_slot0.sav";
         public const string V21FileName = "space_cleaner_v2_slot0.sav";
 
         public static bool IsV2FileName(string fileName) => fileName != null && fileName.StartsWith(FilePrefix, StringComparison.Ordinal) && fileName.EndsWith(".sav", StringComparison.Ordinal);
+
+        /// <summary>Profiles of earlier versions (the owner's saves): never written by this build.</summary>
+        public static bool IsEarlierProfile(string fileName) => fileName == V21FileName || fileName == V22FileName;
 
         public static bool TrySave(string directory, V2SaveData data, out string error, string fileName = DefaultFileName)
         {
@@ -441,6 +448,12 @@ namespace SpaceCleaner.Core.V2
             if (!IsV2FileName(fileName))
             {
                 error = "refusing to write a non-V2 file name (legacy saves are never touched)";
+                return false;
+            }
+
+            if (IsEarlierProfile(fileName))
+            {
+                error = "refusing to write the profile of an earlier version (" + fileName + ")";
                 return false;
             }
 

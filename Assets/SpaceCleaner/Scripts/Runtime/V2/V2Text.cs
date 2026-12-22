@@ -129,6 +129,10 @@ namespace SpaceCleaner.Gameplay.V2
         // ---- messages
         public static string Welcome => T("Очистите свалку и заполните бак — тогда корабль вернётся на Землю.", "Clear the junkyard and fill the tank — then the ship can return to Earth.");
         public static string SaveRefused => T("Сохранение не подошло — начата новая игра (копия файла сохранена рядом)", "The save could not be used — a new run started (a copy of the file was kept)");
+        public static string ContinuedV22 => T("Продолжена партия V2.2: мусор на прежних местах, её файл не изменяется. Новая свалка со слоями — «Новая игра» в меню.",
+            "Your V2.2 run continues: the debris stays where it was and its file is not changed. The new layered junkyard: \"New game\" in the menu.");
+        public static string NewGame => T("Новая игра", "New game");
+        public static string NewGameConfirm => T("Ещё раз — новая партия (копия в .bak)", "Again: new run (.bak copy kept)");
         public static string OldProfileKept => T("Сохранение V2.1 оставлено без изменений. V2.2 начинает новый профиль.", "The V2.1 save is kept unchanged. V2.2 starts a new profile.");
         public static string OxygenLow => T("Кислород на исходе — возвращайтесь в корабль", "Oxygen low — return to the ship");
         public static string Died => T("Кислород кончился. Содержимое рюкзака осталось в свалке.", "Out of oxygen. The backpack's contents drifted back into the junkyard.");

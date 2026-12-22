@@ -142,6 +142,42 @@ namespace SpaceCleaner.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator V22Run_ContinuesWithItsOwnLayout_ItsFileIsNeverWritten_AndNewGameUsesTheLayers()
+        {
+            // a V2.2 run on disk, exactly as V2.2 wrote it (schema 2003, layout 1, some debris already burned)
+            var old = new V2Game(V2WorldConfig.Default(77UL)) { LayoutVersion = 1 };
+            var burn = new System.Collections.Generic.List<int>();
+            for (int id = 0; id < 30; id++)
+            {
+                if (old.Ledger.TryPickUp(id, 1))
+                {
+                    burn.Add(id);
+                }
+            }
+
+            old.DeliverAll(burn, 1);
+            var data = old.CaptureSave();
+            data.SchemaVersion = V2SaveData.Schema2003;
+            string v22 = System.IO.Path.Combine(_dir, V2SaveStore.V22FileName);
+            System.IO.File.WriteAllBytes(v22, V2SaveCodec.Encode(data));
+            byte[] before = System.IO.File.ReadAllBytes(v22);
+
+            yield return Build();
+            Assert.IsTrue(_root.ContinuedFromV22, "the V2.2 run continues");
+            Assert.AreEqual(1, _root.Game.LayoutVersion, "with its own layout: no debris moves");
+            Assert.AreEqual(old.Ledger.BurnedOriginals, _root.Game.Ledger.BurnedOriginals);
+            Assert.IsTrue(_root.Save());
+            Assert.IsTrue(System.IO.File.Exists(System.IO.Path.Combine(_dir, V2SaveStore.DefaultFileName)), "saved to the V2.3 profile");
+            CollectionAssert.AreEqual(before, System.IO.File.ReadAllBytes(v22), "the V2.2 file is byte for byte unchanged");
+
+            _root.StartFreshRun();
+            yield return null;
+            Assert.AreEqual(V2FieldConfig.CurrentLayoutVersion, _root.Game.LayoutVersion, "a new game uses the V2.3 layers");
+            Assert.IsNotNull(_root.Field.LayerOf);
+            CollectionAssert.AreEqual(before, System.IO.File.ReadAllBytes(v22), "still unchanged");
+        }
+
+        [UnityTest]
         public IEnumerator Credits_ListEveryShippedApprovedAsset_AndOpenFromThePauseMenu()
         {
             yield return Build();

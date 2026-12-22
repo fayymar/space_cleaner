@@ -78,25 +78,32 @@ namespace SpaceCleaner.Gameplay.V2
             _scanLeft = ScanShow;
             ScanPulses++;
             _scanMarks.Clear();
-            _scanSeen.Clear();
             var g = _root.Game;
             var p = _root.Player.Head.position;
-            V2Space.ToField(p, out float fx, out float fy, out float fz);
-            // one spatial query per pulse (never per frame): rare finds for their own markers, every free object for the tool filter
-            _root.Field.QuerySphere(fx, fy, fz, ScanRadius, id =>
+            // V2.3 (measured: a 90 m sweep of ~40,000 objects per pulse cost 57 ms frames): the rare finds come from their own
+            // list of 750 IDs, never from a sweep of the field
+            if (_rareIds == null)
             {
-                if (!g.Ledger.IsInField(id))
+                var list = new List<int>(800);
+                for (int id = 0; id < _root.Field.Count; id++)
                 {
-                    return;
+                    if (g.Specs[id].Rare != V2Rare.None)
+                    {
+                        list.Add(id);
+                    }
                 }
 
-                if (g.Specs[id].Rare != V2Rare.None && _scanMarks.Count < 64)
+                _rareIds = list.ToArray();
+            }
+
+            foreach (int id in _rareIds)
+            {
+                if (_scanMarks.Count < 64 && g.Ledger.IsInField(id) && (_root.PositionOf(id) - p).sqrMagnitude <= ScanRadius * ScanRadius)
                 {
                     _scanMarks.Add(id);
                 }
+            }
 
-                _scanSeen.Add(id);
-            });
             SelectForTool();
             _root.Play(SfxKind.ScanPulse);
             if (_scanMarks.Count > 0)
@@ -108,9 +115,13 @@ namespace SpaceCleaner.Gameplay.V2
         // ------------------------------------------------------------------ V2.3: tool-aware scanner highlight
 
         private const int MaxFarMarks = 120;
-        private readonly List<int> _scanSeen = new List<int>();
+        private const float FarMarkRadius = 60f;
         private readonly List<int> _scanFit = new List<int>();
         private readonly List<int> _scanFar = new List<int>();
+        private int[] _rareIds;
+        private int[] _farIds = new int[4096];
+        private float[] _farKeys = new float[4096];
+        private int _farN;
         private V2Tool _scanTool;
 
         /// <summary>Objects the scanner highlights for the tool in hand (near tier tinted, far ones marked); empty after the scan.</summary>
@@ -129,26 +140,44 @@ namespace SpaceCleaner.Gameplay.V2
             _scanFit.Clear();
             _scanFar.Clear();
             var reach = _root.ReachOf(_scanTool);
-            var me = _root.Player.Head.position;
+            var ledger = _root.Game.Ledger;
+            var specs = _root.Game.Specs;
+            var field = _root.Field;
+            V2Space.ToField(_root.Player.Head.position, out float fx, out float fy, out float fz);
             float near2 = V2FieldView.NearRadius * V2FieldView.NearRadius;
-            foreach (int id in _scanSeen)
+            _farN = 0;
+            // one bounded query per pulse or tool switch (never per frame): the near tier is tinted, the nearest far ones get a dot
+            field.QuerySphere(fx, fy, fz, FarMarkRadius, id =>
             {
-                if (!V2ToolRules.CanTake(reach, _root.Game.Ledger, id) || _root.Game.Specs[id].Rare != V2Rare.None)
+                if (specs[id].Rare != V2Rare.None || !V2ToolRules.CanTake(reach, ledger, id))
                 {
-                    continue; // rare finds keep their own markers
+                    return; // rare finds keep their own markers
                 }
 
-                _scanFit.Add(id);
-                if ((_root.PositionOf(id) - me).sqrMagnitude > near2)
+                float dx = field.X[id] - fx, dy = field.Y[id] - fy, dz = field.Z[id] - fz;
+                float d2 = dx * dx + dy * dy + dz * dz;
+                if (d2 <= near2)
                 {
-                    _scanFar.Add(id);
+                    _scanFit.Add(id);
                 }
-            }
+                else
+                {
+                    if (_farN == _farIds.Length)
+                    {
+                        System.Array.Resize(ref _farIds, _farN * 2);
+                        System.Array.Resize(ref _farKeys, _farN * 2);
+                    }
 
-            _scanFar.Sort((a, b) => (_root.PositionOf(a) - me).sqrMagnitude.CompareTo((_root.PositionOf(b) - me).sqrMagnitude));
-            if (_scanFar.Count > MaxFarMarks)
+                    _farIds[_farN] = id;
+                    _farKeys[_farN] = d2;
+                    _farN++;
+                }
+            });
+            System.Array.Sort(_farKeys, _farIds, 0, _farN); // precomputed keys: no position lookups inside the sort
+            for (int i = 0; i < _farN && i < MaxFarMarks; i++)
             {
-                _scanFar.RemoveRange(MaxFarMarks, _scanFar.Count - MaxFarMarks);
+                _scanFar.Add(_farIds[i]);
+                _scanFit.Add(_farIds[i]);
             }
 
             _root.FieldView?.SetScanHighlight(_scanFit);
@@ -158,7 +187,6 @@ namespace SpaceCleaner.Gameplay.V2
         {
             _scanFit.Clear();
             _scanFar.Clear();
-            _scanSeen.Clear();
             _root.FieldView?.ClearScanHighlight();
         }
 
@@ -267,7 +295,7 @@ namespace SpaceCleaner.Gameplay.V2
 
                 var old = GUI.color;
                 GUI.color = dot;
-                GUI.Label(new Rect(x - 10, y - 12, 20, 24), "•", _center);
+                GUI.Label(new Rect(x - 12, y - 14, 24, 28), "●", _center);
                 GUI.color = old;
             }
 
@@ -513,18 +541,34 @@ namespace SpaceCleaner.Gameplay.V2
                 GameSettings.Save();
             }
 
-            if (GUI.Button(new Rect(x, 572, 400, 56), UiText.CreditsTitle, _button))
+            if (GUI.Button(new Rect(x, 572, 400, 56), _newGameArmed ? V2Text.NewGameConfirm : V2Text.NewGame, _button))
+            {
+                if (_newGameArmed)
+                {
+                    _newGameArmed = false;
+                    _root.StartFreshRun();
+                    _root.CloseTitle();
+                }
+                else
+                {
+                    _newGameArmed = true; // a second press confirms: never lose a run by one click
+                }
+            }
+
+            if (GUI.Button(new Rect(x, 644, 400, 56), UiText.CreditsTitle, _button))
             {
                 _creditsOpen = true;
             }
 
-            if (GUI.Button(new Rect(x, 644, 400, 56), V2Text.Quit, _button))
+            if (GUI.Button(new Rect(x, 716, 400, 56), V2Text.Quit, _button))
             {
                 _root.Quit();
             }
 
             DrawCredits(w);
         }
+
+        private bool _newGameArmed;
 
         // ------------------------------------------------------------------ V2.3: credits (CC BY attribution of every shipped work)
 

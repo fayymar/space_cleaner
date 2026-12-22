@@ -228,8 +228,12 @@ namespace SpaceCleaner.Tests.EditorTools
             fake.SetTexture("_BumpMap", new Texture2D(2, 2) { name = "fake_flat" });
             Assert.IsNotEmpty(Check(Entry("drone:collector", fake, Tris("l0", 4000)), replaced), "a texture in the normal slot that is not a normal map");
             Assert.IsNotEmpty(Check(Entry("drone:collector", Mat("heavy", true, false, false), Tris("l0", 10001)), replaced), "repeated equipment over 10 000");
-            Assert.IsEmpty(Check(Entry("ship:exterior", Mat("hero", true, true, true), Tris("l0", 30000)), replaced), "hero vessel within 40 000");
-            Assert.IsNotEmpty(Check(Entry("ship:exterior", Mat("hero2", true, true, true), Tris("l0", 40001)), replaced), "hero vessel over 40 000");
+            // V2.3 contract change (measured, docs/V23_PERFORMANCE.md): one-instance hero models up to 200 000; the ship interior is one too
+            Assert.IsEmpty(Check(Entry("ship:exterior", Mat("hero", true, true, true), Tris("l0", 190000), Tris("l1", 60000)), replaced), "hero vessel within 200 000");
+            Assert.IsNotEmpty(Check(Entry("ship:exterior", Mat("hero2", true, true, true), Tris("l0", 200001)), replaced), "hero vessel over 200 000");
+            Assert.IsEmpty(Check(Entry("ship:interior", Mat("hall", true, true, true), Tris("l0", 42000)), replaced), "the ship interior is a hero model");
+            Assert.IsNotEmpty(Check(Entry("ship:interior", Mat("hall2", true, true, true), Tris("l0", 200001)), replaced), "hero interior over 200 000");
+            Assert.IsNotEmpty(Check(Entry("ship:terminal", Mat("term", true, true, true), Tris("l0", 10001)), replaced), "a terminal stays repeated equipment (10 000)");
             Assert.IsNotEmpty(Check(Entry("gear:jetpack", Mat("gear", true, true, true), Tris("l0", 5001)), replaced), "gear over 5 000");
             Assert.IsNotEmpty(Check(Entry("drone:collector", Mat("chain", true, true, true), Tris("l0", 3000), Tris("l1", 3000)), replaced), "LOD not lighter");
             Assert.IsNotEmpty(Check(Entry("drone:collector", Mat("small", true, true, true), Tris("l0", 3000, 0.5f)), replaced), "equipment footprint 50 %");
