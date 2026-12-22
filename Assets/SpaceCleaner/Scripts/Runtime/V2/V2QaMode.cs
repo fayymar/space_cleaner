@@ -80,6 +80,9 @@ namespace SpaceCleaner.Gameplay.V2
                 return false;
             }
 
+            // V2.3: QA drivers change settings (language, FOV) for their frames; the player's settings live in PlayerPrefs,
+            // which no QA folder isolates. Keep every setting in memory for the whole QA run: read defaults, write nothing.
+            GameSettings.UseInMemoryDefaults(true);
             return true;
         }
 

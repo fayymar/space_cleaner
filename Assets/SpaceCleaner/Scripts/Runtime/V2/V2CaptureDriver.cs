@@ -63,6 +63,7 @@ namespace SpaceCleaner.Gameplay.V2
 
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = -1;
+            GameSettings.Language = GameLanguage.Russian; // V2.3: QA settings live in memory only, so set the owner's language explicitly
             var root = _root;
             var spawn = V2WorldBuilder.SpawnLocal;
             yield return Shot("01_start_hall", spawn, 180f, 0f);

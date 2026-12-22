@@ -42,15 +42,20 @@ namespace SpaceCleaner.Gameplay
         public static readonly Vector3 RestEuler = new Vector3(-4f, -10f, -10f);
 
         /// <summary>Wrist (hand root) placements in head space, view FOV 60°, 16:9 (x is widened on wider screens).</summary>
-        public static readonly Vector3 RightIdlePosition = new Vector3(0.190f, -0.150f, 0.300f);
-        public static readonly Vector3 RightIdleEuler = new Vector3(-34f, -14f, 78f);
-        public static readonly Vector3 LeftIdlePosition = new Vector3(-0.205f, -0.160f, 0.315f);
-        public static readonly Vector3 LeftIdleEuler = new Vector3(-30f, 16f, -72f);
-        public static readonly Vector3 RightReachPosition = new Vector3(0.120f, -0.072f, 0.40f);
-        public static readonly Vector3 RightReachEuler = new Vector3(-26f, -12f, 34f);
-        public static readonly Vector3 LeftReachPosition = new Vector3(-0.125f, -0.078f, 0.40f);
-        public static readonly Vector3 LeftReachEuler = new Vector3(-26f, 14f, -32f);
+        // V2.3 (owner): relaxed zero-g hands. The wrists were rolled 72–78° (thumb edge up, fingers hooked towards the centre,
+        // a tense "claw"); now the forearms are half-pronated (~40°), the hands sit a little lower and point forward.
+        public static readonly Vector3 RightIdlePosition = new Vector3(0.198f, -0.160f, 0.300f);
+        public static readonly Vector3 RightIdleEuler = new Vector3(-26f, -12f, 52f);
+        public static readonly Vector3 LeftIdlePosition = new Vector3(-0.210f, -0.168f, 0.312f);
+        public static readonly Vector3 LeftIdleEuler = new Vector3(-24f, 14f, -50f);
+        public static readonly Vector3 RightReachPosition = new Vector3(0.120f, -0.080f, 0.40f);
+        public static readonly Vector3 RightReachEuler = new Vector3(-18f, -10f, 24f);
+        public static readonly Vector3 LeftReachPosition = new Vector3(-0.125f, -0.086f, 0.40f);
+        public static readonly Vector3 LeftReachEuler = new Vector3(-18f, 12f, -22f);
         /// <summary>Left wrist lifted to read the wrist computer (the rotation is solved so the screen faces the eyes).</summary>
+        /// <summary>V2.3: extra finger curl at rest, degrees (was 12).</summary>
+        public const float IdleExtraCurl = 3f;
+
         public static readonly Vector3 LeftScanPosition = new Vector3(-0.105f, -0.110f, 0.270f);
 
         /// <summary>Shoulder points the sleeves aim at (head space).</summary>
@@ -866,8 +871,9 @@ namespace SpaceCleaner.Gameplay
             }
 
             // idle: the relaxed pose plus a soft, slowly breathing curl (a glove at rest is never splayed)
-            float breathe = (Mathf.PerlinNoise(t * 0.35f, seed) - 0.5f) * 10f * motion;
-            rig.Apply(EvaHandRig.Pose.Relaxed, EvaHandRig.Pose.Reach, prepare, 0f, 12f * (1f - prepare) + breathe, sharp);
+            // V2.3: the constant extra curl was 12° (plus ±5° breathing): with the relaxed pose it read as hooked fingers
+            float breathe = (Mathf.PerlinNoise(t * 0.35f, seed) - 0.5f) * 5f * motion;
+            rig.Apply(EvaHandRig.Pose.Relaxed, EvaHandRig.Pose.Reach, prepare, 0f, IdleExtraCurl * (1f - prepare) + breathe, sharp);
         }
 
         // ------------------------------------------------------------------ wrist computer
