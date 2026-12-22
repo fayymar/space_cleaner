@@ -41,6 +41,9 @@ namespace SpaceCleaner.Gameplay.V2
             SetEngines(0f);
         }
 
+        /// <summary>V2.3: the ship model's nose points to local +Z (the approved Cargo Spaceship); false = the V2.2 hull (corridor first).</summary>
+        public bool NoseForward;
+
         public void Play(V2Root root, Action done)
         {
             _root = root;
@@ -81,13 +84,15 @@ namespace SpaceCleaner.Gameplay.V2
                 float travel = Mathf.Max(0f, k - 0.28f);
                 var dir = (PrototypeWorldBuilder.EarthPosition - _shipStart).normalized;
                 ship.position = _shipStart + dir * (travel * travel * 2600f);
-                ship.rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.LookRotation(-dir, Vector3.up), Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.15f, 0.5f, k)));
+                // V2.3: the approved hull's nose is at +Z, so that ship flies nose first (engines at the cargo-door end)
+                ship.rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.LookRotation(NoseForward ? dir : -dir, Vector3.up), Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.15f, 0.5f, k)));
             }
 
             if (_cam != null && ship != null)
             {
                 var side = new Vector3(55f, 18f, 40f);
-                var pos = Vector3.Lerp(_shipStart + side, ship.position + ship.rotation * new Vector3(0f, 12f, 70f), Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.35f, 0.85f, k)));
+                var chase = NoseForward ? new Vector3(0f, 12f, -70f) : new Vector3(0f, 12f, 70f); // behind the ship either way
+                var pos = Vector3.Lerp(_shipStart + side, ship.position + ship.rotation * chase, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.35f, 0.85f, k)));
                 _cam.transform.position = Vector3.Lerp(_cam.transform.position, pos, 1f - Mathf.Exp(-Time.unscaledDeltaTime * 3f));
                 var look = Vector3.Lerp(ship.position, PrototypeWorldBuilder.EarthPosition, Mathf.InverseLerp(0.55f, 1f, k) * 0.6f);
                 _cam.transform.rotation = Quaternion.Slerp(_cam.transform.rotation, Quaternion.LookRotation(look - _cam.transform.position), 1f - Mathf.Exp(-Time.unscaledDeltaTime * 4f));
@@ -127,6 +132,7 @@ namespace SpaceCleaner.Gameplay.V2
                         continue;
                     }
 
+                    r.enabled = power > 0.01f; // V2.3: a cold engine shows no glow disc (the new hull carries them on its face)
                     r.GetPropertyBlock(_mpb);
                     _mpb.SetColor("_EmissionColor", new Color(0.6f, 1.4f, 3.2f) * (0.15f + power * 2.5f));
                     r.SetPropertyBlock(_mpb);

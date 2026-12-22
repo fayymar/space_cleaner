@@ -84,6 +84,13 @@ namespace SpaceCleaner.Gameplay
                 }
 
                 ExteriorCulling.Attach(ship, hull, volumes);
+                var entry = ExternalEntry("ship:exterior");
+                if (entry != null && !entry.collider)
+                {
+                    // V2.3: the approved ready-made hull (closed model) collides where it is seen; the interior stays walkable
+                    V23ShipArt.AddCarvedHullCollider(ship, hull, entry, volumes);
+                    V23ShipArt.InteriorOnlyFromInside(ship, root, hull, entry);
+                }
             }
             else
             {

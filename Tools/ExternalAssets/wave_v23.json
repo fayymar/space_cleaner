@@ -1,0 +1,3429 @@
+{
+ "_comment": "V2.3 (owner decision 22.12.2026): the approved ready-made models, placed with their ORIGINAL textures and PBR maps (no style re-tint). Blender axes: x = Unity x, y = Unity z (forward), z = Unity y (up). Ship: Cargo Spaceship (blaice, CC BY 4.0, V23S), nose to +z (away from the field), the wide stern block with the cargo door around the hall, the airlock corridor out of the door towards the field; 32 m long, so the nose stays inside the clear zone. Furnace: SCIFI GENERATOR (LordCinn, CC BY 4.0, V23F) in the furnace's own space, the round intake facing the field (-z). LOD0 = the full model (no decimation); LOD1/LOD2 sized from the measured frame times (docs/V23_PERFORMANCE.md).",
+ "out": "Assets/SpaceCleaner/Art/External/V23",
+ "families": [
+  {
+   "id": "v23_ship_exterior",
+   "family": "Ship_Hull_V23",
+   "label": "Ship_Hull_V23",
+   "role": "ship:exterior",
+   "source_id": "V23S",
+   "source_title": "Cargo Spaceship (blaice), CC BY 4.0",
+   "ref_fbx": "Assets/SpaceCleaner/Art/Models/Vessels/Ship_Exterior.fbx",
+   "fit": "kit",
+   "glass": "opaque",
+   "hide_from_inside": true,
+   "collider": false,
+   "tex_size": 2048,
+   "lod_tris": [
+    200000,
+    60000,
+    18000
+   ],
+   "variants": [
+    {
+     "pieces": [
+      {
+       "_what": "the whole ship, uniform scale (longest edge = 32 m)",
+       "src": "manual/V23S/scene.gltf",
+       "size": 32.0,
+       "pos": [
+        0.0,
+        15.7,
+        3.0
+       ]
+      },
+      {
+       "_what": "the airlock tube out of the cargo door: the kit's corridor section (V23I) around the 3 m corridor, seen from outside only",
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Circle.018_Texture_Atlas1_0"
+       ],
+       "rot": [
+        0,
+        0,
+        90
+       ],
+       "box": [
+        4.4,
+        7.9,
+        3.9
+       ],
+       "pos": [
+        0.0,
+        -4.25,
+        1.5
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v23_furnace",
+   "family": "Furnace_V23",
+   "label": "Furnace_V23",
+   "role": "v23:furnace",
+   "extra": true,
+   "source_id": "V23F",
+   "source_title": "SCIFI GENERATOR (LordCinn), CC BY 4.0",
+   "ref_fbx": "Assets/SpaceCleaner/Art/Models/Stations/Station_Recycler.fbx",
+   "fit": "kit",
+   "tex_size": 2048,
+   "lod_tris": [
+    70000,
+    24000,
+    8000
+   ],
+   "variants": [
+    {
+     "pieces": [
+      {
+       "_what": "the generator lying along z, intake ring at the front face (z = -1.75), 8 m long",
+       "src": "manual/V23F/scene.gltf",
+       "size": 8.0,
+       "pos": [
+        0.0,
+        2.25,
+        0.0
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v23_ship_interior",
+   "family": "Ship_Interior_V23",
+   "label": "Ship_Interior_V23",
+   "role": "ship:interior",
+   "source_id": "V23I",
+   "source_title": "Space Colony Modular Kit Bash (R-LAB), CC BY 4.0",
+   "ref_fbx": "Assets/SpaceCleaner/Art/Models/Vessels/Ship_Interior.fbx",
+   "fit": "kit",
+   "tex_size": 2048,
+   "lod_tris": [
+    400000
+   ],
+   "variants": [
+    {
+     "pieces": [
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.326_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        -7,
+        1,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        -7,
+        3,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        -7,
+        5,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        -7,
+        7,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        -7,
+        9,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        -7,
+        11,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        -7,
+        13,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.326_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        -7,
+        15,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        -5,
+        1,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        -5,
+        3,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        -5,
+        5,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        -5,
+        7,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        -5,
+        9,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        -5,
+        11,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        -5,
+        13,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        -5,
+        15,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        -3,
+        1,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        -3,
+        3,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        -3,
+        5,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        -3,
+        7,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        -3,
+        9,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        -3,
+        11,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        -3,
+        13,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        -3,
+        15,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.334_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        -1,
+        1,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.334_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        -1,
+        3,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.334_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        -1,
+        5,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.334_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        -1,
+        7,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.334_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        -1,
+        9,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.334_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        -1,
+        11,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.334_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        -1,
+        13,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.334_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        -1,
+        15,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.334_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        1,
+        1,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.334_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        1,
+        3,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.334_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        1,
+        5,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.334_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        1,
+        7,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.334_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        1,
+        9,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.334_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        1,
+        11,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.334_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        1,
+        13,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.334_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        1,
+        15,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        3,
+        1,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        3,
+        3,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        3,
+        5,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        3,
+        7,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        3,
+        9,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        3,
+        11,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        3,
+        13,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        3,
+        15,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        5,
+        1,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        5,
+        3,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        5,
+        5,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        5,
+        7,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        5,
+        9,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        5,
+        11,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        5,
+        13,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        5,
+        15,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.326_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        7,
+        1,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        7,
+        3,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        7,
+        5,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        7,
+        7,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        7,
+        9,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        7,
+        11,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        7,
+        13,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.326_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        7,
+        15,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        -7,
+        1,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        -7,
+        3,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        -7,
+        5,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        -7,
+        7,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        -7,
+        9,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        -7,
+        11,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        -7,
+        13,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        -7,
+        15,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        -5,
+        1,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        -5,
+        3,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        -5,
+        5,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        -5,
+        7,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        -5,
+        9,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        -5,
+        11,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        -5,
+        13,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        -5,
+        15,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        -3,
+        1,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.326_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        -3,
+        3,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        -3,
+        5,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.326_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        -3,
+        7,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        -3,
+        9,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.326_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        -3,
+        11,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        -3,
+        13,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.326_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        -3,
+        15,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        -1,
+        1,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        -1,
+        3,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        -1,
+        5,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        -1,
+        7,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        -1,
+        9,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        -1,
+        11,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        -1,
+        13,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        -1,
+        15,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        1,
+        1,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        1,
+        3,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        1,
+        5,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        1,
+        7,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        1,
+        9,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        1,
+        11,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        1,
+        13,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        1,
+        15,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        3,
+        1,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.326_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        3,
+        3,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        3,
+        5,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.326_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        3,
+        7,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        3,
+        9,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.326_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        3,
+        11,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        3,
+        13,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.326_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        3,
+        15,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        5,
+        1,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        5,
+        3,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        5,
+        5,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        5,
+        7,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        5,
+        9,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        5,
+        11,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        5,
+        13,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        5,
+        15,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        7,
+        1,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        7,
+        3,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        7,
+        5,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        7,
+        7,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        7,
+        9,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        7,
+        11,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        7,
+        13,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        7,
+        15,
+        4.29
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.1924_Texture_Atlas1_0"
+       ],
+       "box": [
+        0.85,
+        4.0,
+        4.28
+       ],
+       "pos": [
+        -8.42,
+        2,
+        2.14
+       ],
+       "rot": [
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.1925_Texture_Atlas1_0"
+       ],
+       "box": [
+        0.62,
+        2.0,
+        4.28
+       ],
+       "pos": [
+        -8.31,
+        5,
+        2.14
+       ],
+       "rot": [
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.1925_Texture_Atlas1_0"
+       ],
+       "box": [
+        0.62,
+        2.0,
+        4.28
+       ],
+       "pos": [
+        -8.31,
+        7,
+        2.14
+       ],
+       "rot": [
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.1924_Texture_Atlas1_0"
+       ],
+       "box": [
+        0.85,
+        4.0,
+        4.28
+       ],
+       "pos": [
+        -8.42,
+        10,
+        2.14
+       ],
+       "rot": [
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.1925_Texture_Atlas1_0"
+       ],
+       "box": [
+        0.62,
+        2.0,
+        4.28
+       ],
+       "pos": [
+        -8.31,
+        13,
+        2.14
+       ],
+       "rot": [
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.1925_Texture_Atlas1_0"
+       ],
+       "box": [
+        0.62,
+        2.0,
+        4.28
+       ],
+       "pos": [
+        -8.31,
+        15,
+        2.14
+       ],
+       "rot": [
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.1924_Texture_Atlas1_0"
+       ],
+       "box": [
+        0.85,
+        4.0,
+        4.28
+       ],
+       "pos": [
+        8.42,
+        2,
+        2.14
+       ],
+       "rot": [
+        0,
+        0,
+        180
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.1925_Texture_Atlas1_0"
+       ],
+       "box": [
+        0.62,
+        2.0,
+        4.28
+       ],
+       "pos": [
+        8.31,
+        5,
+        2.14
+       ],
+       "rot": [
+        0,
+        0,
+        180
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.1925_Texture_Atlas1_0"
+       ],
+       "box": [
+        0.62,
+        2.0,
+        4.28
+       ],
+       "pos": [
+        8.31,
+        7,
+        2.14
+       ],
+       "rot": [
+        0,
+        0,
+        180
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.1924_Texture_Atlas1_0"
+       ],
+       "box": [
+        0.85,
+        4.0,
+        4.28
+       ],
+       "pos": [
+        8.42,
+        10,
+        2.14
+       ],
+       "rot": [
+        0,
+        0,
+        180
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.1925_Texture_Atlas1_0"
+       ],
+       "box": [
+        0.62,
+        2.0,
+        4.28
+       ],
+       "pos": [
+        8.31,
+        13,
+        2.14
+       ],
+       "rot": [
+        0,
+        0,
+        180
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.1925_Texture_Atlas1_0"
+       ],
+       "box": [
+        0.62,
+        2.0,
+        4.28
+       ],
+       "pos": [
+        8.31,
+        15,
+        2.14
+       ],
+       "rot": [
+        0,
+        0,
+        180
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.1925_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        0.62,
+        4.28
+       ],
+       "pos": [
+        -7,
+        16.31,
+        2.14
+       ],
+       "rot": [
+        0,
+        0,
+        90
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.1925_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        0.62,
+        4.28
+       ],
+       "pos": [
+        -5,
+        16.31,
+        2.14
+       ],
+       "rot": [
+        0,
+        0,
+        90
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.1925_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        0.62,
+        4.28
+       ],
+       "pos": [
+        -3,
+        16.31,
+        2.14
+       ],
+       "rot": [
+        0,
+        0,
+        90
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.1925_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        0.62,
+        4.28
+       ],
+       "pos": [
+        -1,
+        16.31,
+        2.14
+       ],
+       "rot": [
+        0,
+        0,
+        90
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.1925_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        0.62,
+        4.28
+       ],
+       "pos": [
+        1,
+        16.31,
+        2.14
+       ],
+       "rot": [
+        0,
+        0,
+        90
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.1925_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        0.62,
+        4.28
+       ],
+       "pos": [
+        3,
+        16.31,
+        2.14
+       ],
+       "rot": [
+        0,
+        0,
+        90
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.1925_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        0.62,
+        4.28
+       ],
+       "pos": [
+        5,
+        16.31,
+        2.14
+       ],
+       "rot": [
+        0,
+        0,
+        90
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.1925_Texture_Atlas1_0"
+       ],
+       "box": [
+        2.0,
+        0.62,
+        4.28
+       ],
+       "pos": [
+        7,
+        16.31,
+        2.14
+       ],
+       "rot": [
+        0,
+        0,
+        90
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.1920_Texture_Atlas1_0",
+        "=Cube.1920_Glass_0"
+       ],
+       "box": [
+        4.0,
+        0.64,
+        4.28
+       ],
+       "pos": [
+        -6.0,
+        -0.32,
+        2.14
+       ],
+       "rot": [
+        0,
+        0,
+        90
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.1925_Texture_Atlas1_0"
+       ],
+       "box": [
+        1.7,
+        0.62,
+        4.28
+       ],
+       "pos": [
+        -3.15,
+        -0.31,
+        2.14
+       ],
+       "rot": [
+        0,
+        0,
+        90
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.1992_Texture_Atlas1_0"
+       ],
+       "box": [
+        0.84,
+        0.84,
+        4.28
+       ],
+       "pos": [
+        -1.92,
+        -0.2,
+        2.14
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.1920_Texture_Atlas1_0",
+        "=Cube.1920_Glass_0"
+       ],
+       "box": [
+        4.0,
+        0.64,
+        4.28
+       ],
+       "pos": [
+        6.0,
+        -0.32,
+        2.14
+       ],
+       "rot": [
+        0,
+        0,
+        -90
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.1925_Texture_Atlas1_0"
+       ],
+       "box": [
+        1.7,
+        0.62,
+        4.28
+       ],
+       "pos": [
+        3.15,
+        -0.31,
+        2.14
+       ],
+       "rot": [
+        0,
+        0,
+        90
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.1992_Texture_Atlas1_0"
+       ],
+       "box": [
+        0.84,
+        0.84,
+        4.28
+       ],
+       "pos": [
+        1.92,
+        -0.2,
+        2.14
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.1925_Texture_Atlas1_0"
+       ],
+       "box": [
+        3.0,
+        0.62,
+        1.2800000000000002
+       ],
+       "pos": [
+        0.0,
+        -0.31,
+        3.64
+       ],
+       "rot": [
+        0,
+        0,
+        90
+       ],
+       "_what": "lintel over the corridor"
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.1930_Texture_Atlas1_0"
+       ],
+       "box": [
+        3.06,
+        1.13,
+        1.69
+       ],
+       "pos": [
+        -4.5,
+        15.2,
+        0.85
+       ],
+       "rot": [
+        0,
+        0,
+        90
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.3569_Texture_Atlas1_0"
+       ],
+       "box": [
+        0.79,
+        0.81,
+        2.14
+       ],
+       "pos": [
+        5.2,
+        15.55,
+        1.07
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.3569_Texture_Atlas1_0"
+       ],
+       "box": [
+        0.79,
+        0.81,
+        2.14
+       ],
+       "pos": [
+        6.0,
+        15.55,
+        1.07
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.3569_Texture_Atlas1_0"
+       ],
+       "box": [
+        0.79,
+        0.81,
+        2.14
+       ],
+       "pos": [
+        6.8,
+        15.55,
+        1.07
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.334_Texture_Atlas1_0"
+       ],
+       "box": [
+        3.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        0.0,
+        -1,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        3.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        0.0,
+        -1,
+        3.01
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.1925_Texture_Atlas1_0"
+       ],
+       "box": [
+        0.62,
+        2.0,
+        3.0
+       ],
+       "pos": [
+        -1.81,
+        -1,
+        1.5
+       ],
+       "rot": [
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.1925_Texture_Atlas1_0"
+       ],
+       "box": [
+        0.62,
+        2.0,
+        3.0
+       ],
+       "pos": [
+        1.81,
+        -1,
+        1.5
+       ],
+       "rot": [
+        0,
+        0,
+        180
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.334_Texture_Atlas1_0"
+       ],
+       "box": [
+        3.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        0.0,
+        -3,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        3.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        0.0,
+        -3,
+        3.01
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.1925_Texture_Atlas1_0"
+       ],
+       "box": [
+        0.62,
+        2.0,
+        3.0
+       ],
+       "pos": [
+        -1.81,
+        -3,
+        1.5
+       ],
+       "rot": [
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.1925_Texture_Atlas1_0"
+       ],
+       "box": [
+        0.62,
+        2.0,
+        3.0
+       ],
+       "pos": [
+        1.81,
+        -3,
+        1.5
+       ],
+       "rot": [
+        0,
+        0,
+        180
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.334_Texture_Atlas1_0"
+       ],
+       "box": [
+        3.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        0.0,
+        -5,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        3.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        0.0,
+        -5,
+        3.01
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.1925_Texture_Atlas1_0"
+       ],
+       "box": [
+        0.62,
+        2.0,
+        3.0
+       ],
+       "pos": [
+        -1.81,
+        -5,
+        1.5
+       ],
+       "rot": [
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.1925_Texture_Atlas1_0"
+       ],
+       "box": [
+        0.62,
+        2.0,
+        3.0
+       ],
+       "pos": [
+        1.81,
+        -5,
+        1.5
+       ],
+       "rot": [
+        0,
+        0,
+        180
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.334_Texture_Atlas1_0"
+       ],
+       "box": [
+        3.0,
+        2.0,
+        0.024
+       ],
+       "pos": [
+        0.0,
+        -7,
+        0.012
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.062_Texture_Atlas1_0"
+       ],
+       "box": [
+        3.0,
+        2.0,
+        0.02
+       ],
+       "pos": [
+        0.0,
+        -7,
+        3.01
+       ],
+       "rot": [
+        180,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.1925_Texture_Atlas1_0"
+       ],
+       "box": [
+        0.62,
+        2.0,
+        3.0
+       ],
+       "pos": [
+        -1.81,
+        -7,
+        1.5
+       ],
+       "rot": [
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "src": "manual/V23I/scene.gltf",
+       "parts": [
+        "=Cube.1925_Texture_Atlas1_0"
+       ],
+       "box": [
+        0.62,
+        2.0,
+        3.0
+       ],
+       "pos": [
+        1.81,
+        -7,
+        1.5
+       ],
+       "rot": [
+        0,
+        0,
+        180
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

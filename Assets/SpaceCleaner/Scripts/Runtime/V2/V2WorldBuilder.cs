@@ -62,9 +62,12 @@ namespace SpaceCleaner.Gameplay.V2
             }
 
             ArtDressing.DressShip(shipT);
+            V23ShipArt.AdaptInterior(shipT);
             BuildAirlockMarkers(shipT, assets);
             var furnace = BuildFurnace(shipT, assets);
-            var engines = BuildEngines(shipT, assets, out var engineLights, out var engineGlows);
+            var hullEntry = ArtDressing.ExternalEntry("ship:exterior");
+            bool v23Hull = hullEntry != null && hullEntry.label != null && hullEntry.label.StartsWith("Ship_Hull_V23", System.StringComparison.Ordinal);
+            var engines = BuildEngines(shipT, assets, v23Hull, out var engineLights, out var engineGlows);
 
             var spawn = PrototypeWorldBuilder.Child("V2Spawn", shipT).transform;
             spawn.localPosition = SpawnLocal;
@@ -81,6 +84,7 @@ namespace SpaceCleaner.Gameplay.V2
 
             var cutscene = systems.AddComponent<V2Cutscene>();
             cutscene.Setup(shipT, engines, engineLights, engineGlows);
+            cutscene.NoseForward = v23Hull;
             var v2 = systems.AddComponent<V2Root>();
             v2.Setup(assets.Config, player, inputHub, sfx, flashlight, view, furnace, spawn, cutscene);
             PrototypeWorldBuilder.Child("V2Containers", rootT).AddComponent<V2ContainerView>();
@@ -140,8 +144,42 @@ namespace SpaceCleaner.Gameplay.V2
             // V2.1 visual: the industrial recycler from the existing art library around the intake (the box keeps the collider),
             // its ring framing the glowing mouth; a procedural fallback stays when the library lacks the model.
             var art = ArtLibrary.Active;
+            var v23 = ExternalArtOverlay.ActiveExtra(V23ShipArt.FurnaceRole);
+            if (v23 != null)
+            {
+                // V2.3 (owner): the approved ready-made furnace (SCIFI GENERATOR, LordCinn, CC BY 4.0) with its own PBR set:
+                // 8 m long, the round intake ring facing the field around the glowing mouth. The gameplay box becomes its
+                // collider (the same front face, so the intake point and the furnace zone do not move).
+                V23ShipArt.Model(f, v23, "Model_v23_furnace", Vector3.zero, Quaternion.identity, 0.12f);
+                foreach (string part in new[] { "Collar", "Sign", "PipeLeft", "PipeRight" })
+                {
+                    var t = f.Find(part);
+                    if (t != null)
+                    {
+                        t.gameObject.SetActive(false);
+                    }
+                }
+
+                body.GetComponent<Renderer>().enabled = false;
+
+                // the glowing maw becomes a disc inside the generator's intake ring (it pulses on every delivery, as before)
+                var tmp = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                mouth.GetComponent<MeshFilter>().sharedMesh = tmp.GetComponent<MeshFilter>().sharedMesh;
+                Object.Destroy(tmp);
+                mouth.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                mouth.transform.localScale = new Vector3(2.5f, 0.02f, 2.5f);
+                mouth.transform.localPosition = new Vector3(0f, 0f, -1.79f);
+                var box = body.GetComponent<BoxCollider>();
+                if (box != null)
+                {
+                    // body box size (4, 4, 3.2) is scaled into the transform: the collider grows backwards to cover the model
+                    var s = body.transform.localScale;
+                    box.center = new Vector3(0f, 0f, 2.4f / Mathf.Max(0.01f, s.z));
+                    box.size = new Vector3(4.3f / Mathf.Max(0.01f, s.x), 4f / Mathf.Max(0.01f, s.y), 8f / Mathf.Max(0.01f, s.z));
+                }
+            }
             // the processing chamber sits on top of the intake block, the ring frames the glowing mouth
-            if (FitModel(art, "station:recycler", f, new Vector3(0f, 3.4f, 0.6f), 3.8f, Quaternion.identity) != null)
+            else if (FitModel(art, "station:recycler", f, new Vector3(0f, 3.4f, 0.6f), 3.8f, Quaternion.identity) != null)
             {
                 FitModel(art, "station:recycler_ring", f, new Vector3(0f, 0f, -1.78f), 3.0f, Quaternion.identity);
             }
@@ -239,11 +277,39 @@ namespace SpaceCleaner.Gameplay.V2
         }
 
         /// <summary>Engine nozzles at the stern (dark until the return-home cutscene lights them).</summary>
-        private static Transform BuildEngines(Transform ship, PrototypeAssets assets, out Light[] lights, out Renderer[] glows)
+        private static Transform BuildEngines(Transform ship, PrototypeAssets assets, bool v23Hull, out Light[] lights, out Renderer[] glows)
         {
             var g = PrototypeWorldBuilder.Child("V2Engines", ship).transform;
             var lightList = new List<Light>();
             var glowList = new List<Renderer>();
+            if (v23Hull)
+            {
+                // V2.3: the approved hull has its own drive section; only the ignition glow and light are added, on the
+                // cargo-door end (the ship flies nose first in the cutscene), clear of the airlock corridor
+                for (int i = 0; i < 4; i++)
+                {
+                    float x = i % 2 == 0 ? -5.6f : 5.6f;
+                    float y = i < 2 ? 0.8f : 5.2f;
+                    var disc = PrototypeWorldBuilder.Primitive(PrimitiveType.Cylinder, "Glow" + i, g, assets.TerminalScreen, new Vector3(x, y, -0.7f), new Vector3(2.2f, 0.05f, 2.2f));
+                    disc.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                    PrototypeWorldBuilder.RemoveCollider(disc);
+                    glowList.Add(disc.GetComponent<Renderer>());
+                    var lg = PrototypeWorldBuilder.Child("Light" + i, g);
+                    lg.transform.localPosition = new Vector3(x, y, -3f);
+                    var l = lg.AddComponent<Light>();
+                    l.type = LightType.Point;
+                    l.color = new Color(0.55f, 0.8f, 1f);
+                    l.range = 30f;
+                    l.intensity = 0f;
+                    l.shadows = LightShadows.None;
+                    lightList.Add(l);
+                }
+
+                lights = lightList.ToArray();
+                glows = glowList.ToArray();
+                return g;
+            }
+
             var bell = NozzleMesh();
             var housing = ProceduralMeshes.CreateEngineBlock();
             for (int i = 0; i < 4; i++)
