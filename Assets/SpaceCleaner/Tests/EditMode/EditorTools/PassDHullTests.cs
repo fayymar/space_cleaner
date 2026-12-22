@@ -196,6 +196,14 @@ namespace SpaceCleaner.Tests.EditorTools
                 }
             }
 
+            if (e.hideFromInside)
+            {
+                // the approved hull is not drawn from inside (the windows look out past it) and its collider is carved around the
+                // hall and the corridor: the open airlock is proven on the collider by the PlayMode test
+                // LineOfSight_IsBlockedByTheHullAndTheHall_AndClearFromTheAirlock
+                return;
+            }
+
             // the hall's two windows look out through the hull's back cap
             var hull = Solid(e.variants[0].lods[0]);
             Assert.IsFalse(Hits(hull, new Vector3(-4.75f, 2.85f, 0.5f), Vector3.back), "left hall window must stay clear");

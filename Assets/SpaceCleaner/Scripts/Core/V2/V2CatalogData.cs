@@ -10,7 +10,7 @@ namespace SpaceCleaner.Core.V2
     public static class V2CatalogData
     {
         /// <summary>Bump on every balance change (exported with the tables; the consistency test compares it).</summary>
-        public const string Version = "v2.3.0"; // V2.3: price model "v23" on the layered field (docs/V23_ECONOMY.md)
+        public const string Version = "v2.3.1"; // V2.3: price model "v23" on the layered field; 2.3.1: heavy drone base radius 115 m (docs/V23_ECONOMY.md)
 
         private const double S = (double)V2SizeClass.Small;
         private const double M = (double)V2SizeClass.Medium;
@@ -55,7 +55,7 @@ namespace SpaceCleaner.Core.V2
             b[V2Stat.TransporterCapacity] = 60;
             b[V2Stat.TransporterSpeedMps] = 12;
             b[V2Stat.TransporterRadiusM] = 100;
-            b[V2Stat.HeavyRadiusM] = 75;
+            b[V2Stat.HeavyRadiusM] = 115; // V2.3: large objects start ~95 m from the ship on the layered field; 75 m left a new heavy drone idle
             b[V2Stat.HeavySpeedMps] = 7;
             b[V2Stat.HeavyCycleSec] = 4.0;
             b[V2Stat.HeavyMaxSize] = L;
@@ -194,7 +194,7 @@ namespace SpaceCleaner.Core.V2
             c.Add(Requires(Line("heavy_rate", "Heavy drone work speed", "Производительность тяжёлых дронов", A, 4, V2Stat.HeavyCycleSec,
                 3.2, 2.5, 1.9, 1.4), "heavy_count"));
             c.Add(Requires(Line("heavy_radius", "Heavy drone radius", "Радиус тяжёлых дронов", A, 4, V2Stat.HeavyRadiusM,
-                100, 130, 160, 190), "heavy_count"));
+                135, 155, 175, 190), "heavy_count"));
             c.Add(Requires(Line("heavy_capacity", "Heavy drone hold", "Вместимость тяжёлых дронов", A, 4, V2Stat.HeavyCapacity, 2, 3), "heavy_count"));
             return c;
         }

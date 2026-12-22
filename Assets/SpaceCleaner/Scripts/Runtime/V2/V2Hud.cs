@@ -582,7 +582,11 @@ namespace SpaceCleaner.Gameplay.V2
         /// <summary>Entries the credits panel lists (tests).</summary>
         public int CreditsEntryCount => _creditsItems?.Count ?? 0;
 
-        public void OpenCredits() => _creditsOpen = true;
+        public void OpenCredits()
+        {
+            _creditsOpen = true;
+            _creditsItems ??= CreditsCatalog.Shipped(CreditsCatalog.ShippedOverlay()); // the list does not depend on drawing
+        }
 
         private void DrawCredits(float w)
         {

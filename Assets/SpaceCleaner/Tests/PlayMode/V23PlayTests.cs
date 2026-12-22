@@ -30,9 +30,16 @@ namespace SpaceCleaner.Tests.PlayMode
             Assert.NotNull(hud);
             var g = _root.Game;
             // stand at the edge of the clear zone looking out at the field, nothing aimed at
-            Place(V2Space.FieldOrigin + new Vector3(0f, 0f, -29f), V2Space.FieldOrigin + new Vector3(0f, 40f, -29f));
-            yield return null;
-            yield return null;
+            var eye = V2Space.FieldOrigin + new Vector3(0f, 0f, -29f);
+            var up = V2Space.FieldOrigin + new Vector3(0f, 40f, -29f);
+            // the near tier refreshes every 0.1 s around the camera: wait until it has filled at the new place
+            float settle = Time.realtimeSinceStartup + 10f;
+            while (_root.FieldView.ActiveNearCount < 200 && Time.realtimeSinceStartup < settle)
+            {
+                Place(eye, up);
+                yield return null;
+            }
+
             hud.ResetScanCooldown();
             hud.Scan();
             yield return null;

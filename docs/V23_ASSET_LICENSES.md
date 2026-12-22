@@ -11,11 +11,11 @@
 | ID | Ассет | Автор | Лицензия | Где в игре | Изменения (CC BY: указываются) |
 |---|---|---|---|---|---|
 | V23S | [Cargo Spaceship](https://sketchfab.com/3d-models/cargo-spaceship-a53147cc2da943e7ae07f1e0b0a31518) | blaice | CC BY 4.0 | корпус корабля (`ship:exterior`, семейство `Ship_Hull_V23`) | масштаб 32 м; LOD1/LOD2 (60k/18k) построены децимацией; LOD0 — исходная модель (183 594 треуг.); текстуры уменьшены до 2048²; карты упакованы для URP Lit |
-| V23I | [Space Colony Modular Kit Bash](https://sketchfab.com/3d-models/space-colony-modular-kit-bash-1ac694729ad04977ba93dafa66914aff) | R-LAB | CC BY 4.0 | интерьер зала и коридора (`ship:interior`, 175 расставленных частей); секция-труба шлюза снаружи | части расставлены по планировке; отдельные плиты вписаны в прямоугольник (`box`); атлас 4096² уменьшен до 2048² |
-| V23F | [SCIFI GENERATOR](https://sketchfab.com/3d-models/scifi-generator-bf2e1a087adb4628a376ffbed17c41ff) | LordCinn | CC BY 4.0 | внешняя печь (`v23:furnace`) | масштаб 8 м; LOD1/LOD2; текстуры 2048²; светящийся диск приёмника в кольце — игровой эффект, а не часть модели |
+| V23I | [Space Colony Modular Kit Bash](https://sketchfab.com/3d-models/space-colony-modular-kit-bash-1ac694729ad04977ba93dafa66914aff) | Rakshaan (профиль R-LAB) | CC BY 4.0 | интерьер зала и коридора (`ship:interior`, 175 расставленных частей); секция-труба шлюза снаружи | части расставлены по планировке; отдельные плиты вписаны в прямоугольник (`box`); атлас 4096² уменьшен до 2048² |
+| V23F | [SCIFI GENERATOR](https://sketchfab.com/3d-models/scifi-generator-bf2e1a087adb4628a376ffbed17c41ff) | Cinnamine3D (профиль LordCinn) | CC BY 4.0 | внешняя печь (`v23:furnace`) | масштаб 8 м; LOD1/LOD2; текстуры 2048²; светящийся диск приёмника в кольце — игровой эффект, а не часть модели |
 
 **Атрибуция:**
-- строки V23S/V23I/V23F добавлены в `Assets/SpaceCleaner/Resources/Credits.txt`;
+- строки V23S/V23I/V23F добавлены в `Assets/SpaceCleaner/Resources/Credits.txt` и в `docs/art/THIRD_PARTY_CREDITS_SKETCHFAB.md` дословно по `license.txt` архивов (там авторы указаны как Rakshaan и Cinnamine3D — это владельцы профилей R-LAB и LordCinn);
 - сборка не проходит без атрибуции (проверка `BuildScript.CheckCredits`);
 - в игре строки показывает панель «Титры» в титульном экране и в меню паузы V2. Её добавили в V2.3: до этого экран титров был только в интерфейсе V1, а сборка V2 атрибуцию в игре не показывала. Тест — в V23_REGRESSION.
 
