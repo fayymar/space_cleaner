@@ -73,6 +73,109 @@ namespace SpaceCleaner.Gameplay.V2
             public MeshRenderer Renderer;
             public V2PieceTag Tag;
             public float Radius;
+            public bool Lit;
+        }
+
+        // ------------------------------------------------------------------ V2.3 highlight (hover and scanner)
+
+        /// <summary>Scanner: objects the current tool can take (near tier, tinted while the scan shows).</summary>
+        public static readonly Color ScanTint = new Color(0.55f, 1.3f, 1.55f, 1f);
+        /// <summary>Hover: the object under the crosshair that the current tool can take (a softer tint).</summary>
+        public static readonly Color HoverTint = new Color(0.85f, 1.2f, 1.3f, 1f);
+        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        private readonly HashSet<int> _scanLit = new HashSet<int>();
+        private int _hoverLit = -1;
+        private MaterialPropertyBlock _hl;
+
+        /// <summary>Near-tier objects tinted right now (tests and QA; walks the near set, never the field).</summary>
+        public int LitCount
+        {
+            get
+            {
+                int n = 0;
+                foreach (var kv in _active)
+                {
+                    if (kv.Value.Lit)
+                    {
+                        n++;
+                    }
+                }
+
+                return n;
+            }
+        }
+
+        public bool IsLit(int piece) => _active.TryGetValue(piece, out var it) && it.Lit;
+
+        /// <summary>
+        /// Scanner highlight: the given objects are tinted while they are in the near tier (pooled renderers, one
+        /// MaterialPropertyBlock each; rare finds keep their own glow and are never tinted). Replaces the previous set.
+        /// </summary>
+        public void SetScanHighlight(IEnumerable<int> pieces)
+        {
+            var old = new List<int>(_scanLit);
+            _scanLit.Clear();
+            foreach (int p in pieces)
+            {
+                _scanLit.Add(p);
+            }
+
+            foreach (int p in old)
+            {
+                Retint(p);
+            }
+
+            foreach (int p in _scanLit)
+            {
+                Retint(p);
+            }
+        }
+
+        public void ClearScanHighlight() => SetScanHighlight(System.Array.Empty<int>());
+
+        /// <summary>Hover highlight (-1 = none).</summary>
+        public void SetHover(int piece)
+        {
+            if (piece == _hoverLit)
+            {
+                return;
+            }
+
+            int old = _hoverLit;
+            _hoverLit = piece;
+            Retint(old);
+            Retint(piece);
+        }
+
+        private void Retint(int piece)
+        {
+            if (piece >= 0 && _active.TryGetValue(piece, out var it))
+            {
+                ApplyTint(it, piece);
+            }
+        }
+
+        private void ApplyTint(NearItem it, int piece)
+        {
+            bool rare = _ledger != null && _ledger.RareOf(piece) != V2Rare.None;
+            bool hover = piece == _hoverLit;
+            bool scan = _scanLit.Contains(piece) && !rare;
+            if (!hover && !scan)
+            {
+                if (it.Lit)
+                {
+                    it.Renderer.SetPropertyBlock(null);
+                    it.Lit = false;
+                }
+
+                return;
+            }
+
+            _hl ??= new MaterialPropertyBlock();
+            _hl.Clear();
+            _hl.SetColor(BaseColorId, hover ? HoverTint : ScanTint);
+            it.Renderer.SetPropertyBlock(_hl);
+            it.Lit = true;
         }
 
         /// <summary>
@@ -710,6 +813,10 @@ namespace SpaceCleaner.Gameplay.V2
             item.Tag.Piece = piece;
             item.Go.SetActive(true);
             _active[piece] = item;
+            if (item.Lit || piece == _hoverLit || _scanLit.Contains(piece))
+            {
+                ApplyTint(item, piece); // V2.3: a pooled renderer never keeps an old tint; a highlighted piece gets its tint on entry
+            }
             if (piece < _field.Count)
             {
                 _near[piece] = true;
@@ -737,6 +844,12 @@ namespace SpaceCleaner.Gameplay.V2
         private void ReleaseNear(int piece, NearItem item)
         {
             _active.Remove(piece);
+            if (item.Lit)
+            {
+                item.Renderer.SetPropertyBlock(null); // pooled: the next piece must not inherit the tint
+                item.Lit = false;
+            }
+
             item.Go.SetActive(false);
             item.Tag.Piece = -1;
             _pool.Push(item);

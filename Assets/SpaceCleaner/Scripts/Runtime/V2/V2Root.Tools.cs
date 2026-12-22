@@ -84,6 +84,13 @@ namespace SpaceCleaner.Gameplay.V2
             }
         }
 
+        /// <summary>V2.3: what the tool takes right now (size limits, metal only for the magnet, large-only for the grabber).</summary>
+        public V2ToolReach ReachOf(V2Tool tool) => new V2ToolReach(
+            tool == V2Tool.Grabber ? V2SizeClass.Large : V2SizeClass.Small, MaxSizeOf(tool), tool == V2Tool.Magnet);
+
+        /// <summary>V2.3: the shared rule (V2ToolRules) — a free object in the field that this tool can take.</summary>
+        public bool CanTake(V2Tool tool, int piece) => piece >= 0 && V2ToolRules.CanTake(ReachOf(tool), Game.Ledger, piece);
+
         public void SelectTool(V2Tool tool)
         {
             if (!Owns(tool) || tool == SelectedTool)
@@ -341,6 +348,11 @@ namespace SpaceCleaner.Gameplay.V2
                     break;
                 }
 
+                if (!LineOfSight(head.position, PositionOf(piece)))
+                {
+                    continue; // V2.3: never through the hull, the furnace or a wall (like the net)
+                }
+
                 float dist = Vector3.Distance(PositionOf(piece), head.position);
                 StartPull(piece, V2Tool.Magnet, 0.15f + dist / Mathf.Max(0.5f, speed));
             }
@@ -445,6 +457,11 @@ namespace SpaceCleaner.Gameplay.V2
                 {
                     Hint(V2Text.GravityFull);
                     break;
+                }
+
+                if (!LineOfSight(head.position, PositionOf(piece)))
+                {
+                    continue; // V2.3: never through the hull, the furnace or a wall
                 }
 
                 StartPull(piece, V2Tool.Gravity, 0.35f + Vector3.Distance(PositionOf(piece), head.position) / 14f);

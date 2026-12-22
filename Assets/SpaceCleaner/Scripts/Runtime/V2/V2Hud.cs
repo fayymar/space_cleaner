@@ -45,7 +45,16 @@ namespace SpaceCleaner.Gameplay.V2
             }
 
             _scanCd -= Time.deltaTime;
+            bool wasShowing = _scanLeft > 0f;
             _scanLeft -= Time.deltaTime;
+            if (wasShowing && _scanLeft <= 0f)
+            {
+                EndScan(); // the highlight ends with the scan
+            }
+            else if (_scanLeft > 0f && _root.SelectedTool != _scanTool)
+            {
+                SelectForTool(); // another tool in hand: highlight what that tool can take
+            }
             var f = _root.Input != null ? _root.Input.Frame : default;
             if ((f.TrackPressed || f.FlashlightPressed) && !_root.IsModalOpen)
             {
@@ -69,21 +78,88 @@ namespace SpaceCleaner.Gameplay.V2
             _scanLeft = ScanShow;
             ScanPulses++;
             _scanMarks.Clear();
+            _scanSeen.Clear();
             var g = _root.Game;
             var p = _root.Player.Head.position;
             V2Space.ToField(p, out float fx, out float fy, out float fz);
+            // one spatial query per pulse (never per frame): rare finds for their own markers, every free object for the tool filter
             _root.Field.QuerySphere(fx, fy, fz, ScanRadius, id =>
             {
-                if (g.Specs[id].Rare != V2Rare.None && g.Ledger.IsInField(id) && _scanMarks.Count < 64)
+                if (!g.Ledger.IsInField(id))
+                {
+                    return;
+                }
+
+                if (g.Specs[id].Rare != V2Rare.None && _scanMarks.Count < 64)
                 {
                     _scanMarks.Add(id);
                 }
+
+                _scanSeen.Add(id);
             });
+            SelectForTool();
             _root.Play(SfxKind.ScanPulse);
             if (_scanMarks.Count > 0)
             {
                 _root.Play(SfxKind.ScanPing, 0.7f);
             }
+        }
+
+        // ------------------------------------------------------------------ V2.3: tool-aware scanner highlight
+
+        private const int MaxFarMarks = 120;
+        private readonly List<int> _scanSeen = new List<int>();
+        private readonly List<int> _scanFit = new List<int>();
+        private readonly List<int> _scanFar = new List<int>();
+        private V2Tool _scanTool;
+
+        /// <summary>Objects the scanner highlights for the tool in hand (near tier tinted, far ones marked); empty after the scan.</summary>
+        public IReadOnlyList<int> ScanFit => _scanFit;
+
+        /// <summary>Seconds the current scan still shows (0 when none).</summary>
+        public float ScanShowing => Mathf.Max(0f, _scanLeft);
+
+        /// <summary>
+        /// Keeps the objects the selected tool can take — size and power (max size), material (the magnet only metal), the
+        /// grabber's minimum size and the ledger state — via the shared V2ToolRules. Re-run when the player switches tools.
+        /// </summary>
+        private void SelectForTool()
+        {
+            _scanTool = _root.SelectedTool;
+            _scanFit.Clear();
+            _scanFar.Clear();
+            var reach = _root.ReachOf(_scanTool);
+            var me = _root.Player.Head.position;
+            float near2 = V2FieldView.NearRadius * V2FieldView.NearRadius;
+            foreach (int id in _scanSeen)
+            {
+                if (!V2ToolRules.CanTake(reach, _root.Game.Ledger, id) || _root.Game.Specs[id].Rare != V2Rare.None)
+                {
+                    continue; // rare finds keep their own markers
+                }
+
+                _scanFit.Add(id);
+                if ((_root.PositionOf(id) - me).sqrMagnitude > near2)
+                {
+                    _scanFar.Add(id);
+                }
+            }
+
+            _scanFar.Sort((a, b) => (_root.PositionOf(a) - me).sqrMagnitude.CompareTo((_root.PositionOf(b) - me).sqrMagnitude));
+            if (_scanFar.Count > MaxFarMarks)
+            {
+                _scanFar.RemoveRange(MaxFarMarks, _scanFar.Count - MaxFarMarks);
+            }
+
+            _root.FieldView?.SetScanHighlight(_scanFit);
+        }
+
+        private void EndScan()
+        {
+            _scanFit.Clear();
+            _scanFar.Clear();
+            _scanSeen.Clear();
+            _root.FieldView?.ClearScanHighlight();
         }
 
         private void Styles()
@@ -168,6 +244,33 @@ namespace SpaceCleaner.Gameplay.V2
             float scale = Screen.height / RefH;
             var me = cam.transform.position;
             var g = _root.Game;
+            // V2.3: far objects the tool in hand can take (the near ones are tinted in the world); a quiet dot, fading with the scan
+            var dot = new Color(0.45f, 0.9f, 1f, Mathf.Clamp01(_scanLeft / 2f) * 0.85f);
+            foreach (int piece in _scanFar)
+            {
+                if (!g.Ledger.IsInField(piece))
+                {
+                    continue;
+                }
+
+                var sp = cam.WorldToScreenPoint(_root.PositionOf(piece));
+                if (sp.z < 0f)
+                {
+                    continue;
+                }
+
+                float x = sp.x / scale, y = (Screen.height - sp.y) / scale;
+                if (x < 0 || x > w || y < 0 || y > RefH)
+                {
+                    continue;
+                }
+
+                var old = GUI.color;
+                GUI.color = dot;
+                GUI.Label(new Rect(x - 10, y - 12, 20, 24), "•", _center);
+                GUI.color = old;
+            }
+
             foreach (int piece in _scanMarks)
             {
                 if (!g.Ledger.IsInField(piece))

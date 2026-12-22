@@ -767,21 +767,16 @@ namespace SpaceCleaner.Gameplay.V2
                 detail = V2Text.SizeName(spec.Size) + (spec.IsMetal ? (UiText.En ? " · metal" : " · металл") : "");
                 var tool = _root.SelectedTool;
                 var size = _root.Game.Ledger.SizeOf(piece);
-                bool fits = size <= _root.MaxSizeOf(tool) && (tool != V2Tool.Grabber || size >= V2SizeClass.Large) && (tool != V2Tool.Magnet || spec.IsMetal);
+                var refusal = V2ToolRules.Refusal(_root.ReachOf(tool), size, spec.IsMetal); // V2.3: the shared rule (scanner, tools, bot)
+                bool fits = refusal == V2TakeRefusal.None;
                 float range = tool == V2Tool.Hands ? _root.HandReach(piece) : tool == V2Tool.Magnet ? (float)_root.Game.Stats[V2Stat.MagnetRangeM]
                     : tool == V2Tool.Net ? (float)_root.Game.Stats[V2Stat.NetRangeM] : tool == V2Tool.Grabber ? (float)_root.Game.Stats[V2Stat.GrabberRangeM] + _root.RadiusOf(piece)
                     : (float)_root.Game.Stats[V2Stat.GravityRadiusM] * 1.8f;
                 if (!fits)
                 {
-                    reason = V2Text.TooBig(size, _root.BestToolFor(size));
-                    if (tool == V2Tool.Magnet && !spec.IsMetal)
-                    {
-                        reason = UiText.En ? "Not metal: the magnet cannot pull it" : "Не металл: магнит его не притянет";
-                    }
-                    else if (tool == V2Tool.Grabber && size < V2SizeClass.Large)
-                    {
-                        reason = V2Text.GrabberForLarge;
-                    }
+                    reason = refusal == V2TakeRefusal.NotMetal ? (UiText.En ? "Not metal: the magnet cannot pull it" : "Не металл: магнит его не притянет")
+                        : refusal == V2TakeRefusal.TooSmallForGrabber ? V2Text.GrabberForLarge
+                        : V2Text.TooBig(size, _root.BestToolFor(size));
                 }
                 else if (_root.AimDistance > range)
                 {

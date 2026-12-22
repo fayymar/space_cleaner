@@ -32,6 +32,7 @@ namespace SpaceCleaner.Gameplay.V2
             if (player == null || IsModalOpen)
             {
                 furnace?.SetHighlighted(false);
+                fieldView?.SetHover(-1);
                 return;
             }
 
@@ -52,6 +53,9 @@ namespace SpaceCleaner.Gameplay.V2
                 AimPiece = piece;
                 AimDistance = Vector3.Distance(head.position, PositionOf(piece));
             }
+
+            // V2.3: a soft tint on the hovered object when the tool in hand can take it (the prompt explains the rest)
+            fieldView?.SetHover(AimPiece >= 0 && !PlayerInAir && CanTake(SelectedTool, AimPiece) ? AimPiece : -1);
 
             // the E target, independent of the debris
             if (hitInteractable != null && wall <= V2Balance.InteractRange && hitInteractable.CanInteract(this))
