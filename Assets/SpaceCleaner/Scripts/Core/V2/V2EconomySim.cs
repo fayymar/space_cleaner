@@ -48,6 +48,8 @@ namespace SpaceCleaner.Core.V2.Sim
         public double MaxHours = 12;
         /// <summary>Simulation step for the world (drones, buoys, clock) in seconds.</summary>
         public double WorldStep = 1.0;
+        /// <summary>V2.3: the field to simulate (layout version and size layers); null = the game's current field.</summary>
+        public V2FieldConfig Field;
 
         public V2SimConfig Clone() => (V2SimConfig)MemberwiseClone();
 
@@ -104,6 +106,8 @@ namespace SpaceCleaner.Core.V2.Sim
         public double MagnetMinutes = -1, NetMinutes = -1, GravityMinutes = -1, GrabberMinutes = -1;
         public double CollectorMinutes = -1, TransporterMinutes = -1, HeavyMinutes = -1, BuoyMinutes = -1, ContainerMinutes = -1;
         public double TankFullMinutes = -1;
+        /// <summary>V2.3 start metrics: first object taken, backpack first full, first delivery at the furnace (minutes).</summary>
+        public double FirstPickupMinutes = -1, FirstFullMinutes = -1, FirstDeliveryMinutes = -1;
         public double LastPurchaseMinutes = -1;
         public double LastPurchaseClearedPercent = -1;
         public double LongestPurchaseGapMinutes;
@@ -174,7 +178,7 @@ namespace SpaceCleaner.Core.V2.Sim
             }
 
             _g = new V2Game(world, 0, catalog);
-            _f = V2FieldLayout.Build(world, _g.Specs, V2FieldConfig.Default());
+            _f = V2FieldLayout.Build(world, _g.Specs, config?.Field ?? V2FieldConfig.Default()); // V2.3: layout variants for the studies
             _f.BindLedger(_g.Ledger);
             _buoys = new V2BuoyField(_g, _f);
             _containers = new V2ContainerField(_g);
@@ -815,6 +819,11 @@ namespace SpaceCleaner.Core.V2.Sim
                 }
             }
 
+            if (_r.FirstDeliveryMinutes < 0 && _scratch.Count > 0)
+            {
+                _r.FirstDeliveryMinutes = Now / 60.0;
+            }
+
             _g.DeliverAll(_scratch, PlayerOwner);
         }
 
@@ -840,9 +849,19 @@ namespace SpaceCleaner.Core.V2.Sim
             }
 
             _toolOf[piece] = tool;
+            if (_r.FirstPickupMinutes < 0)
+            {
+                _r.FirstPickupMinutes = Now / 60.0;
+            }
+
             if (_backpack.Count < (int)St[V2Stat.BackpackCap])
             {
                 _backpack.Add(piece);
+                if (_r.FirstFullMinutes < 0 && _backpack.Count >= (int)St[V2Stat.BackpackCap])
+                {
+                    _r.FirstFullMinutes = Now / 60.0;
+                }
+
                 return true;
             }
 

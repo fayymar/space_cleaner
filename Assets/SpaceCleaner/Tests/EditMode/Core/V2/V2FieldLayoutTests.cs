@@ -72,17 +72,45 @@ namespace SpaceCleaner.Tests.Core.V2
         }
 
         [Test]
-        public void Layout_IsUniformlyDense_NoDistanceTiers()
+        public void Layout_IsUniformlyDense_InBothLayoutVersions()
         {
             var w = World();
             var specs = V2WorldGenerator.Generate(w);
-            var f = V2FieldLayout.Build(w, specs, V2FieldConfig.Default());
+            foreach (int version in new[] { 1, 2 })
+            {
+                var f = V2FieldLayout.Build(w, specs, V2FieldConfig.For(version));
+                var rep = V2DensityMetrics.Measure(f, specs);
+                // Chunk occupancy is tight (stratified): P10..P90 within 2x of the mean; the V2.3 size layers keep the density even
+                Assert.That(rep.ChunkP10, Is.GreaterThan(rep.ChunkMean * 0.5), "layout " + version);
+                Assert.That(rep.ChunkP90, Is.LessThan(rep.ChunkMean * 1.5), "layout " + version);
+                Assert.That(rep.OverlapPairs, Is.EqualTo(0), "layout " + version);
+            }
+        }
+
+        [Test]
+        public void Layout1_TheV22Layout_HasNoDistanceTiers()
+        {
+            // V2.2 saves keep layout 1: valuable categories are not concentrated near or far from the ship
+            var w = World();
+            var specs = V2WorldGenerator.Generate(w);
+            var f = V2FieldLayout.Build(w, specs, V2FieldConfig.For(1));
             var rep = V2DensityMetrics.Measure(f, specs);
-            // Chunk occupancy is tight (stratified): P10..P90 within 2x of the mean
-            Assert.That(rep.ChunkP10, Is.GreaterThan(rep.ChunkMean * 0.5));
-            Assert.That(rep.ChunkP90, Is.LessThan(rep.ChunkMean * 1.5));
-            // Valuable categories are not concentrated near or far from the ship.
             Assert.That(rep.SpecialShareNearShip, Is.EqualTo(rep.SpecialShareFar).Within(rep.SpecialShareFar * 0.5));
+            Assert.That(f.LayerOf, Is.Null);
+        }
+
+        [Test]
+        public void Layout1_IgnoresTheLayers_SoV22SavesKeepTheirPositions()
+        {
+            var w = World(11UL);
+            var specs = V2WorldGenerator.Generate(w);
+            var a = V2FieldLayout.Build(w, specs, V2FieldConfig.For(1));
+            var other = V2FieldConfig.For(1);
+            other.Layers = V2SizeLayer.Variant("C");
+            var b = V2FieldLayout.Build(w, specs, other);
+            CollectionAssert.AreEqual(a.X, b.X);
+            CollectionAssert.AreEqual(a.Y, b.Y);
+            CollectionAssert.AreEqual(a.Z, b.Z);
         }
 
         [Test]

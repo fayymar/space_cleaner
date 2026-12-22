@@ -273,6 +273,13 @@ namespace SpaceCleaner.Core.V2
         public double OxygenSec = -1;
         public int SelectedTool;
         public long TutorialFlags;
+
+        /// <summary>
+        /// V2.3: field layout version of this run. New runs use the current one (size layers); a run restored from a V2.2 save
+        /// keeps layout 1, so its remaining debris never moves. The presentation builds the field with
+        /// <see cref="V2FieldConfig.For"/>(LayoutVersion).
+        /// </summary>
+        public int LayoutVersion = V2FieldConfig.CurrentLayoutVersion;
         private long _restoredRareBonusCents;
 
         /// <summary>All rare bonus credits of this run (survives saves).</summary>
@@ -406,6 +413,7 @@ namespace SpaceCleaner.Core.V2
                 SelectedTool = SelectedTool,
                 TutorialFlags = TutorialFlags,
                 BalanceVersion = Catalog.BalanceVersion,
+                LayoutVersion = LayoutVersion,
             };
             Array.Copy(ManualByHour, d.ManualByHour, HourBuckets);
             Array.Copy(AutomatedByHour, d.AutomatedByHour, HourBuckets);
@@ -439,7 +447,7 @@ namespace SpaceCleaner.Core.V2
         public static V2Game TryRestore(V2SaveData d, out string error, V2ShopCatalog catalog = null)
         {
             error = null;
-            if (d == null || d.SchemaVersion != V2SaveData.CurrentSchema)
+            if (d == null || !V2SaveData.IsReadable(d.SchemaVersion))
             {
                 error = "schema";
                 return null;
@@ -512,6 +520,7 @@ namespace SpaceCleaner.Core.V2
                 g.OxygenSec = d.OxygenSec;
                 g.SelectedTool = d.SelectedTool;
                 g.TutorialFlags = d.TutorialFlags;
+                g.LayoutVersion = d.LayoutVersion;
 
                 g.PlaySeconds = d.PlaySeconds;
                 g.RefreshStats();

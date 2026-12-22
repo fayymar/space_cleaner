@@ -155,6 +155,13 @@ namespace SpaceCleaner.Gameplay.V2
                     V2Root.QaTotalCount = n;
                 }
 
+                // V2.3 studies: -sc-v2-layers A|B|C (size-layer variant of a new run) or V2.2 (the old layout 1)
+                string layers = Value("-sc-v2-layers");
+                if (layers == "A" || layers == "B" || layers == "C" || layers == "V2.2")
+                {
+                    V2Root.QaLayerVariant = layers;
+                }
+
                 Debug.Log("[V2QA] QA mode: profile " + profile);
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)

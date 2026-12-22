@@ -38,6 +38,9 @@ namespace SpaceCleaner.EconomySim
                 case "studies":
                     Studies(outDir, args.Length > 1 ? int.Parse(args[1], Inv) : 24);
                     return 0;
+                case "layers":
+                    Layers(outDir, args.Length > 1 ? int.Parse(args[1], Inv) : 10);
+                    return 0;
                 case "v22":
                     int seeds = args.Length > 1 ? int.Parse(args[1], Inv) : 56;
                     string dir = args.Length > 2 ? args[2] : outDir;
@@ -261,6 +264,150 @@ namespace SpaceCleaner.EconomySim
 
             File.WriteAllText(Path.Combine(dir, "v22_fleet_radius_study.csv"), sb.ToString(), new UTF8Encoding(false));
             Console.WriteLine(sb.ToString());
+        }
+
+        // ------------------------------------------------------------------ V2.3 size layers
+
+        private static V2FieldConfig LayerConfig(string variant)
+        {
+            if (variant == "V2.2")
+            {
+                return V2FieldConfig.For(1);
+            }
+
+            var c = V2FieldConfig.Default();
+            c.Layers = V2SizeLayer.Variant(variant);
+            return c;
+        }
+
+        /// <summary>
+        /// docs/V23_DEBRIS_DISTRIBUTION.md: the V2.2 layout and the three layer variants on the same seeds. Geometry (objects,
+        /// sizes and density per layer, hand-takeable objects near the furnace, greedy hand route) and the start of a game
+        /// (Normal and Suboptimal players of the simulator: first pickup, full backpack, first delivery, first purchase, magnet).
+        /// </summary>
+        private static void Layers(string dir, int seeds)
+        {
+            var variants = new[] { "V2.2", "A", "B", "C" };
+            var geo = new StringBuilder("variant,seed,layer,outer_m,objects,small,medium,large,huge,volume_m3,density_per_1000m3\n");
+            var start = new StringBuilder("variant,seed,small_within_15m,small_within_25m,small_within_40m,hand_route_step_m,layer_violations\n");
+            var sim = new StringBuilder("variant,strategy,seed,first_pickup_min,first_full_min,first_delivery_min,first_purchase_min,magnet_min,net_min,collector_min,cleared_30,cleared_60,cleared_90,dead_end\n");
+            foreach (string v in variants)
+            {
+                var cfg = LayerConfig(v);
+                for (int i = 0; i < seeds; i++)
+                {
+                    ulong seed = 5000UL + (ulong)i;
+                    var w = V2WorldConfig.Default(seed);
+                    var specs = V2WorldGenerator.Generate(w);
+                    var f = V2FieldLayout.Build(w, specs, cfg);
+                    // layer volumes by Monte Carlo over the box (outside the clear sphere)
+                    var layers = cfg.LayoutVersion >= 2 ? cfg.Layers : new[] { new V2SizeLayer("all", float.MaxValue, 0, 0, 0, 0) };
+                    var vol = new double[layers.Length];
+                    var rng = new Random((int)seed);
+                    const int samples = 400_000;
+                    for (int k = 0; k < samples; k++)
+                    {
+                        double x = cfg.MinX + rng.NextDouble() * cfg.LengthM, y = cfg.MinY + rng.NextDouble() * cfg.WidthM, z = cfg.MinZ + rng.NextDouble() * cfg.HeightM;
+                        double d = Math.Sqrt(x * x + y * y + z * z) - cfg.ClearRadiusM;
+                        if (d < 0)
+                        {
+                            continue;
+                        }
+
+                        int l = 0;
+                        while (l < layers.Length - 1 && d >= layers[l].OuterM)
+                        {
+                            l++;
+                        }
+
+                        vol[l] += cfg.Volume / samples;
+                    }
+
+                    var counts = new int[layers.Length, 4];
+                    for (int id = 0; id < f.Count; id++)
+                    {
+                        int l = f.LayerOf != null ? f.LayerOf[id] : 0;
+                        counts[l, (int)specs[id].Size]++;
+                    }
+
+                    for (int l = 0; l < layers.Length; l++)
+                    {
+                        int all = counts[l, 0] + counts[l, 1] + counts[l, 2] + counts[l, 3];
+                        geo.AppendLine(string.Join(",", v, seed, layers[l].Name, layers[l].OuterM >= 1e6f ? "inf" : F(layers[l].OuterM), all,
+                            counts[l, 0], counts[l, 1], counts[l, 2], counts[l, 3], F(Math.Round(vol[l])), F(all / Math.Max(1, vol[l]) * 1000)));
+                    }
+
+                    // hand-takeable (small) objects near the furnace and a greedy hand route (30 nearest-next steps)
+                    float fx = cfg.FurnaceX, fy = cfg.FurnaceY, fz = cfg.FurnaceZ;
+                    int Near(float r)
+                    {
+                        int n = 0;
+                        f.QuerySphere(fx, fy, fz, r, id =>
+                        {
+                            if (specs[id].Size == V2SizeClass.Small)
+                            {
+                                n++;
+                            }
+                        });
+                        return n;
+                    }
+
+                    var taken = new HashSet<int>();
+                    float px = fx, py = fy, pz = fz;
+                    double route = 0;
+                    for (int s = 0; s < 30; s++)
+                    {
+                        int id = f.Nearest(px, py, pz, 400f, q => specs[q].Size == V2SizeClass.Small && !taken.Contains(q));
+                        if (id < 0)
+                        {
+                            break;
+                        }
+
+                        double dx = f.X[id] - px, dy = f.Y[id] - py, dz = f.Z[id] - pz;
+                        double step = Math.Sqrt(dx * dx + dy * dy + dz * dz);
+                        if (s > 0)
+                        {
+                            route += step; // the first step is the flight out from the furnace
+                        }
+
+                        taken.Add(id);
+                        px = f.X[id];
+                        py = f.Y[id];
+                        pz = f.Z[id];
+                    }
+
+                    start.AppendLine(string.Join(",", v, seed, Near(15f), Near(25f), Near(40f), F(route / 29.0), f.LayerViolations));
+                }
+
+                foreach (var s in new[] { V2SimStrategy.Normal, V2SimStrategy.Suboptimal })
+                {
+                    var rs = new V2SimResult[seeds];
+                    Parallel.For(0, seeds, i =>
+                    {
+                        var c = V2SimConfig.For(s);
+                        c.Field = cfg;
+                        c.MaxHours = 1.6;
+                        rs[i] = V2EconomySim.Run(V2ShopCatalog.CreateDefault(), s, 5000UL + (ulong)i, c);
+                    });
+                    foreach (var r in rs)
+                    {
+                        double At(double minute)
+                        {
+                            var p = r.Timeline.LastOrDefault(t => t[0] <= minute + 1e-6); // [minute, credits, spent, cleared %, ...]
+                            return p != null ? p[3] : 0;
+                        }
+
+                        sim.AppendLine(string.Join(",", v, s, r.Seed, F(r.FirstPickupMinutes), F(r.FirstFullMinutes), F(r.FirstDeliveryMinutes), F(r.FirstPurchaseMinutes),
+                            F(r.MagnetMinutes), F(r.NetMinutes), F(r.CollectorMinutes), F(At(30)), F(At(60)), F(At(90)), r.DeadEnd ? 1 : 0));
+                    }
+                }
+
+                Console.WriteLine("layers " + v + " done");
+            }
+
+            File.WriteAllText(Path.Combine(dir, "v23_layers_geometry.csv"), geo.ToString(), new UTF8Encoding(false));
+            File.WriteAllText(Path.Combine(dir, "v23_layers_start.csv"), start.ToString(), new UTF8Encoding(false));
+            File.WriteAllText(Path.Combine(dir, "v23_layers_sim.csv"), sim.ToString(), new UTF8Encoding(false));
         }
 
         // ------------------------------------------------------------------ the study

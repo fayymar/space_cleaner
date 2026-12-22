@@ -35,6 +35,26 @@ namespace SpaceCleaner.Gameplay.V2
         /// <summary>QA only: the seed of a new run (normal play derives a new seed for every run).</summary>
         public static ulong? SeedOverride;
 
+        /// <summary>QA only (V2.3 layer study, <c>-sc-v2-layers</c>): size-layer variant A/B/C of a new run, or "V2.2" for layout 1.</summary>
+        public static string QaLayerVariant;
+
+        /// <summary>The field of a run: its own layout version (a V2.2 save keeps layout 1), or the QA study variant of a new run.</summary>
+        private static V2FieldConfig FieldConfigFor(V2Game game)
+        {
+            if (QaLayerVariant == "V2.2" && game.PlaySeconds <= 0)
+            {
+                game.LayoutVersion = 1;
+            }
+
+            var cfg = V2FieldConfig.For(game.LayoutVersion);
+            if (QaLayerVariant != null && QaLayerVariant != "V2.2" && cfg.LayoutVersion >= 2)
+            {
+                cfg.Layers = V2SizeLayer.Variant(QaLayerVariant);
+            }
+
+            return cfg;
+        }
+
         /// <summary>QA and tests: skip the title screen.</summary>
         public static bool SkipTitle;
 
@@ -252,7 +272,7 @@ namespace SpaceCleaner.Gameplay.V2
             }
 
             Game = game;
-            Field = V2FieldLayout.Build(game.World, game.Specs, V2FieldConfig.Default());
+            Field = V2FieldLayout.Build(game.World, game.Specs, FieldConfigFor(game)); // V2.3: a V2.2 save keeps its layout
             Field.BindLedger(game.Ledger);
             Buoys = new V2BuoyField(game, Field);
             Buoys.ImportPlacements(game.BuoyPlacements);
