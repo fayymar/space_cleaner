@@ -36,7 +36,7 @@ namespace SpaceCleaner.Core.V2
     public static class V2CatalogModel
     {
         /// <summary>The variant the game ships with (chosen by the economy simulator).</summary>
-        public static readonly V2TieredPrices Selected = Smooth();
+        public static readonly V2TieredPrices Selected = V23(); // V2.3 (V2.2 shipped Smooth)
 
         /// <summary>Variant 1: smooth progression (moderate tier steps, steady growth).</summary>
         public static V2TieredPrices Smooth() => new V2TieredPrices();
@@ -59,7 +59,19 @@ namespace SpaceCleaner.Core.V2
             FirstContainerPrice = 1500,
         };
 
-        public static V2TieredPrices[] Variants() => new[] { Smooth(), Jumps(), FastAutomation() };
+        /// <summary>
+        /// V2.3: the smooth model recalibrated on the layered field and the measured x1 runs (docs/V23_ECONOMY.md): the first
+        /// purchases a little dearer (a fast player reached them in 1-3 min), the first collector, the gravity collector and the
+        /// grabber cheaper (on the layered field the better-paying medium objects lie further out, so mid-game income is lower).
+        /// </summary>
+        public static V2TieredPrices V23() => new V2TieredPrices
+        {
+            Name = "v23",
+            TierBase = new double[] { 1500, 1550, 2600, 6000, 25000 },
+            FirstCollectorPrice = 6200,
+        };
+
+        public static V2TieredPrices[] Variants() => new[] { Smooth(), Jumps(), FastAutomation(), V23() };
 
         private static bool IsUnlockLine(V2ShopItem it) =>
             it.Category == V2ShopCategory.Tools && it.Effects.Count > 0 && it.Effects[0].Length > 0
