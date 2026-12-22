@@ -1,6 +1,30 @@
 # V2.3 — правила лицензий для внешних ассетов
 
-Проверено 22.12.2026. **В V2.3 пока не импортировано ни одного нового ассета.** Ниже — правила и лицензионные факты кандидатов из `docs/V23_ASSET_SHORTLIST.md`.
+Проверено 22.12.2026. **Импортированы три ассета, утверждённых владельцем** (раздел 0). Ниже — правила и лицензионные факты кандидатов из `docs/V23_ASSET_SHORTLIST.md`.
+
+## 0. Используются в игре (V2.3, решение владельца 22.12.2026)
+
+Скачаны 22.12.2026 через официальный Download API Sketchfab сохранённым токеном владельца (`Tools/ExternalAssets/ea_fetch_sketchfab.py`). Перед загрузкой скрипт проверяет у каждой модели `isDownloadable` и лицензию `by`; токен в документы и логи не выводится.
+
+Исходники лежат локально в `%LOCALAPPDATA%\SpaceCleaner\ExternalAssets\raw\manual\V23*`, игровые файлы — в `Assets/SpaceCleaner/Art/External/V23/`. Обе папки не коммитятся (правило проекта).
+
+| ID | Ассет | Автор | Лицензия | Где в игре | Изменения (CC BY: указываются) |
+|---|---|---|---|---|---|
+| V23S | [Cargo Spaceship](https://sketchfab.com/3d-models/cargo-spaceship-a53147cc2da943e7ae07f1e0b0a31518) | blaice | CC BY 4.0 | корпус корабля (`ship:exterior`, семейство `Ship_Hull_V23`) | масштаб 32 м; LOD1/LOD2 (60k/18k) построены децимацией; LOD0 — исходная модель (183 594 треуг.); текстуры уменьшены до 2048²; карты упакованы для URP Lit |
+| V23I | [Space Colony Modular Kit Bash](https://sketchfab.com/3d-models/space-colony-modular-kit-bash-1ac694729ad04977ba93dafa66914aff) | R-LAB | CC BY 4.0 | интерьер зала и коридора (`ship:interior`, 175 расставленных частей); секция-труба шлюза снаружи | части расставлены по планировке; отдельные плиты вписаны в прямоугольник (`box`); атлас 4096² уменьшен до 2048² |
+| V23F | [SCIFI GENERATOR](https://sketchfab.com/3d-models/scifi-generator-bf2e1a087adb4628a376ffbed17c41ff) | LordCinn | CC BY 4.0 | внешняя печь (`v23:furnace`) | масштаб 8 м; LOD1/LOD2; текстуры 2048²; светящийся диск приёмника в кольце — игровой эффект, а не часть модели |
+
+**Атрибуция:**
+- строки V23S/V23I/V23F добавлены в `Assets/SpaceCleaner/Resources/Credits.txt`;
+- сборка не проходит без атрибуции (проверка `BuildScript.CheckCredits`);
+- в игре строки показывает панель «Титры» в титульном экране и в меню паузы V2. Её добавили в V2.3: до этого экран титров был только в интерфейсе V1, а сборка V2 атрибуцию в игре не показывала. Тест — в V23_REGRESSION.
+
+**Лицензия CC BY 4.0** разрешает:
+- коммерческое использование;
+- изменения;
+- распространение исходников при атрибуции.
+
+Дополнительных условий в описаниях этих трёх моделей нет (проверено по странице модели 22.12.2026).
 
 Предыдущие реестры остаются в силе: `docs/V22_ASSET_LICENSES.md`, `docs/V2_ASSET_LICENSES.md`, `docs/art/`.
 
@@ -41,13 +65,13 @@
 
 | # | Категория | Название | Автор (профиль) | Ссылка | Лицензия | Коммерция | Изменения | Исходники в GitHub | Статус |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | корабль | Cargo Spaceship | blaice (sketchfab.com/blaice) | https://sketchfab.com/3d-models/cargo-spaceship-a53147cc2da943e7ae07f1e0b0a31518 | CC-BY 4.0 | да | да | да, с атрибуцией | кандидат, не импортирован |
+| 1 | корабль | Cargo Spaceship | blaice (sketchfab.com/blaice) | https://sketchfab.com/3d-models/cargo-spaceship-a53147cc2da943e7ae07f1e0b0a31518 | CC-BY 4.0 | да | да | да, с атрибуцией | **выбран, используется (V23S)** |
 | 2 | корабль | Corinth Cargo Transporter | Yvo Pors (sketchfab.com/yvopors14) | https://sketchfab.com/3d-models/corinth-cargo-transporter-7614d85856f6477ba2a603970dcbb0dd | CC-BY 4.0 | да | да | да, с атрибуцией | кандидат, не импортирован |
 | 3 | корабль | Intersystem Cargo Vessel | nickheitzman (sketchfab.com/nickheitzman) | https://sketchfab.com/3d-models/intersystem-cargo-vessel-fc5b9e3922124fccbba9a4f6fbf784de | CC-BY 4.0 | да | да | да, с атрибуцией | кандидат, не импортирован |
-| 4 | интерьер | Space Colony Modular Kit Bash | R-LAB (sketchfab.com/rakshaan) | https://sketchfab.com/3d-models/space-colony-modular-kit-bash-1ac694729ad04977ba93dafa66914aff | CC-BY 4.0 | да | да | да, с атрибуцией | кандидат, не импортирован |
+| 4 | интерьер | Space Colony Modular Kit Bash | R-LAB (sketchfab.com/rakshaan) | https://sketchfab.com/3d-models/space-colony-modular-kit-bash-1ac694729ad04977ba93dafa66914aff | CC-BY 4.0 | да | да | да, с атрибуцией | **выбран, используется (V23I)** |
 | 5 | интерьер | Space Station Modular Assets (Student Work) | Josh (sketchfab.com/JoshSoutter) | https://sketchfab.com/3d-models/space-station-modular-assets-student-work-538f1b2403da4074ad7424f29974bae3 | CC-BY 4.0 | да | да | да, с атрибуцией | кандидат, не импортирован |
 | 6 | интерьер | Sci-fi Ship interior — Modular asset pack | Rejala (sketchfab.com/Rejala) | https://sketchfab.com/3d-models/sci-fi-ship-interior-modular-asset-pack-50e2af8800cc4ab79add375f817b2d76 | CC-BY 4.0 | да | да | да, с атрибуцией | кандидат, не импортирован |
-| 7 | печь | SCIFI GENERATOR | LordCinn (sketchfab.com/LordCinn) | https://sketchfab.com/3d-models/scifi-generator-bf2e1a087adb4628a376ffbed17c41ff | CC-BY 4.0 | да | да | да, с атрибуцией | кандидат, не импортирован |
+| 7 | печь | SCIFI GENERATOR | LordCinn (sketchfab.com/LordCinn) | https://sketchfab.com/3d-models/scifi-generator-bf2e1a087adb4628a376ffbed17c41ff | CC-BY 4.0 | да | да | да, с атрибуцией | **выбран, используется (V23F)** |
 | 8 | печь | SciFi Reactor Core | iedalton (sketchfab.com/iedalton) | https://sketchfab.com/3d-models/scifi-reactor-core-b3fe00d6b73841a0b6b3a288efc03668 | CC-BY 4.0 | да | да | да, с атрибуцией | кандидат, не импортирован |
 | 9 | печь | ARC Pulse Core | TooManyDemons (sketchfab.com/toomanydemons) | https://sketchfab.com/3d-models/arc-pulse-core-22e55de3be0c46caad827774109572f5 | CC-BY 4.0 | да | да | да, с атрибуцией | кандидат, не импортирован |
 

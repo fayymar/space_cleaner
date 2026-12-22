@@ -513,15 +513,65 @@ namespace SpaceCleaner.Gameplay.V2
                 GameSettings.Save();
             }
 
-            if (GUI.Button(new Rect(x, 572, 400, 56), V2Text.Quit, _button))
+            if (GUI.Button(new Rect(x, 572, 400, 56), UiText.CreditsTitle, _button))
+            {
+                _creditsOpen = true;
+            }
+
+            if (GUI.Button(new Rect(x, 644, 400, 56), V2Text.Quit, _button))
             {
                 _root.Quit();
+            }
+
+            DrawCredits(w);
+        }
+
+        // ------------------------------------------------------------------ V2.3: credits (CC BY attribution of every shipped work)
+
+        private bool _creditsOpen;
+        private Vector2 _creditsScroll;
+        private List<CreditsCatalog.Item> _creditsItems;
+
+        /// <summary>The credits panel is open (title or pause).</summary>
+        public bool CreditsOpen => _creditsOpen;
+
+        /// <summary>Entries the credits panel lists (tests).</summary>
+        public int CreditsEntryCount => _creditsItems?.Count ?? 0;
+
+        public void OpenCredits() => _creditsOpen = true;
+
+        private void DrawCredits(float w)
+        {
+            if (!_creditsOpen)
+            {
+                return;
+            }
+
+            _creditsItems ??= CreditsCatalog.Shipped(CreditsCatalog.ShippedOverlay());
+            var r = new Rect(w * 0.5f - 560, 70, 1120, RefH - 140);
+            GUI.Box(r, GUIContent.none, _box);
+            GUI.Label(new Rect(r.x + 24, r.y + 14, 900, 44), UiText.CreditsTitle, _big);
+            var list = new Rect(r.x + 24, r.y + 70, r.width - 48, r.height - 170);
+            _creditsScroll = GUI.BeginScrollView(list, _creditsScroll, new Rect(0, 0, list.width - 24, 60 + _creditsItems.Count * 58));
+            GUI.Label(new Rect(0, 0, list.width - 30, 50), "<b>" + GameBrand.Name + "</b>  v" + Application.version, _label);
+            float y = 56;
+            foreach (var it in _creditsItems)
+            {
+                GUI.Label(new Rect(0, y, list.width - 30, 28), "<b>" + it.Title + "</b> — " + it.Author + " · " + it.Licence, _label);
+                GUI.Label(new Rect(0, y + 26, list.width - 30, 26), it.Url, _small);
+                y += 58;
+            }
+
+            GUI.EndScrollView();
+            if (GUI.Button(new Rect(r.xMax - 284, r.yMax - 84, 260, 60), V2Text.Close, _button))
+            {
+                _creditsOpen = false;
             }
         }
 
         private void DrawPause(float w)
         {
-            var r = new Rect(w * 0.5f - 260, 300, 520, 360);
+            var r = new Rect(w * 0.5f - 260, 300, 520, 420);
             GUI.Box(r, GUIContent.none, _box);
             GUI.Label(new Rect(r.x, r.y + 20, r.width, 60), V2Text.Paused, _title);
             if (GUI.Button(new Rect(r.x + 60, r.y + 110, 400, 60), V2Text.Resume, _button))
@@ -539,6 +589,13 @@ namespace SpaceCleaner.Gameplay.V2
             {
                 _root.Quit();
             }
+
+            if (GUI.Button(new Rect(r.x + 60, r.y + 330, 400, 52), UiText.CreditsTitle, _button))
+            {
+                _creditsOpen = true;
+            }
+
+            DrawCredits(w);
         }
 
         private void DrawResult(float w)

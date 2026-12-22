@@ -142,6 +142,31 @@ namespace SpaceCleaner.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Credits_ListEveryShippedApprovedAsset_AndOpenFromThePauseMenu()
+        {
+            yield return Build();
+            var shipped = CreditsCatalog.Shipped(CreditsCatalog.ShippedOverlay());
+            if (!V23ShipArt.KitInterior)
+            {
+                Assert.Ignore("the approved V2.3 payload is local (git-ignored)");
+            }
+
+            foreach (string id in new[] { "V23S", "V23I", "V23F" })
+            {
+                Assert.IsTrue(shipped.Exists(it => it.Id == id), id + " is credited in the build (CC BY)");
+            }
+
+            var hud = Object.FindAnyObjectByType<V2Hud>();
+            _root.SetPaused(true);
+            hud.OpenCredits();
+            yield return null;
+            yield return null;
+            Assert.IsTrue(hud.CreditsOpen);
+            Assert.GreaterOrEqual(hud.CreditsEntryCount, 3);
+            _root.SetPaused(false);
+        }
+
+        [UnityTest]
         public IEnumerator ApprovedHull_IsCulledFromInside_AndTheHallFromOutside()
         {
             yield return Build();

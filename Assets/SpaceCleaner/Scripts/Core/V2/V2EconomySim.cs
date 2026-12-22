@@ -12,6 +12,12 @@ namespace SpaceCleaner.Core.V2.Sim
         ToolFocused = 3,
         AutomationFocused = 4,
         Suboptimal = 5,
+        // V2.3 study (owner list): backpack first, furnace yield first, gravity collector first, and a player who leaves the
+        // rare finds alone (they never pick them up themselves; drones still may)
+        BackpackFirst = 6,
+        YieldFirst = 7,
+        GravityFirst = 8,
+        NoRares = 9,
     }
 
     /// <summary>
@@ -446,6 +452,12 @@ namespace SpaceCleaner.Core.V2.Sim
                         : it.Category == V2ShopCategory.Automation ? 1.4 : 1.0;
                 case V2SimStrategy.Novice:
                     return 1.0;
+                case V2SimStrategy.BackpackFirst:
+                    return it.Id.StartsWith("backpack", StringComparison.Ordinal) ? 4.0 : Weight(it, level, V2SimStrategy.Normal);
+                case V2SimStrategy.YieldFirst:
+                    return it.Category == V2ShopCategory.Furnace ? 4.0 : Weight(it, level, V2SimStrategy.Normal);
+                case V2SimStrategy.GravityFirst:
+                    return it.Id.StartsWith("gravity", StringComparison.Ordinal) ? (unlock && level == 0 ? 6.0 : 3.0) : Weight(it, level, V2SimStrategy.Normal);
                 default:
                     if (it.Id == "collector_count" && level == 0)
                     {
@@ -645,7 +657,8 @@ namespace SpaceCleaner.Core.V2.Sim
         private bool Accept(int id)
         {
             var l = _g.Ledger;
-            return l.StateOf(id) == V2PieceState.InWorld && l.SizeOf(id) <= _qMax && (!_qMetalOnly || l.IsMetal(id));
+            return l.StateOf(id) == V2PieceState.InWorld && l.SizeOf(id) <= _qMax && (!_qMetalOnly || l.IsMetal(id))
+                   && (_s != V2SimStrategy.NoRares || l.RareOf(id) == V2Rare.None);
         }
 
         private int Room => (int)St[V2Stat.BackpackCap] - _backpack.Count + TowRoom;
