@@ -140,7 +140,18 @@ namespace SpaceCleaner.Tests.EditorTools
             float cw = PrototypeWorldBuilder.CorridorHalfWidth, ch = PrototypeWorldBuilder.CorridorHeight, cl = PrototypeWorldBuilder.CorridorLength;
             var hall = new Bounds(new Vector3(0f, hh * 0.5f, hl * 0.5f), new Vector3(hw * 2f - 0.05f, hh - 0.05f, hl - 0.05f));
             var corridor = new Bounds(new Vector3(0f, ch * 0.5f, -cl * 0.5f), new Vector3(cw * 2f - 0.05f, ch - 0.05f, cl - 0.05f));
-            var meshes = new List<(string, Mesh)> { ("ship hull", e.variants[0].lods[0]) };
+            var meshes = new List<(string, Mesh)>();
+            if (e.hideFromInside)
+            {
+                // V2.3: the owner-approved Cargo Spaceship is a closed model that crosses the hall by design; it is drawn only from
+                // outside (ExteriorCulling both ways, PlayMode ApprovedHull_IsCulledFromInside_AndTheHallFromOutside), so the
+                // stay-out rule applies to the stage kits and the bay below, not to this hull
+                Assert.That(e.label, Does.StartWith("Ship_Hull_V23"), "only the approved hull may cross the interior");
+            }
+            else
+            {
+                meshes.Add(("ship hull", e.variants[0].lods[0]));
+            }
             foreach (var x in ExternalArtOverlay.Active.entries)
             {
                 if (x != null && x.role != null && x.role.StartsWith("ship:stage") && (string.IsNullOrEmpty(x.label) || x.label.IndexOf('@') < 0))
@@ -149,7 +160,7 @@ namespace SpaceCleaner.Tests.EditorTools
                 }
             }
 
-            Assert.GreaterOrEqual(meshes.Count, 2, "stage kits are checked too");
+            Assert.GreaterOrEqual(meshes.Count, e.hideFromInside ? 1 : 2, "stage kits are checked too");
             var offsets = new List<Vector3>();
             for (int i = 0; i < meshes.Count; i++)
             {

@@ -165,7 +165,7 @@ namespace SpaceCleaner.Gameplay.V2
                 // the glowing maw becomes a disc inside the generator's intake ring (it pulses on every delivery, as before)
                 var tmp = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
                 mouth.GetComponent<MeshFilter>().sharedMesh = tmp.GetComponent<MeshFilter>().sharedMesh;
-                Object.Destroy(tmp);
+                V23ShipArt.SafeDestroy(tmp);
                 mouth.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
                 mouth.transform.localScale = new Vector3(2.5f, 0.02f, 2.5f);
                 mouth.transform.localPosition = new Vector3(0f, 0f, -1.79f);

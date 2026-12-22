@@ -114,7 +114,7 @@ namespace SpaceCleaner.Gameplay
 
             var door = GameObject.CreatePrimitive(PrimitiveType.Cube);
             door.name = "V23AirlockInnerDoor";
-            Object.Destroy(door.GetComponent<Collider>());
+            PrototypeWorldBuilder.RemoveCollider(door); // also safe in edit mode (the scene generator builds the ship there)
             door.transform.SetParent(ship, false);
             door.transform.localPosition = new Vector3(0f, PrototypeWorldBuilder.CorridorHeight * 0.5f, -0.12f);
             door.transform.localScale = new Vector3(PrototypeWorldBuilder.CorridorHalfWidth * 2f, PrototypeWorldBuilder.CorridorHeight, 0.08f);
@@ -126,6 +126,24 @@ namespace SpaceCleaner.Gameplay
             }
 
             culling.SetInteriorOnly(interior, new[] { dr });
+        }
+
+        /// <summary>Destroy at runtime, DestroyImmediate in edit mode (the scene generator builds the V2 world in the editor).</summary>
+        public static void SafeDestroy(Object o)
+        {
+            if (o == null)
+            {
+                return;
+            }
+
+            if (Application.isPlaying)
+            {
+                Object.Destroy(o);
+            }
+            else
+            {
+                Object.DestroyImmediate(o);
+            }
         }
 
         /// <summary>True when the hall is dressed with the approved interior kit (Space Colony Modular Kit Bash, R-LAB).</summary>
