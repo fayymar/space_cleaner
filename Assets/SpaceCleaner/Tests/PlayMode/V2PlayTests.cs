@@ -17,7 +17,7 @@ namespace SpaceCleaner.Tests.PlayMode
     /// buoys, containers, saves with cargo and the ending. Saves go to a temporary folder; the legacy and V2.1 saves are never
     /// involved. These are INTEGRATION tests (they may place the player and call game methods); the realistic run is the autoplayer.
     /// </summary>
-    public sealed class V2PlayTests
+    public sealed partial class V2PlayTests
     {
         private string _dir;
         private V2Root _root;

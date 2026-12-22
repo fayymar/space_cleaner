@@ -290,21 +290,23 @@ namespace SpaceCleaner.EditorTools.Art
                 imp.meshCompression = ModelImporterMeshCompression.Off;
                 imp.SaveAndReimport();
 
-                var meshes = LoadMeshes(fbx);
+                if (imp.globalScale != 1f)
+                {
+                    // V2.3: the V2.2 R6 attempt set the FBX scale factor, which only scales the imported root transform, never the
+                    // mesh the overlay draws: it changed nothing. The size is fixed where the mesh is made (ea_family size_factor).
+                    imp.globalScale = 1f;
+                    imp.SaveAndReimport();
+                }
 
-                // V2.2 (audit 19.5): an import-scale error is fixed at the import, never by relaxing the contract. When the
-                // model is not a hand-fitted hull (ship exterior, capsule and its stages are fitted to doors and docks and stay
-                // an owner decision), its FBX scale is set so the longest side matches the model it replaces.
+                var meshes = LoadMeshes(fbx);
                 var first = System.Array.Find(rec.objects, ob => ob.variant == 0 && ob.lod == 0) ?? (rec.objects.Length > 0 ? rec.objects[0] : null);
                 if (!IsFittedHull(rec.role) && first != null && meshes.TryGetValue(first.name, out var lod0))
                 {
                     float ratio = ReplacedFootprint(rec.role) / Mathf.Max(1e-6f, Longest(lod0));
-                    if (ratio > 0f && Mathf.Abs(1f - ratio) > OverlayContract.FootprintTolerance * 0.5f)
+                    if (ratio > 0f && Mathf.Abs(1f - ratio) > OverlayContract.FootprintTolerance)
                     {
-                        imp.globalScale *= ratio;
-                        imp.SaveAndReimport();
-                        meshes = LoadMeshes(fbx);
-                        log.AppendLine("scale fix " + rec.family + " (" + rec.role + "): x" + ratio.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture));
+                        log.AppendLine("SIZE " + rec.family + " (" + rec.role + "): longest side x" + ratio.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)
+                                       + " off the replaced model; fix it with size_factor in its wave spec (Tools/ExternalAssets)");
                     }
                 }
 

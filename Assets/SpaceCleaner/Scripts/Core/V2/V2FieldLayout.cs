@@ -405,6 +405,14 @@ namespace SpaceCleaner.Core.V2
             for (int s = 0; s < 4; s++)
             {
                 Shuffle(pools[s], rng);
+                // the 8 precious components (15,000 credits each) are taken last: they lie in the outer layer, never in the
+                // small-only start, where one early find would skip the whole early game (docs/V23_DEBRIS_DISTRIBUTION.md)
+                var precious = pools[s].FindAll(id => specs[id].Rare == V2Rare.PreciousComponent);
+                if (precious.Count > 0)
+                {
+                    pools[s].RemoveAll(id => specs[id].Rare == V2Rare.PreciousComponent);
+                    pools[s].AddRange(precious);
+                }
             }
 
             var take = new int[4];

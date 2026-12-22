@@ -111,6 +111,26 @@ namespace SpaceCleaner.Tests.Core.V2
         }
 
         [Test]
+        public void PreciousComponents_AreNeverInTheStartOrSecondLayer()
+        {
+            foreach (ulong seed in Seeds)
+            {
+                var f = Build(seed, out var specs);
+                int n = 0;
+                for (int id = 0; id < f.Count; id++)
+                {
+                    if (specs[id].Rare == V2Rare.PreciousComponent)
+                    {
+                        n++;
+                        Assert.That(f.LayerOf[id], Is.GreaterThanOrEqualTo(2), "seed " + seed + ": a 15,000-credit find right at the start");
+                    }
+                }
+
+                Assert.That(n, Is.EqualTo(8), "every precious component is still in the world");
+            }
+        }
+
+        [Test]
         public void Layers_AreDeterministicPerSeed_AndDifferAcrossSeeds()
         {
             var a = Build(41UL, out _);
