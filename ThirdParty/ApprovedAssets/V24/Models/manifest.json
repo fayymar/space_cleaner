@@ -2,27 +2,112 @@
   "retrieved": "2026-12-25",
   "models": [
     {
+      "id": "OXYGEN-01-A",
+      "approval_id": "OXYGEN-01",
+      "variant": "A",
+      "author": "Mint",
+      "source_url": "https://mint.gg/free-3d-models/sci-fi-oxygen-tank",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "path": "OXYGEN-01-A/sci-fi-oxygen-tank.glb",
+      "sha256": "2d585941602af6003dc8e65c4adcd66d476e41fdbdfeb682d3fef855c581a0a7",
+      "size_bytes": 1999184,
+      "triangles": 18768,
+      "rigged": false,
+      "has_animations": false,
+      "animations": 0,
+      "name": "Sci-Fi Oxygen Tank",
+      "publisher": "mint.gg",
+      "objects": [
+        "Mesh"
+      ],
+      "materials": 1,
+      "textures": 3,
+      "extensions": [],
+      "files": [
+        {
+          "path": "OXYGEN-01-A/sci-fi-oxygen-tank.glb",
+          "download_url": "https://mint.gg/free-3d-models/download/sci-fi-oxygen-tank.glb",
+          "size_bytes": 1999184,
+          "sha256": "2d585941602af6003dc8e65c4adcd66d476e41fdbdfeb682d3fef855c581a0a7"
+        }
+      ],
+      "status": "in_git",
+      "download_url": "https://mint.gg/free-3d-models/download/sci-fi-oxygen-tank.glb",
+      "format": "glb",
+      "package_size_bytes": 1999184,
+      "max_texture_dimension": 2048,
+      "texture_images": [
+        {
+          "index": 0,
+          "width": 2048,
+          "height": 2048,
+          "format": "JPEG"
+        },
+        {
+          "index": 1,
+          "width": 2048,
+          "height": 2048,
+          "format": "JPEG"
+        },
+        {
+          "index": 2,
+          "width": 2048,
+          "height": 2048,
+          "format": "JPEG"
+        }
+      ],
+      "triangle_count_method": "Active glTF scene, mesh instances included, verified by Blender 4.3.2 import",
+      "modifications": "Авторские файлы, без изменений."
+    },
+    {
       "id": "LIGHT-01-A",
-      "name": "Caged Hanging Light",
-      "publisher": "Poly Haven",
+      "approval_id": "LIGHT-01",
+      "variant": "A",
+      "author": "Ulan Cabanilla",
       "source_url": "https://polyhaven.com/a/caged_hanging_light",
       "license": "CC0-1.0",
-      "texture_resolution": "1K",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "path": "LIGHT-01-A/caged_hanging_light_1k.gltf",
+      "sha256": "4d809194606f0862a08147df6408f2124ed7a5dbc90e4090c82a332efb3aa50d",
+      "size_bytes": 3098,
       "triangles": 22893,
+      "rigged": false,
+      "has_animations": false,
+      "animations": 0,
+      "name": "Caged Hanging Light",
+      "publisher": "Poly Haven",
+      "texture_resolution": "1K",
       "objects": [
         "caged_hanging_light"
       ],
       "materials": 1,
       "textures": 4,
-      "rigged": false,
-      "animations": 0,
       "extensions": [],
       "files": [
+        {
+          "path": "LIGHT-01-A/caged_hanging_light.bin",
+          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/caged_hanging_light/caged_hanging_light.bin",
+          "size_bytes": 711056,
+          "sha256": "061a05a47a794fdcb43d032e512291369b5b9cd4db3c4d4975c23431b0c6a0c6"
+        },
         {
           "path": "LIGHT-01-A/caged_hanging_light_1k.gltf",
           "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/caged_hanging_light/caged_hanging_light_1k.gltf",
           "size_bytes": 3098,
           "sha256": "4d809194606f0862a08147df6408f2124ed7a5dbc90e4090c82a332efb3aa50d"
+        },
+        {
+          "path": "LIGHT-01-A/textures/caged_hanging_light_arm_1k.jpg",
+          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/caged_hanging_light/caged_hanging_light_arm_1k.jpg",
+          "size_bytes": 958332,
+          "sha256": "130a460656edf97de6250b3758ea1893168d5b5656f2f878bf040814b3847681"
+        },
+        {
+          "path": "LIGHT-01-A/textures/caged_hanging_light_diff_1k.jpg",
+          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/caged_hanging_light/caged_hanging_light_diff_1k.jpg",
+          "size_bytes": 606043,
+          "sha256": "45fb98ca86eab8bac7cd8a53a29b87c8e2893ed30e95f267ca5ec574cf74c6cb"
         },
         {
           "path": "LIGHT-01-A/textures/caged_hanging_light_emissive_1k.jpg",
@@ -35,45 +120,74 @@
           "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/caged_hanging_light/caged_hanging_light_nor_gl_1k.jpg",
           "size_bytes": 723864,
           "sha256": "f4dae767633530b6480933907b86bc4b6023c67fdd11e8e1d7f3ff4e81bc5c1b"
-        },
-        {
-          "path": "LIGHT-01-A/textures/caged_hanging_light_diff_1k.jpg",
-          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/caged_hanging_light/caged_hanging_light_diff_1k.jpg",
-          "size_bytes": 606043,
-          "sha256": "45fb98ca86eab8bac7cd8a53a29b87c8e2893ed30e95f267ca5ec574cf74c6cb"
-        },
-        {
-          "path": "LIGHT-01-A/textures/caged_hanging_light_arm_1k.jpg",
-          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/caged_hanging_light/caged_hanging_light_arm_1k.jpg",
-          "size_bytes": 958332,
-          "sha256": "130a460656edf97de6250b3758ea1893168d5b5656f2f878bf040814b3847681"
-        },
-        {
-          "path": "LIGHT-01-A/caged_hanging_light.bin",
-          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/caged_hanging_light/caged_hanging_light.bin",
-          "size_bytes": 711056,
-          "sha256": "061a05a47a794fdcb43d032e512291369b5b9cd4db3c4d4975c23431b0c6a0c6"
         }
-      ]
+      ],
+      "status": "in_git",
+      "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/caged_hanging_light/caged_hanging_light_1k.gltf",
+      "format": "gltf",
+      "package_size_bytes": 3066504,
+      "max_texture_dimension": 1024,
+      "texture_images": [
+        {
+          "index": 0,
+          "width": 1024,
+          "height": 1024,
+          "format": "JPEG"
+        },
+        {
+          "index": 1,
+          "width": 1024,
+          "height": 1024,
+          "format": "JPEG"
+        },
+        {
+          "index": 2,
+          "width": 1024,
+          "height": 1024,
+          "format": "JPEG"
+        },
+        {
+          "index": 3,
+          "width": 1024,
+          "height": 1024,
+          "format": "JPEG"
+        }
+      ],
+      "triangle_count_method": "Active glTF scene, mesh instances included, verified by Blender 4.3.2 import",
+      "modifications": "Авторские файлы, без изменений."
     },
     {
       "id": "LIGHT-01-C",
-      "name": "Security Light",
-      "publisher": "Poly Haven",
+      "approval_id": "LIGHT-01",
+      "variant": "C",
+      "author": "Maximilian Schuster",
       "source_url": "https://polyhaven.com/a/security_light",
       "license": "CC0-1.0",
-      "texture_resolution": "1K",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "path": "LIGHT-01-C/security_light_1k.gltf",
+      "sha256": "d82d2191df1e30a75c2f2ce07a8abefcd52b0e8eabc819e2ac854da0f16fba18",
+      "size_bytes": 6556,
       "triangles": 4668,
+      "rigged": false,
+      "has_animations": false,
+      "animations": 0,
+      "name": "Security Light",
+      "publisher": "Poly Haven",
+      "texture_resolution": "1K",
       "objects": [
         "security_light",
         "security_light_glass"
       ],
       "materials": 3,
       "textures": 4,
-      "rigged": false,
-      "animations": 0,
       "extensions": [],
       "files": [
+        {
+          "path": "LIGHT-01-C/security_light.bin",
+          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/security_light/security_light.bin",
+          "size_bytes": 141352,
+          "sha256": "3d45d473d7ad4ace4ce93790db96dd7d6decbd0180b59a7a2774c690594e70e2"
+        },
         {
           "path": "LIGHT-01-C/security_light_1k.gltf",
           "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/security_light/security_light_1k.gltf",
@@ -81,16 +195,10 @@
           "sha256": "d82d2191df1e30a75c2f2ce07a8abefcd52b0e8eabc819e2ac854da0f16fba18"
         },
         {
-          "path": "LIGHT-01-C/textures/security_light_nor_gl_1k.jpg",
-          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/security_light/security_light_nor_gl_1k.jpg",
-          "size_bytes": 788815,
-          "sha256": "7d14ecdf5f6c70152ca6fdfc290c72a28553248f0e5a79e7b77c8f601b00ddc2"
-        },
-        {
-          "path": "LIGHT-01-C/security_light.bin",
-          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/security_light/security_light.bin",
-          "size_bytes": 141352,
-          "sha256": "3d45d473d7ad4ace4ce93790db96dd7d6decbd0180b59a7a2774c690594e70e2"
+          "path": "LIGHT-01-C/textures/security_light_arm_1k.jpg",
+          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/security_light/security_light_arm_1k.jpg",
+          "size_bytes": 865226,
+          "sha256": "4f8fe251eb31144de0eff820a7aef205d306b3b5dd4a19aff0ad4e87ca50a767"
         },
         {
           "path": "LIGHT-01-C/textures/security_light_diff_1k.jpg",
@@ -99,21 +207,64 @@
           "sha256": "2e7064d89f03ef51bffda6f78c86baac1edba3346f82f243aa0c33b20fa8b0e5"
         },
         {
-          "path": "LIGHT-01-C/textures/security_light_arm_1k.jpg",
-          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/security_light/security_light_arm_1k.jpg",
-          "size_bytes": 865226,
-          "sha256": "4f8fe251eb31144de0eff820a7aef205d306b3b5dd4a19aff0ad4e87ca50a767"
+          "path": "LIGHT-01-C/textures/security_light_nor_gl_1k.jpg",
+          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/security_light/security_light_nor_gl_1k.jpg",
+          "size_bytes": 788815,
+          "sha256": "7d14ecdf5f6c70152ca6fdfc290c72a28553248f0e5a79e7b77c8f601b00ddc2"
         }
-      ]
+      ],
+      "status": "in_git",
+      "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/security_light/security_light_1k.gltf",
+      "format": "gltf",
+      "package_size_bytes": 2390412,
+      "max_texture_dimension": 1024,
+      "texture_images": [
+        {
+          "index": 0,
+          "width": 1024,
+          "height": 1024,
+          "format": "JPEG"
+        },
+        {
+          "index": 1,
+          "width": 1024,
+          "height": 1024,
+          "format": "JPEG"
+        },
+        {
+          "index": 2,
+          "width": 1024,
+          "height": 1024,
+          "format": "JPEG"
+        },
+        {
+          "index": 3,
+          "width": 1024,
+          "height": 1024,
+          "format": "JPEG"
+        }
+      ],
+      "triangle_count_method": "Active glTF scene, mesh instances included, verified by Blender 4.3.2 import",
+      "modifications": "Авторские файлы, без изменений."
     },
     {
       "id": "INT-04-A",
-      "name": "Modular Industrial Pipes 01",
-      "publisher": "Poly Haven",
+      "approval_id": "INT-04",
+      "variant": "A",
+      "author": "Jorge Camacho",
       "source_url": "https://polyhaven.com/a/modular_industrial_pipes_01",
       "license": "CC0-1.0",
-      "texture_resolution": "1K",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "path": "INT-04-A/modular_industrial_pipes_01_1k.gltf",
+      "sha256": "455d3a0fe95b7900a08cbebb23cfb2c341672fcb67ae7355d776e53cfa3d0688",
+      "size_bytes": 15014,
       "triangles": 12340,
+      "rigged": false,
+      "has_animations": false,
+      "animations": 0,
+      "name": "Modular Industrial Pipes 01",
+      "publisher": "Poly Haven",
+      "texture_resolution": "1K",
       "objects": [
         "modular_industrial_pipes_01_pipe01",
         "modular_industrial_pipes_01_pipe02",
@@ -126,34 +277,8 @@
       ],
       "materials": 2,
       "textures": 6,
-      "rigged": false,
-      "animations": 0,
       "extensions": [],
       "files": [
-        {
-          "path": "INT-04-A/modular_industrial_pipes_01_1k.gltf",
-          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/modular_industrial_pipes_01/modular_industrial_pipes_01_1k.gltf",
-          "size_bytes": 15014,
-          "sha256": "455d3a0fe95b7900a08cbebb23cfb2c341672fcb67ae7355d776e53cfa3d0688"
-        },
-        {
-          "path": "INT-04-A/textures/modular_industrial_pipes_01_group02_arm_1k.jpg",
-          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_industrial_pipes_01/modular_industrial_pipes_01_group02_arm_1k.jpg",
-          "size_bytes": 898932,
-          "sha256": "4c65dcb651a3d345517fa93ad7c6e48f2388f4e8bb347446f70317c16049867b"
-        },
-        {
-          "path": "INT-04-A/textures/modular_industrial_pipes_01_group01_diff_1k.jpg",
-          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_industrial_pipes_01/modular_industrial_pipes_01_group01_diff_1k.jpg",
-          "size_bytes": 553576,
-          "sha256": "c0233f66b18e3374dfbbb8c8078a41f6571a0809d3eb14dd9d3c332265cfde7b"
-        },
-        {
-          "path": "INT-04-A/textures/modular_industrial_pipes_01_group02_nor_gl_1k.jpg",
-          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_industrial_pipes_01/modular_industrial_pipes_01_group02_nor_gl_1k.jpg",
-          "size_bytes": 725187,
-          "sha256": "84a43ca11a4f1ac84f7fc8336a4e9b7b333d30c13e540f3ff42e662dc6f91b53"
-        },
         {
           "path": "INT-04-A/modular_industrial_pipes_01.bin",
           "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/modular_industrial_pipes_01/modular_industrial_pipes_01.bin",
@@ -161,10 +286,10 @@
           "sha256": "2e11e1a7dabd56b1e158364f48b0b388bf316fcab61a01274740db75dbafa448"
         },
         {
-          "path": "INT-04-A/textures/modular_industrial_pipes_01_group01_nor_gl_1k.jpg",
-          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_industrial_pipes_01/modular_industrial_pipes_01_group01_nor_gl_1k.jpg",
-          "size_bytes": 674568,
-          "sha256": "ed4728fde567efe420e3a6e1bdc4238b26c2782218737c7e2de88eeca1e91fb2"
+          "path": "INT-04-A/modular_industrial_pipes_01_1k.gltf",
+          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/modular_industrial_pipes_01/modular_industrial_pipes_01_1k.gltf",
+          "size_bytes": 15014,
+          "sha256": "455d3a0fe95b7900a08cbebb23cfb2c341672fcb67ae7355d776e53cfa3d0688"
         },
         {
           "path": "INT-04-A/textures/modular_industrial_pipes_01_group01_arm_1k.jpg",
@@ -173,21 +298,100 @@
           "sha256": "7fff7d4604491eeb7531ad5f7520517015c72ec7316d1e865d62f23f976dfed6"
         },
         {
+          "path": "INT-04-A/textures/modular_industrial_pipes_01_group01_diff_1k.jpg",
+          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_industrial_pipes_01/modular_industrial_pipes_01_group01_diff_1k.jpg",
+          "size_bytes": 553576,
+          "sha256": "c0233f66b18e3374dfbbb8c8078a41f6571a0809d3eb14dd9d3c332265cfde7b"
+        },
+        {
+          "path": "INT-04-A/textures/modular_industrial_pipes_01_group01_nor_gl_1k.jpg",
+          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_industrial_pipes_01/modular_industrial_pipes_01_group01_nor_gl_1k.jpg",
+          "size_bytes": 674568,
+          "sha256": "ed4728fde567efe420e3a6e1bdc4238b26c2782218737c7e2de88eeca1e91fb2"
+        },
+        {
+          "path": "INT-04-A/textures/modular_industrial_pipes_01_group02_arm_1k.jpg",
+          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_industrial_pipes_01/modular_industrial_pipes_01_group02_arm_1k.jpg",
+          "size_bytes": 898932,
+          "sha256": "4c65dcb651a3d345517fa93ad7c6e48f2388f4e8bb347446f70317c16049867b"
+        },
+        {
           "path": "INT-04-A/textures/modular_industrial_pipes_01_group02_diff_1k.jpg",
           "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_industrial_pipes_01/modular_industrial_pipes_01_group02_diff_1k.jpg",
           "size_bytes": 580676,
           "sha256": "ef8a75c402a8871903dcaa147b023d57c640d0de4c7a8acdfdee822861656a92"
+        },
+        {
+          "path": "INT-04-A/textures/modular_industrial_pipes_01_group02_nor_gl_1k.jpg",
+          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_industrial_pipes_01/modular_industrial_pipes_01_group02_nor_gl_1k.jpg",
+          "size_bytes": 725187,
+          "sha256": "84a43ca11a4f1ac84f7fc8336a4e9b7b333d30c13e540f3ff42e662dc6f91b53"
         }
-      ]
+      ],
+      "status": "in_git",
+      "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/modular_industrial_pipes_01/modular_industrial_pipes_01_1k.gltf",
+      "format": "gltf",
+      "package_size_bytes": 4823938,
+      "max_texture_dimension": 1024,
+      "texture_images": [
+        {
+          "index": 0,
+          "width": 1024,
+          "height": 1024,
+          "format": "JPEG"
+        },
+        {
+          "index": 1,
+          "width": 1024,
+          "height": 1024,
+          "format": "JPEG"
+        },
+        {
+          "index": 2,
+          "width": 1024,
+          "height": 1024,
+          "format": "JPEG"
+        },
+        {
+          "index": 3,
+          "width": 1024,
+          "height": 1024,
+          "format": "JPEG"
+        },
+        {
+          "index": 4,
+          "width": 1024,
+          "height": 1024,
+          "format": "JPEG"
+        },
+        {
+          "index": 5,
+          "width": 1024,
+          "height": 1024,
+          "format": "JPEG"
+        }
+      ],
+      "triangle_count_method": "Active glTF scene, mesh instances included, verified by Blender 4.3.2 import",
+      "modifications": "Авторские файлы, без изменений."
     },
     {
       "id": "INT-04-B",
-      "name": "Modular Electric Cables",
-      "publisher": "Poly Haven",
+      "approval_id": "INT-04",
+      "variant": "B",
+      "author": "Kuutti Siitonen",
       "source_url": "https://polyhaven.com/a/modular_electric_cables",
       "license": "CC0-1.0",
-      "texture_resolution": "1K",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "path": "INT-04-B/modular_electric_cables_1k.gltf",
+      "sha256": "f9292a9eff5bea32dde06356633da84615c508c9c0ee0246fc96c301cfd71fe8",
+      "size_bytes": 82607,
       "triangles": 42078,
+      "rigged": false,
+      "has_animations": false,
+      "animations": 0,
+      "name": "Modular Electric Cables",
+      "publisher": "Poly Haven",
+      "texture_resolution": "1K",
       "objects": [
         "cable_straight_medium",
         "cable_straight_short",
@@ -241,27 +445,19 @@
       ],
       "materials": 2,
       "textures": 6,
-      "rigged": false,
-      "animations": 0,
       "extensions": [],
       "files": [
+        {
+          "path": "INT-04-B/modular_electric_cables.bin",
+          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/modular_electric_cables/modular_electric_cables.bin",
+          "size_bytes": 1563316,
+          "sha256": "3990f8b60c244ecfc64f80b1242d2a0fef0a3e39288c9ba9fd31becad4734d8a"
+        },
         {
           "path": "INT-04-B/modular_electric_cables_1k.gltf",
           "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/modular_electric_cables/modular_electric_cables_1k.gltf",
           "size_bytes": 82607,
           "sha256": "f9292a9eff5bea32dde06356633da84615c508c9c0ee0246fc96c301cfd71fe8"
-        },
-        {
-          "path": "INT-04-B/textures/modular_electric_cables_nor_gl_1k.jpg",
-          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_electric_cables/modular_electric_cables_nor_gl_1k.jpg",
-          "size_bytes": 848440,
-          "sha256": "c32eeb9c064afc0265f38b7f133f41bebee559e416d7064d441098c4821c7dcd"
-        },
-        {
-          "path": "INT-04-B/textures/modular_electric_cables_diff_1k.jpg",
-          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_electric_cables/modular_electric_cables_diff_1k.jpg",
-          "size_bytes": 474284,
-          "sha256": "181c8811d6f3d3f5a0ea02497cd6c375868c558aedf70a8221f301d323430c1a"
         },
         {
           "path": "INT-04-B/textures/modular_electric_cables_arm_1k.jpg",
@@ -270,10 +466,10 @@
           "sha256": "d8d48ae3499f575be301fe0b9ae91d4e0316a51c1e1234e186e0e0e9409f1a32"
         },
         {
-          "path": "INT-04-B/textures/modular_electric_cables_boxes_nor_gl_1k.jpg",
-          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_electric_cables/modular_electric_cables_boxes_nor_gl_1k.jpg",
-          "size_bytes": 749676,
-          "sha256": "5e3d896e8bceaa8d843b30941c8d6f50779d4fbde534080dd3837f499471af5a"
+          "path": "INT-04-B/textures/modular_electric_cables_boxes_arm_1k.jpg",
+          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_electric_cables/modular_electric_cables_boxes_arm_1k.jpg",
+          "size_bytes": 856332,
+          "sha256": "3e1e8f5e854cdae94c5f5eee57241e4679c4198aa95d800873ca2cab87bd6bcc"
         },
         {
           "path": "INT-04-B/textures/modular_electric_cables_boxes_diff_1k.jpg",
@@ -282,57 +478,92 @@
           "sha256": "7dba8bfdd0a9c46294b5ec4930b4420b102a817469bf002d24136f8c3310c519"
         },
         {
-          "path": "INT-04-B/textures/modular_electric_cables_boxes_arm_1k.jpg",
-          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_electric_cables/modular_electric_cables_boxes_arm_1k.jpg",
-          "size_bytes": 856332,
-          "sha256": "3e1e8f5e854cdae94c5f5eee57241e4679c4198aa95d800873ca2cab87bd6bcc"
+          "path": "INT-04-B/textures/modular_electric_cables_boxes_nor_gl_1k.jpg",
+          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_electric_cables/modular_electric_cables_boxes_nor_gl_1k.jpg",
+          "size_bytes": 749676,
+          "sha256": "5e3d896e8bceaa8d843b30941c8d6f50779d4fbde534080dd3837f499471af5a"
         },
         {
-          "path": "INT-04-B/modular_electric_cables.bin",
-          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/modular_electric_cables/modular_electric_cables.bin",
-          "size_bytes": 1563316,
-          "sha256": "3990f8b60c244ecfc64f80b1242d2a0fef0a3e39288c9ba9fd31becad4734d8a"
-        }
-      ]
-    },
-    {
-      "id": "OXYGEN-01-A",
-      "name": "Sci-Fi Oxygen Tank",
-      "publisher": "mint.gg",
-      "source_url": "https://mint.gg/free-3d-models/sci-fi-oxygen-tank",
-      "license": "CC0-1.0",
-      "triangles": 18768,
-      "objects": [
-        "Mesh"
-      ],
-      "materials": 1,
-      "textures": 3,
-      "rigged": false,
-      "animations": 0,
-      "extensions": [],
-      "files": [
+          "path": "INT-04-B/textures/modular_electric_cables_diff_1k.jpg",
+          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_electric_cables/modular_electric_cables_diff_1k.jpg",
+          "size_bytes": 474284,
+          "sha256": "181c8811d6f3d3f5a0ea02497cd6c375868c558aedf70a8221f301d323430c1a"
+        },
         {
-          "path": "OXYGEN-01-A/sci-fi-oxygen-tank.glb",
-          "download_url": "https://mint.gg/free-3d-models/download/sci-fi-oxygen-tank.glb",
-          "size_bytes": 1999184,
-          "sha256": "2d585941602af6003dc8e65c4adcd66d476e41fdbdfeb682d3fef855c581a0a7"
+          "path": "INT-04-B/textures/modular_electric_cables_nor_gl_1k.jpg",
+          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_electric_cables/modular_electric_cables_nor_gl_1k.jpg",
+          "size_bytes": 848440,
+          "sha256": "c32eeb9c064afc0265f38b7f133f41bebee559e416d7064d441098c4821c7dcd"
         }
-      ]
+      ],
+      "status": "in_git",
+      "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/modular_electric_cables/modular_electric_cables_1k.gltf",
+      "format": "gltf",
+      "package_size_bytes": 6018719,
+      "max_texture_dimension": 1024,
+      "texture_images": [
+        {
+          "index": 0,
+          "width": 1024,
+          "height": 1024,
+          "format": "JPEG"
+        },
+        {
+          "index": 1,
+          "width": 1024,
+          "height": 1024,
+          "format": "JPEG"
+        },
+        {
+          "index": 2,
+          "width": 1024,
+          "height": 1024,
+          "format": "JPEG"
+        },
+        {
+          "index": 3,
+          "width": 1024,
+          "height": 1024,
+          "format": "JPEG"
+        },
+        {
+          "index": 4,
+          "width": 1024,
+          "height": 1024,
+          "format": "JPEG"
+        },
+        {
+          "index": 5,
+          "width": 1024,
+          "height": 1024,
+          "format": "JPEG"
+        }
+      ],
+      "triangle_count_method": "Active glTF scene, mesh instances included, verified by Blender 4.3.2 import",
+      "modifications": "Авторские файлы, без изменений."
     },
     {
       "id": "RECYCLE-01-E",
-      "name": "Sci-Fi Portal Gate",
-      "publisher": "mint.gg",
+      "approval_id": "RECYCLE-01",
+      "variant": "E",
+      "author": "Mint",
       "source_url": "https://mint.gg/free-3d-models/sci-fi-portal-gate",
       "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "path": "RECYCLE-01-E/sci-fi-portal-gate.glb",
+      "sha256": "8ad1141c756ebf215d8d29cbc9c994e5dc0517117a8017a4f406cec5c94adee5",
+      "size_bytes": 2071708,
       "triangles": 19514,
+      "rigged": false,
+      "has_animations": false,
+      "animations": 0,
+      "name": "Sci-Fi Portal Gate",
+      "publisher": "mint.gg",
       "objects": [
         "Mesh"
       ],
       "materials": 1,
       "textures": 3,
-      "rigged": false,
-      "animations": 0,
       "extensions": [],
       "files": [
         {
@@ -341,7 +572,697 @@
           "size_bytes": 2071708,
           "sha256": "8ad1141c756ebf215d8d29cbc9c994e5dc0517117a8017a4f406cec5c94adee5"
         }
+      ],
+      "status": "in_git",
+      "download_url": "https://mint.gg/free-3d-models/download/sci-fi-portal-gate.glb",
+      "format": "glb",
+      "package_size_bytes": 2071708,
+      "max_texture_dimension": 2048,
+      "texture_images": [
+        {
+          "index": 0,
+          "width": 2048,
+          "height": 2048,
+          "format": "JPEG"
+        },
+        {
+          "index": 1,
+          "width": 2048,
+          "height": 2048,
+          "format": "JPEG"
+        },
+        {
+          "index": 2,
+          "width": 2048,
+          "height": 2048,
+          "format": "JPEG"
+        }
+      ],
+      "triangle_count_method": "Active glTF scene, mesh instances included, verified by Blender 4.3.2 import",
+      "modifications": "Авторские файлы, без изменений."
+    },
+    {
+      "id": "HANDS-01-A",
+      "approval_id": "HANDS-01",
+      "variant": "A",
+      "author": "vinish.dev",
+      "source_url": "https://vinish.dev/free-3d-models/astronauts-and-space-suits",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "path": "HANDS-01-A/space-glove.glb",
+      "sha256": "dbb906796c2d542831174b42230c35d4b179f7e1d55f892a7943b6be67fbf886",
+      "size_bytes": 246640,
+      "triangles": 5556,
+      "rigged": false,
+      "has_animations": false,
+      "animations": 0,
+      "name": "Space Glove",
+      "publisher": "vinish.dev",
+      "status": "in_git",
+      "download_url": "https://vinish-models.pages.dev/astronauts-and-space-suits/space-glove.glb",
+      "format": "glb",
+      "package_size_bytes": 246640,
+      "max_texture_dimension": 256,
+      "texture_images": [
+        {
+          "index": 0,
+          "width": 256,
+          "height": 256,
+          "format": "JPEG"
+        },
+        {
+          "index": 1,
+          "width": 256,
+          "height": 256,
+          "format": "JPEG"
+        }
+      ],
+      "triangle_count_method": "Active glTF scene, mesh instances included, verified by Blender 4.3.2 import",
+      "modifications": "Авторские файлы, без изменений.",
+      "files": [
+        {
+          "path": "HANDS-01-A/space-glove.glb",
+          "sha256": "dbb906796c2d542831174b42230c35d4b179f7e1d55f892a7943b6be67fbf886",
+          "size_bytes": 246640
+        }
+      ]
+    },
+    {
+      "id": "EQUIPMENT-01-A",
+      "approval_id": "EQUIPMENT-01",
+      "variant": "A",
+      "author": "David W CG",
+      "source_url": "https://opengameart.org/content/sci-fi-shipping-crate",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "path": "EQUIPMENT-01-A/shipping_crate.glb",
+      "sha256": "145e9c6b0f08c3529c6e60541d41bd446ad184f2fb3334268a39ca79291c83bc",
+      "size_bytes": 1016956,
+      "triangles": 5012,
+      "rigged": false,
+      "has_animations": false,
+      "animations": 0,
+      "name": "Sci-Fi Shipping Crate",
+      "publisher": "David W CG",
+      "status": "in_git",
+      "download_url": "https://opengameart.org/sites/default/files/shipping_crate.zip",
+      "format": "glb",
+      "package_size_bytes": 1016956,
+      "max_texture_dimension": 1024,
+      "texture_images": [
+        {
+          "index": 0,
+          "width": 512,
+          "height": 512,
+          "format": "PNG"
+        },
+        {
+          "index": 1,
+          "width": 1024,
+          "height": 1024,
+          "format": "PNG"
+        },
+        {
+          "index": 2,
+          "width": 512,
+          "height": 512,
+          "format": "PNG"
+        },
+        {
+          "index": 3,
+          "width": 512,
+          "height": 512,
+          "format": "PNG"
+        }
+      ],
+      "triangle_count_method": "Active glTF scene, mesh instances included, verified by Blender 4.3.2 import",
+      "modifications": "Авторские файлы, без изменений.",
+      "files": [
+        {
+          "path": "EQUIPMENT-01-A/shipping_crate.glb",
+          "sha256": "145e9c6b0f08c3529c6e60541d41bd446ad184f2fb3334268a39ca79291c83bc",
+          "size_bytes": 1016956
+        }
+      ]
+    },
+    {
+      "id": "RARE-01-A",
+      "approval_id": "RARE-01",
+      "variant": "A",
+      "author": "Mint",
+      "source_url": "https://mint.gg/free-3d-models/sci-fi-cargo-crate",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "path": "RARE-01-A/sci-fi-cargo-crate.glb",
+      "sha256": "a58c19758e8623941bcc03916df9020216a399190a2f4a1fc9c47e3536091c2d",
+      "size_bytes": 2141308,
+      "triangles": 19016,
+      "rigged": false,
+      "has_animations": false,
+      "animations": 0,
+      "name": "Sci-Fi Cargo Crate",
+      "publisher": "Mint",
+      "status": "in_git",
+      "download_url": "https://mint.gg/free-3d-models/download/sci-fi-cargo-crate.glb",
+      "format": "glb",
+      "package_size_bytes": 2141308,
+      "max_texture_dimension": 2048,
+      "texture_images": [
+        {
+          "index": 0,
+          "width": 2048,
+          "height": 2048,
+          "format": "JPEG"
+        },
+        {
+          "index": 1,
+          "width": 2048,
+          "height": 2048,
+          "format": "JPEG"
+        },
+        {
+          "index": 2,
+          "width": 2048,
+          "height": 2048,
+          "format": "JPEG"
+        }
+      ],
+      "triangle_count_method": "Active glTF scene, mesh instances included, verified by Blender 4.3.2 import",
+      "modifications": "Авторские файлы, без изменений.",
+      "files": [
+        {
+          "path": "RARE-01-A/sci-fi-cargo-crate.glb",
+          "sha256": "a58c19758e8623941bcc03916df9020216a399190a2f4a1fc9c47e3536091c2d",
+          "size_bytes": 2141308
+        }
+      ]
+    },
+    {
+      "id": "RARE-01-B",
+      "approval_id": "RARE-01",
+      "variant": "B",
+      "author": "rubberduck",
+      "source_url": "https://opengameart.org/content/sci-fi-container",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "path": "RARE-01-B/sci-fi_container.gltf",
+      "sha256": "c68e1ab89c2990096a9e2abf242e878202237457761a1fc296aca7fbea8f54a4",
+      "size_bytes": 4401,
+      "triangles": 1758,
+      "rigged": false,
+      "has_animations": false,
+      "animations": 0,
+      "name": "Sci-Fi container",
+      "publisher": "rubberduck",
+      "status": "in_git",
+      "download_url": "https://opengameart.org/sites/default/files/sci-fi_container_01.zip",
+      "format": "gltf",
+      "package_size_bytes": 13647643,
+      "max_texture_dimension": 2048,
+      "texture_images": [
+        {
+          "index": 0,
+          "width": 2048,
+          "height": 2048,
+          "format": "PNG"
+        },
+        {
+          "index": 1,
+          "width": 2048,
+          "height": 2048,
+          "format": "PNG"
+        },
+        {
+          "index": 2,
+          "width": 2048,
+          "height": 2048,
+          "format": "PNG"
+        },
+        {
+          "index": 3,
+          "width": 1024,
+          "height": 1024,
+          "format": "PNG"
+        },
+        {
+          "index": 4,
+          "width": 1024,
+          "height": 1024,
+          "format": "PNG"
+        },
+        {
+          "index": 5,
+          "width": 1024,
+          "height": 1024,
+          "format": "PNG"
+        }
+      ],
+      "triangle_count_method": "Active glTF scene, mesh instances included, verified by Blender 4.3.2 import",
+      "modifications": "Экспортирована закрытая версия container из авторского .blend в glTF. Коэффициент roughness 0,8 из материала применён к исходным картам при экспорте. Исходная геометрия и остальные карты сохранены.",
+      "files": [
+        {
+          "path": "RARE-01-B/sci-fi_container.bin",
+          "sha256": "67c96be490a22e303b19333a49c8f76f22403f6fd816250deafca0248ef62b7f",
+          "size_bytes": 83540
+        },
+        {
+          "path": "RARE-01-B/sci-fi_container.gltf",
+          "sha256": "c68e1ab89c2990096a9e2abf242e878202237457761a1fc296aca7fbea8f54a4",
+          "size_bytes": 4401
+        },
+        {
+          "path": "RARE-01-B/textures/container_main_dirty_corners.png",
+          "sha256": "396831b8c73fcf979bcf7e708cf39312157946b38a312f6c9a374ea0fda08e27",
+          "size_bytes": 4586772
+        },
+        {
+          "path": "RARE-01-B/textures/container_main_metal-container_main_export_rough.png",
+          "sha256": "47d959a1f995db94dec98e1a40d73a3b4ac79c5076612bea0198bd337fdb367e",
+          "size_bytes": 2195527
+        },
+        {
+          "path": "RARE-01-B/textures/container_main_norm.png",
+          "sha256": "7425b5fc68bc296f80e5ce0404d71cfe6adea4aaa0492a61f7d52d3cfa19d51a",
+          "size_bytes": 4290011
+        },
+        {
+          "path": "RARE-01-B/textures/container_top_dirty_corners.png",
+          "sha256": "484954d9733d564d80e17cc1ba25dacb540aab591ddfa32001f680b9c696d163",
+          "size_bytes": 992718
+        },
+        {
+          "path": "RARE-01-B/textures/container_top_norm.png",
+          "sha256": "b1c9dfa9d3088c1a0fee637c0993fa3e31b9a53e6ac115aa379fad2c7979d0bb",
+          "size_bytes": 948184
+        },
+        {
+          "path": "RARE-01-B/textures/metal-container_top_export_rough.png",
+          "sha256": "568619d63f26c6b0ad43de366eb1a236505f896d5a376d1cbb14f5f5bdf9f87b",
+          "size_bytes": 546490
+        }
+      ]
+    },
+    {
+      "id": "RARE-02-A",
+      "approval_id": "RARE-02",
+      "variant": "A",
+      "author": "Mint",
+      "source_url": "https://mint.gg/free-3d-models/flight-data-recorder",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "path": "RARE-02-A/flight-data-recorder.glb",
+      "sha256": "096d084436c91a936d0ff71a5ccaebd81c602f4f641bf411de5ffef56e67dea0",
+      "size_bytes": 1615048,
+      "triangles": 18904,
+      "rigged": false,
+      "has_animations": false,
+      "animations": 0,
+      "name": "Flight Data Recorder",
+      "publisher": "Mint",
+      "status": "in_git",
+      "download_url": "https://mint.gg/free-3d-models/download/flight-data-recorder.glb",
+      "format": "glb",
+      "package_size_bytes": 1615048,
+      "max_texture_dimension": 2048,
+      "texture_images": [
+        {
+          "index": 0,
+          "width": 2048,
+          "height": 2048,
+          "format": "JPEG"
+        },
+        {
+          "index": 1,
+          "width": 2048,
+          "height": 2048,
+          "format": "JPEG"
+        },
+        {
+          "index": 2,
+          "width": 2048,
+          "height": 2048,
+          "format": "JPEG"
+        }
+      ],
+      "triangle_count_method": "Active glTF scene, mesh instances included, verified by Blender 4.3.2 import",
+      "modifications": "Авторские файлы, без изменений.",
+      "files": [
+        {
+          "path": "RARE-02-A/flight-data-recorder.glb",
+          "sha256": "096d084436c91a936d0ff71a5ccaebd81c602f4f641bf411de5ffef56e67dea0",
+          "size_bytes": 1615048
+        }
       ]
     }
-  ]
+  ],
+  "schema_version": 2,
+  "pending_models": [
+    {
+      "id": "INTERIOR-01-B",
+      "approval_id": "INTERIOR-01",
+      "variant": "B",
+      "author": "Eliu_Villanueva",
+      "source_url": "https://sketchfab.com/3d-models/sci-fi-corridor-f3d033a8f3ad4888acc8c0a16878cf85",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "path": null,
+      "sha256": null,
+      "size_bytes": null,
+      "triangles": 22279,
+      "rigged": null,
+      "has_animations": false,
+      "animations": 0,
+      "name": "Sci-fi Corridor",
+      "status": "link_only",
+      "triangle_count_method": "Sketchfab public metadata; source file unavailable",
+      "reason": "Официальный API возвращает 401 без входа в Sketchfab.",
+      "download_instruction": "Войти в Sketchfab, нажать Download 3D Model, выбрать glTF или GLB, при наличии выбора текстур выбрать 2K или ниже."
+    },
+    {
+      "id": "AIRLOCK-01-B",
+      "approval_id": "AIRLOCK-01",
+      "variant": "B",
+      "author": "michael_grodkowski",
+      "source_url": "https://sketchfab.com/3d-models/free-airlock-door-58729c7672ae4e01a6103617c2f4f55e",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "path": null,
+      "sha256": null,
+      "size_bytes": null,
+      "triangles": 4440,
+      "rigged": null,
+      "has_animations": true,
+      "animations": 1,
+      "name": "Free Airlock Door",
+      "status": "link_only",
+      "triangle_count_method": "Sketchfab public metadata; source file unavailable",
+      "reason": "Официальный API возвращает 401 без входа в Sketchfab.",
+      "download_instruction": "Войти в Sketchfab, нажать Download 3D Model, выбрать glTF или GLB, при наличии выбора текстур выбрать 2K или ниже."
+    },
+    {
+      "id": "RECYCLE-01-A",
+      "approval_id": "RECYCLE-01",
+      "variant": "A",
+      "author": "Igrium",
+      "source_url": "https://sketchfab.com/3d-models/sci-fi-portal-gateway-58d2570e88c642bba8ef92f3175391cf",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "path": null,
+      "sha256": null,
+      "size_bytes": null,
+      "triangles": 7312,
+      "rigged": null,
+      "has_animations": false,
+      "animations": 0,
+      "name": "Sci-Fi Portal Gateway",
+      "status": "link_only",
+      "triangle_count_method": "Sketchfab public metadata; source file unavailable",
+      "reason": "Официальный API возвращает 401 без входа в Sketchfab.",
+      "download_instruction": "Войти в Sketchfab, нажать Download 3D Model, выбрать glTF или GLB, при наличии выбора текстур выбрать 2K или ниже."
+    },
+    {
+      "id": "RECYCLE-01-B",
+      "approval_id": "RECYCLE-01",
+      "variant": "B",
+      "author": "Samuel F. Angrick-Johanns (Oneironauticus)",
+      "source_url": "https://sketchfab.com/3d-models/sci-fi-portal-asset-6a991ae1eb75407d8a4848e1aecc4b14",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "path": null,
+      "sha256": null,
+      "size_bytes": null,
+      "triangles": 2504,
+      "rigged": null,
+      "has_animations": true,
+      "animations": 1,
+      "name": "Sci-Fi portal - Asset",
+      "status": "link_only",
+      "triangle_count_method": "Sketchfab public metadata; source file unavailable",
+      "reason": "Официальный API возвращает 401 без входа в Sketchfab.",
+      "download_instruction": "Войти в Sketchfab, нажать Download 3D Model, выбрать glTF или GLB, при наличии выбора текстур выбрать 2K или ниже."
+    },
+    {
+      "id": "RECYCLE-01-C",
+      "approval_id": "RECYCLE-01",
+      "variant": "C",
+      "author": "rivetech",
+      "source_url": "https://sketchfab.com/3d-models/sci-fi-space-station-rotor-nexus-bed59d60b4c24c528737e3a505e124c5",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "path": null,
+      "sha256": null,
+      "size_bytes": null,
+      "triangles": 21182,
+      "rigged": null,
+      "has_animations": false,
+      "animations": 0,
+      "name": "Sci-Fi Space Station: Rotor Nexus",
+      "status": "link_only",
+      "triangle_count_method": "Sketchfab public metadata; source file unavailable",
+      "reason": "Официальный API возвращает 401 без входа в Sketchfab.",
+      "download_instruction": "Войти в Sketchfab, нажать Download 3D Model, выбрать glTF или GLB, при наличии выбора текстур выбрать 2K или ниже."
+    },
+    {
+      "id": "GRAVITON-01-B",
+      "approval_id": "GRAVITON-01",
+      "variant": "B",
+      "author": null,
+      "source_url": null,
+      "license": null,
+      "license_url": null,
+      "path": null,
+      "sha256": null,
+      "size_bytes": null,
+      "triangles": null,
+      "rigged": null,
+      "has_animations": null,
+      "animations": null,
+      "name": "Гравитон",
+      "status": "not_found",
+      "reason": "В карточке выбран вариант сборки на основе корпуса измельчителя V1. Отдельный исходник полной утверждённой модели не найден."
+    },
+    {
+      "id": "PHASE-01-B",
+      "approval_id": "PHASE-01",
+      "variant": "B",
+      "author": null,
+      "source_url": null,
+      "license": null,
+      "license_url": null,
+      "path": null,
+      "sha256": null,
+      "size_bytes": null,
+      "triangles": null,
+      "rigged": null,
+      "has_animations": null,
+      "animations": null,
+      "name": "Фазовая сеть",
+      "status": "not_found",
+      "reason": "В карточке выбран вариант сборки на основе корпуса лебёдки V1. Отдельный исходник полной утверждённой модели не найден."
+    },
+    {
+      "id": "DRONE-01-B",
+      "approval_id": "DRONE-01",
+      "variant": "B",
+      "author": "Willy Decarpentrie",
+      "source_url": "https://sketchfab.com/3d-models/mech-drone-8d06874aac5246c59edb4adbe3606e0e",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "path": null,
+      "sha256": null,
+      "size_bytes": null,
+      "triangles": 9131,
+      "rigged": null,
+      "has_animations": true,
+      "animations": 1,
+      "name": "Mech Drone",
+      "status": "link_only",
+      "triangle_count_method": "Sketchfab public metadata; source file unavailable",
+      "reason": "Официальный API возвращает 401 без входа в Sketchfab.",
+      "download_instruction": "Войти в Sketchfab, нажать Download 3D Model, выбрать glTF или GLB, при наличии выбора текстур выбрать 2K или ниже."
+    },
+    {
+      "id": "DRONE-02-A",
+      "approval_id": "DRONE-02",
+      "variant": "A",
+      "author": "blaice",
+      "source_url": "https://sketchfab.com/3d-models/cargo-spaceship-a53147cc2da943e7ae07f1e0b0a31518",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "path": null,
+      "sha256": null,
+      "size_bytes": null,
+      "triangles": 183594,
+      "rigged": null,
+      "has_animations": false,
+      "animations": 0,
+      "name": "Cargo Spaceship",
+      "status": "link_only",
+      "triangle_count_method": "Sketchfab public metadata; source file unavailable",
+      "reason": "Официальный API возвращает 401 без входа в Sketchfab.",
+      "download_instruction": "Войти в Sketchfab, нажать Download 3D Model, выбрать glTF или GLB, при наличии выбора текстур выбрать 2K или ниже."
+    },
+    {
+      "id": "STATION-01-A",
+      "approval_id": "STATION-01",
+      "variant": "A",
+      "author": "Inditrion Dradnon",
+      "source_url": "https://sketchfab.com/3d-models/large-wall-mounted-computer-console-298b7d9b68064618a3819d1a8fae4baf",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "path": null,
+      "sha256": null,
+      "size_bytes": null,
+      "triangles": 1092,
+      "rigged": null,
+      "has_animations": false,
+      "animations": 0,
+      "name": "Large Wall-Mounted Computer Console",
+      "status": "link_only",
+      "triangle_count_method": "Sketchfab public metadata; source file unavailable",
+      "reason": "Официальный API возвращает 401 без входа в Sketchfab.",
+      "download_instruction": "Войти в Sketchfab, нажать Download 3D Model, выбрать glTF или GLB, при наличии выбора текстур выбрать 2K или ниже."
+    },
+    {
+      "id": "STATION-01-C",
+      "approval_id": "STATION-01",
+      "variant": "C",
+      "author": "DOM",
+      "source_url": "https://sketchfab.com/3d-models/spacecraft-control-terminal-console-red-dd4adacf376f472aa19b8f5d2966bfcf",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "path": null,
+      "sha256": null,
+      "size_bytes": null,
+      "triangles": 51911,
+      "rigged": null,
+      "has_animations": false,
+      "animations": 0,
+      "name": "Spacecraft Control Terminal Console Red",
+      "status": "link_only",
+      "triangle_count_method": "Sketchfab public metadata; source file unavailable",
+      "reason": "Официальный API возвращает 401 без входа в Sketchfab.",
+      "download_instruction": "Войти в Sketchfab, нажать Download 3D Model, выбрать glTF или GLB, при наличии выбора текстур выбрать 2K или ниже."
+    },
+    {
+      "id": "DEBRIS-01-A",
+      "approval_id": "DEBRIS-01",
+      "variant": "A",
+      "author": "SebastianSosnowski",
+      "source_url": "https://sketchfab.com/3d-models/spaceships-junk-yard-asset-part1-c962c07f89c34e2a9d6714b3d408b878",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "path": null,
+      "sha256": null,
+      "size_bytes": null,
+      "triangles": 31348,
+      "rigged": null,
+      "has_animations": false,
+      "animations": 0,
+      "name": "SpaceShips Junk Yard  ASSET (part1)",
+      "status": "link_only",
+      "triangle_count_method": "Sketchfab public metadata; source file unavailable",
+      "reason": "Официальный API возвращает 401 без входа в Sketchfab.",
+      "download_instruction": "Войти в Sketchfab, нажать Download 3D Model, выбрать glTF или GLB, при наличии выбора текстур выбрать 2K или ниже."
+    },
+    {
+      "id": "DEBRIS-01-B",
+      "approval_id": "DEBRIS-01",
+      "variant": "B",
+      "author": "SebastianSosnowski",
+      "source_url": "https://sketchfab.com/3d-models/spaceships-junk-yard-asset-part2-f8fc1c20073448ccb4803335703c9129",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "path": null,
+      "sha256": null,
+      "size_bytes": null,
+      "triangles": 53734,
+      "rigged": null,
+      "has_animations": false,
+      "animations": 0,
+      "name": "SpaceShips Junk Yard ASSET (part2)",
+      "status": "link_only",
+      "triangle_count_method": "Sketchfab public metadata; source file unavailable",
+      "reason": "Официальный API возвращает 401 без входа в Sketchfab.",
+      "download_instruction": "Войти в Sketchfab, нажать Download 3D Model, выбрать glTF или GLB, при наличии выбора текстур выбрать 2K или ниже."
+    },
+    {
+      "id": "RARE-02-B",
+      "approval_id": "RARE-02",
+      "variant": "B",
+      "author": null,
+      "source_url": "https://github.com/fayymar/space_cleaner/blob/9ffec77758ab73c0ad8c185219f709c89cab1f34/Assets/SpaceCleaner/Art/Models/Components/Component_DataBlock.fbx",
+      "license": null,
+      "license_url": null,
+      "path": null,
+      "sha256": null,
+      "size_bytes": 60332,
+      "triangles": null,
+      "rigged": null,
+      "has_animations": null,
+      "animations": null,
+      "name": "DataBlock",
+      "status": "link_only",
+      "existing_repo_path": "Assets/SpaceCleaner/Art/Models/Components/Component_DataBlock.fbx",
+      "reason": "Этот утверждённый V1 FBX уже хранится в Git. Дубликат в пакете не создан. Отдельная лицензия CC0 или CC BY на исходник не подтверждена."
+    },
+    {
+      "id": "RARE-03-B",
+      "approval_id": "RARE-03",
+      "variant": "B",
+      "author": null,
+      "source_url": "https://github.com/fayymar/space_cleaner/blob/9ffec77758ab73c0ad8c185219f709c89cab1f34/Assets/SpaceCleaner/Art/Models/Components/Component_QuantumModule.fbx",
+      "license": null,
+      "license_url": null,
+      "path": null,
+      "sha256": null,
+      "size_bytes": 160700,
+      "triangles": null,
+      "rigged": null,
+      "has_animations": null,
+      "animations": null,
+      "name": "Quantum Module",
+      "status": "link_only",
+      "existing_repo_path": "Assets/SpaceCleaner/Art/Models/Components/Component_QuantumModule.fbx",
+      "reason": "Этот утверждённый V1 FBX уже хранится в Git. Дубликат в пакете не создан. Отдельная лицензия CC0 или CC BY на исходник не подтверждена."
+    },
+    {
+      "id": "QUANTUM-01-A",
+      "approval_id": "QUANTUM-01",
+      "variant": "A",
+      "author": null,
+      "source_url": null,
+      "license": null,
+      "license_url": null,
+      "path": null,
+      "sha256": null,
+      "size_bytes": null,
+      "triangles": null,
+      "rigged": null,
+      "has_animations": null,
+      "animations": null,
+      "name": "Sci-Fi Energy Portal Gun",
+      "status": "not_found",
+      "reason": "Карточка подтверждает название и Meshy, но точный UID не установлен. Ссылка из запроса ведёт к модели Atelier Moss с таким названием. Совпадение с утверждённым вариантом не подтверждено. Файлы Meshy исключены по правилам задачи.",
+      "unverified_candidate_url": "https://www.meshy.ai/posts/sci-fi-energy-portal-gun-01a259a6-239f-72e8-a265-de6553930b46"
+    }
+  ],
+  "validation": {
+    "blender_version": "4.3.2",
+    "model_imports_verified": 11,
+    "max_texture_dimension": 2048,
+    "max_file_size_bytes": 95000000,
+    "unity_import_verified": false
+  },
+  "limits": {
+    "allowed_licenses": [
+      "CC0-1.0",
+      "CC-BY-4.0"
+    ],
+    "formats": [
+      "glb",
+      "gltf",
+      "fbx"
+    ]
+  }
 }

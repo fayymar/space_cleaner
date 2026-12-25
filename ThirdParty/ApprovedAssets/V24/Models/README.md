@@ -1,16 +1,49 @@
-# SPACE CLEANER V2.4: approved source models
+# SPACE CLEANER V2.4 — утверждённые 3D-модели
 
-Unmodified source files of the owner-approved models that are published under CC0 1.0. Checksums, download URLs, triangle counts and object names are in [manifest.json](manifest.json).
+Готовы 11 комплектов. Точные пути, лицензии, авторы, SHA-256, размеры, треугольники и данные о риге и анимациях указаны в [manifest.json](manifest.json). Пути в `models` отсчитываются от этой папки. Для glTF переносить файл вместе с его `.bin` и папкой `textures/`.
 
-| Approval | Model | Publisher | Triangles | Use |
-|---|---|---|---:|---|
-| LIGHT-01 A | [Caged Hanging Light](https://polyhaven.com/a/caged_hanging_light) | Poly Haven | 22 893 | hall lights |
-| LIGHT-01 C | [Security Light](https://polyhaven.com/a/security_light) | Poly Haven | 4 668 | hall lights |
-| INT-04 A | [Modular Industrial Pipes 01](https://polyhaven.com/a/modular_industrial_pipes_01) | Poly Haven | 12 340 (whole kit) | wall pipes |
-| INT-04 B | [Modular Electric Cables](https://polyhaven.com/a/modular_electric_cables) | Poly Haven | 42 078 (whole kit) | wall cables |
-| OXYGEN-01 A | [Sci-Fi Oxygen Tank](https://mint.gg/free-3d-models/sci-fi-oxygen-tank) | mint.gg | 18 768 | O2 station by the airlock |
-| RECYCLE-01 E | [Sci-Fi Portal Gate](https://mint.gg/free-3d-models/sci-fi-portal-gate) | mint.gg | 19 514 | recycler |
+| ID | Модель | Автор | Лицензия | Треугольники |
+|---|---|---|---|---:|
+| OXYGEN-01-A | [Sci-Fi Oxygen Tank](OXYGEN-01-A/sci-fi-oxygen-tank.glb) | Mint | [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 18768 |
+| LIGHT-01-A | [Caged Hanging Light](LIGHT-01-A/caged_hanging_light_1k.gltf) | Ulan Cabanilla | [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 22893 |
+| LIGHT-01-C | [Security Light](LIGHT-01-C/security_light_1k.gltf) | Maximilian Schuster | [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 4668 |
+| INT-04-A | [Modular Industrial Pipes 01](INT-04-A/modular_industrial_pipes_01_1k.gltf) | Jorge Camacho | [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 12340 |
+| INT-04-B | [Modular Electric Cables](INT-04-B/modular_electric_cables_1k.gltf) | Kuutti Siitonen | [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 42078 |
+| RECYCLE-01-E | [Sci-Fi Portal Gate](RECYCLE-01-E/sci-fi-portal-gate.glb) | Mint | [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 19514 |
+| HANDS-01-A | [Space Glove](HANDS-01-A/space-glove.glb) | vinish.dev | [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/) | 5556 |
+| EQUIPMENT-01-A | [Sci-Fi Shipping Crate](EQUIPMENT-01-A/shipping_crate.glb) | David W CG | [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/) | 5012 |
+| RARE-01-A | [Sci-Fi Cargo Crate](RARE-01-A/sci-fi-cargo-crate.glb) | Mint | [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 19016 |
+| RARE-01-B | [Sci-Fi container](RARE-01-B/sci-fi_container.gltf) | rubberduck | [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 1758 |
+| RARE-02-A | [Flight Data Recorder](RARE-02-A/flight-data-recorder.glb) | Mint | [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 18904 |
 
-License: [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), as stated on [Poly Haven's license page](https://polyhaven.com/license) and on both mint.gg model pages (read on 2026-12-25). Poly Haven files are the 1K glTF set.
+## Атрибуция CC BY 4.0
 
-These are source files only. They have not been imported into Unity or placed in a scene.
+- [Space Glove](https://vinish.dev/free-3d-models/astronauts-and-space-suits) — vinish.dev, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Авторский GLB без изменений. Две встроенные карты, рига и анимаций нет.
+- [Sci-Fi Shipping Crate](https://opengameart.org/content/sci-fi-shipping-crate) — David W CG, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Авторский GLB из архива без изменений.
+
+## Подготовка и проверка
+
+Модель RARE-01-B из авторского файла rubberduck экспортирована в glTF в закрытой конфигурации, как на утверждённом превью. Множитель roughness из узлов Blender сохранён в картах. Прочие поставляемые файлы совпадают с источниками. Все 11 комплектов импортированы в Blender 4.3.2, текстуры проверены на предел 2048 пикселей, каждый файл укладывается в 95 МБ. Импорт в Unity ещё предстоит проверить.
+
+## Открытые позиции
+
+Для всех строк со Sketchfab: войти в аккаунт, нажать **Download 3D Model**, выбрать **glTF/GLB**, если доступно. При выборе разрешения текстур использовать **2K или ниже**. Скачать исходный архив целиком. В реестре метрики этих моделей приведены по данным Sketchfab. Состав файлов, размер, текстуры и риг проверяются после получения архива.
+
+| ID | Точный источник | Статус |
+|---|---|---|
+| INTERIOR-01-B | [Sci-fi Corridor](https://sketchfab.com/3d-models/sci-fi-corridor-f3d033a8f3ad4888acc8c0a16878cf85) | Официальный API возвращает 401 без входа в Sketchfab. |
+| AIRLOCK-01-B | [Free Airlock Door](https://sketchfab.com/3d-models/free-airlock-door-58729c7672ae4e01a6103617c2f4f55e) | Официальный API возвращает 401 без входа в Sketchfab. |
+| RECYCLE-01-A | [Sci-Fi Portal Gateway](https://sketchfab.com/3d-models/sci-fi-portal-gateway-58d2570e88c642bba8ef92f3175391cf) | Официальный API возвращает 401 без входа в Sketchfab. |
+| RECYCLE-01-B | [Sci-Fi portal - Asset](https://sketchfab.com/3d-models/sci-fi-portal-asset-6a991ae1eb75407d8a4848e1aecc4b14) | Официальный API возвращает 401 без входа в Sketchfab. |
+| RECYCLE-01-C | [Sci-Fi Space Station: Rotor Nexus](https://sketchfab.com/3d-models/sci-fi-space-station-rotor-nexus-bed59d60b4c24c528737e3a505e124c5) | Официальный API возвращает 401 без входа в Sketchfab. |
+| GRAVITON-01-B | — | В карточке выбран вариант сборки на основе корпуса измельчителя V1. Отдельный исходник полной утверждённой модели не найден. |
+| PHASE-01-B | — | В карточке выбран вариант сборки на основе корпуса лебёдки V1. Отдельный исходник полной утверждённой модели не найден. |
+| DRONE-01-B | [Mech Drone](https://sketchfab.com/3d-models/mech-drone-8d06874aac5246c59edb4adbe3606e0e) | Официальный API возвращает 401 без входа в Sketchfab. |
+| DRONE-02-A | [Cargo Spaceship](https://sketchfab.com/3d-models/cargo-spaceship-a53147cc2da943e7ae07f1e0b0a31518) | Официальный API возвращает 401 без входа в Sketchfab. |
+| STATION-01-A | [Large Wall-Mounted Computer Console](https://sketchfab.com/3d-models/large-wall-mounted-computer-console-298b7d9b68064618a3819d1a8fae4baf) | Официальный API возвращает 401 без входа в Sketchfab. |
+| STATION-01-C | [Spacecraft Control Terminal Console Red](https://sketchfab.com/3d-models/spacecraft-control-terminal-console-red-dd4adacf376f472aa19b8f5d2966bfcf) | Официальный API возвращает 401 без входа в Sketchfab. |
+| DEBRIS-01-A | [SpaceShips Junk Yard  ASSET (part1)](https://sketchfab.com/3d-models/spaceships-junk-yard-asset-part1-c962c07f89c34e2a9d6714b3d408b878) | Официальный API возвращает 401 без входа в Sketchfab. |
+| DEBRIS-01-B | [SpaceShips Junk Yard ASSET (part2)](https://sketchfab.com/3d-models/spaceships-junk-yard-asset-part2-f8fc1c20073448ccb4803335703c9129) | Официальный API возвращает 401 без входа в Sketchfab. |
+| RARE-02-B | [DataBlock](https://github.com/fayymar/space_cleaner/blob/9ffec77758ab73c0ad8c185219f709c89cab1f34/Assets/SpaceCleaner/Art/Models/Components/Component_DataBlock.fbx) | Этот утверждённый V1 FBX уже хранится в Git. Дубликат в пакете не создан. Отдельная лицензия CC0 или CC BY на исходник не подтверждена. |
+| RARE-03-B | [Quantum Module](https://github.com/fayymar/space_cleaner/blob/9ffec77758ab73c0ad8c185219f709c89cab1f34/Assets/SpaceCleaner/Art/Models/Components/Component_QuantumModule.fbx) | Этот утверждённый V1 FBX уже хранится в Git. Дубликат в пакете не создан. Отдельная лицензия CC0 или CC BY на исходник не подтверждена. |
+| QUANTUM-01-A | — | Карточка подтверждает название и Meshy, но точный UID не установлен. Ссылка из запроса ведёт к модели Atelier Moss с таким названием. Совпадение с утверждённым вариантом не подтверждено. Файлы Meshy исключены по правилам задачи. |
