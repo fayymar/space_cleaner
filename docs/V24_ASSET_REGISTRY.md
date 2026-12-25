@@ -27,24 +27,27 @@
 
 | Элемент | Утверждено | Что стоит сейчас | Чего не хватает |
 |---|---|---|---|
-| Гравитон | GRAVITON-01 B | модель гравитационного сборщика V1, вариант 3 | точная ссылка или архив |
-| Фазовая сеть | PHASE-01 B | модель сетемёта V1, вариант 3 | точная ссылка или архив |
-| Квантовый ретранслятор | QUANTUM-01 A | модель шредера V1 | файл Meshy и проверка коммерческих прав |
-| Перчатки скафандра | HANDS-01 A | Robo Hand (V2.3) | точный исходник и риг |
-| Дрон-сборщик | DRONE-01 B, Mech Drone | модель проекта | вероятный источник: [Mech Drone, Willy Decarpentrie](https://sketchfab.com/3d-models/mech-drone-8d06874aac5246c59edb4adbe3606e0e), CC BY, 9 131 тр., 1 анимация. Владелец должен подтвердить: есть второй [Mech_drone, raythananselmdass](https://sketchfab.com/3d-models/mech-drone-e5bbef3bfcbc4c01a3d8cd940494d157). Файл требует входа в Sketchfab |
-| Дрон-транспортировщик | DRONE-02 A | модель проекта | карточка с источником |
-| Буксируемый контейнер | EQUIPMENT-01 A | модель проекта | карточка с источником |
+| Гравитон | GRAVITON-01 B: сборка на корпусе измельчителя V1 | корпус измельчителя V1 без доработки | описание или картинка карточки: какие детали добавить к корпусу |
+| Фазовая сеть | PHASE-01 B: сборка на корпусе лебёдки V1 | корпус лебёдки V1 без доработки | описание или картинка карточки: какие детали добавить к корпусу |
+| Квантовый ретранслятор | QUANTUM-01 A | гравитационный сборщик V1, вариант 3 | подтверждение владельца, что утверждена модель Atelier Moss на Meshy; файл и лицензия |
+| Перчатки скафандра | HANDS-01 A, Space Glove (vinish.dev, CC BY 4.0) | Robo Hand (V2.3) | исходник в Git. Рига нет, текстуры 256 px: для анимации пальцев нужен риг |
+| Дрон-сборщик | DRONE-01 B, [Mech Drone, Willy Decarpentrie](https://sketchfab.com/3d-models/mech-drone-8d06874aac5246c59edb4adbe3606e0e), CC BY | модель проекта | файл Sketchfab, нужен вход |
+| Дрон-транспортировщик | DRONE-02 A, [Cargo Spaceship, blaice](https://sketchfab.com/3d-models/cargo-spaceship-a53147cc2da943e7ae07f1e0b0a31518), CC BY. Та же модель, что корпус корабля игрока | модель проекта | файл Sketchfab, нужен вход (копия S06 есть на ПК владельца) |
+| Буксируемый контейнер | EQUIPMENT-01 A, Sci-Fi Shipping Crate (David W CG, CC BY 4.0) | модель проекта | исходник в Git, нужен импорт в Unity |
 | Зал | INTERIOR-01 B, Sci-fi Corridor | процедурная геометрия с одобренными текстурами | файлы на ПК владельца: этот пак (D11) уже скачан для прохода D, в репозитории его нет |
 | Трубы и кабели | INT-04 A+B | процедурные цилиндры | исходники в Git, нужен импорт в Unity |
 | Светильники | LIGHT-01 A+C | световые полосы проекта | исходники в Git, нужен импорт в Unity |
 | Станция O₂ | OXYGEN-01 A | процедурные баллоны на стене у шлюза | исходник в Git, нужен импорт в Unity |
 | Дверь шлюза | AIRLOCK-01 B | открытый проём V1 | архив Sketchfab: CC BY и доступность подтверждены через API, 4 440 тр., 1 анимация; скачивание требует входа |
 | Переработчик | RECYCLE-01 A+B+C+E | печь V2.3 с синим свечением | E: исходник в Git. A, B, C: Sketchfab, CC BY у всех трёх подтверждена через API; скачивание требует входа |
-| Часть мусора и редких | DEBRIS-01, RARE-01…04 | модели V2.3 | карточки с источниками |
+| Станция модернизации | A: [Large Wall-Mounted Computer Console](https://sketchfab.com/3d-models/large-wall-mounted-computer-console-298b7d9b68064618a3819d1a8fae4baf), C: [Spacecraft Control Terminal Console Red](https://sketchfab.com/3d-models/spacecraft-control-terminal-console-red-dd4adacf376f472aa19b8f5d2966bfcf) | процедурная геометрия | файлы Sketchfab, нужен вход |
+| Мусор | DEBRIS-01 A+B: SpaceShips Junk Yard Part 1 и 2 (S01, S02), CC BY | модели V2.3 | файлы Sketchfab, нужен вход (копии S01 и S02 есть на ПК владельца) |
+| Редкие: RARE-01 A+B, RARE-02 A | Sci-Fi Cargo Crate, Sci-Fi container, Flight Data Recorder, все CC0 | модели V2.3 | исходники в Git, нужен импорт в Unity |
+| Редкие: RARE-02 B, RARE-03 B, RARE-04 B | `Component_DataBlock.fbx`, `Component_QuantumModule.fbx`, Energy Core | модели V1 | ничего: DataBlock и Quantum Module созданы генератором проекта (`Tools/AssetFactory/generators/m12_research.py`), сторонней лицензии у них нет |
 
 Поиск по всем 21 веткам репозитория (25.12.2026): файлов утверждённых новых моделей нет ни в одной. В репозитории лежат собственные модели проекта V1 (`Assets/SpaceCleaner/Art/Models`) и Reference Kit. Сторонние модели по правилу проекта не коммитятся (`.gitignore`, `Assets/SpaceCleaner/Art/External/`), их исходники лежат на ПК владельца в `%LOCALAPPDATA%\SpaceCleaner\ExternalAssets\raw\manual`.
 
-Обновление 25.12.2026: шесть CC0-моделей (LIGHT-01 A и C, INT-04 A и B, OXYGEN-01 A, RECYCLE-01 E) скачаны в `ThirdParty/ApprovedAssets/V24/Models`, суммы в `manifest.json`. В Unity они не импортировались. Sketchfab отдаёт файлы только после входа (HTTP 401), Meshy отвечает облаку 403. Для остальных ID поиск по названию даёт несколько разных моделей, поэтому без карточки источник не назначен.
+Обновление 25.12.2026: в `ThirdParty/ApprovedAssets/V24/Models` лежат 11 комплектов (9 CC0 и 2 CC BY). Суммы SHA-256 всех 41 файла сверены с `manifest.json`. Лицензии Space Glove и Sci-Fi Shipping Crate сверены со страницами авторов. В Unity ничего не импортировалось. Sketchfab отдаёт файлы только после входа (HTTP 401), Meshy отвечает облаку 403.
 
 ## 3. Без изменений
 

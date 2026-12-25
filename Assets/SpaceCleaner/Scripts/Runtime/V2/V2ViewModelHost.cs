@@ -7,9 +7,9 @@ namespace SpaceCleaner.Gameplay.V2
     /// <summary>
     /// V2.2: feeds the ORIGINAL first-person view model (Robo Hand gloves, held tools, grab / push / point animations, the wrist
     /// computer) from the V2 game. The hands are always visible in normal play, also with a tool in hand. V2.4: the first two
-    /// devices are the V1 models (gravity collector, capture net). TEMPORARY stand-ins until the approved sources are
-    /// imported: Graviton = the largest variant of the gravity collector, Phase net = the largest variant of the capture net,
-    /// quantum relay = the V1 two-handed industrial tool. They are not the approved models (docs/V24_ASSET_REGISTRY.md).
+    /// devices are the V1 models (gravity collector, capture net). The approved cards describe Graviton and the
+    /// Phase net as assemblies on the V1 shredder and winch bodies, so those plain bodies are shown until the assemblies exist.
+    /// Quantum relay = the largest variant of the gravity collector. All three are TEMPORARY (docs/V24_ASSET_REGISTRY.md).
     /// </summary>
     public sealed class V2ViewModelHost : IViewModelHost
     {
@@ -28,10 +28,10 @@ namespace SpaceCleaner.Gameplay.V2
             switch (t)
             {
                 case V2Tool.Gravity:
-                case V2Tool.Graviton: return ToolKind.GravityCollector;
-                case V2Tool.Net:
-                case V2Tool.Phase: return ToolKind.CaptureNet;
-                case V2Tool.Relay: return ToolKind.Shredder;
+                case V2Tool.Relay: return ToolKind.GravityCollector;
+                case V2Tool.Net: return ToolKind.CaptureNet;
+                case V2Tool.Graviton: return ToolKind.Shredder;
+                case V2Tool.Phase: return ToolKind.Winch;
                 default: return ToolKind.Hands;
             }
         }
@@ -42,17 +42,17 @@ namespace SpaceCleaner.Gameplay.V2
 
         public int ToolTier(ToolKind tool)
         {
-            // the art has three variants per tool: the V1 devices use the first two, the later device of the same family the third
+            // the art has three variants per tool: the V1 devices use the first two, the relay stand-in the third
             var shop = _root.Game.Shop;
             switch (tool)
             {
-                case ToolKind.CaptureNet: return _root.SelectedTool == V2Tool.Phase ? 3 : shop.LevelOf("net_capacity") >= 2 ? 2 : 1;
-                case ToolKind.GravityCollector: return _root.SelectedTool == V2Tool.Graviton ? 3 : shop.LevelOf("gravity_rate") >= 2 ? 2 : 1;
+                case ToolKind.CaptureNet: return shop.LevelOf("net_capacity") >= 2 ? 2 : 1;
+                case ToolKind.GravityCollector: return _root.SelectedTool == V2Tool.Relay ? 3 : shop.LevelOf("gravity_rate") >= 2 ? 2 : 1;
                 default: return 1;
             }
         }
 
-        public bool TwoHanded(ToolKind tool) => tool == ToolKind.GravityCollector || tool == ToolKind.CaptureNet || tool == ToolKind.Shredder;
+        public bool TwoHanded(ToolKind tool) => tool == ToolKind.GravityCollector || tool == ToolKind.CaptureNet || tool == ToolKind.Shredder || tool == ToolKind.Winch;
 
         public long HeldUnits => _root.BackpackCount + _root.GravityCount + _root.GravitonCount;
 
