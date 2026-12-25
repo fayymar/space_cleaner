@@ -1,0 +1,347 @@
+{
+  "retrieved": "2026-12-25",
+  "models": [
+    {
+      "id": "LIGHT-01-A",
+      "name": "Caged Hanging Light",
+      "publisher": "Poly Haven",
+      "source_url": "https://polyhaven.com/a/caged_hanging_light",
+      "license": "CC0-1.0",
+      "texture_resolution": "1K",
+      "triangles": 22893,
+      "objects": [
+        "caged_hanging_light"
+      ],
+      "materials": 1,
+      "textures": 4,
+      "rigged": false,
+      "animations": 0,
+      "extensions": [],
+      "files": [
+        {
+          "path": "LIGHT-01-A/caged_hanging_light_1k.gltf",
+          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/caged_hanging_light/caged_hanging_light_1k.gltf",
+          "size_bytes": 3098,
+          "sha256": "4d809194606f0862a08147df6408f2124ed7a5dbc90e4090c82a332efb3aa50d"
+        },
+        {
+          "path": "LIGHT-01-A/textures/caged_hanging_light_emissive_1k.jpg",
+          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/caged_hanging_light/caged_hanging_light_emissive_1k.jpg",
+          "size_bytes": 64111,
+          "sha256": "c5a92e064faaf0af837fc1ff30ccda06f801e763954b06c55c54c2fb609dea86"
+        },
+        {
+          "path": "LIGHT-01-A/textures/caged_hanging_light_nor_gl_1k.jpg",
+          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/caged_hanging_light/caged_hanging_light_nor_gl_1k.jpg",
+          "size_bytes": 723864,
+          "sha256": "f4dae767633530b6480933907b86bc4b6023c67fdd11e8e1d7f3ff4e81bc5c1b"
+        },
+        {
+          "path": "LIGHT-01-A/textures/caged_hanging_light_diff_1k.jpg",
+          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/caged_hanging_light/caged_hanging_light_diff_1k.jpg",
+          "size_bytes": 606043,
+          "sha256": "45fb98ca86eab8bac7cd8a53a29b87c8e2893ed30e95f267ca5ec574cf74c6cb"
+        },
+        {
+          "path": "LIGHT-01-A/textures/caged_hanging_light_arm_1k.jpg",
+          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/caged_hanging_light/caged_hanging_light_arm_1k.jpg",
+          "size_bytes": 958332,
+          "sha256": "130a460656edf97de6250b3758ea1893168d5b5656f2f878bf040814b3847681"
+        },
+        {
+          "path": "LIGHT-01-A/caged_hanging_light.bin",
+          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/caged_hanging_light/caged_hanging_light.bin",
+          "size_bytes": 711056,
+          "sha256": "061a05a47a794fdcb43d032e512291369b5b9cd4db3c4d4975c23431b0c6a0c6"
+        }
+      ]
+    },
+    {
+      "id": "LIGHT-01-C",
+      "name": "Security Light",
+      "publisher": "Poly Haven",
+      "source_url": "https://polyhaven.com/a/security_light",
+      "license": "CC0-1.0",
+      "texture_resolution": "1K",
+      "triangles": 4668,
+      "objects": [
+        "security_light",
+        "security_light_glass"
+      ],
+      "materials": 3,
+      "textures": 4,
+      "rigged": false,
+      "animations": 0,
+      "extensions": [],
+      "files": [
+        {
+          "path": "LIGHT-01-C/security_light_1k.gltf",
+          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/security_light/security_light_1k.gltf",
+          "size_bytes": 6556,
+          "sha256": "d82d2191df1e30a75c2f2ce07a8abefcd52b0e8eabc819e2ac854da0f16fba18"
+        },
+        {
+          "path": "LIGHT-01-C/textures/security_light_nor_gl_1k.jpg",
+          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/security_light/security_light_nor_gl_1k.jpg",
+          "size_bytes": 788815,
+          "sha256": "7d14ecdf5f6c70152ca6fdfc290c72a28553248f0e5a79e7b77c8f601b00ddc2"
+        },
+        {
+          "path": "LIGHT-01-C/security_light.bin",
+          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/security_light/security_light.bin",
+          "size_bytes": 141352,
+          "sha256": "3d45d473d7ad4ace4ce93790db96dd7d6decbd0180b59a7a2774c690594e70e2"
+        },
+        {
+          "path": "LIGHT-01-C/textures/security_light_diff_1k.jpg",
+          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/security_light/security_light_diff_1k.jpg",
+          "size_bytes": 588463,
+          "sha256": "2e7064d89f03ef51bffda6f78c86baac1edba3346f82f243aa0c33b20fa8b0e5"
+        },
+        {
+          "path": "LIGHT-01-C/textures/security_light_arm_1k.jpg",
+          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/security_light/security_light_arm_1k.jpg",
+          "size_bytes": 865226,
+          "sha256": "4f8fe251eb31144de0eff820a7aef205d306b3b5dd4a19aff0ad4e87ca50a767"
+        }
+      ]
+    },
+    {
+      "id": "INT-04-A",
+      "name": "Modular Industrial Pipes 01",
+      "publisher": "Poly Haven",
+      "source_url": "https://polyhaven.com/a/modular_industrial_pipes_01",
+      "license": "CC0-1.0",
+      "texture_resolution": "1K",
+      "triangles": 12340,
+      "objects": [
+        "modular_industrial_pipes_01_pipe01",
+        "modular_industrial_pipes_01_pipe02",
+        "modular_industrial_pipes_01_pipe03",
+        "modular_industrial_pipes_01_pipe05",
+        "modular_industrial_pipes_01_pipe06",
+        "modular_industrial_pipes_01_pipe07",
+        "modular_industrial_pipes_01_pipe08",
+        "modular_industrial_pipes_01_pipe04"
+      ],
+      "materials": 2,
+      "textures": 6,
+      "rigged": false,
+      "animations": 0,
+      "extensions": [],
+      "files": [
+        {
+          "path": "INT-04-A/modular_industrial_pipes_01_1k.gltf",
+          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/modular_industrial_pipes_01/modular_industrial_pipes_01_1k.gltf",
+          "size_bytes": 15014,
+          "sha256": "455d3a0fe95b7900a08cbebb23cfb2c341672fcb67ae7355d776e53cfa3d0688"
+        },
+        {
+          "path": "INT-04-A/textures/modular_industrial_pipes_01_group02_arm_1k.jpg",
+          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_industrial_pipes_01/modular_industrial_pipes_01_group02_arm_1k.jpg",
+          "size_bytes": 898932,
+          "sha256": "4c65dcb651a3d345517fa93ad7c6e48f2388f4e8bb347446f70317c16049867b"
+        },
+        {
+          "path": "INT-04-A/textures/modular_industrial_pipes_01_group01_diff_1k.jpg",
+          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_industrial_pipes_01/modular_industrial_pipes_01_group01_diff_1k.jpg",
+          "size_bytes": 553576,
+          "sha256": "c0233f66b18e3374dfbbb8c8078a41f6571a0809d3eb14dd9d3c332265cfde7b"
+        },
+        {
+          "path": "INT-04-A/textures/modular_industrial_pipes_01_group02_nor_gl_1k.jpg",
+          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_industrial_pipes_01/modular_industrial_pipes_01_group02_nor_gl_1k.jpg",
+          "size_bytes": 725187,
+          "sha256": "84a43ca11a4f1ac84f7fc8336a4e9b7b333d30c13e540f3ff42e662dc6f91b53"
+        },
+        {
+          "path": "INT-04-A/modular_industrial_pipes_01.bin",
+          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/modular_industrial_pipes_01/modular_industrial_pipes_01.bin",
+          "size_bytes": 515160,
+          "sha256": "2e11e1a7dabd56b1e158364f48b0b388bf316fcab61a01274740db75dbafa448"
+        },
+        {
+          "path": "INT-04-A/textures/modular_industrial_pipes_01_group01_nor_gl_1k.jpg",
+          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_industrial_pipes_01/modular_industrial_pipes_01_group01_nor_gl_1k.jpg",
+          "size_bytes": 674568,
+          "sha256": "ed4728fde567efe420e3a6e1bdc4238b26c2782218737c7e2de88eeca1e91fb2"
+        },
+        {
+          "path": "INT-04-A/textures/modular_industrial_pipes_01_group01_arm_1k.jpg",
+          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_industrial_pipes_01/modular_industrial_pipes_01_group01_arm_1k.jpg",
+          "size_bytes": 860825,
+          "sha256": "7fff7d4604491eeb7531ad5f7520517015c72ec7316d1e865d62f23f976dfed6"
+        },
+        {
+          "path": "INT-04-A/textures/modular_industrial_pipes_01_group02_diff_1k.jpg",
+          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_industrial_pipes_01/modular_industrial_pipes_01_group02_diff_1k.jpg",
+          "size_bytes": 580676,
+          "sha256": "ef8a75c402a8871903dcaa147b023d57c640d0de4c7a8acdfdee822861656a92"
+        }
+      ]
+    },
+    {
+      "id": "INT-04-B",
+      "name": "Modular Electric Cables",
+      "publisher": "Poly Haven",
+      "source_url": "https://polyhaven.com/a/modular_electric_cables",
+      "license": "CC0-1.0",
+      "texture_resolution": "1K",
+      "triangles": 42078,
+      "objects": [
+        "cable_straight_medium",
+        "cable_straight_short",
+        "cable_mount",
+        "cable_end",
+        "cable_straight_long",
+        "cable_scurve_1",
+        "cable_scurve_4",
+        "cable_turn_long",
+        "cable_turn_short",
+        "cable_corner_towards",
+        "cable_10cm",
+        "cable_5cm",
+        "cable_2cm",
+        "cable_scurve_2",
+        "cable_scurve_3",
+        "cable_bridge_2",
+        "cable_bridge_3",
+        "cable_bridge_1",
+        "cable_corner_away",
+        "cable_3way_junction",
+        "cable_double",
+        "cable_double_10cm",
+        "cable_double_alt_long",
+        "cable_double_alt_short",
+        "cable_double_alt_turn",
+        "cable_double_end",
+        "cable_double_junction",
+        "cable_double_mount",
+        "cable_double_scurve",
+        "cable_double_turn_long",
+        "cable_double_turn_short",
+        "cable_double_uturn",
+        "cable_to_double_1",
+        "cable_to_double_2",
+        "cable_to_double_3",
+        "cable_to_double_4",
+        "cable_box_3way",
+        "cable_box_4way",
+        "cable_box_double",
+        "cable_box_double_to_single",
+        "cable_box_double_to_single_2",
+        "cable_box_turn",
+        "cable_lightswitch",
+        "cable_lightswitch_2",
+        "cable_lightswitch_double",
+        "cable_plug_4x",
+        "cable_plug_covered",
+        "cable_plug_covered_2",
+        "cable_switch"
+      ],
+      "materials": 2,
+      "textures": 6,
+      "rigged": false,
+      "animations": 0,
+      "extensions": [],
+      "files": [
+        {
+          "path": "INT-04-B/modular_electric_cables_1k.gltf",
+          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/modular_electric_cables/modular_electric_cables_1k.gltf",
+          "size_bytes": 82607,
+          "sha256": "f9292a9eff5bea32dde06356633da84615c508c9c0ee0246fc96c301cfd71fe8"
+        },
+        {
+          "path": "INT-04-B/textures/modular_electric_cables_nor_gl_1k.jpg",
+          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_electric_cables/modular_electric_cables_nor_gl_1k.jpg",
+          "size_bytes": 848440,
+          "sha256": "c32eeb9c064afc0265f38b7f133f41bebee559e416d7064d441098c4821c7dcd"
+        },
+        {
+          "path": "INT-04-B/textures/modular_electric_cables_diff_1k.jpg",
+          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_electric_cables/modular_electric_cables_diff_1k.jpg",
+          "size_bytes": 474284,
+          "sha256": "181c8811d6f3d3f5a0ea02497cd6c375868c558aedf70a8221f301d323430c1a"
+        },
+        {
+          "path": "INT-04-B/textures/modular_electric_cables_arm_1k.jpg",
+          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_electric_cables/modular_electric_cables_arm_1k.jpg",
+          "size_bytes": 797169,
+          "sha256": "d8d48ae3499f575be301fe0b9ae91d4e0316a51c1e1234e186e0e0e9409f1a32"
+        },
+        {
+          "path": "INT-04-B/textures/modular_electric_cables_boxes_nor_gl_1k.jpg",
+          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_electric_cables/modular_electric_cables_boxes_nor_gl_1k.jpg",
+          "size_bytes": 749676,
+          "sha256": "5e3d896e8bceaa8d843b30941c8d6f50779d4fbde534080dd3837f499471af5a"
+        },
+        {
+          "path": "INT-04-B/textures/modular_electric_cables_boxes_diff_1k.jpg",
+          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_electric_cables/modular_electric_cables_boxes_diff_1k.jpg",
+          "size_bytes": 646895,
+          "sha256": "7dba8bfdd0a9c46294b5ec4930b4420b102a817469bf002d24136f8c3310c519"
+        },
+        {
+          "path": "INT-04-B/textures/modular_electric_cables_boxes_arm_1k.jpg",
+          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_electric_cables/modular_electric_cables_boxes_arm_1k.jpg",
+          "size_bytes": 856332,
+          "sha256": "3e1e8f5e854cdae94c5f5eee57241e4679c4198aa95d800873ca2cab87bd6bcc"
+        },
+        {
+          "path": "INT-04-B/modular_electric_cables.bin",
+          "download_url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/modular_electric_cables/modular_electric_cables.bin",
+          "size_bytes": 1563316,
+          "sha256": "3990f8b60c244ecfc64f80b1242d2a0fef0a3e39288c9ba9fd31becad4734d8a"
+        }
+      ]
+    },
+    {
+      "id": "OXYGEN-01-A",
+      "name": "Sci-Fi Oxygen Tank",
+      "publisher": "mint.gg",
+      "source_url": "https://mint.gg/free-3d-models/sci-fi-oxygen-tank",
+      "license": "CC0-1.0",
+      "triangles": 18768,
+      "objects": [
+        "Mesh"
+      ],
+      "materials": 1,
+      "textures": 3,
+      "rigged": false,
+      "animations": 0,
+      "extensions": [],
+      "files": [
+        {
+          "path": "OXYGEN-01-A/sci-fi-oxygen-tank.glb",
+          "download_url": "https://mint.gg/free-3d-models/download/sci-fi-oxygen-tank.glb",
+          "size_bytes": 1999184,
+          "sha256": "2d585941602af6003dc8e65c4adcd66d476e41fdbdfeb682d3fef855c581a0a7"
+        }
+      ]
+    },
+    {
+      "id": "RECYCLE-01-E",
+      "name": "Sci-Fi Portal Gate",
+      "publisher": "mint.gg",
+      "source_url": "https://mint.gg/free-3d-models/sci-fi-portal-gate",
+      "license": "CC0-1.0",
+      "triangles": 19514,
+      "objects": [
+        "Mesh"
+      ],
+      "materials": 1,
+      "textures": 3,
+      "rigged": false,
+      "animations": 0,
+      "extensions": [],
+      "files": [
+        {
+          "path": "RECYCLE-01-E/sci-fi-portal-gate.glb",
+          "download_url": "https://mint.gg/free-3d-models/download/sci-fi-portal-gate.glb",
+          "size_bytes": 2071708,
+          "sha256": "8ad1141c756ebf215d8d29cbc9c994e5dc0517117a8017a4f406cec5c94adee5"
+        }
+      ]
+    }
+  ]
+}
