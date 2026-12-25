@@ -1,0 +1,11 @@
+Model Information:
+* title:	Spacecraft Control Terminal Console Red
+* source:	https://sketchfab.com/3d-models/spacecraft-control-terminal-console-red-dd4adacf376f472aa19b8f5d2966bfcf
+* author:	AutisFon (https://sketchfab.com/dominikfonta)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Spacecraft Control Terminal Console Red" (https://sketchfab.com/3d-models/spacecraft-control-terminal-console-red-dd4adacf376f472aa19b8f5d2966bfcf) by AutisFon (https://sketchfab.com/dominikfonta) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

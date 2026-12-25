@@ -913,10 +913,7 @@
           "size_bytes": 1615048
         }
       ]
-    }
-  ],
-  "schema_version": 2,
-  "pending_models": [
+    },
     {
       "id": "INTERIOR-01-B",
       "approval_id": "INTERIOR-01",
@@ -925,18 +922,37 @@
       "source_url": "https://sketchfab.com/3d-models/sci-fi-corridor-f3d033a8f3ad4888acc8c0a16878cf85",
       "license": "CC-BY-4.0",
       "license_url": "https://creativecommons.org/licenses/by/4.0/",
-      "path": null,
-      "sha256": null,
-      "size_bytes": null,
-      "triangles": 22279,
-      "rigged": null,
+      "path": "INTERIOR-01-B/sci-fi-corridor.glb",
+      "sha256": "6a0011a7d30b951c4f9c672768f9865274d595f57788e6100c1e104bed850555",
+      "size_bytes": 22980904,
+      "triangles": 22208,
+      "rigged": false,
+      "joints": 0,
       "has_animations": false,
       "animations": 0,
       "name": "Sci-fi Corridor",
-      "status": "link_only",
-      "triangle_count_method": "Sketchfab public metadata; source file unavailable",
-      "reason": "Официальный API возвращает 401 без входа в Sketchfab.",
-      "download_instruction": "Войти в Sketchfab, нажать Download 3D Model, выбрать glTF или GLB, при наличии выбора текстур выбрать 2K или ниже."
+      "publisher": "Sketchfab",
+      "materials": 24,
+      "textures": 43,
+      "extensions": [],
+      "status": "in_git",
+      "format": "glb",
+      "package_size_bytes": 22981612,
+      "max_texture_dimension": 1024,
+      "triangle_count_method": "glTF mesh instances, counted from accessors; not imported in Blender or Unity",
+      "modifications": "Файлы, которые Sketchfab отдаёт для скачивания, без изменений.",
+      "files": [
+        {
+          "path": "INTERIOR-01-B/sci-fi-corridor.glb",
+          "sha256": "6a0011a7d30b951c4f9c672768f9865274d595f57788e6100c1e104bed850555",
+          "size_bytes": 22980904
+        },
+        {
+          "path": "INTERIOR-01-B/license.txt",
+          "sha256": "de25af6b8563d08a030f8aee5cfc796ec243db416e3bcc82937721c0fbbdb51c",
+          "size_bytes": 708
+        }
+      ]
     },
     {
       "id": "AIRLOCK-01-B",
@@ -946,18 +962,37 @@
       "source_url": "https://sketchfab.com/3d-models/free-airlock-door-58729c7672ae4e01a6103617c2f4f55e",
       "license": "CC-BY-4.0",
       "license_url": "https://creativecommons.org/licenses/by/4.0/",
-      "path": null,
-      "sha256": null,
-      "size_bytes": null,
+      "path": "AIRLOCK-01-B/free-airlock-door.glb",
+      "sha256": "26a197539023e9ee882e60b47c8e80343803138f7fc1594b524df3f4d5425729",
+      "size_bytes": 4744652,
       "triangles": 4440,
-      "rigged": null,
+      "rigged": false,
+      "joints": 0,
       "has_animations": true,
       "animations": 1,
       "name": "Free Airlock Door",
-      "status": "link_only",
-      "triangle_count_method": "Sketchfab public metadata; source file unavailable",
-      "reason": "Официальный API возвращает 401 без входа в Sketchfab.",
-      "download_instruction": "Войти в Sketchfab, нажать Download 3D Model, выбрать glTF или GLB, при наличии выбора текстур выбрать 2K или ниже."
+      "publisher": "Sketchfab",
+      "materials": 2,
+      "textures": 8,
+      "extensions": [],
+      "status": "in_git",
+      "format": "glb",
+      "package_size_bytes": 4745380,
+      "max_texture_dimension": 1024,
+      "triangle_count_method": "glTF mesh instances, counted from accessors; not imported in Blender or Unity",
+      "modifications": "Файлы, которые Sketchfab отдаёт для скачивания, без изменений.",
+      "files": [
+        {
+          "path": "AIRLOCK-01-B/free-airlock-door.glb",
+          "sha256": "26a197539023e9ee882e60b47c8e80343803138f7fc1594b524df3f4d5425729",
+          "size_bytes": 4744652
+        },
+        {
+          "path": "AIRLOCK-01-B/license.txt",
+          "sha256": "66346d7a8e1838162801be2d9d347647bcab97773ee1d73547c170cf0b685261",
+          "size_bytes": 728
+        }
+      ]
     },
     {
       "id": "RECYCLE-01-A",
@@ -967,60 +1002,352 @@
       "source_url": "https://sketchfab.com/3d-models/sci-fi-portal-gateway-58d2570e88c642bba8ef92f3175391cf",
       "license": "CC-BY-4.0",
       "license_url": "https://creativecommons.org/licenses/by/4.0/",
-      "path": null,
-      "sha256": null,
-      "size_bytes": null,
+      "path": "RECYCLE-01-A/sci-fi-portal-gateway.glb",
+      "sha256": "b58b5a221ec3a013a6aeafe6ad5637e7afa38bd72b5520dfdb02590d58d0a3d9",
+      "size_bytes": 9387752,
       "triangles": 7312,
-      "rigged": null,
+      "rigged": false,
+      "joints": 0,
       "has_animations": false,
       "animations": 0,
       "name": "Sci-Fi Portal Gateway",
-      "status": "link_only",
-      "triangle_count_method": "Sketchfab public metadata; source file unavailable",
-      "reason": "Официальный API возвращает 401 без входа в Sketchfab.",
-      "download_instruction": "Войти в Sketchfab, нажать Download 3D Model, выбрать glTF или GLB, при наличии выбора текстур выбрать 2K или ниже."
+      "publisher": "Sketchfab",
+      "materials": 3,
+      "textures": 9,
+      "extensions": [],
+      "status": "in_git",
+      "format": "glb",
+      "package_size_bytes": 9388452,
+      "max_texture_dimension": 1024,
+      "triangle_count_method": "glTF mesh instances, counted from accessors; not imported in Blender or Unity",
+      "modifications": "Файлы, которые Sketchfab отдаёт для скачивания, без изменений.",
+      "files": [
+        {
+          "path": "RECYCLE-01-A/sci-fi-portal-gateway.glb",
+          "sha256": "b58b5a221ec3a013a6aeafe6ad5637e7afa38bd72b5520dfdb02590d58d0a3d9",
+          "size_bytes": 9387752
+        },
+        {
+          "path": "RECYCLE-01-A/license.txt",
+          "sha256": "e5db55a81249b5d2c258c5f7f313742bbe37f02a042911293539afae2d781ad5",
+          "size_bytes": 700
+        }
+      ]
     },
     {
       "id": "RECYCLE-01-B",
       "approval_id": "RECYCLE-01",
       "variant": "B",
-      "author": "Samuel F. Angrick-Johanns (Oneironauticus)",
+      "author": "Samuel Francis Johnson (Oneironauticus)",
       "source_url": "https://sketchfab.com/3d-models/sci-fi-portal-asset-6a991ae1eb75407d8a4848e1aecc4b14",
       "license": "CC-BY-4.0",
       "license_url": "https://creativecommons.org/licenses/by/4.0/",
-      "path": null,
-      "sha256": null,
-      "size_bytes": null,
-      "triangles": 2504,
-      "rigged": null,
+      "path": "RECYCLE-01-B/sci-fi-portal-asset.glb",
+      "sha256": "9414dc7524fb68177f98de924f823bc2dc85e1c8b91c286bd70e3edb4c90fa90",
+      "size_bytes": 6453980,
+      "triangles": 2489,
+      "rigged": false,
+      "joints": 0,
       "has_animations": true,
       "animations": 1,
       "name": "Sci-Fi portal - Asset",
-      "status": "link_only",
-      "triangle_count_method": "Sketchfab public metadata; source file unavailable",
-      "reason": "Официальный API возвращает 401 без входа в Sketchfab.",
-      "download_instruction": "Войти в Sketchfab, нажать Download 3D Model, выбрать glTF или GLB, при наличии выбора текстур выбрать 2K или ниже."
+      "publisher": "Sketchfab",
+      "materials": 2,
+      "textures": 9,
+      "extensions": [
+        "KHR_materials_specular",
+        "KHR_materials_emissive_strength"
+      ],
+      "status": "in_git",
+      "format": "glb",
+      "package_size_bytes": 6454754,
+      "max_texture_dimension": 1024,
+      "triangle_count_method": "glTF mesh instances, counted from accessors; not imported in Blender or Unity",
+      "modifications": "Файлы, которые Sketchfab отдаёт для скачивания, без изменений.",
+      "files": [
+        {
+          "path": "RECYCLE-01-B/sci-fi-portal-asset.glb",
+          "sha256": "9414dc7524fb68177f98de924f823bc2dc85e1c8b91c286bd70e3edb4c90fa90",
+          "size_bytes": 6453980
+        },
+        {
+          "path": "RECYCLE-01-B/license.txt",
+          "sha256": "aacb1d4b12f5daa879b0f02fd7ab70060d161b4089d5688048795ffaec70d851",
+          "size_bytes": 774
+        }
+      ]
     },
     {
       "id": "RECYCLE-01-C",
       "approval_id": "RECYCLE-01",
       "variant": "C",
-      "author": "rivetech",
+      "author": "Harri Snellman",
       "source_url": "https://sketchfab.com/3d-models/sci-fi-space-station-rotor-nexus-bed59d60b4c24c528737e3a505e124c5",
       "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "path": "RECYCLE-01-C/sci-fi-space-station-rotor-nexus.glb",
+      "sha256": "aa864e2f90212e525d44ea6d0763e0f5a6a5d96b964a14571178306b053e606e",
+      "size_bytes": 6709264,
+      "triangles": 21182,
+      "rigged": false,
+      "joints": 0,
+      "has_animations": false,
+      "animations": 0,
+      "name": "Sci-Fi Space Station: Rotor Nexus",
+      "publisher": "Sketchfab",
+      "materials": 2,
+      "textures": 8,
+      "extensions": [
+        "KHR_materials_emissive_strength"
+      ],
+      "status": "in_git",
+      "format": "glb",
+      "package_size_bytes": 6710026,
+      "max_texture_dimension": 1024,
+      "triangle_count_method": "glTF mesh instances, counted from accessors; not imported in Blender or Unity",
+      "modifications": "Файлы, которые Sketchfab отдаёт для скачивания, без изменений.",
+      "files": [
+        {
+          "path": "RECYCLE-01-C/sci-fi-space-station-rotor-nexus.glb",
+          "sha256": "aa864e2f90212e525d44ea6d0763e0f5a6a5d96b964a14571178306b053e606e",
+          "size_bytes": 6709264
+        },
+        {
+          "path": "RECYCLE-01-C/license.txt",
+          "sha256": "abc55174e40bbea40f020221b8b3f8274793e6de34bcf84d9377b7727b144e54",
+          "size_bytes": 762
+        }
+      ]
+    },
+    {
+      "id": "DRONE-01-B",
+      "approval_id": "DRONE-01",
+      "variant": "B",
+      "author": "Willy Decarpentrie",
+      "source_url": "https://sketchfab.com/3d-models/mech-drone-8d06874aac5246c59edb4adbe3606e0e",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "path": "DRONE-01-B/mech-drone.glb",
+      "sha256": "fffa6aca21ee92efb709efe5a6452ae70421576b984bd3770d93e5a096e089d5",
+      "size_bytes": 4787904,
+      "triangles": 9251,
+      "rigged": true,
+      "joints": 14,
+      "has_animations": true,
+      "animations": 1,
+      "name": "Mech Drone",
+      "publisher": "Sketchfab",
+      "materials": 2,
+      "textures": 7,
+      "extensions": [
+        "KHR_materials_pbrSpecularGlossiness"
+      ],
+      "status": "in_git",
+      "format": "glb",
+      "package_size_bytes": 4788582,
+      "max_texture_dimension": 1024,
+      "triangle_count_method": "glTF mesh instances, counted from accessors; not imported in Blender or Unity",
+      "modifications": "Файлы, которые Sketchfab отдаёт для скачивания, без изменений.",
+      "files": [
+        {
+          "path": "DRONE-01-B/mech-drone.glb",
+          "sha256": "fffa6aca21ee92efb709efe5a6452ae70421576b984bd3770d93e5a096e089d5",
+          "size_bytes": 4787904
+        },
+        {
+          "path": "DRONE-01-B/license.txt",
+          "sha256": "2999d9430893499bbe0541b45f01c03468ec2a0b6c56dafed83366d45d705239",
+          "size_bytes": 678
+        }
+      ]
+    },
+    {
+      "id": "STATION-01-A",
+      "approval_id": "STATION-01",
+      "variant": "A",
+      "author": "Inditrion Dradnon",
+      "source_url": "https://sketchfab.com/3d-models/large-wall-mounted-computer-console-298b7d9b68064618a3819d1a8fae4baf",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "path": "STATION-01-A/large-wall-mounted-computer-console.glb",
+      "sha256": "313050d6e0cafff1a915f2ef0feeed6323e16b6f28c7bea195a6595ad2323b42",
+      "size_bytes": 1200920,
+      "triangles": 1092,
+      "rigged": false,
+      "joints": 0,
+      "has_animations": false,
+      "animations": 0,
+      "name": "Large Wall-Mounted Computer Console",
+      "publisher": "Sketchfab",
+      "materials": 4,
+      "textures": 5,
+      "extensions": [
+        "KHR_materials_emissive_strength",
+        "KHR_texture_transform",
+        "KHR_materials_specular"
+      ],
+      "status": "in_git",
+      "format": "glb",
+      "package_size_bytes": 1201696,
+      "max_texture_dimension": 1024,
+      "triangle_count_method": "glTF mesh instances, counted from accessors; not imported in Blender or Unity",
+      "modifications": "Файлы, которые Sketchfab отдаёт для скачивания, без изменений.",
+      "files": [
+        {
+          "path": "STATION-01-A/large-wall-mounted-computer-console.glb",
+          "sha256": "313050d6e0cafff1a915f2ef0feeed6323e16b6f28c7bea195a6595ad2323b42",
+          "size_bytes": 1200920
+        },
+        {
+          "path": "STATION-01-A/license.txt",
+          "sha256": "f30d4f835d651bdc745729ffa96501849ad4fb30b6ac2374aadf1e8e4b124105",
+          "size_bytes": 776
+        }
+      ]
+    },
+    {
+      "id": "STATION-01-C",
+      "approval_id": "STATION-01",
+      "variant": "C",
+      "author": "AutisFon",
+      "source_url": "https://sketchfab.com/3d-models/spacecraft-control-terminal-console-red-dd4adacf376f472aa19b8f5d2966bfcf",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "path": "STATION-01-C/spacecraft-control-terminal-console-red.glb",
+      "sha256": "f12ef04c9d3776bca4036a1672fd7d210ed6a9263e43bb14110760b8cd077f76",
+      "size_bytes": 14454480,
+      "triangles": 51830,
+      "rigged": false,
+      "joints": 0,
+      "has_animations": false,
+      "animations": 0,
+      "name": "Spacecraft Control Terminal Console Red",
+      "publisher": "Sketchfab",
+      "materials": 13,
+      "textures": 44,
+      "extensions": [
+        "KHR_materials_emissive_strength"
+      ],
+      "status": "in_git",
+      "format": "glb",
+      "package_size_bytes": 14455264,
+      "max_texture_dimension": 1024,
+      "triangle_count_method": "glTF mesh instances, counted from accessors; not imported in Blender or Unity",
+      "modifications": "Файлы, которые Sketchfab отдаёт для скачивания, без изменений.",
+      "files": [
+        {
+          "path": "STATION-01-C/spacecraft-control-terminal-console-red.glb",
+          "sha256": "f12ef04c9d3776bca4036a1672fd7d210ed6a9263e43bb14110760b8cd077f76",
+          "size_bytes": 14454480
+        },
+        {
+          "path": "STATION-01-C/license.txt",
+          "sha256": "21561eccbbedc839ec38b2081207b33060df5d9070392e63c3928600a93b89b8",
+          "size_bytes": 784
+        }
+      ]
+    },
+    {
+      "id": "DEBRIS-01-A",
+      "approval_id": "DEBRIS-01",
+      "variant": "A",
+      "author": "SebastianSosnowski",
+      "source_url": "https://sketchfab.com/3d-models/spaceships-junk-yard-asset-part1-c962c07f89c34e2a9d6714b3d408b878",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "path": "DEBRIS-01-A/spaceships-junk-yard-asset-part1.glb",
+      "sha256": "6b2c997e34d9ea1615b6d7c5a4c3d3d188f9ab53d879dfa42ac2df60d4b22a5e",
+      "size_bytes": 5984716,
+      "triangles": 31348,
+      "rigged": false,
+      "joints": 0,
+      "has_animations": false,
+      "animations": 0,
+      "name": "SpaceShips Junk Yard  ASSET (part1)",
+      "publisher": "Sketchfab",
+      "materials": 2,
+      "textures": 4,
+      "extensions": [],
+      "status": "in_git",
+      "format": "glb",
+      "package_size_bytes": 5985510,
+      "max_texture_dimension": 1024,
+      "triangle_count_method": "glTF mesh instances, counted from accessors; not imported in Blender or Unity",
+      "modifications": "Файлы, которые Sketchfab отдаёт для скачивания, без изменений.",
+      "files": [
+        {
+          "path": "DEBRIS-01-A/spaceships-junk-yard-asset-part1.glb",
+          "sha256": "6b2c997e34d9ea1615b6d7c5a4c3d3d188f9ab53d879dfa42ac2df60d4b22a5e",
+          "size_bytes": 5984716
+        },
+        {
+          "path": "DEBRIS-01-A/license.txt",
+          "sha256": "ef4335e9681cc0b56da2c06f543fc0a7e0fbf9e653669f46cf2a4a348c460d55",
+          "size_bytes": 794
+        }
+      ]
+    },
+    {
+      "id": "DEBRIS-01-B",
+      "approval_id": "DEBRIS-01",
+      "variant": "B",
+      "author": "SebastianSosnowski",
+      "source_url": "https://sketchfab.com/3d-models/spaceships-junk-yard-asset-part2-f8fc1c20073448ccb4803335703c9129",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "path": "DEBRIS-01-B/spaceships-junk-yard-asset-part2.glb",
+      "sha256": "fd64f4377a670c61bc46df39afe4b3327dea0e8d66abf9f5cc4644a13cb09c67",
+      "size_bytes": 7549768,
+      "triangles": 53734,
+      "rigged": false,
+      "joints": 0,
+      "has_animations": false,
+      "animations": 0,
+      "name": "SpaceShips Junk Yard ASSET (part2)",
+      "publisher": "Sketchfab",
+      "materials": 2,
+      "textures": 4,
+      "extensions": [],
+      "status": "in_git",
+      "format": "glb",
+      "package_size_bytes": 7550560,
+      "max_texture_dimension": 1024,
+      "triangle_count_method": "glTF mesh instances, counted from accessors; not imported in Blender or Unity",
+      "modifications": "Файлы, которые Sketchfab отдаёт для скачивания, без изменений.",
+      "files": [
+        {
+          "path": "DEBRIS-01-B/spaceships-junk-yard-asset-part2.glb",
+          "sha256": "fd64f4377a670c61bc46df39afe4b3327dea0e8d66abf9f5cc4644a13cb09c67",
+          "size_bytes": 7549768
+        },
+        {
+          "path": "DEBRIS-01-B/license.txt",
+          "sha256": "7dd240f5797d5c848c886ab21944f4788c1379b2e80298770f3a804e90851a93",
+          "size_bytes": 792
+        }
+      ]
+    }
+  ],
+  "schema_version": 2,
+  "pending_models": [
+    {
+      "id": "HANDS-02",
+      "approval_id": "HANDS-02",
+      "variant": null,
+      "name": "Hand With Gloves",
+      "author": "JUST",
+      "source_url": "https://sketchfab.com/3d-models/hand-with-gloves-5a6a434b8ec943ffacc581358781eecb",
+      "license": "CC-BY-4.0 (заявлена, под сомнением)",
       "license_url": "https://creativecommons.org/licenses/by/4.0/",
       "path": null,
       "sha256": null,
       "size_bytes": null,
-      "triangles": 21182,
-      "rigged": null,
+      "triangles": 20536,
+      "rigged": true,
       "has_animations": false,
       "animations": 0,
-      "name": "Sci-Fi Space Station: Rotor Nexus",
-      "status": "link_only",
-      "triangle_count_method": "Sketchfab public metadata; source file unavailable",
-      "reason": "Официальный API возвращает 401 без входа в Sketchfab.",
-      "download_instruction": "Войти в Sketchfab, нажать Download 3D Model, выбрать glTF или GLB, при наличии выбора текстур выбрать 2K или ниже."
+      "status": "license_doubt",
+      "reason": "Не добавлена: имена материалов glove_hardknuckle и sleeve_st6_generalist совпадают с ресурсами Counter-Strike: Global Offensive (Valve). Право автора страницы выдавать CC BY под сомнением. Ждёт решения владельца."
     },
     {
       "id": "GRAVITON-01-B",
@@ -1059,132 +1386,6 @@
       "name": "Фазовая сеть",
       "status": "not_found",
       "reason": "В карточке выбран вариант сборки на основе корпуса лебёдки V1. Отдельный исходник полной утверждённой модели не найден."
-    },
-    {
-      "id": "DRONE-01-B",
-      "approval_id": "DRONE-01",
-      "variant": "B",
-      "author": "Willy Decarpentrie",
-      "source_url": "https://sketchfab.com/3d-models/mech-drone-8d06874aac5246c59edb4adbe3606e0e",
-      "license": "CC-BY-4.0",
-      "license_url": "https://creativecommons.org/licenses/by/4.0/",
-      "path": null,
-      "sha256": null,
-      "size_bytes": null,
-      "triangles": 9131,
-      "rigged": null,
-      "has_animations": true,
-      "animations": 1,
-      "name": "Mech Drone",
-      "status": "link_only",
-      "triangle_count_method": "Sketchfab public metadata; source file unavailable",
-      "reason": "Официальный API возвращает 401 без входа в Sketchfab.",
-      "download_instruction": "Войти в Sketchfab, нажать Download 3D Model, выбрать glTF или GLB, при наличии выбора текстур выбрать 2K или ниже."
-    },
-    {
-      "id": "DRONE-02-A",
-      "approval_id": "DRONE-02",
-      "variant": "A",
-      "author": "blaice",
-      "source_url": "https://sketchfab.com/3d-models/cargo-spaceship-a53147cc2da943e7ae07f1e0b0a31518",
-      "license": "CC-BY-4.0",
-      "license_url": "https://creativecommons.org/licenses/by/4.0/",
-      "path": null,
-      "sha256": null,
-      "size_bytes": null,
-      "triangles": 183594,
-      "rigged": null,
-      "has_animations": false,
-      "animations": 0,
-      "name": "Cargo Spaceship",
-      "status": "link_only",
-      "triangle_count_method": "Sketchfab public metadata; source file unavailable",
-      "reason": "Официальный API возвращает 401 без входа в Sketchfab.",
-      "download_instruction": "Войти в Sketchfab, нажать Download 3D Model, выбрать glTF или GLB, при наличии выбора текстур выбрать 2K или ниже."
-    },
-    {
-      "id": "STATION-01-A",
-      "approval_id": "STATION-01",
-      "variant": "A",
-      "author": "Inditrion Dradnon",
-      "source_url": "https://sketchfab.com/3d-models/large-wall-mounted-computer-console-298b7d9b68064618a3819d1a8fae4baf",
-      "license": "CC-BY-4.0",
-      "license_url": "https://creativecommons.org/licenses/by/4.0/",
-      "path": null,
-      "sha256": null,
-      "size_bytes": null,
-      "triangles": 1092,
-      "rigged": null,
-      "has_animations": false,
-      "animations": 0,
-      "name": "Large Wall-Mounted Computer Console",
-      "status": "link_only",
-      "triangle_count_method": "Sketchfab public metadata; source file unavailable",
-      "reason": "Официальный API возвращает 401 без входа в Sketchfab.",
-      "download_instruction": "Войти в Sketchfab, нажать Download 3D Model, выбрать glTF или GLB, при наличии выбора текстур выбрать 2K или ниже."
-    },
-    {
-      "id": "STATION-01-C",
-      "approval_id": "STATION-01",
-      "variant": "C",
-      "author": "DOM",
-      "source_url": "https://sketchfab.com/3d-models/spacecraft-control-terminal-console-red-dd4adacf376f472aa19b8f5d2966bfcf",
-      "license": "CC-BY-4.0",
-      "license_url": "https://creativecommons.org/licenses/by/4.0/",
-      "path": null,
-      "sha256": null,
-      "size_bytes": null,
-      "triangles": 51911,
-      "rigged": null,
-      "has_animations": false,
-      "animations": 0,
-      "name": "Spacecraft Control Terminal Console Red",
-      "status": "link_only",
-      "triangle_count_method": "Sketchfab public metadata; source file unavailable",
-      "reason": "Официальный API возвращает 401 без входа в Sketchfab.",
-      "download_instruction": "Войти в Sketchfab, нажать Download 3D Model, выбрать glTF или GLB, при наличии выбора текстур выбрать 2K или ниже."
-    },
-    {
-      "id": "DEBRIS-01-A",
-      "approval_id": "DEBRIS-01",
-      "variant": "A",
-      "author": "SebastianSosnowski",
-      "source_url": "https://sketchfab.com/3d-models/spaceships-junk-yard-asset-part1-c962c07f89c34e2a9d6714b3d408b878",
-      "license": "CC-BY-4.0",
-      "license_url": "https://creativecommons.org/licenses/by/4.0/",
-      "path": null,
-      "sha256": null,
-      "size_bytes": null,
-      "triangles": 31348,
-      "rigged": null,
-      "has_animations": false,
-      "animations": 0,
-      "name": "SpaceShips Junk Yard  ASSET (part1)",
-      "status": "link_only",
-      "triangle_count_method": "Sketchfab public metadata; source file unavailable",
-      "reason": "Официальный API возвращает 401 без входа в Sketchfab.",
-      "download_instruction": "Войти в Sketchfab, нажать Download 3D Model, выбрать glTF или GLB, при наличии выбора текстур выбрать 2K или ниже."
-    },
-    {
-      "id": "DEBRIS-01-B",
-      "approval_id": "DEBRIS-01",
-      "variant": "B",
-      "author": "SebastianSosnowski",
-      "source_url": "https://sketchfab.com/3d-models/spaceships-junk-yard-asset-part2-f8fc1c20073448ccb4803335703c9129",
-      "license": "CC-BY-4.0",
-      "license_url": "https://creativecommons.org/licenses/by/4.0/",
-      "path": null,
-      "sha256": null,
-      "size_bytes": null,
-      "triangles": 53734,
-      "rigged": null,
-      "has_animations": false,
-      "animations": 0,
-      "name": "SpaceShips Junk Yard ASSET (part2)",
-      "status": "link_only",
-      "triangle_count_method": "Sketchfab public metadata; source file unavailable",
-      "reason": "Официальный API возвращает 401 без входа в Sketchfab.",
-      "download_instruction": "Войти в Sketchfab, нажать Download 3D Model, выбрать glTF или GLB, при наличии выбора текстур выбрать 2K или ниже."
     },
     {
       "id": "RARE-02-B",
@@ -1230,7 +1431,7 @@
       "id": "QUANTUM-01-A",
       "approval_id": "QUANTUM-01",
       "variant": "A",
-      "author": null,
+      "author": "Atelier Moss",
       "source_url": null,
       "license": null,
       "license_url": null,
@@ -1243,7 +1444,7 @@
       "animations": null,
       "name": "Sci-Fi Energy Portal Gun",
       "status": "not_found",
-      "reason": "Карточка подтверждает название и Meshy, но точный UID не установлен. Ссылка из запроса ведёт к модели Atelier Moss с таким названием. Совпадение с утверждённым вариантом не подтверждено. Файлы Meshy исключены по правилам задачи.",
+      "reason": "Владелец подтвердил модель Atelier Moss на Meshy 25.12.2026 и пришлёт файл. Лицензия не подтверждена.",
       "unverified_candidate_url": "https://www.meshy.ai/posts/sci-fi-energy-portal-gun-01a259a6-239f-72e8-a265-de6553930b46"
     }
   ],

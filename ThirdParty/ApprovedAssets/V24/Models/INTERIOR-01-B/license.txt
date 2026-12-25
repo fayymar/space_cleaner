@@ -1,0 +1,11 @@
+Model Information:
+* title:	Sci-fi Corridor
+* source:	https://sketchfab.com/3d-models/sci-fi-corridor-f3d033a8f3ad4888acc8c0a16878cf85
+* author:	Eliu_Villanueva (https://sketchfab.com/Eliu_Villanueva)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Sci-fi Corridor" (https://sketchfab.com/3d-models/sci-fi-corridor-f3d033a8f3ad4888acc8c0a16878cf85) by Eliu_Villanueva (https://sketchfab.com/Eliu_Villanueva) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
