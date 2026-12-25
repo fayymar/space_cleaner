@@ -1348,7 +1348,28 @@
       "animations": null,
       "name": "Гравитон",
       "status": "not_found",
-      "reason": "В карточке выбран вариант сборки на основе корпуса измельчителя V1. Отдельный исходник полной утверждённой модели не найден."
+      "reason": "Частично восстановлено текстовое описание после выбора B. Оригинальная карточка, отдельный файл модели и лицензированные исходники новых деталей не найдены.",
+      "base_model": {
+        "repo_path": "Assets/SpaceCleaner/Art/Models/Tools/Tool_Shredder.fbx",
+        "preview_url": "https://github.com/fayymar/space_cleaner/blob/88a44933babc9c4863aa40569a6fdea5d3523ae9/docs/art/renders/Tool_Shredder_Hero.jpg",
+        "license_status": "CC0 или CC BY не подтверждена"
+      },
+      "recovered_description": {
+        "state": "partial_text_original_image_not_found",
+        "pieces": [
+          "Гравитационное сопло",
+          "Усиленный энергоблок"
+        ],
+        "design_notes": [
+          "Укрупнённый корпус измельчителя V1",
+          "Две рабочие рукоятки в итоговой сборке. Происхождение рукояток не уточнено.",
+          "Широкая область притяжения"
+        ],
+        "removals": null,
+        "placement_and_scale": null,
+        "materials_and_emission": null,
+        "effect_origin": null
+      }
     },
     {
       "id": "PHASE-01-B",
@@ -1367,7 +1388,31 @@
       "animations": null,
       "name": "Фазовая сеть",
       "status": "not_found",
-      "reason": "В карточке выбран вариант сборки на основе корпуса лебёдки V1. Отдельный исходник полной утверждённой модели не найден."
+      "reason": "Частично восстановлено текстовое описание после выбора B. Оригинальная карточка, отдельный файл модели и лицензированные исходники новых деталей не найдены.",
+      "base_model": {
+        "repo_path": "Assets/SpaceCleaner/Art/Models/Tools/Tool_Winch.fbx",
+        "preview_url": "https://github.com/fayymar/space_cleaner/blob/88a44933babc9c4863aa40569a6fdea5d3523ae9/docs/art/renders/Tool_Winch_Hero.jpg",
+        "license_status": "CC0 или CC BY не подтверждена"
+      },
+      "recovered_description": {
+        "state": "partial_text_original_image_not_found",
+        "pieces": [
+          "Энергетический реактор вместо барабана",
+          "Раскрывающиеся излучатели фазового поля вместо гарпуна"
+        ],
+        "design_notes": [
+          "Корпус лебёдки V1",
+          "Промышленная стилистика",
+          "Объёмная энергетическая сеть"
+        ],
+        "removals": [
+          "Барабан лебёдки",
+          "Гарпун"
+        ],
+        "placement_and_scale": null,
+        "materials_and_emission": null,
+        "effect_origin": null
+      }
     },
     {
       "id": "RARE-02-B",
