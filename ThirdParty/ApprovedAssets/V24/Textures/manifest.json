@@ -1,0 +1,291 @@
+{
+  "license": "CC0-1.0",
+  "resolution": "1K",
+  "materials": [
+    {
+      "id": "FLOOR-01-B",
+      "name": "Metal Plate",
+      "publisher": "Poly Haven",
+      "source_url": "https://polyhaven.com/a/metal_plate",
+      "maps": [
+        {
+          "map": "AO",
+          "path": "FLOOR-01-B/AO.jpg",
+          "source_file": "metal_plate_ao_1k.jpg",
+          "download_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/metal_plate/metal_plate_ao_1k.jpg",
+          "sha256": "715f90d663af5366ff7839369161b6ad42786aed5f3fc1409ba20fa635aaeacd",
+          "git_blob_sha": "a00c932e44fffcc2817b5398a7c35d9e2c1b0d1b",
+          "size_bytes": 565996,
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "map": "BaseColor",
+          "path": "FLOOR-01-B/BaseColor.jpg",
+          "source_file": "metal_plate_diff_1k.jpg",
+          "download_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/metal_plate/metal_plate_diff_1k.jpg",
+          "sha256": "c6b6739eac2c75ccc898e753d7833df24eafbdb9aa92fb6eabfb92abd1a680a5",
+          "git_blob_sha": "dfad91f7d3f1ab24739f2cba390d9c8e2479a530",
+          "size_bytes": 692234,
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "map": "Height",
+          "path": "FLOOR-01-B/Height.jpg",
+          "source_file": "metal_plate_disp_1k.jpg",
+          "download_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/metal_plate/metal_plate_disp_1k.jpg",
+          "sha256": "8f5fc87e847016525f46f607044604e3bae1b69eb7d6ac801f739a1ebcb78f80",
+          "git_blob_sha": "0a36b6c099cd959f9526a7f9c6580ac5810b980d",
+          "size_bytes": 377563,
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "map": "Metallic",
+          "path": "FLOOR-01-B/Metallic.jpg",
+          "source_file": "metal_plate_metal_1k.jpg",
+          "download_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/metal_plate/metal_plate_metal_1k.jpg",
+          "sha256": "ad13cd09b12dd7b14efd3796f17d9be969644497620d9351cb7cafb450979b19",
+          "git_blob_sha": "acd8b78a9b2f2cb5c41d756f0d0fe55ef8783c3e",
+          "size_bytes": 884738,
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "map": "NormalGL",
+          "path": "FLOOR-01-B/NormalGL.png",
+          "source_file": "metal_plate_nor_gl_1k.png",
+          "download_url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/metal_plate/metal_plate_nor_gl_1k.png",
+          "sha256": "d858021ebc0a2a01ec13e574bc47ed58795e129904cda2868b3fb2dfd02d6741",
+          "git_blob_sha": "7add66dd22c105a88a2d52c47593b2d0dca22954",
+          "size_bytes": 5359071,
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "map": "Roughness",
+          "path": "FLOOR-01-B/Roughness.jpg",
+          "source_file": "metal_plate_rough_1k.jpg",
+          "download_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/metal_plate/metal_plate_rough_1k.jpg",
+          "sha256": "756308485ce742a52831453c296452f48cf0adead7d85adfffd34c08dce23ec1",
+          "git_blob_sha": "2f70df7a69d29e8d5658f82175331969290037be",
+          "size_bytes": 775206,
+          "width": 1024,
+          "height": 1024
+        }
+      ]
+    },
+    {
+      "id": "WALL-01-A",
+      "name": "Metal Plates 001",
+      "publisher": "ambientCG",
+      "source_url": "https://ambientcg.com/view?id=MetalPlates001",
+      "maps": [
+        {
+          "map": "BaseColor",
+          "path": "WALL-01-A/BaseColor.png",
+          "source_file": "MetalPlates001_1K-PNG_Color.png",
+          "download_url": "https://ambientcg.com/get?file=MetalPlates001_1K-PNG.zip",
+          "sha256": "59aaf2c7beebbea9e30fb12b41331ca51edd8b7f078d85b6ab2e740264de4943",
+          "git_blob_sha": "e5a5fdbea43fbe783aa60d3539b03ef02ac98180",
+          "size_bytes": 601919,
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "map": "Height",
+          "path": "WALL-01-A/Height.png",
+          "source_file": "MetalPlates001_1K-PNG_Displacement.png",
+          "download_url": "https://ambientcg.com/get?file=MetalPlates001_1K-PNG.zip",
+          "sha256": "4d7eb64626820a5475c048aec9144c4f99f5635c3e9e226d672b6ed43f0baa1b",
+          "git_blob_sha": "94765a06fdccd4ffb14933f703e1edbb2787c9de",
+          "size_bytes": 1504853,
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "map": "Metallic",
+          "path": "WALL-01-A/Metallic.png",
+          "source_file": "MetalPlates001_1K-PNG_Metalness.png",
+          "download_url": "https://ambientcg.com/get?file=MetalPlates001_1K-PNG.zip",
+          "sha256": "dd3ecf4b3f9ce083b107b06c6c95dfa7bb54be6273b294156ea7c32388d8e376",
+          "git_blob_sha": "4552b9c0e049be8c334b2331316e3486d488071c",
+          "size_bytes": 339581,
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "map": "NormalGL",
+          "path": "WALL-01-A/NormalGL.png",
+          "source_file": "MetalPlates001_1K-PNG_NormalGL.png",
+          "download_url": "https://ambientcg.com/get?file=MetalPlates001_1K-PNG.zip",
+          "sha256": "f6d17e59ada004220d2b7847a2b2b6e89a7b838dc7f475ad5b62bc81e84416c8",
+          "git_blob_sha": "93ae5ae2254f855e84bd3618cfcaa0d66d88d857",
+          "size_bytes": 4514744,
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "map": "Roughness",
+          "path": "WALL-01-A/Roughness.png",
+          "source_file": "MetalPlates001_1K-PNG_Roughness.png",
+          "download_url": "https://ambientcg.com/get?file=MetalPlates001_1K-PNG.zip",
+          "sha256": "1d0fa849aa7f04b334e5e2519add485a417c65361ef45edddcd5b41578370908",
+          "git_blob_sha": "cbcc66613c3e9a8f6ac52cf372fe76eb1314c0b0",
+          "size_bytes": 438177,
+          "width": 1024,
+          "height": 1024
+        }
+      ]
+    },
+    {
+      "id": "CEILING-01-A",
+      "name": "Metal Plates 015 B",
+      "publisher": "ambientCG",
+      "source_url": "https://ambientcg.com/view?id=MetalPlates015B",
+      "maps": [
+        {
+          "map": "AO",
+          "path": "CEILING-01-A/AO.png",
+          "source_file": "MetalPlates015B_1K-PNG_AmbientOcclusion.png",
+          "download_url": "https://ambientcg.com/get?file=MetalPlates015B_1K-PNG.zip",
+          "sha256": "423002254165a26d5827e26ed7216fff8c85eabad67e7275bb51cbd578c8d0a7",
+          "git_blob_sha": "d30483955d1153976f2e1b918a83f8abe4db4b6b",
+          "size_bytes": 233134,
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "map": "BaseColor",
+          "path": "CEILING-01-A/BaseColor.png",
+          "source_file": "MetalPlates015B_1K-PNG_Color.png",
+          "download_url": "https://ambientcg.com/get?file=MetalPlates015B_1K-PNG.zip",
+          "sha256": "646af795b98f4d0dbbff80eb5de1eca5064176827c2743b36b3907d3922df4fb",
+          "git_blob_sha": "196feb7e08c383f12b7082a432c112f54783f9f7",
+          "size_bytes": 893840,
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "map": "Height",
+          "path": "CEILING-01-A/Height.png",
+          "source_file": "MetalPlates015B_1K-PNG_Displacement.png",
+          "download_url": "https://ambientcg.com/get?file=MetalPlates015B_1K-PNG.zip",
+          "sha256": "b0842621a7ce906e3ae133de89ec55073e48cb1a7f91f83ab251c15b6f9af1a1",
+          "git_blob_sha": "374a31b294ede10b74ce32f9c3e33fab1dc694e6",
+          "size_bytes": 1164154,
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "map": "Metallic",
+          "path": "CEILING-01-A/Metallic.png",
+          "source_file": "MetalPlates015B_1K-PNG_Metalness.png",
+          "download_url": "https://ambientcg.com/get?file=MetalPlates015B_1K-PNG.zip",
+          "sha256": "0356ebcd6f438bb3407c7d52d40f5c3b7830bc6b8866b8d1e31e8eb1d3dc2736",
+          "git_blob_sha": "b91ded008266e81c5b1a428f532b6c5390284534",
+          "size_bytes": 242263,
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "map": "NormalGL",
+          "path": "CEILING-01-A/NormalGL.png",
+          "source_file": "MetalPlates015B_1K-PNG_NormalGL.png",
+          "download_url": "https://ambientcg.com/get?file=MetalPlates015B_1K-PNG.zip",
+          "sha256": "9f7572b0c7d468d8a1e3c947a1873c6b7299a909ee521b2c07d1c9d6f6544613",
+          "git_blob_sha": "25af6ed6201be98d723bfb04167f75453686fce5",
+          "size_bytes": 3880372,
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "map": "Roughness",
+          "path": "CEILING-01-A/Roughness.png",
+          "source_file": "MetalPlates015B_1K-PNG_Roughness.png",
+          "download_url": "https://ambientcg.com/get?file=MetalPlates015B_1K-PNG.zip",
+          "sha256": "2dd9c5d434cbe69171fbbe126802cba56faf53d2be93f6791a564167a5ad1a1c",
+          "git_blob_sha": "668b7eb79318702b84f8dc0b24c4e7104a29a594",
+          "size_bytes": 452615,
+          "width": 1024,
+          "height": 1024
+        }
+      ]
+    },
+    {
+      "id": "CEILING-01-C",
+      "name": "Hexagonal Black Perforated Metal Grille Mesh",
+      "publisher": "TextureCan",
+      "source_url": "https://www.texturecan.com/details/609/",
+      "maps": [
+        {
+          "map": "AO",
+          "path": "CEILING-01-C/AO.jpg",
+          "source_file": "metal_0076_ao_1k.jpg",
+          "download_url": "https://www.texturecan.com/downloads/metal_0076/metal_0076_1k_5PVlif.zip",
+          "sha256": "f29d523b6b5ba7880b4f1b8a05865bc9897b6412b5e3d37b440ae7c2adf73a9a",
+          "git_blob_sha": "a87c22a4a5a1d4db66c9352cdeb0249183888639",
+          "size_bytes": 357269,
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "map": "BaseColor",
+          "path": "CEILING-01-C/BaseColor.jpg",
+          "source_file": "metal_0076_color_1k.jpg",
+          "download_url": "https://www.texturecan.com/downloads/metal_0076/metal_0076_1k_5PVlif.zip",
+          "sha256": "7481b95debed258998758456966a5d4eaa067d9e7cf3fc1642628d96a1765146",
+          "git_blob_sha": "f0bbdca5eeda7324706aa241b825c665b5eb9484",
+          "size_bytes": 246150,
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "map": "Height",
+          "path": "CEILING-01-C/Height.png",
+          "source_file": "metal_0076_height_1k.png",
+          "download_url": "https://www.texturecan.com/downloads/metal_0076/metal_0076_1k_5PVlif.zip",
+          "sha256": "d68b18c8eddcc1e94aa8fc1dfd7530e39e3c3eb518bc2272819ddec92eed0991",
+          "git_blob_sha": "4f5ab3e56aeb7426a5ef7f47a0caaba57e33fb05",
+          "size_bytes": 372608,
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "map": "Metallic",
+          "path": "CEILING-01-C/Metallic.jpg",
+          "source_file": "metal_0076_metallic_1k.jpg",
+          "download_url": "https://www.texturecan.com/downloads/metal_0076/metal_0076_1k_5PVlif.zip",
+          "sha256": "dc855f7e0a5da088d7378fbc3c124ce0731e4993b6252154bf5d6d0eefdf1d25",
+          "git_blob_sha": "8333a7134de766717d086d20c4117520ed8d06fe",
+          "size_bytes": 5218,
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "map": "NormalGL",
+          "path": "CEILING-01-C/NormalGL.png",
+          "source_file": "metal_0076_normal_opengl_1k.png",
+          "download_url": "https://www.texturecan.com/downloads/metal_0076/metal_0076_1k_5PVlif.zip",
+          "sha256": "3dde164c16a699674c2b75ce6bae22f6b3c298c22cb2c614314e0d4aa2fed19d",
+          "git_blob_sha": "d226e6b4205d2c1b18fed7db372816b897c49e64",
+          "size_bytes": 1797270,
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "map": "Roughness",
+          "path": "CEILING-01-C/Roughness.jpg",
+          "source_file": "metal_0076_roughness_1k.jpg",
+          "download_url": "https://www.texturecan.com/downloads/metal_0076/metal_0076_1k_5PVlif.zip",
+          "sha256": "353a5368c573616edd18c2ae5263c6f00aff6cf47ec4ee475c5378ae411965f0",
+          "git_blob_sha": "68d17fef128cf1510b97f4571f782d23807a7197",
+          "size_bytes": 442681,
+          "width": 1024,
+          "height": 1024
+        }
+      ]
+    }
+  ]
+}
