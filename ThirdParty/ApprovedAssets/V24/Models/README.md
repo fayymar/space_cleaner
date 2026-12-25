@@ -1,6 +1,6 @@
 # SPACE CLEANER V2.4 — утверждённые 3D-модели
 
-Готов 21 комплект. HANDS-01-A в игре не используется: 25.12.2026 владелец выбрал перчатки скафандра V1. Точные пути, лицензии, авторы, SHA-256, размеры, треугольники и данные о риге и анимациях указаны в [manifest.json](manifest.json). Пути в `models` отсчитываются от этой папки. Для glTF переносить файл вместе с его `.bin` и папкой `textures/`.
+Готовы 22 комплекта. HANDS-01-A в игре не используется: 25.12.2026 владелец выбрал перчатки скафандра V1. Точные пути, лицензии, авторы, SHA-256, размеры, треугольники и данные о риге и анимациях указаны в [manifest.json](manifest.json). Пути в `models` отсчитываются от этой папки. Для glTF переносить файл вместе с его `.bin` и папкой `textures/`.
 
 | ID | Модель | Автор | Лицензия | Треугольники |
 |---|---|---|---|---:|
@@ -10,6 +10,7 @@
 | INT-04-A | [Modular Industrial Pipes 01](INT-04-A/modular_industrial_pipes_01_1k.gltf) | Jorge Camacho | [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 12340 |
 | INT-04-B | [Modular Electric Cables](INT-04-B/modular_electric_cables_1k.gltf) | Kuutti Siitonen | [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 42078 |
 | RECYCLE-01-E | [Sci-Fi Portal Gate](RECYCLE-01-E/sci-fi-portal-gate.glb) | Mint | [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 19514 |
+| QUANTUM-01-A | [Sci-Fi Energy Blaster Pistol](QUANTUM-01-A/sci-fi-energy-blaster-pistol.glb) | Mint | [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 19958 |
 | HANDS-01-A | [Space Glove](HANDS-01-A/space-glove.glb) | vinish.dev | [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/) | 5556 |
 | EQUIPMENT-01-A | [Sci-Fi Shipping Crate](EQUIPMENT-01-A/shipping_crate.glb) | David W CG | [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/) | 5012 |
 | RARE-01-A | [Sci-Fi Cargo Crate](RARE-01-A/sci-fi-cargo-crate.glb) | Mint | [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 19016 |
@@ -55,4 +56,3 @@
 | PHASE-01-B | — | В карточке выбран вариант сборки на основе корпуса лебёдки V1. Отдельный исходник полной утверждённой модели не найден. |
 | RARE-02-B | [DataBlock](https://github.com/fayymar/space_cleaner/blob/9ffec77758ab73c0ad8c185219f709c89cab1f34/Assets/SpaceCleaner/Art/Models/Components/Component_DataBlock.fbx) | Этот утверждённый V1 FBX уже хранится в Git. Дубликат в пакете не создан. Отдельная лицензия CC0 или CC BY на исходник не подтверждена. |
 | RARE-03-B | [Quantum Module](https://github.com/fayymar/space_cleaner/blob/9ffec77758ab73c0ad8c185219f709c89cab1f34/Assets/SpaceCleaner/Art/Models/Components/Component_QuantumModule.fbx) | Этот утверждённый V1 FBX уже хранится в Git. Дубликат в пакете не создан. Отдельная лицензия CC0 или CC BY на исходник не подтверждена. |
-| QUANTUM-01-A | Meshy, Sci-Fi Energy Portal Gun, Atelier Moss | Модель подтверждена владельцем, файл он пришлёт. Лицензия не подтверждена. |

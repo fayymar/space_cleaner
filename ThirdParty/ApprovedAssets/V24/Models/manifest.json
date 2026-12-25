@@ -1327,6 +1327,66 @@
           "size_bytes": 792
         }
       ]
+    },
+    {
+      "id": "QUANTUM-01-A",
+      "approval_id": "QUANTUM-01",
+      "variant": "A",
+      "author": "Mint",
+      "source_url": "https://mint.gg/free-3d-models/sci-fi-energy-blaster-pistol",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "path": "QUANTUM-01-A/sci-fi-energy-blaster-pistol.glb",
+      "sha256": "94eb7ceb6f3e6eda9e6807842bd521ca3a7876122ffa5cb3d16d53d0c42aa2af",
+      "size_bytes": 1678488,
+      "triangles": 19958,
+      "rigged": false,
+      "has_animations": false,
+      "animations": 0,
+      "name": "Sci-Fi Energy Blaster Pistol",
+      "publisher": "mint.gg",
+      "objects": [
+        "Mesh"
+      ],
+      "materials": 1,
+      "textures": 3,
+      "extensions": [],
+      "files": [
+        {
+          "path": "QUANTUM-01-A/sci-fi-energy-blaster-pistol.glb",
+          "download_url": "https://mint.gg/free-3d-models/download/sci-fi-energy-blaster-pistol.glb",
+          "size_bytes": 1678488,
+          "sha256": "94eb7ceb6f3e6eda9e6807842bd521ca3a7876122ffa5cb3d16d53d0c42aa2af"
+        }
+      ],
+      "status": "in_git",
+      "download_url": "https://mint.gg/free-3d-models/download/sci-fi-energy-blaster-pistol.glb",
+      "format": "glb",
+      "package_size_bytes": 1678488,
+      "max_texture_dimension": 2048,
+      "texture_images": [
+        {
+          "index": 0,
+          "width": 2048,
+          "height": 2048,
+          "format": "JPEG"
+        },
+        {
+          "index": 1,
+          "width": 2048,
+          "height": 2048,
+          "format": "JPEG"
+        },
+        {
+          "index": 2,
+          "width": 2048,
+          "height": 2048,
+          "format": "JPEG"
+        }
+      ],
+      "triangle_count_method": "glTF index accessors, not imported in Blender or Unity",
+      "modifications": "Авторские файлы, без изменений.",
+      "note": "Выбор владельца 25.12.2026 вместо Sci-Fi Energy Portal Gun (Atelier Moss, Meshy): скачивание той модели требует платной подписки."
     }
   ],
   "schema_version": 2,
@@ -1453,26 +1513,6 @@
       "status": "link_only",
       "existing_repo_path": "Assets/SpaceCleaner/Art/Models/Components/Component_QuantumModule.fbx",
       "reason": "Этот утверждённый V1 FBX уже хранится в Git. Дубликат в пакете не создан. Отдельная лицензия CC0 или CC BY на исходник не подтверждена."
-    },
-    {
-      "id": "QUANTUM-01-A",
-      "approval_id": "QUANTUM-01",
-      "variant": "A",
-      "author": "Atelier Moss",
-      "source_url": null,
-      "license": null,
-      "license_url": null,
-      "path": null,
-      "sha256": null,
-      "size_bytes": null,
-      "triangles": null,
-      "rigged": null,
-      "has_animations": null,
-      "animations": null,
-      "name": "Sci-Fi Energy Portal Gun",
-      "status": "not_found",
-      "reason": "Владелец подтвердил модель Atelier Moss на Meshy 25.12.2026 и пришлёт файл. Лицензия не подтверждена.",
-      "unverified_candidate_url": "https://www.meshy.ai/posts/sci-fi-energy-portal-gun-01a259a6-239f-72e8-a265-de6553930b46"
     }
   ],
   "validation": {
