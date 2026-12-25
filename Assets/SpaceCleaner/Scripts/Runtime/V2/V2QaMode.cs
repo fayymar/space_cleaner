@@ -104,6 +104,21 @@ namespace SpaceCleaner.Gameplay.V2
                    || p.StartsWith(real + "/", StringComparison.OrdinalIgnoreCase);
         }
 
+        /// <summary>V2.4: <c>-sc-v2-import &lt;folder&gt;</c> puts COPIES of saves into the fresh QA profile (never read from the real profile itself).</summary>
+        private static void Import(string profile)
+        {
+            string from = Value("-sc-v2-import");
+            if (from == null || IsInsideRealProfile(from) || !Directory.Exists(from))
+            {
+                return;
+            }
+
+            foreach (string file in Directory.GetFiles(from, "space_cleaner_v2_*.sav"))
+            {
+                File.WriteAllBytes(Path.Combine(profile, Path.GetFileName(file)), File.ReadAllBytes(file)); // drops a read-only flag
+            }
+        }
+
         private static void Parse()
         {
             string dir = Value(Flag);
@@ -142,6 +157,7 @@ namespace SpaceCleaner.Gameplay.V2
                 Directory.CreateDirectory(profile); // always new: no old QA save is reused and nothing is deleted
                 _root = full;
                 Profile = profile;
+                Import(profile);
                 Enabled = true;
                 V2Root.SaveDirectoryOverride = profile;
                 V2Root.SkipTitle = true;

@@ -153,6 +153,39 @@ namespace SpaceCleaner.Gameplay.V2
                 });
             }
 
+            // V2.4: the ship's inside and the shop opened from the hall every two seconds; then the relay on the largest group it can send
+            var hall = new List<float>();
+            yield return Phase(root, 1, "hall", 15f, hall, t => Pose(root, V2WorldBuilder.SpawnLocal + new Vector3(0f, 0.6f, 6f * Mathf.Sin(t * 0.4f)), t * 24f, 0f));
+            var shop = new List<float>();
+            bool open = false;
+            float toggle = 1f;
+            yield return Phase(root, 1, "shop_entry", 20f, shop, t =>
+            {
+                Pose(root, V2WorldBuilder.SpawnLocal + new Vector3(0f, 0.6f, 4f), 0f, 0f);
+                if (t >= toggle)
+                {
+                    toggle += 1f;
+                    open = !open;
+                    root.SetShopOpen(open);
+                }
+            });
+            root.SetShopOpen(false);
+            root.SelectTool(Core.V2.V2Tool.Relay);
+            var relay = new List<float>();
+            int shots = 0, sent = 0, largest = 0;
+            yield return Phase(root, 1, "relay", 60f, relay, t =>
+            {
+                Orbit(root, t, 55f);
+                if (root.CooldownLeft(Core.V2.V2Tool.Relay) <= 0f)
+                {
+                    int n = root.FireRelay();
+                    shots += n > 0 ? 1 : 0;
+                    sent += n;
+                    largest = Mathf.Max(largest, n);
+                }
+            });
+            info.AppendLine("relay shots=" + shots + " sent=" + sent + " largest=" + largest);
+
             // one instant delivery of 5 000 pieces (worst single frame of the instant furnace)
             var batch = new List<int>();
             for (int id = 0; id < g.Ledger.OriginalCount && batch.Count < 5000; id++)
