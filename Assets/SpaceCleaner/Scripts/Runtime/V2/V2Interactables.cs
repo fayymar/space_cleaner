@@ -26,7 +26,16 @@ namespace SpaceCleaner.Gameplay.V2
         /// <summary>FX-01 A: particles of one burst at most, however large the batch.</summary>
         public const int MaxBurst = 40;
 
-        private static readonly Color MouthBlue = new Color(0.35f, 1.6f, 3f);
+        /// <summary>FX-01 A: the approved blue of the mouth, linear HDR.</summary>
+        public static readonly Color MouthBlue = new Color(0.35f, 1.6f, 3f);
+        private const float RestLevel = 0.2f, PeakLevel = 0.65f;
+        private static readonly int MouthColorId = Shader.PropertyToID("_BaseColor");
+
+        /// <summary>
+        /// The mouth's own unlit material. It used to share V1's orange incinerator material (Lit): its orange base colour showed
+        /// in any light, and the build has no plain Lit variant with emission, so the blue pulse was never drawn.
+        /// </summary>
+        public static Material CreateMouthMaterial() => RuntimeMaterials.CreateUnlit("V2_RecyclerMouth", (MouthBlue * RestLevel).gamma);
         private float _flash;
         private bool _highlighted;
 
@@ -89,8 +98,9 @@ namespace SpaceCleaner.Gameplay.V2
             {
                 _mpb ??= new MaterialPropertyBlock();
                 mouth.GetPropertyBlock(_mpb);
-                float k = busy ? 1f + 0.25f * Mathf.Sin(Time.time * 9f) + _flash : (_highlighted ? 0.9f + 0.3f * Mathf.Sin(Time.unscaledTime * 5f) : 0.2f);
-                _mpb.SetColor("_EmissionColor", MouthBlue * k);
+                // capped: brighter than this and the tonemapping burns the approved blue out to white
+                float k = busy ? Mathf.Min(PeakLevel, 0.4f + 0.08f * Mathf.Sin(Time.time * 9f) + 0.15f * _flash) : (_highlighted ? 0.34f + 0.1f * Mathf.Sin(Time.unscaledTime * 5f) : RestLevel);
+                _mpb.SetVector(MouthColorId, MouthBlue * k); // a vector: linear HDR values, no sRGB conversion
                 mouth.SetPropertyBlock(_mpb);
             }
         }

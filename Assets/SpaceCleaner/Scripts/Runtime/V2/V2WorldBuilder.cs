@@ -136,7 +136,7 @@ namespace SpaceCleaner.Gameplay.V2
             // Flush against the hull's bow face beside the airlock tube, the intake facing the field.
             var body = PrototypeWorldBuilder.Box("Body", f, assets.HullDark, Vector3.zero, new Vector3(4f, 4f, 3.2f));
             PrototypeWorldBuilder.Decor("Collar", f, assets.ShipHull, new Vector3(0f, 0f, -1.65f), new Vector3(3.3f, 3.3f, 0.2f));
-            var mouth = PrototypeWorldBuilder.Decor("Mouth", f, assets.Incinerator, new Vector3(0f, 0f, -1.77f), new Vector3(2.3f, 2.3f, 0.05f));
+            var mouth = PrototypeWorldBuilder.Decor("Mouth", f, V2FurnaceIntake.CreateMouthMaterial(), new Vector3(0f, 0f, -1.77f), new Vector3(2.3f, 2.3f, 0.05f));
             PrototypeWorldBuilder.Decor("Sign", f, assets.Beacon, new Vector3(0f, 2.3f, -1.5f), new Vector3(3f, 0.25f, 0.06f));
             for (int side = -1; side <= 1; side += 2)
             {
