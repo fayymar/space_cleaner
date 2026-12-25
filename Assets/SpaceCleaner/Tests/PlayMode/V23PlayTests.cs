@@ -59,15 +59,16 @@ namespace SpaceCleaner.Tests.PlayMode
                 Assert.IsFalse(_root.FieldView.IsLit(rare), "a rare find is never tinted like ordinary debris");
             }
 
-            // the electromagnet in hand: only metal objects stay highlighted
-            Grant("magnet");
-            _root.SelectTool(V2Tool.Magnet);
+            // the net with its power upgrade in hand: medium objects join, large ones stay unmarked
+            Grant("net");
+            Grant("net_power");
+            _root.SelectTool(V2Tool.Net);
             yield return null;
             yield return null;
             Assert.Greater(hud.ScanFit.Count, 0);
             foreach (int p in hud.ScanFit)
             {
-                Assert.IsTrue(g.Ledger.IsMetal(p), "the magnet never shows non-metal objects as available");
+                Assert.LessOrEqual(g.Ledger.SizeOf(p), V2SizeClass.Medium, "nothing the net cannot take is shown as available");
             }
 
             // the highlight ends with the scan
@@ -84,15 +85,13 @@ namespace SpaceCleaner.Tests.PlayMode
         {
             yield return Build();
             var g = _root.Game;
-            int small = Nearest(id => g.Ledger.SizeOf(id) == V2SizeClass.Small && !g.Ledger.IsMetal(id) && g.Specs[id].Rare == V2Rare.None);
+            int small = Nearest(id => g.Ledger.SizeOf(id) == V2SizeClass.Small && g.Specs[id].Rare == V2Rare.None);
             yield return AimAt(small, 2f);
             Assert.AreEqual(small, _root.AimPiece);
             Assert.IsTrue(_root.FieldView.IsLit(small), "the hands can take it: a soft tint");
-            Grant("magnet");
-            _root.SelectTool(V2Tool.Magnet);
-            yield return null;
-            yield return null;
-            Assert.IsFalse(_root.FieldView.IsLit(small), "not metal: the magnet cannot take it, no tint");
+            int medium = Nearest(id => g.Ledger.SizeOf(id) == V2SizeClass.Medium && g.Specs[id].Rare == V2Rare.None);
+            yield return AimAt(medium, 2f);
+            Assert.IsFalse(_root.FieldView.IsLit(medium), "too big for the hands: no tint");
         }
 
         [UnityTest]
@@ -152,7 +151,7 @@ namespace SpaceCleaner.Tests.PlayMode
         public IEnumerator V22Run_ContinuesWithItsOwnLayout_ItsFileIsNeverWritten_AndNewGameUsesTheLayers()
         {
             // a V2.2 run on disk, exactly as V2.2 wrote it (schema 2003, layout 1, some debris already burned)
-            var old = new V2Game(V2WorldConfig.Default(77UL)) { LayoutVersion = 1 };
+            var old = new V2Game(V2WorldConfig.For(V2WorldConfig.LegacyVersion, 77UL, V2WorldConfig.DefaultRareCount)) { LayoutVersion = 1 };
             var burn = new System.Collections.Generic.List<int>();
             for (int id = 0; id < 30; id++)
             {
@@ -165,16 +164,17 @@ namespace SpaceCleaner.Tests.PlayMode
             old.DeliverAll(burn, 1);
             var data = old.CaptureSave();
             data.SchemaVersion = V2SaveData.Schema2003;
+            data.BalanceVersion = "v2.2.0";
             string v22 = System.IO.Path.Combine(_dir, V2SaveStore.V22FileName);
             System.IO.File.WriteAllBytes(v22, V2SaveCodec.Encode(data));
             byte[] before = System.IO.File.ReadAllBytes(v22);
 
             yield return Build();
-            Assert.IsTrue(_root.ContinuedFromV22, "the V2.2 run continues");
+            Assert.IsTrue(_root.ContinuedFromEarlier, "the V2.2 run continues");
             Assert.AreEqual(1, _root.Game.LayoutVersion, "with its own layout: no debris moves");
             Assert.AreEqual(old.Ledger.BurnedOriginals, _root.Game.Ledger.BurnedOriginals);
             Assert.IsTrue(_root.Save());
-            Assert.IsTrue(System.IO.File.Exists(System.IO.Path.Combine(_dir, V2SaveStore.DefaultFileName)), "saved to the V2.3 profile");
+            Assert.IsTrue(System.IO.File.Exists(System.IO.Path.Combine(_dir, V2SaveStore.DefaultFileName)), "saved to the V2.4 profile");
             CollectionAssert.AreEqual(before, System.IO.File.ReadAllBytes(v22), "the V2.2 file is byte for byte unchanged");
 
             _root.StartFreshRun();

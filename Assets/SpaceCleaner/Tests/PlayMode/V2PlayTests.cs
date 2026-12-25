@@ -206,37 +206,24 @@ namespace SpaceCleaner.Tests.PlayMode
             Assert.AreEqual(V2PieceState.InWorld, _root.Game.Ledger.StateOf(extra));
         }
 
-        // ------------------------------------------------------------------ 8–11, 13: the four tools
+        // ------------------------------------------------------------------ 8–11, 13: the five devices
 
         [UnityTest]
-        public IEnumerator Tools_Magnet_Net_Gravity_Grabber_EachTakesWhatItCan()
+        public IEnumerator Tools_Gravity_Net_Graviton_Phase_Relay_EachTakesWhatItCan()
         {
             yield return Build();
             var g = _root.Game;
             Assert.IsTrue(g.Wallet.TryAdd(50_000_000 * V2Units.CreditCentsPerCredit));
-            foreach (var id in new[] { "backpack", "backpack", "backpack", "magnet", "net", "gravity", "grabber" })
+            foreach (var id in new[] { "backpack", "backpack", "backpack", "gravity", "net", "graviton", "graviton_power", "phase", "relay" })
             {
                 Assert.IsTrue(_root.TryBuy(id), id);
-            }
-
-            // electromagnet: hold, metal only
-            _root.SelectTool(V2Tool.Magnet);
-            int metal = Nearest(id => g.Ledger.IsMetal(id) && g.Ledger.SizeOf(id) == V2SizeClass.Small);
-            yield return AimAt(metal, 5f);
-            _input.Held = new PlayerInputFrame { PrimaryHeld = true };
-            int before = _root.BackpackCount;
-            yield return Until(() => _root.BackpackCount > before, 10f, "the magnet pulling metal");
-            _input.Held = default;
-            foreach (int p in _root.Backpack)
-            {
-                Assert.IsTrue(g.Ledger.IsMetal(p), "the magnet took only metal");
             }
 
             // impulse net: one shot, a group
             _root.SelectTool(V2Tool.Net);
             int netTarget = Nearest(id => g.Ledger.SizeOf(id) == V2SizeClass.Small && g.Ledger.StateOf(id) == V2PieceState.InWorld);
             yield return AimAt(netTarget, 6f);
-            before = _root.BackpackCount;
+            int before = _root.BackpackCount;
             Assert.Greater(_root.FireNet(), 0, "the net caught something");
             yield return Until(() => _root.BackpackCount > before && _root.PullCount == 0, 10f, "the net reeling in");
 
@@ -248,14 +235,36 @@ namespace SpaceCleaner.Tests.PlayMode
             yield return Until(() => _root.GravityCount >= 3, 15f, "the gravity collector filling its container");
             _input.Held = default;
 
-            // industrial grabber: a large object whole
-            _root.SelectTool(V2Tool.Grabber);
-            int large = Nearest(id => g.Ledger.SizeOf(id) == V2SizeClass.Large);
-            yield return AimAt(large, 8f);
-            _input.Press(new PlayerInputFrame { PrimaryPressed = true });
-            yield return Until(() => _root.GrabberCount == 1, 15f, "the grabber taking a large object whole");
-            Assert.AreEqual(V2PieceState.InContainer, g.Ledger.StateOf(large));
+            // Graviton with the power upgrade: also large objects, whole, into its own container
+            _root.SelectTool(V2Tool.Graviton);
+            int large = Nearest(id => g.Ledger.SizeOf(id) == V2SizeClass.Large && g.Ledger.StateOf(id) == V2PieceState.InWorld);
+            yield return AimAt(large, 5f);
+            _input.Held = new PlayerInputFrame { PrimaryHeld = true };
+            yield return Until(() => g.Ledger.StateOf(large) == V2PieceState.InContainer, 30f, "the Graviton taking a large object whole");
+            _input.Held = default;
+            Assert.Greater(_root.GravitonCount, 0);
             Assert.AreEqual(100000, g.Ledger.PieceCount, "whole: no parts were created");
+
+            // phase net: a group, into the backpack
+            _root.SelectTool(V2Tool.Phase);
+            int phaseTarget = Nearest(id => g.Ledger.SizeOf(id) <= V2SizeClass.Medium && g.Ledger.StateOf(id) == V2PieceState.InWorld);
+            yield return AimAt(phaseTarget, 8f);
+            before = _root.BackpackCount;
+            Assert.Greater(_root.FireNet(V2Tool.Phase), 0, "the phase net caught something");
+            yield return Until(() => _root.BackpackCount > before && _root.PullCount == 0, 10f, "the phase net reeling in");
+
+            // quantum relay: straight into the recycler, past the backpack; the second press only finds the recharge
+            _root.SelectTool(V2Tool.Relay);
+            int relayTarget = Nearest(id => g.Ledger.SizeOf(id) == V2SizeClass.Small && g.Ledger.StateOf(id) == V2PieceState.InWorld);
+            yield return AimAt(relayTarget, 8f);
+            before = _root.BackpackCount;
+            int burned = g.Ledger.BurnedOriginals;
+            int sent = _root.FireRelay();
+            Assert.Greater(sent, 0, "the relay sent a group");
+            Assert.AreEqual(burned + sent, g.Ledger.BurnedOriginals);
+            Assert.AreEqual(before, _root.BackpackCount, "not through the backpack");
+            Assert.AreEqual(0, _root.FireRelay(), "recharging");
+            Assert.AreEqual(burned + sent, g.Ledger.BurnedOriginals);
         }
 
         // ------------------------------------------------------------------ 14–17, P1: the furnace interaction
@@ -308,12 +317,12 @@ namespace SpaceCleaner.Tests.PlayMode
         // ------------------------------------------------------------------ 20–22, 25–28: drones
 
         [UnityTest]
-        public IEnumerator Drones_AllThreeTypes_RunTheFullCycle_AndAreDrawn()
+        public IEnumerator Drones_BothTypes_RunTheFullCycle_AndAreDrawn()
         {
             yield return Build();
             var g = _root.Game;
             Assert.IsTrue(g.Wallet.TryAdd(50_000_000 * V2Units.CreditCentsPerCredit));
-            foreach (var id in new[] { "collector_count", "collector_count", "container_count", "transporter_count", "heavy_count", "heavy_power" })
+            foreach (var id in new[] { "collector_count", "collector_count", "container_count", "transporter_count" })
             {
                 Assert.IsTrue(_root.TryBuy(id), id);
             }
@@ -323,12 +332,12 @@ namespace SpaceCleaner.Tests.PlayMode
             _root.Containers.SetMode(c, V2ContainerMode.Anchored);
             Time.timeScale = 20f;
             int burned = g.Ledger.BurnedOriginals;
-            yield return Until(() => _root.Fleet.PiecesDelivered >= 10 && _root.Fleet.Captured[(int)V2DroneKind.Heavy] >= 1, 120f, "collectors and a heavy collector delivering");
+            yield return Until(() => _root.Fleet.PiecesDelivered >= 10 && _root.Fleet.Captured[(int)V2DroneKind.Collector] >= 10, 120f, "collectors delivering");
             Time.timeScale = 1f;
             Assert.Greater(g.Ledger.BurnedOriginals, burned);
             Assert.Greater(_root.AutomatedOriginalsBurned, 0, "counted as automation");
             Assert.AreEqual(0, _root.ManualOriginalsBurned);
-            Assert.AreEqual(100000, g.Ledger.PieceCount, "the heavy collector never cuts");
+            Assert.AreEqual(100000, g.Ledger.PieceCount, "drones never cut");
             int visuals = 0;
             foreach (var tr in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None))
             {
@@ -338,34 +347,22 @@ namespace SpaceCleaner.Tests.PlayMode
                 }
             }
 
-            Assert.AreEqual(4, visuals, "every bought drone is drawn");
+            Assert.AreEqual(3, visuals, "every bought drone is drawn");
         }
 
-        // ------------------------------------------------------------------ 23, 24: buoy (B / E) and container (E)
+        // ------------------------------------------------------------------ 24: container (E)
 
         [UnityTest]
-        public IEnumerator Buoy_PlacedWithB_PullsMetal_EmptiedWithE_ContainerTowedAndAnchoredWithE()
+        public IEnumerator Container_TakesTheBackpack_IsTowedAndAnchoredWithE()
         {
             yield return Build();
             var g = _root.Game;
             Assert.IsTrue(g.Wallet.TryAdd(1_000_000 * V2Units.CreditCentsPerCredit));
-            Assert.IsTrue(_root.TryBuy("buoy_count"));
             Assert.IsTrue(_root.TryBuy("container_count"));
-            var spot = V2Space.FieldOrigin + new Vector3(0f, 0f, -50f);
-            Place(spot, spot + new Vector3(0f, 0f, -10f));
-            yield return null;
-            _input.Press(new PlayerInputFrame { DeployPressed = true });
-            yield return null;
-            yield return null;
-            Assert.AreEqual(0, _root.Buoys.Unplaced, "placed with B");
-            var b = _root.Buoys.Find(1);
-            Time.timeScale = 10f;
-            yield return Until(() => b.Hold.Count >= 3, 60f, "the buoy pulling metal into its hold");
-            Time.timeScale = 1f;
-            Assert.AreEqual(0, g.Ledger.BurnedOriginals, "a buoy never burns by itself");
-            int held = b.Count;
-            Assert.Greater(_root.EmptyBuoy(b), 0, "E at the buoy: its hold goes into the backpack");
-            Assert.Less(b.Count, held);
+            int piece = Nearest(id => g.Ledger.SizeOf(id) == V2SizeClass.Small);
+            yield return AimAt(piece, 2.2f);
+            Assert.IsTrue(_root.HandClick());
+            Assert.AreEqual(1, _root.BackpackCount);
 
             // the container waits parked at the furnace: E tows it, E again anchors it
             var c = _root.Containers.Find(1);

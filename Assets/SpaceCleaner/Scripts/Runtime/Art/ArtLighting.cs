@@ -246,6 +246,7 @@ namespace SpaceCleaner.Gameplay
                 Point("HallWash_R", hall, new Vector3(hw - 0.6f, 1.2f, hl * 0.5f), new Color(1f, 0.62f, 0.32f), 1.2f, 7f);
                 Point("HallAccent_Terminal", hall, new Vector3(0f, 2.2f, hl - 1.4f), Cyan, 1.4f, 5f);
                 Point("HallAccent_Windows", hall, new Vector3(0f, 3f, 1.2f), new Color(0.45f, 0.65f, 1f), 0.8f, 8f);
+                V24HallArt.Light(ship);
             }
 
             var corridor = ship.Find("Corridor");

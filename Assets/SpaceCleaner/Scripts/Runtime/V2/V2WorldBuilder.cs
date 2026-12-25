@@ -63,6 +63,7 @@ namespace SpaceCleaner.Gameplay.V2
 
             ArtDressing.DressShip(shipT);
             V23ShipArt.AdaptInterior(shipT);
+            V24HallArt.Apply(shipT, assets);
             BuildAirlockMarkers(shipT, assets);
             var furnace = BuildFurnace(shipT, assets);
             var hullEntry = ArtDressing.ExternalEntry("ship:exterior");
@@ -88,6 +89,7 @@ namespace SpaceCleaner.Gameplay.V2
             var v2 = systems.AddComponent<V2Root>();
             v2.Setup(assets.Config, player, inputHub, sfx, flashlight, view, furnace, spawn, cutscene);
             PrototypeWorldBuilder.Child("V2Containers", rootT).AddComponent<V2ContainerView>();
+            V24HallScreens.Create(shipT, v2);
             var hud = systems.AddComponent<V2Hud>();
             hud.Setup(v2);
             V2HudCanvas.Create(v2, systems.transform);

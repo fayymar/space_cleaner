@@ -1,0 +1,15 @@
+world_version,category,count,size,metal_share,min_credits,avg_credits,max_credits,min_fuel,max_fuel
+v2.4,SmallDebris,45000,Small,0.5,1,3,5,0.36,0.44
+v2.4,IndustrialScrap,30000,Medium,0.9,5,12,20,0.9,1.1
+v2.4,Electronics,17040,Small,0.4,20,45,80,0.72,0.88
+v2.4,TechModules,6060,Medium,0.7,80,160,300,2.25,2.75
+v2.4,LargeWreckage,1900,Large,0.8,300,1100,3000,28.8,35.2
+
+rare,home,count,bonus_credits
+ValuablesContainer,IndustrialScrap,480,250
+FlightRecorder,Electronics,195,600
+ComputeModule,TechModules,67,2000
+PreciousComponent,Electronics,8,15000
+
+tank_units,overflow_credits_per_unit,fuel_lower_bound_units
+123000,10,123823

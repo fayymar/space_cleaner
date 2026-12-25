@@ -1,5 +1,21 @@
 # Журнал проекта
 
+## 2026-12-25 — V2.4: логика, терминал, HUD, зал (ветка `claude/gameplay-rework-v2`, PR #22)
+
+Подробно — `docs/V24_REPORT.md`; экономика — `docs/V24_ECONOMY.md`; ассеты — `docs/V24_ASSET_REGISTRY.md`. Приёмки нет (`OWNER_ACCEPTED = 0`).
+
+**Сделано:** новая линейка из шести инструментов с квантовым ретранслятором, переработчик с ростом кредитов и топлива, два типа дронов, мир без сверхкрупного класса, терминал с пятью вкладками, настройки, HUD с кольцом перезарядки, перенос сохранений V2.2/V2.3, одобренные текстуры и зал SHOP-01 A.
+
+**Результаты (облако, без Unity):**
+- Core 589/589;
+- модель экономики: 360 прогонов, обычный игрок — 5 ч 28 мин;
+- Runtime, Editor и тесты компилируются с заглушками Input System и URP, 0 ошибок;
+- EditMode, PlayMode, сборка Windows, кадры и FPS **не запускались**.
+
+**Сборка:** для V2.4 её нет. Сцена: `Assets/SpaceCleaner/Generated/Scenes/V2_Game.unity`, перед запуском выполнить `Space Cleaner/V2/Generate V2 scene`.
+
+**Дальше:** запуск в Unity, шаги в разделе 4 отчёта.
+
 ## 2026-12-22 — V2.3 Gameplay Experience & Visual Quality (ветка `claude/gameplay-rework-v2`, PR #22)
 
 Подробно — `docs/V23_FINAL_REPORT.md`; плейтест — `docs/V23_MANUAL_QA.md` (три этапа). Приёмки нет (`OWNER_ACCEPTED = 0`).

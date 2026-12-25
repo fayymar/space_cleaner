@@ -9,7 +9,7 @@ namespace SpaceCleaner.Tests.Core.V2
     /// <summary>
     /// V2.3 (owner decision, docs/V23_DEBRIS_DISTRIBUTION.md): one continuous field around the ship whose size classes come in
     /// layers measured from the edge of the clear zone — small only at the start, then small + medium, then the first large
-    /// objects, huge ones far out. Exactly the same 100,000 IDs, composition and rares as before; only where each ID lies changes.
+    /// objects (V2.4: no huge class). Exactly the same 100,000 IDs, composition and rares as before; only where each ID lies changes.
     /// </summary>
     public sealed class V2LayerTests
     {
@@ -73,13 +73,15 @@ namespace SpaceCleaner.Tests.Core.V2
                 }
             }
 
-            // bigger objects only further out: the first medium after the start, large in the fourth, huge only outside
+            // bigger objects only further out: the first medium after the start, large in the fourth; no huge objects anywhere
             Assert.That(present[0, (int)V2SizeClass.Medium], Is.False);
             Assert.That(present[1, (int)V2SizeClass.Medium], Is.True);
             Assert.That(present[2, (int)V2SizeClass.Large], Is.False);
             Assert.That(present[3, (int)V2SizeClass.Large], Is.True);
-            Assert.That(present[3, (int)V2SizeClass.Huge], Is.False);
-            Assert.That(present[layers.Length - 1, (int)V2SizeClass.Huge], Is.True);
+            for (int l = 0; l < layers.Length; l++)
+            {
+                Assert.That(present[l, (int)V2SizeClass.Huge], Is.False, layers[l].Name);
+            }
         }
 
         [Test]
@@ -164,9 +166,9 @@ namespace SpaceCleaner.Tests.Core.V2
         [Test]
         public void StartLayer_PaysForTheFirstPurchases_AndTheFirstMassTool()
         {
-            // the hands alone, in the start layer alone, must be able to pay for the first upgrades and the magnet with room to spare
+            // the hands alone, in the start layer alone, must be able to pay for the first upgrades and the gravity collector with room to spare
             var catalog = V2ShopCatalog.CreateDefault();
-            long magnet = catalog.Find("magnet").Prices[0];
+            long device = catalog.Find("gravity").Prices[0];
             long cheapest = long.MaxValue;
             foreach (var it in catalog.Items)
             {
@@ -189,8 +191,8 @@ namespace SpaceCleaner.Tests.Core.V2
                 }
 
                 long credits = cents / 100;
-                Assert.That(credits, Is.GreaterThan(3 * (magnet + 4 * cheapest)),
-                    "seed " + seed + ": " + credits + " cr in the start layer vs magnet " + magnet + " + four first upgrades");
+                Assert.That(credits, Is.GreaterThan(3 * (device + 4 * cheapest)),
+                    "seed " + seed + ": " + credits + " cr in the start layer vs the gravity collector " + device + " + four first upgrades");
             }
         }
 
@@ -202,10 +204,12 @@ namespace SpaceCleaner.Tests.Core.V2
                 for (ulong seed = 60; seed < 63; seed++)
                 {
                     var c = V2SimConfig.For(s);
-                    c.MaxHours = 2.5;
+                    // V2.4: the net is the second device; the random buyer reached it after 81-178 minutes in the study, the cheapest-first
+                    // novice after 154-166: later than the plan, but never stuck
+                    c.MaxHours = s == V2SimStrategy.Normal ? 2.5 : 4.0;
                     var r = V2EconomySim.Run(V2ShopCatalog.CreateDefault(), s, seed, c);
                     Assert.That(r.DeadEnd, Is.False, s + " seed " + seed + ": " + r.DeadEndReason);
-                    Assert.That(r.MagnetMinutes, Is.GreaterThan(0), s + " seed " + seed + " never afforded the magnet");
+                    Assert.That(r.GravityMinutes, Is.GreaterThan(0), s + " seed " + seed + " never afforded the gravity collector");
                     Assert.That(r.NetMinutes, Is.GreaterThan(0), s + " seed " + seed + " never afforded the net");
                 }
             }

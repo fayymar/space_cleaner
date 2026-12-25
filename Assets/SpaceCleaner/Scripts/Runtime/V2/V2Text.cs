@@ -48,6 +48,14 @@ namespace SpaceCleaner.Gameplay.V2
             return (bp / 100) + "." + (bp % 100).ToString("00") + "%";
         }
 
+        // ---- the large screen in the hall
+        public static string StationTitle => T("СТАНЦИЯ МОДЕРНИЗАЦИИ", "UPGRADE STATION");
+        public static string StationHint => T("Подойдите к пульту, чтобы открыть терминал", "Step up to the console to open the terminal");
+
+        public static string StationValues(long credits, int done, int total, int fuelPercent) =>
+            T("Кредиты: ", "Credits: ") + N(credits) + "\n" + T("Свалка очищена: ", "Junkyard cleared: ") + Percent(done, total) + "\n"
+            + T("Топливо: ", "Fuel: ") + fuelPercent + "%";
+
         /// <summary>"25 000 / 100 000 — 25.00%"</summary>
         public static string Progress(int done, int total) => N(done) + " / " + N(total) + " — " + Percent(done, total);
 

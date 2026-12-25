@@ -68,6 +68,15 @@ namespace SpaceCleaner.Gameplay
             _applied = false;
         }
 
+        /// <summary>More renderers that are drawn only from inside (parts built after the hull was attached).</summary>
+        public void AddInteriorOnly(IEnumerable<Renderer> more)
+        {
+            var list = new List<Renderer>(_interiorOnly);
+            list.AddRange(more);
+            _interiorOnly = list.ToArray();
+            _applied = false;
+        }
+
         /// <summary>Local-space bounds of all renderers under <paramref name="t"/> (as seen from <paramref name="space"/>).</summary>
         public static Bounds LocalBounds(Transform space, Transform t, float pad)
         {

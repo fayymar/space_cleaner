@@ -40,6 +40,7 @@ namespace SpaceCleaner.EditorTools
             {
                 var genReport = PrototypeSceneGenerator.Generate(new GeneratorOptions());
                 Debug.Log(genReport.ToString());
+                Art.V24InteriorMaterials.Build(); // idempotent: the hall needs them in Resources
 
                 string[] args = Environment.GetCommandLineArgs();
                 string output = ArgValue(args, "-customBuildPath") ?? defaultOutput;

@@ -98,7 +98,7 @@ namespace SpaceCleaner.Tests.Core.V2
         }
 
         [Test]
-        public void Yield_ScalesCredits_NeverFuel()
+        public void Efficiency_ScalesCreditsAndFuel_EachByItsOwnMultiplier()
         {
             var rig = new Rig();
             rig.Stats.CreditYieldBp = 13000;
@@ -107,12 +107,13 @@ namespace SpaceCleaner.Tests.Core.V2
             long f = rig.World[id].BaseFuelMilli;
             rig.Deliver(id);
             Assert.That(rig.Wallet.CreditsCents, Is.EqualTo(V2Units.ApplyBasisPoints(c, 13000)));
-            Assert.That(rig.Tank.TotalProducedMilli, Is.EqualTo(f), "credit yield does not touch fuel");
+            Assert.That(rig.Tank.TotalProducedMilli, Is.EqualTo(f), "the credit multiplier alone does not touch fuel");
 
             int id2 = rig.FindCategory(V2Category.TechModules, 1);
             rig.Stats.CreditYieldBp = 60000;
+            rig.Stats.FuelYieldBp = 15000;
             rig.Deliver(id2);
-            Assert.That(rig.Tank.TotalProducedMilli - f, Is.EqualTo(rig.World[id2].BaseFuelMilli), "fuel is the base fuel at any yield level");
+            Assert.That(rig.Tank.TotalProducedMilli - f, Is.EqualTo(V2Units.ApplyBasisPoints(rig.World[id2].BaseFuelMilli, 15000)), "V2.4: the upgrade makes more fuel");
         }
 
         [Test]

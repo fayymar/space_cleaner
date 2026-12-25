@@ -30,6 +30,7 @@ namespace SpaceCleaner.EditorTools
                 return;
             }
 
+            Art.V24InteriorMaterials.Build();
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var go = new GameObject("V2Boot");
             go.AddComponent<V2Boot>().SetConfig(config);

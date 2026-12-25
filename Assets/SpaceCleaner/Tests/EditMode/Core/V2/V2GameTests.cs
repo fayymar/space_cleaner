@@ -239,7 +239,7 @@ namespace SpaceCleaner.Tests.Core.V2
         }
 
         [Test]
-        public void Save_V21Fields_RoundTrip_ContributionRareBonusAndBuoys()
+        public void Save_V21Fields_RoundTrip_ContributionRareBonusContainersAndRelay()
         {
             var a = new V2Game(V2WorldConfig.Default(26UL));
             int rare = -1;
@@ -258,7 +258,9 @@ namespace SpaceCleaner.Tests.Core.V2
             Assert.That(a.Ledger.CollectedBy(auto), Is.EqualTo(V2Collector.Automation));
             Assert.That(a.Deliver(auto, drone), Is.True);
             Assert.That(a.ManualByHour[0] + a.AutomatedByHour[0], Is.EqualTo(2));
-            a.BuoyPlacements.Add(new[] { 1f, 12.5f, -3f, 4f });
+            a.Advance(100.0);
+            a.RelayReadyAt = a.PlaySeconds + 20.0;
+            a.SelectedTool = (int)V2Tool.Phase;
             a.ContainerPlacements.Add(new[] { 1f, 1f, -40f, 2f, 3f });
             a.PlayerPose = new[] { 1f, 2f, 3f, 90f, -10f };
             a.OxygenSec = 77.5;
@@ -268,8 +270,10 @@ namespace SpaceCleaner.Tests.Core.V2
             Assert.That(b.RareBonusPaidCents, Is.EqualTo(a.RareBonusPaidCents).And.GreaterThan(0));
             Assert.That(b.ManualOriginalsBurned, Is.EqualTo(1));
             Assert.That(b.AutomatedOriginalsBurned, Is.EqualTo(1));
-            Assert.That(b.BuoyPlacements.Count, Is.EqualTo(1));
-            Assert.That(b.BuoyPlacements[0], Is.EqualTo(new[] { 1f, 12.5f, -3f, 4f }));
+            Assert.That(b.RelayReadyAt - b.PlaySeconds, Is.EqualTo(20.0).Within(1e-6), "loading does not refill the relay");
+            Assert.That(b.SelectedTool, Is.EqualTo((int)V2Tool.Phase), "V2.4 tool numbers are not converted again");
+            Assert.That(b.LegacyRefundCents, Is.EqualTo(0));
+            Assert.That(b.JustMigrated, Is.False);
             Assert.That(b.ContainerPlacements[0], Is.EqualTo(new[] { 1f, 1f, -40f, 2f, 3f }));
             Assert.That(b.PlayerPose, Is.EqualTo(new[] { 1f, 2f, 3f, 90f, -10f }));
             Assert.That(b.OxygenSec, Is.EqualTo(77.5));
@@ -288,7 +292,8 @@ namespace SpaceCleaner.Tests.Core.V2
             Assert.That(V2SaveStore.DefaultFileName, Is.Not.EqualTo(V2SaveStore.V21FileName), "V2.2 writes its own profile file");
             Assert.That(V2SaveStore.IsV2FileName(V2SaveStore.DefaultFileName), Is.True);
             Assert.That(V2SaveData.PreviousSchema, Is.EqualTo(2002));
-            Assert.That(V2SaveData.CurrentSchema, Is.EqualTo(2004), "V2.3: + the field layout version");
+            Assert.That(V2SaveData.CurrentSchema, Is.EqualTo(2005), "V2.4: + world version, relay clock and the legacy refund");
+            Assert.That(V2SaveData.IsReadable(2004), Is.True, "V2.3 saves still load");
             Assert.That(V2SaveData.IsReadable(2003), Is.True, "V2.2 saves still load");
             Assert.That(V2SaveData.IsReadable(2002), Is.False, "V2.1 saves are never migrated");
         }
@@ -297,7 +302,7 @@ namespace SpaceCleaner.Tests.Core.V2
         public void Save_V22Schema2003_LoadsWithLayout1_AndKeepsItWhenSavedAgain()
         {
             // a V2.2 run: written exactly as V2.2 wrote it (schema 2003, no layout field)
-            var g = new V2Game(V2WorldConfig.Default(29UL));
+            var g = new V2Game(V2WorldConfig.For(V2WorldConfig.LegacyVersion, 29UL, V2WorldConfig.DefaultRareCount));
             g.LayoutVersion = 1;
             var held = new System.Collections.Generic.List<int>();
             for (int id = 0; id < 40; id++)
@@ -311,6 +316,7 @@ namespace SpaceCleaner.Tests.Core.V2
             g.DeliverAll(held, 1);
             var old = g.CaptureSave();
             old.SchemaVersion = V2SaveData.Schema2003;
+            old.BalanceVersion = "v2.2.0";
             byte[] bytes = V2SaveCodec.Encode(old);
             Assert.That(V2SaveCodec.TryDecode(bytes, out var d, out string err), Is.True, err);
             Assert.That(d.SchemaVersion, Is.EqualTo(2003));
@@ -320,25 +326,28 @@ namespace SpaceCleaner.Tests.Core.V2
             Assert.That(r.LayoutVersion, Is.EqualTo(1), "the remaining debris stays where it was: no silent redistribution");
             Assert.That(r.Ledger.BurnedOriginals, Is.EqualTo(g.Ledger.BurnedOriginals));
 
-            // saved again by V2.3: schema 2004, still layout 1
+            // saved again by V2.4: the current schema, still layout 1 and still the old world
             var again = r.CaptureSave();
             Assert.That(again.SchemaVersion, Is.EqualTo(V2SaveData.CurrentSchema));
             Assert.That(V2SaveCodec.TryDecode(V2SaveCodec.Encode(again), out var d2, out err), Is.True, err);
             Assert.That(d2.LayoutVersion, Is.EqualTo(1));
 
-            // a new V2.3 run uses the layered field
+            Assert.That(V2Game.TryRestore(d2, out err)?.World.IsLegacy, Is.True, err);
+
+            // a new run uses the layered field
             Assert.That(new V2Game(V2WorldConfig.Default(30UL)).LayoutVersion, Is.EqualTo(V2FieldConfig.CurrentLayoutVersion));
         }
 
         [Test]
         public void SaveStore_NeverWritesTheProfilesOfEarlierVersions()
         {
-            Assert.That(V2SaveStore.DefaultFileName, Is.EqualTo("space_cleaner_v2_3_slot0.sav"), "V2.3 writes its own profile");
+            Assert.That(V2SaveStore.DefaultFileName, Is.EqualTo("space_cleaner_v2_4_slot0.sav"), "V2.4 writes its own profile");
             string dir = Path.Combine(Path.GetTempPath(), "sc_v23_profiles_" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(dir);
             try
             {
                 var d = new V2Game(V2WorldConfig.Default(33UL)).CaptureSave();
+                Assert.That(V2SaveStore.TrySave(dir, d, out _, V2SaveStore.V23FileName), Is.False, "the V2.3 run is never overwritten");
                 Assert.That(V2SaveStore.TrySave(dir, d, out _, V2SaveStore.V22FileName), Is.False, "the V2.2 run is never overwritten");
                 Assert.That(V2SaveStore.TrySave(dir, d, out _, V2SaveStore.V21FileName), Is.False, "the V2.1 run is never overwritten");
                 Assert.That(File.Exists(Path.Combine(dir, V2SaveStore.V22FileName)), Is.False);

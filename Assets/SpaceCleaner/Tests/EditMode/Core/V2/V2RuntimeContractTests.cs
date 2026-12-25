@@ -68,7 +68,7 @@ namespace SpaceCleaner.Tests.Core.V2
             int big = -1;
             for (int i = 0; i < g.Specs.Length; i++)
             {
-                if (g.Specs[i].Category == V2Category.HighValueLarge)
+                if (g.Specs[i].Category == V2Category.LargeWreckage)
                 {
                     big = i;
                     break;

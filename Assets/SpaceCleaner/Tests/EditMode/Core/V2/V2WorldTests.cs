@@ -139,7 +139,7 @@ namespace SpaceCleaner.Tests.Core.V2
             foreach (var def in cfg.Categories)
             {
                 double expected = def.Count / 10.0;
-                double tol = def.Count < 1000 ? 0.45 : 0.10;
+                double tol = def.Count < 1000 ? 0.45 : def.Count < 3000 ? 0.30 : 0.10; // about four standard deviations for the 1,900 large objects
                 for (int d = 0; d < 10; d++)
                 {
                     Assert.That(perDecile[d, (int)def.Category], Is.EqualTo(expected).Within(expected * tol), def.Category + " decile " + d);
