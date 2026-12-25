@@ -65,6 +65,7 @@ namespace SpaceCleaner.Gameplay.V2
             V23ShipArt.AdaptInterior(shipT);
             V24HallArt.Apply(shipT, assets);
             BuildAirlockMarkers(shipT, assets);
+            V24AirlockDoor.Create(shipT);
             var furnace = BuildFurnace(shipT, assets);
             var hullEntry = ArtDressing.ExternalEntry("ship:exterior");
             bool v23Hull = hullEntry != null && hullEntry.label != null && hullEntry.label.StartsWith("Ship_Hull_V23", System.StringComparison.Ordinal);
@@ -179,6 +180,8 @@ namespace SpaceCleaner.Gameplay.V2
                     box.center = new Vector3(0f, 0f, 2.4f / Mathf.Max(0.01f, s.z));
                     box.size = new Vector3(4.3f / Mathf.Max(0.01f, s.x), 4f / Mathf.Max(0.01f, s.y), 8f / Mathf.Max(0.01f, s.z));
                 }
+
+                V24Recycler.Create(f, mouth.GetComponent<Renderer>());
             }
             // the processing chamber sits on top of the intake block, the ring frames the glowing mouth
             else if (FitModel(art, "station:recycler", f, new Vector3(0f, 3.4f, 0.6f), 3.8f, Quaternion.identity) != null)

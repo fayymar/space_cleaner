@@ -2019,6 +2019,14 @@ MonoBehaviour:
       - {fileID: -1183158260348480448, guid: 238ea3a691abe1f4280ab8c32f006278, type: 3}
       Hero: {fileID: 2100000, guid: 95b20c02b4b89074aa80b9d669f03002, type: 2}
       Materials: []
+  - Name: Equip_ShippingCrate
+    Role: equip:shipping_crate
+    Variants:
+    - Lods:
+      - {fileID: -4347908140575893478, guid: aa008560407846a418d8e551551e50fb, type: 3}
+      - {fileID: -6700082953564809819, guid: aa008560407846a418d8e551551e50fb, type: 3}
+      Hero: {fileID: 2100000, guid: 647d026202ea0b84ca61a365b1030568, type: 2}
+      Materials: []
   - Name: Tool_QuantumRelay
     Role: tool:quantum_relay
     Variants:
@@ -2026,6 +2034,286 @@ MonoBehaviour:
       - {fileID: 5254409330493658335, guid: b38ae26248df8a8478785252ec38d0f6, type: 3}
       - {fileID: 3528068653085723841, guid: b38ae26248df8a8478785252ec38d0f6, type: 3}
       Hero: {fileID: 2100000, guid: e73eedc2396f24d43864dccd0728f207, type: 2}
+      Materials: []
+  - Name: Rare_CargoCrate
+    Role: component:cargo_crate
+    Variants:
+    - Lods:
+      - {fileID: -1268355308082714616, guid: 57dcb3adb9166d4489f399c385597afd, type: 3}
+      - {fileID: 7194840246510535880, guid: 57dcb3adb9166d4489f399c385597afd, type: 3}
+      - {fileID: -9177264286103493236, guid: 57dcb3adb9166d4489f399c385597afd, type: 3}
+      Hero: {fileID: 2100000, guid: 493f3ca5e1068614398e9d67901739f0, type: 2}
+      Materials: []
+  - Name: Rare_Container
+    Role: component:scifi_container
+    Variants:
+    - Lods:
+      - {fileID: 5266716047697280432, guid: 9a2d9ab3ff3ce774a9889a7bde65bbd6, type: 3}
+      - {fileID: 3997328592570839529, guid: 9a2d9ab3ff3ce774a9889a7bde65bbd6, type: 3}
+      - {fileID: -8599335472153233568, guid: 9a2d9ab3ff3ce774a9889a7bde65bbd6, type: 3}
+      Hero: {fileID: 2100000, guid: 3f5fe723ddc7b4047872d4ab1bfb2309, type: 2}
+      Materials: []
+  - Name: Rare_FlightRecorder
+    Role: component:flight_recorder
+    Variants:
+    - Lods:
+      - {fileID: -825864040614703147, guid: 8815d030fb76d8c47995200e436fc398, type: 3}
+      - {fileID: -216491362598020581, guid: 8815d030fb76d8c47995200e436fc398, type: 3}
+      - {fileID: 65738914295266388, guid: 8815d030fb76d8c47995200e436fc398, type: 3}
+      Hero: {fileID: 2100000, guid: 2b873139174357c41bc5f285eb3f3f09, type: 2}
+      Materials: []
+  - Name: Debris_JunkPanel
+    Role: debrisv:panel:Debris_JunkPanel
+    Variants:
+    - Lods:
+      - {fileID: 5743136228217022169, guid: 678b7d61cfa85c844a7eb2fcb0c04546, type: 3}
+      - {fileID: 5435609448157952525, guid: 678b7d61cfa85c844a7eb2fcb0c04546, type: 3}
+      - {fileID: 8311795867579521269, guid: 678b7d61cfa85c844a7eb2fcb0c04546, type: 3}
+      Hero: {fileID: 2100000, guid: 6128b9ea2056c65468c445db7cbec1f0, type: 2}
+      Materials: []
+    - Lods:
+      - {fileID: 1060122897784976648, guid: 678b7d61cfa85c844a7eb2fcb0c04546, type: 3}
+      - {fileID: 9204758164636302273, guid: 678b7d61cfa85c844a7eb2fcb0c04546, type: 3}
+      - {fileID: -4494151249886265993, guid: 678b7d61cfa85c844a7eb2fcb0c04546, type: 3}
+      Hero: {fileID: 2100000, guid: 6128b9ea2056c65468c445db7cbec1f0, type: 2}
+      Materials: []
+    - Lods:
+      - {fileID: 7971040582703632888, guid: 678b7d61cfa85c844a7eb2fcb0c04546, type: 3}
+      - {fileID: -2238044502531672313, guid: 678b7d61cfa85c844a7eb2fcb0c04546, type: 3}
+      - {fileID: -5679285541525156071, guid: 678b7d61cfa85c844a7eb2fcb0c04546, type: 3}
+      Hero: {fileID: 2100000, guid: 6128b9ea2056c65468c445db7cbec1f0, type: 2}
+      Materials: []
+  - Name: Debris_JunkTank
+    Role: debrisv:tank:Debris_JunkTank
+    Variants:
+    - Lods:
+      - {fileID: 5875622874647221020, guid: 06f48ceb2b9a4ac46b29e491ea157ba4, type: 3}
+      - {fileID: -8776842948777671979, guid: 06f48ceb2b9a4ac46b29e491ea157ba4, type: 3}
+      - {fileID: 8385128135092867870, guid: 06f48ceb2b9a4ac46b29e491ea157ba4, type: 3}
+      Hero: {fileID: 2100000, guid: 6128b9ea2056c65468c445db7cbec1f0, type: 2}
+      Materials: []
+  - Name: Debris_JunkTechbox
+    Role: debrisv:board:Debris_JunkTechbox
+    Variants:
+    - Lods:
+      - {fileID: -720955883834275854, guid: 23e2b1ad826d70b4883e6437678a444b, type: 3}
+      - {fileID: -5923619402075815365, guid: 23e2b1ad826d70b4883e6437678a444b, type: 3}
+      - {fileID: -3242634865548357093, guid: 23e2b1ad826d70b4883e6437678a444b, type: 3}
+      Hero: {fileID: 2100000, guid: 6128b9ea2056c65468c445db7cbec1f0, type: 2}
+      Materials: []
+    - Lods:
+      - {fileID: -198167383687574162, guid: 23e2b1ad826d70b4883e6437678a444b, type: 3}
+      - {fileID: -5197945783561448313, guid: 23e2b1ad826d70b4883e6437678a444b, type: 3}
+      - {fileID: 1147652820720076276, guid: 23e2b1ad826d70b4883e6437678a444b, type: 3}
+      Hero: {fileID: 2100000, guid: 6128b9ea2056c65468c445db7cbec1f0, type: 2}
+      Materials: []
+  - Name: Debris_JunkFrame
+    Role: debrisv:hull_section:Debris_JunkFrame
+    Variants:
+    - Lods:
+      - {fileID: 2841893716143291940, guid: 4055c535b2a6b7b4ba7c661d93654da2, type: 3}
+      - {fileID: -8788557056346682601, guid: 4055c535b2a6b7b4ba7c661d93654da2, type: 3}
+      - {fileID: -2235257773998865133, guid: 4055c535b2a6b7b4ba7c661d93654da2, type: 3}
+      Hero: {fileID: 2100000, guid: 6128b9ea2056c65468c445db7cbec1f0, type: 2}
+      Materials: []
+    - Lods:
+      - {fileID: 285704927820452366, guid: 4055c535b2a6b7b4ba7c661d93654da2, type: 3}
+      - {fileID: -7743382545732809368, guid: 4055c535b2a6b7b4ba7c661d93654da2, type: 3}
+      - {fileID: -8400907304749586707, guid: 4055c535b2a6b7b4ba7c661d93654da2, type: 3}
+      Hero: {fileID: 2100000, guid: 6128b9ea2056c65468c445db7cbec1f0, type: 2}
+      Materials: []
+    - Lods:
+      - {fileID: 2734612718724260376, guid: 4055c535b2a6b7b4ba7c661d93654da2, type: 3}
+      - {fileID: 3822773858793225465, guid: 4055c535b2a6b7b4ba7c661d93654da2, type: 3}
+      - {fileID: -602222079107150743, guid: 4055c535b2a6b7b4ba7c661d93654da2, type: 3}
+      Hero: {fileID: 2100000, guid: 6128b9ea2056c65468c445db7cbec1f0, type: 2}
+      Materials: []
+  - Name: Debris_JunkEngine
+    Role: debrisv:hull_section:Debris_JunkEngine
+    Variants:
+    - Lods:
+      - {fileID: -112141094076872842, guid: e275c02e1a3127e48b475702f4b0194a, type: 3}
+      - {fileID: -770607445898412171, guid: e275c02e1a3127e48b475702f4b0194a, type: 3}
+      - {fileID: -6360099165190550505, guid: e275c02e1a3127e48b475702f4b0194a, type: 3}
+      Hero: {fileID: 2100000, guid: 4cbe500977f45e645b9c39ed8efa666d, type: 2}
+      Materials: []
+    - Lods:
+      - {fileID: -1496628998237071250, guid: e275c02e1a3127e48b475702f4b0194a, type: 3}
+      - {fileID: 1303076965993543281, guid: e275c02e1a3127e48b475702f4b0194a, type: 3}
+      - {fileID: -1311172734877511126, guid: e275c02e1a3127e48b475702f4b0194a, type: 3}
+      Hero: {fileID: 2100000, guid: 4cbe500977f45e645b9c39ed8efa666d, type: 2}
+      Materials: []
+  - Name: Debris_JunkAntenna
+    Role: debrisv:solar_panel:Debris_JunkAntenna
+    Variants:
+    - Lods:
+      - {fileID: -1526609087665346356, guid: ebda317684c11f743baccdd72921175b, type: 3}
+      - {fileID: 8517097657622573380, guid: ebda317684c11f743baccdd72921175b, type: 3}
+      - {fileID: -2958688567716835063, guid: ebda317684c11f743baccdd72921175b, type: 3}
+      Hero: {fileID: 2100000, guid: 4cbe500977f45e645b9c39ed8efa666d, type: 2}
+      Materials: []
+  - Name: Debris_JunkHead
+    Role: debrisv:hull_section:Debris_JunkHead
+    Variants:
+    - Lods:
+      - {fileID: 8866416452747774655, guid: ef556ee29b542f8429b5e52b3c2bcbe1, type: 3}
+      - {fileID: 4958862995970308454, guid: ef556ee29b542f8429b5e52b3c2bcbe1, type: 3}
+      - {fileID: -3334699196005611145, guid: ef556ee29b542f8429b5e52b3c2bcbe1, type: 3}
+      Hero: {fileID: 2100000, guid: 4cbe500977f45e645b9c39ed8efa666d, type: 2}
+      Materials: []
+  - Name: Debris_JunkTankSmall
+    Role: debrisv:tank:Debris_JunkTankSmall
+    Variants:
+    - Lods:
+      - {fileID: 4002987834334343508, guid: aa8f1f13cfa926846bd61bde2ebe775a, type: 3}
+      - {fileID: -1027993221753647211, guid: aa8f1f13cfa926846bd61bde2ebe775a, type: 3}
+      - {fileID: 6961696826471521626, guid: aa8f1f13cfa926846bd61bde2ebe775a, type: 3}
+      Hero: {fileID: 2100000, guid: 4cbe500977f45e645b9c39ed8efa666d, type: 2}
+      Materials: []
+  - Name: Oxygen_Tank
+    Role: v24:oxygen_tank
+    Variants:
+    - Lods:
+      - {fileID: -2483698904051049057, guid: 977fce3563b85a64c856ce8aa557c278, type: 3}
+      - {fileID: 933603349724395278, guid: 977fce3563b85a64c856ce8aa557c278, type: 3}
+      Hero: {fileID: 2100000, guid: 1e7f87a78f4bafe489a7e1af629241ff, type: 2}
+      Materials: []
+  - Name: Light_Caged
+    Role: v24:light_caged
+    Variants:
+    - Lods:
+      - {fileID: -808430078115060673, guid: 6b0cb7faed064a94b9869a6ccc78a184, type: 3}
+      - {fileID: -8298677393705914516, guid: 6b0cb7faed064a94b9869a6ccc78a184, type: 3}
+      Hero: {fileID: 2100000, guid: 990a34d1180672b4c9f2af302256a641, type: 2}
+      Materials: []
+  - Name: Light_Security
+    Role: v24:light_security
+    Variants:
+    - Lods:
+      - {fileID: -2186680104439284568, guid: 69b1d3baf9e5ba940bd52f9411471d85, type: 3}
+      - {fileID: 6174669089004809104, guid: 69b1d3baf9e5ba940bd52f9411471d85, type: 3}
+      Hero: {fileID: 2100000, guid: 10b1791394cddea4193e2c629c6f7f04, type: 2}
+      Materials: []
+  - Name: Pipes_Industrial
+    Role: v24:pipes
+    Variants:
+    - Lods:
+      - {fileID: -3718387669513473919, guid: 4c4def227236596438d7a138d3ab1e80, type: 3}
+      - {fileID: 4302245238908375073, guid: 4c4def227236596438d7a138d3ab1e80, type: 3}
+      Hero: {fileID: 2100000, guid: ca1bcf4aea87eed41a868431b1cb7f45, type: 2}
+      Materials: []
+    - Lods:
+      - {fileID: 6400420813626525223, guid: 4c4def227236596438d7a138d3ab1e80, type: 3}
+      - {fileID: 4317042787077658124, guid: 4c4def227236596438d7a138d3ab1e80, type: 3}
+      Hero: {fileID: 2100000, guid: ca1bcf4aea87eed41a868431b1cb7f45, type: 2}
+      Materials: []
+    - Lods:
+      - {fileID: 8284276179281920684, guid: 4c4def227236596438d7a138d3ab1e80, type: 3}
+      - {fileID: -7695041122838665096, guid: 4c4def227236596438d7a138d3ab1e80, type: 3}
+      Hero: {fileID: 2100000, guid: ca1bcf4aea87eed41a868431b1cb7f45, type: 2}
+      Materials: []
+    - Lods:
+      - {fileID: -1904914065632455175, guid: 4c4def227236596438d7a138d3ab1e80, type: 3}
+      - {fileID: -4593770957596424878, guid: 4c4def227236596438d7a138d3ab1e80, type: 3}
+      Hero: {fileID: 2100000, guid: ca1bcf4aea87eed41a868431b1cb7f45, type: 2}
+      Materials: []
+    - Lods:
+      - {fileID: -8923502429994455257, guid: 4c4def227236596438d7a138d3ab1e80, type: 3}
+      - {fileID: -2278149590051049027, guid: 4c4def227236596438d7a138d3ab1e80, type: 3}
+      Hero: {fileID: 2100000, guid: ca1bcf4aea87eed41a868431b1cb7f45, type: 2}
+      Materials: []
+  - Name: Cables_Electric
+    Role: v24:cables
+    Variants:
+    - Lods:
+      - {fileID: 5678522218257619686, guid: b8bdd2ecd77204c42b19146cceae305c, type: 3}
+      - {fileID: 8079345614410178989, guid: b8bdd2ecd77204c42b19146cceae305c, type: 3}
+      Hero: {fileID: 2100000, guid: a92d402e9b290ff45810f8f1b15f2813, type: 2}
+      Materials: []
+    - Lods:
+      - {fileID: -3875273655320708557, guid: b8bdd2ecd77204c42b19146cceae305c, type: 3}
+      - {fileID: 3125115781012247038, guid: b8bdd2ecd77204c42b19146cceae305c, type: 3}
+      Hero: {fileID: 2100000, guid: a92d402e9b290ff45810f8f1b15f2813, type: 2}
+      Materials: []
+    - Lods:
+      - {fileID: 3549005583751178377, guid: b8bdd2ecd77204c42b19146cceae305c, type: 3}
+      - {fileID: -5418537908556543695, guid: b8bdd2ecd77204c42b19146cceae305c, type: 3}
+      Hero: {fileID: 2100000, guid: a92d402e9b290ff45810f8f1b15f2813, type: 2}
+      Materials: []
+    - Lods:
+      - {fileID: 989064989330578962, guid: b8bdd2ecd77204c42b19146cceae305c, type: 3}
+      - {fileID: 1057121331561537048, guid: b8bdd2ecd77204c42b19146cceae305c, type: 3}
+      Hero: {fileID: 2100000, guid: a92d402e9b290ff45810f8f1b15f2813, type: 2}
+      Materials: []
+  - Name: Corridor_Wall
+    Role: v24:corridor_wall
+    Variants:
+    - Lods:
+      - {fileID: -5012052294879800316, guid: 85ce075aa00ea514d9ce5559502b1f6d, type: 3}
+      - {fileID: -4970089941766951633, guid: 85ce075aa00ea514d9ce5559502b1f6d, type: 3}
+      Hero: {fileID: 2100000, guid: 8507cd90425373347968f2919b9f1fb4, type: 2}
+      Materials: []
+  - Name: Station_WallConsole
+    Role: v24:station_console
+    Variants:
+    - Lods:
+      - {fileID: -639693237054009201, guid: 80f31513ffdfa8444b5935b5a33f4537, type: 3}
+      Hero: {fileID: 2100000, guid: e10650b047c70f541bfec19a6aa0cef6, type: 2}
+      Materials: []
+  - Name: Station_Terminal
+    Role: v24:station_terminal
+    Variants:
+    - Lods:
+      - {fileID: 6091961117736621210, guid: 3acdaf9511b080846a799b0419d9cff2, type: 3}
+      - {fileID: -408927792967371960, guid: 3acdaf9511b080846a799b0419d9cff2, type: 3}
+      Hero: {fileID: 2100000, guid: aabe2bf0b4a90064dbceb41d3ebd4b81, type: 2}
+      Materials: []
+  - Name: Airlock_Door
+    Role: v24:airlock_door
+    Variants:
+    - Lods:
+      - {fileID: -2536430611431250734, guid: 9413facefbb1f3841b43767a6e1794c9, type: 3}
+      Hero: {fileID: 2100000, guid: c8097285966cf9b48ad0e0a2f3ac7ce7, type: 2}
+      Materials: []
+    - Lods:
+      - {fileID: -4938208543024542978, guid: 9413facefbb1f3841b43767a6e1794c9, type: 3}
+      Hero: {fileID: 2100000, guid: c8097285966cf9b48ad0e0a2f3ac7ce7, type: 2}
+      Materials: []
+    - Lods:
+      - {fileID: 8544891098290304687, guid: 9413facefbb1f3841b43767a6e1794c9, type: 3}
+      Hero: {fileID: 2100000, guid: c8097285966cf9b48ad0e0a2f3ac7ce7, type: 2}
+      Materials: []
+  - Name: Recycler_Gateway
+    Role: v24:recycler_gateway
+    Variants:
+    - Lods:
+      - {fileID: 8183658863935227738, guid: 7849b577aae270b45986a71463e33a0b, type: 3}
+      - {fileID: 7100257057718492071, guid: 7849b577aae270b45986a71463e33a0b, type: 3}
+      Hero: {fileID: 2100000, guid: acd62a7ccab09de41bc21933936e53eb, type: 2}
+      Materials: []
+  - Name: Recycler_Portal
+    Role: v24:recycler_portal
+    Variants:
+    - Lods:
+      - {fileID: 456712575059997405, guid: b198c95902d0a1843889498c736f349a, type: 3}
+      - {fileID: 7312540717146679255, guid: b198c95902d0a1843889498c736f349a, type: 3}
+      Hero: {fileID: 2100000, guid: 3b547bad0aa2e4a4b89613339d66fd21, type: 2}
+      Materials: []
+  - Name: Recycler_Rotor
+    Role: v24:recycler_rotor
+    Variants:
+    - Lods:
+      - {fileID: 7572513911346474701, guid: 745e2e6e3f181044380fed9a414ba91d, type: 3}
+      - {fileID: -4926315288800050454, guid: 745e2e6e3f181044380fed9a414ba91d, type: 3}
+      Hero: {fileID: 2100000, guid: 17a4d75f830961947b63e8292dd67a21, type: 2}
+      Materials: []
+  - Name: Recycler_Gate
+    Role: v24:recycler_gate
+    Variants:
+    - Lods:
+      - {fileID: 5310364353999237006, guid: e24849c8bba7e204b8a0d5b2a320cef8, type: 3}
+      - {fileID: -1535355007660953217, guid: e24849c8bba7e204b8a0d5b2a320cef8, type: 3}
+      Hero: {fileID: 2100000, guid: 20940b58dd7061744b103483479cb52f, type: 2}
       Materials: []
   Skybox: {fileID: 2100000, guid: 1114b8a4953f7db4b85a05151a60a33b, type: 2}
   Earth: {fileID: 2100000, guid: 3e6460173b9d48143aa4da1336e1c56f, type: 2}

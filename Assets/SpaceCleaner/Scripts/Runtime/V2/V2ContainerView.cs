@@ -5,7 +5,8 @@ using UnityEngine;
 namespace SpaceCleaner.Gameplay.V2
 {
     /// <summary>
-    /// Presentation of the storage containers (V2.2, up to 6): one existing factory model per owned container. Parked containers
+    /// Presentation of the storage containers (V2.2, up to 6): one model per owned container (V2.4: the approved shipping crate
+    /// EQUIPMENT-01 A; the factory container is the fallback). Parked containers
     /// wait beside the furnace, anchored ones float where the player left them (drones unload into them), the towed one follows the
     /// player on a short virtual tow line (no winch, no harpoon). Each has a collider for aiming and a <see cref="V2ContainerInteractable"/>.
     /// The Core holds the state (mode, position, hold); only the towed container's position is driven from here.
@@ -14,6 +15,8 @@ namespace SpaceCleaner.Gameplay.V2
     {
         public const float TowDistance = 4.5f;
         public const float Size = 3.2f;
+        public const string ModelRole = "equip:shipping_crate";
+        private const string FactoryRole = "equip:tow_container";
 
         public static V2ContainerView Instance { get; private set; }
 
@@ -98,12 +101,13 @@ namespace SpaceCleaner.Gameplay.V2
             go.transform.SetParent(transform, false);
             go.transform.position = at;
             var art = ArtLibrary.Active;
-            var model = art != null && art.Find("equip:tow_container") != null ? art.VariantMesh("equip:tow_container", 0, 0) : null;
+            string role = art == null ? null : art.Find(ModelRole) != null ? ModelRole : art.Find(FactoryRole) != null ? FactoryRole : null;
+            var model = role != null ? art.VariantMesh(role, 0, 0) : null;
             var m = new GameObject("Model");
             m.transform.SetParent(go.transform, false);
             if (model != null)
             {
-                // the existing factory model of the towed container, fitted to its size
+                // the model of the towed container, fitted to its size
                 float longest = Mathf.Max(0.01f, Mathf.Max(model.bounds.size.x, Mathf.Max(model.bounds.size.y, model.bounds.size.z)));
                 m.transform.localScale = Vector3.one * (Size / longest);
                 m.transform.localPosition = -model.bounds.center * (Size / longest);

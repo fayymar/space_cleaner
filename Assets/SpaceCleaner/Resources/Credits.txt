@@ -59,3 +59,22 @@ TEX4|Hexagonal Black Perforated Metal Grille Mesh|TextureCan|TextureCan licence|
 # V2.4 - approved ready-made models in the art library (ThirdParty/ApprovedAssets/V24/Models), always shipped
 MDL1|Sci-Fi Energy Blaster Pistol|Mint|CC0 1.0|https://mint.gg/free-3d-models/sci-fi-energy-blaster-pistol
 MDL2|Mech Drone|Willy Decarpentrie|CC BY 4.0|https://sketchfab.com/3d-models/mech-drone-8d06874aac5246c59edb4adbe3606e0e
+MDL3|Sci-Fi Shipping Crate|David W CG|CC BY 4.0|https://opengameart.org/content/sci-fi-shipping-crate
+MDL4|Sci-Fi Cargo Crate|Mint|CC0 1.0|https://mint.gg/free-3d-models/sci-fi-cargo-crate
+MDL5|Sci-Fi container|rubberduck|CC0 1.0|https://opengameart.org/content/sci-fi-container
+MDL6|Flight Data Recorder|Mint|CC0 1.0|https://mint.gg/free-3d-models/flight-data-recorder
+MDL7|SpaceShips Junk Yard ASSET (part1)|SebastianSosnowski|CC BY 4.0|https://sketchfab.com/3d-models/spaceships-junk-yard-asset-part1-c962c07f89c34e2a9d6714b3d408b878
+MDL8|SpaceShips Junk Yard ASSET (part2)|SebastianSosnowski|CC BY 4.0|https://sketchfab.com/3d-models/spaceships-junk-yard-asset-part2-f8fc1c20073448ccb4803335703c9129
+MDL9|Sci-Fi Oxygen Tank|Mint|CC0 1.0|https://mint.gg/free-3d-models/sci-fi-oxygen-tank
+MDL10|Caged Hanging Light|Ulan Cabanilla|CC0 1.0|https://polyhaven.com/a/caged_hanging_light
+MDL11|Security Light|Maximilian Schuster|CC0 1.0|https://polyhaven.com/a/security_light
+MDL12|Modular Industrial Pipes 01|Jorge Camacho|CC0 1.0|https://polyhaven.com/a/modular_industrial_pipes_01
+MDL13|Modular Electric Cables|Kuutti Siitonen|CC0 1.0|https://polyhaven.com/a/modular_electric_cables
+MDL14|Sci-fi Corridor|Eliu_Villanueva|CC BY 4.0|https://sketchfab.com/3d-models/sci-fi-corridor-f3d033a8f3ad4888acc8c0a16878cf85
+MDL15|Large Wall-Mounted Computer Console|Inditrion Dradnon|CC BY 4.0|https://sketchfab.com/3d-models/large-wall-mounted-computer-console-298b7d9b68064618a3819d1a8fae4baf
+MDL16|Spacecraft Control Terminal Console Red|AutisFon|CC BY 4.0|https://sketchfab.com/3d-models/spacecraft-control-terminal-console-red-dd4adacf376f472aa19b8f5d2966bfcf
+MDL17|Free Airlock Door|michael_grodkowski|CC BY 4.0|https://sketchfab.com/3d-models/free-airlock-door-58729c7672ae4e01a6103617c2f4f55e
+MDL18|Sci-Fi Portal Gateway|Igrium|CC BY 4.0|https://sketchfab.com/3d-models/sci-fi-portal-gateway-58d2570e88c642bba8ef92f3175391cf
+MDL19|Sci-Fi portal - Asset|Samuel Francis Johnson (Oneironauticus)|CC BY 4.0|https://sketchfab.com/3d-models/sci-fi-portal-asset-6a991ae1eb75407d8a4848e1aecc4b14
+MDL20|Sci-Fi Space Station: Rotor Nexus|Harri Snellman|CC BY 4.0|https://sketchfab.com/3d-models/sci-fi-space-station-rotor-nexus-bed59d60b4c24c528737e3a505e124c5
+MDL21|Sci-Fi Portal Gate|Mint|CC0 1.0|https://mint.gg/free-3d-models/sci-fi-portal-gate

@@ -70,11 +70,15 @@ namespace SpaceCleaner.EditorTools.Art
         public static void EnsureRoles(params string[] roles)
         {
             var lib = AssetDatabase.LoadAssetAtPath<ArtLibrary>(LibraryPath);
-            if (lib == null || roles.Any(r => lib.Find(r) == null) || (lib.DroneRig == null && File.Exists(DroneRigPath)))
+            if (lib == null || roles.Concat(ReadyMadeRoles()).Any(r => lib.Find(r) == null) || (lib.DroneRig == null && File.Exists(DroneRigPath)))
             {
                 Debug.Log(Build(false));
             }
         }
+
+        /// <summary>Roles of the committed ready-made models (art_roles_v24.txt; a 4th column names a texture set shared by several families).</summary>
+        public static string[] ReadyMadeRoles() => !File.Exists(ReadyMadeRolesFile) ? new string[0] : File.ReadAllLines(ReadyMadeRolesFile)
+            .Select(l => l.Trim()).Where(l => l.Length > 0 && !l.StartsWith("#")).Select(l => l.Split('|')[1]).ToArray();
 
         private static string Short(string report)
         {
@@ -123,7 +127,7 @@ namespace SpaceCleaner.EditorTools.Art
                         continue;
                     }
 
-                    var family = LoadFamily(parts[0], parts[1], parts[2], sb);
+                    var family = LoadFamily(parts[0], parts[1], parts[2], parts.Length > 3 ? parts[3] : null, sb);
                     if (family != null)
                     {
                         lib.Families.Add(family);
@@ -154,7 +158,7 @@ namespace SpaceCleaner.EditorTools.Art
             return sb.ToString();
         }
 
-        private static ArtLibrary.Family LoadFamily(string name, string role, string fbxPath, StringBuilder sb)
+        private static ArtLibrary.Family LoadFamily(string name, string role, string fbxPath, string textures, StringBuilder sb)
         {
             if (string.IsNullOrEmpty(fbxPath) || !File.Exists(fbxPath))
             {
@@ -193,7 +197,7 @@ namespace SpaceCleaner.EditorTools.Art
             {
                 Name = name,
                 Role = role,
-                Variants = variants.Select(kv => new ArtLibrary.Variant { Lods = kv.Value.Values.ToArray(), Hero = ArtHeroMaterials.For(name, kv.Key, sb) }).ToArray(),
+                Variants = variants.Select(kv => new ArtLibrary.Variant { Lods = kv.Value.Values.ToArray(), Hero = textures != null ? ArtHeroMaterials.For(textures, 0, sb) : ArtHeroMaterials.For(name, kv.Key, sb) }).ToArray(),
             };
             sb.AppendLine("  + " + name + " (" + role + "): " + family.Variants.Length + " variant(s), " + family.Variants[0].Lods.Length + " LOD(s), LOD0 tris " + TriCount(family.Variants[0].Lods[0]));
             return family;

@@ -60,7 +60,7 @@ namespace SpaceCleaner.Gameplay.V2
         public const string RelayRole = "tool:quantum_relay";
 
         /// <summary>Every art role V2.4 added to the library (the scene generator and the build make sure they are there).</summary>
-        public static readonly string[] V24Roles = { GravitonRole, PhaseRole, RelayRole };
+        public static readonly string[] V24Roles = { GravitonRole, PhaseRole, RelayRole, V2ContainerView.ModelRole };
 
         private static readonly Vector3 GravitonEmitter = new Vector3(0f, 0.112f, 0.330f);
         private static readonly Vector3 PhaseEmitter = new Vector3(0f, 0.080f, 0.300f);

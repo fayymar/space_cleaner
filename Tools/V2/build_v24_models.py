@@ -28,6 +28,8 @@ SPECS = {
     # DRONE-01 B with its skeleton and its looping hover clip (frames 8-120, 24 fps). Specular/glossiness source, converted to
     # metallic/roughness; the transparent exhaust cones are left out. 1.2 m across the arms, the size of the collector in the game.
     "Drone_Mech": dict(src="DRONE-01-B/mech-drone.glb", group="Rigged", rig=True, width=1.2, frames=(8, 120)),
+    # EQUIPMENT-01 A. Long axis = Y in the source too, origin = centre; 3.2 m, the size of the container in the game (V2ContainerView.Size).
+    "Equip_ShippingCrate": dict(src="EQUIPMENT-01-A/shipping_crate.glb", group="Equipment", length=3.2),
 }
 
 

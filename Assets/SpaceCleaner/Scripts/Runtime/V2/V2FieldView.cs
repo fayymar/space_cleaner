@@ -310,19 +310,21 @@ namespace SpaceCleaner.Gameplay.V2
             BuildGpuProxies();
         }
 
-        /// <summary>Existing factory models used for the four rare finds (none: the category model with the rare glow).</summary>
-        public static string RareRole(V2Rare r)
+        private static readonly string[] NoRoles = new string[0];
+        private static readonly string[][] RareLooks =
         {
-            switch (r)
-            {
-                // V2.1: each of the four rare types has its own recognisable model from the existing library
-                case V2Rare.ValuablesContainer: return "component:container";
-                case V2Rare.FlightRecorder: return "component:data_block";
-                case V2Rare.ComputeModule: return "component:satellite_cpu";
-                case V2Rare.PreciousComponent: return "component:quantum_module";
-                default: return null;
-            }
-        }
+            NoRoles,
+            new[] { "component:cargo_crate", "component:scifi_container" }, // RARE-01 A+B
+            new[] { "component:flight_recorder", "component:data_block" },  // RARE-02 A+B
+            new[] { "component:quantum_module" },                             // RARE-03 B
+            new[] { "component:energy_core" },                                // RARE-04 B
+        };
+
+        /// <summary>
+        /// V2.4: the approved models of a rare type. A find keeps one of them for good (chosen by its id); a role the library lacks
+        /// falls back to the category model with the rare glow.
+        /// </summary>
+        public static IReadOnlyList<string> RareRoles(V2Rare r) => (int)r >= 0 && (int)r < RareLooks.Length ? RareLooks[(int)r] : NoRoles;
 
         public static int LegacyTypeOf(V2Category c, int id)
         {
@@ -342,7 +344,9 @@ namespace SpaceCleaner.Gameplay.V2
             int type = LegacyTypeOf(category, id);
             int variants = _art != null ? _art.VariantCount(type) : 1;
             int variant = ArtLibrary.VariantIndex(id, variants);
-            int key = ((int)rare * 64 + type) * 256 + variant;
+            var looks = RareRoles(rare);
+            int look = looks.Count > 1 ? ArtLibrary.VariantIndex(id, looks.Count) : 0;
+            int key = (((int)rare * 4 + look) * 64 + type) * 256 + variant;
             if (_groupByKey.TryGetValue(key, out int g))
             {
                 return g;
@@ -352,7 +356,7 @@ namespace SpaceCleaner.Gameplay.V2
             Mesh prev = null;
             var art = ArtLibrary.Active;
             // Rare finds get their own existing factory model where one exists (readable at a glance), plus the glow.
-            string rareRole = RareRole(rare);
+            string rareRole = looks.Count > 0 ? looks[look] : null;
             bool ownModel = art != null && rareRole != null && art.Find(rareRole) != null;
             for (int l = 0; l < LodCount; l++)
             {
@@ -466,7 +470,8 @@ namespace SpaceCleaner.Gameplay.V2
             {
                 var m = new Material(src[i]) { name = src[i].name + "_Rare", enableInstancing = true };
                 m.EnableKeyword("_EMISSION");
-                m.SetColor("_EmissionColor", glow * 0.9f);
+                // without a glow map the whole model would shine: a faint tint keeps its own look readable
+                m.SetColor("_EmissionColor", glow * (m.HasProperty("_EmissionMap") && m.GetTexture("_EmissionMap") != null ? 0.9f : 0.08f));
                 m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
                 r[i] = m;
             }

@@ -145,6 +145,7 @@ namespace SpaceCleaner.Tests.PlayMode
             Assert.IsNotNull(ArtLibrary.Active.DroneRig, "the rigged collector drone is in the art library");
             Assert.IsNotNull(ArtLibrary.Active.DroneMaterial, "the collector drone has its material");
             Assert.IsNotNull(ArtLibrary.Active.DroneRig.GetComponentInChildren<Animation>()?.clip, "the collector drone brings its hover clip");
+            Assert.IsNotNull(ArtLibrary.Active.Find(V2ContainerView.ModelRole), "the tow container model is in the art library");
             Place(V2Space.AirlockPosition + new Vector3(0f, 0f, -10f), V2Space.AirlockPosition + new Vector3(0f, 0f, -30f));
             for (int i = 0; i < 40; i++)
             {

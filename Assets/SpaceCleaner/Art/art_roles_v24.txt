@@ -1,2 +1,27 @@
 # family|role|fbx  (approved ready-made models, made by Tools/V2/build_v24_models.py; art_roles.txt is rewritten by the factory)
+Equip_ShippingCrate|equip:shipping_crate|Assets/SpaceCleaner/Art/Models/Equipment/Equip_ShippingCrate.fbx
 Tool_QuantumRelay|tool:quantum_relay|Assets/SpaceCleaner/Art/Models/Tools/Tool_QuantumRelay.fbx
+Rare_CargoCrate|component:cargo_crate|Assets/SpaceCleaner/Art/Models/Components/Rare_CargoCrate.fbx|Rare_CargoCrate
+Rare_Container|component:scifi_container|Assets/SpaceCleaner/Art/Models/Components/Rare_Container.fbx|Rare_Container
+Rare_FlightRecorder|component:flight_recorder|Assets/SpaceCleaner/Art/Models/Components/Rare_FlightRecorder.fbx|Rare_FlightRecorder
+Debris_JunkPanel|debrisv:panel:Debris_JunkPanel|Assets/SpaceCleaner/Art/Models/Debris/Debris_JunkPanel.fbx|Junk_A
+Debris_JunkTank|debrisv:tank:Debris_JunkTank|Assets/SpaceCleaner/Art/Models/Debris/Debris_JunkTank.fbx|Junk_A
+Debris_JunkTechbox|debrisv:board:Debris_JunkTechbox|Assets/SpaceCleaner/Art/Models/Debris/Debris_JunkTechbox.fbx|Junk_A
+Debris_JunkFrame|debrisv:hull_section:Debris_JunkFrame|Assets/SpaceCleaner/Art/Models/Debris/Debris_JunkFrame.fbx|Junk_A
+Debris_JunkEngine|debrisv:hull_section:Debris_JunkEngine|Assets/SpaceCleaner/Art/Models/Debris/Debris_JunkEngine.fbx|Junk_B
+Debris_JunkAntenna|debrisv:solar_panel:Debris_JunkAntenna|Assets/SpaceCleaner/Art/Models/Debris/Debris_JunkAntenna.fbx|Junk_B
+Debris_JunkHead|debrisv:hull_section:Debris_JunkHead|Assets/SpaceCleaner/Art/Models/Debris/Debris_JunkHead.fbx|Junk_B
+Debris_JunkTankSmall|debrisv:tank:Debris_JunkTankSmall|Assets/SpaceCleaner/Art/Models/Debris/Debris_JunkTankSmall.fbx|Junk_B
+Oxygen_Tank|v24:oxygen_tank|Assets/SpaceCleaner/Art/Models/Interior/Oxygen_Tank.fbx|Oxygen_Tank
+Light_Caged|v24:light_caged|Assets/SpaceCleaner/Art/Models/Interior/Light_Caged.fbx|Light_Caged
+Light_Security|v24:light_security|Assets/SpaceCleaner/Art/Models/Interior/Light_Security.fbx|Light_Security
+Pipes_Industrial|v24:pipes|Assets/SpaceCleaner/Art/Models/Interior/Pipes_Industrial.fbx|Pipes_Industrial
+Cables_Electric|v24:cables|Assets/SpaceCleaner/Art/Models/Interior/Cables_Electric.fbx|Cables_Electric
+Corridor_Wall|v24:corridor_wall|Assets/SpaceCleaner/Art/Models/Interior/Corridor_Wall.fbx|Corridor_Wall
+Station_WallConsole|v24:station_console|Assets/SpaceCleaner/Art/Models/Interior/Station_WallConsole.fbx|Station_WallConsole
+Station_Terminal|v24:station_terminal|Assets/SpaceCleaner/Art/Models/Interior/Station_Terminal.fbx|Station_Terminal
+Airlock_Door|v24:airlock_door|Assets/SpaceCleaner/Art/Models/Ship/Airlock_Door.fbx|Airlock_Door
+Recycler_Gateway|v24:recycler_gateway|Assets/SpaceCleaner/Art/Models/Station/Recycler_Gateway.fbx|Recycler_Gateway
+Recycler_Portal|v24:recycler_portal|Assets/SpaceCleaner/Art/Models/Station/Recycler_Portal.fbx|Recycler_Portal
+Recycler_Rotor|v24:recycler_rotor|Assets/SpaceCleaner/Art/Models/Station/Recycler_Rotor.fbx|Recycler_Rotor
+Recycler_Gate|v24:recycler_gate|Assets/SpaceCleaner/Art/Models/Station/Recycler_Gate.fbx|Recycler_Gate
