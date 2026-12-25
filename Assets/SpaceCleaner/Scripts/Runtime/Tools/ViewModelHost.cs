@@ -21,6 +21,12 @@ namespace SpaceCleaner.Gameplay
 
         bool TwoHanded(ToolKind tool);
 
+        /// <summary>
+        /// V2.4: a model of its own for the selected tool (art library role and emitter in model space). False = the V1 model of
+        /// <see cref="SelectedTool"/>, which also stays in use while the art library does not have the role yet.
+        /// </summary>
+        bool OwnModel(out string role, out Vector3 emitter);
+
         /// <summary>Objects the player holds; a rise with bare hands plays the grab.</summary>
         long HeldUnits { get; }
 
@@ -64,6 +70,14 @@ namespace SpaceCleaner.Gameplay
         public ToolKind SelectedTool => S != null ? S.SelectedTool : ToolKind.Hands;
         public int ToolTier(ToolKind tool) => S == null ? 0 : S.ToolTier(tool);
         public bool TwoHanded(ToolKind tool) => S != null && S.ToolDef(tool) != null && S.ToolDef(tool).Grip == ToolGrip.TwoHands;
+
+        public bool OwnModel(out string role, out Vector3 emitter)
+        {
+            role = null;
+            emitter = Vector3.zero;
+            return false;
+        }
+
         public long HeldUnits => S != null ? S.Inventory.UsedUnits : 0;
         public bool InsideShip => _root != null && _root.PlayerInOxygenZone;
         public bool PdaOpen => _root != null && _root.PdaOpen;

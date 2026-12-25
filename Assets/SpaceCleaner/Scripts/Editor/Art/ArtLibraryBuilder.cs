@@ -60,6 +60,19 @@ namespace SpaceCleaner.EditorTools.Art
             }
         }
 
+        /// <summary>
+        /// V2.4: adds newly committed families (Graviton, Phase net) to the library. Does nothing when the library already has
+        /// them, so a normal scene generation or build never rewrites it.
+        /// </summary>
+        public static void EnsureRoles(params string[] roles)
+        {
+            var lib = AssetDatabase.LoadAssetAtPath<ArtLibrary>(LibraryPath);
+            if (lib == null || roles.Any(r => lib.Find(r) == null))
+            {
+                Debug.Log(Build(false));
+            }
+        }
+
         private static string Short(string report)
         {
             var lines = report.Split('\n');

@@ -139,6 +139,8 @@ namespace SpaceCleaner.Tests.PlayMode
             Assert.IsNotNull(vm, "the first-person view model exists");
             Assert.IsNotNull(vm.RightRig, "the V1 suit glove is in the art library");
             Assert.IsFalse(vm.RightRig.External, "the V1 suit gloves, not the Robo Hand of the external overlay");
+            Assert.IsNotNull(ArtLibrary.Active.Find(V2ViewModelHost.GravitonRole), "the Graviton model is in the art library");
+            Assert.IsNotNull(ArtLibrary.Active.Find(V2ViewModelHost.PhaseRole), "the Phase net model is in the art library");
             Place(V2Space.AirlockPosition + new Vector3(0f, 0f, -10f), V2Space.AirlockPosition + new Vector3(0f, 0f, -30f));
             for (int i = 0; i < 40; i++)
             {

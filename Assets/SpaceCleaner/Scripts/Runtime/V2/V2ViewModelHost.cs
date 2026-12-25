@@ -7,9 +7,9 @@ namespace SpaceCleaner.Gameplay.V2
     /// <summary>
     /// V2.2: feeds the ORIGINAL first-person view model (V1 suit gloves, held tools, grab / push / point animations, the wrist
     /// computer) from the V2 game. The hands are always visible in normal play, also with a tool in hand. V2.4: the first two
-    /// devices are the V1 models (gravity collector, capture net). The approved cards describe Graviton and the
-    /// Phase net as assemblies on the V1 shredder and winch bodies, so those plain bodies are shown until the assemblies exist.
-    /// Quantum relay = the largest variant of the gravity collector. All three are TEMPORARY (docs/V24_ASSET_REGISTRY.md).
+    /// devices are the V1 models (gravity collector, capture net). Graviton and the Phase net have their own models, assembled on
+    /// the V1 shredder and winch bodies (Tools/AssetFactory/generators/v24_tools.py); the plain bodies are the fallback.
+    /// Quantum relay = the largest variant of the gravity collector, TEMPORARY (docs/V24_ASSET_REGISTRY.md).
     /// </summary>
     public sealed class V2ViewModelHost : IViewModelHost
     {
@@ -53,6 +53,33 @@ namespace SpaceCleaner.Gameplay.V2
         }
 
         public bool TwoHanded(ToolKind tool) => tool == ToolKind.GravityCollector || tool == ToolKind.CaptureNet || tool == ToolKind.Shredder || tool == ToolKind.Winch;
+
+        // art library roles and emitters (Unity model space) of the V2.4 models; the numbers come from v24_tools.py
+        public const string GravitonRole = "tool:graviton";
+        public const string PhaseRole = "tool:phase_net";
+        private static readonly Vector3 GravitonEmitter = new Vector3(0f, 0.112f, 0.330f);
+        private static readonly Vector3 PhaseEmitter = new Vector3(0f, 0.080f, 0.300f);
+
+        public static bool OwnModelOf(V2Tool t, out string role, out Vector3 emitter)
+        {
+            switch (t)
+            {
+                case V2Tool.Graviton:
+                    role = GravitonRole;
+                    emitter = GravitonEmitter;
+                    return true;
+                case V2Tool.Phase:
+                    role = PhaseRole;
+                    emitter = PhaseEmitter;
+                    return true;
+                default:
+                    role = null;
+                    emitter = Vector3.zero;
+                    return false;
+            }
+        }
+
+        public bool OwnModel(out string role, out Vector3 emitter) => OwnModelOf(_root.SelectedTool, out role, out emitter);
 
         public long HeldUnits => _root.BackpackCount + _root.GravityCount + _root.GravitonCount;
 

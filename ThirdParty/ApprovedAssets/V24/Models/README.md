@@ -52,7 +52,7 @@
 
 | ID | Точный источник | Статус |
 |---|---|---|
-| GRAVITON-01-B | — | В карточке выбран вариант сборки на основе корпуса измельчителя V1. Отдельный исходник полной утверждённой модели не найден. |
-| PHASE-01-B | — | В карточке выбран вариант сборки на основе корпуса лебёдки V1. Отдельный исходник полной утверждённой модели не найден. |
+| GRAVITON-01-B | — | Собственная модель проекта на корпусе измельчителя V1: `Assets/SpaceCleaner/Art/Models/Tools/Tool_Graviton.fbx`. Сторонних деталей нет. |
+| PHASE-01-B | — | Собственная модель проекта на корпусе лебёдки V1: `Assets/SpaceCleaner/Art/Models/Tools/Tool_PhaseNet.fbx`. Сторонних деталей нет. |
 | RARE-02-B | [DataBlock](https://github.com/fayymar/space_cleaner/blob/9ffec77758ab73c0ad8c185219f709c89cab1f34/Assets/SpaceCleaner/Art/Models/Components/Component_DataBlock.fbx) | Этот утверждённый V1 FBX уже хранится в Git. Дубликат в пакете не создан. Отдельная лицензия CC0 или CC BY на исходник не подтверждена. |
 | RARE-03-B | [Quantum Module](https://github.com/fayymar/space_cleaner/blob/9ffec77758ab73c0ad8c185219f709c89cab1f34/Assets/SpaceCleaner/Art/Models/Components/Component_QuantumModule.fbx) | Этот утверждённый V1 FBX уже хранится в Git. Дубликат в пакете не создан. Отдельная лицензия CC0 или CC BY на исходник не подтверждена. |

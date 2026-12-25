@@ -481,6 +481,16 @@ namespace SpaceCleaner.Gameplay
             int tier = hidden ? 0 : _host.ToolTier(wanted) - 1;
             string role = wanted == ToolKind.Hands ? null : "tool:" + ToolIds.Of(wanted); // M13: every tool by its stable id
             Mesh mesh = role != null && art != null ? art.VariantMesh(role, Mathf.Clamp(tier, 0, 2), 0) : null;
+            Vector3 emitter = EmitterFor(wanted);
+            if (mesh != null && _host.OwnModel(out string ownRole, out Vector3 ownEmitter))
+            {
+                var own = art.VariantMesh(ownRole, 0, 0);
+                if (own != null)
+                {
+                    mesh = own;
+                    emitter = ownEmitter;
+                }
+            }
 
             // lower the old tool, swap at the bottom, raise the new one
             bool swapPending = mesh != _filter.sharedMesh || wanted != _shown;
@@ -493,7 +503,7 @@ namespace SpaceCleaner.Gameplay
                 if (mesh != null)
                 {
                     _renderer.sharedMaterials = art.MaterialsFor(mesh);
-                    _muzzle.localPosition = EmitterFor(wanted);
+                    _muzzle.localPosition = emitter;
                 }
 
                 _renderer.enabled = mesh != null;

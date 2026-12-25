@@ -31,6 +31,7 @@ namespace SpaceCleaner.EditorTools
             }
 
             Art.V24InteriorMaterials.Build();
+            Art.ArtLibraryBuilder.EnsureRoles(V2ViewModelHost.GravitonRole, V2ViewModelHost.PhaseRole);
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var go = new GameObject("V2Boot");
             go.AddComponent<V2Boot>().SetConfig(config);

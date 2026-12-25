@@ -1407,8 +1407,8 @@
       "has_animations": null,
       "animations": null,
       "name": "Гравитон",
-      "status": "not_found",
-      "reason": "Частично восстановлено текстовое описание после выбора B. Оригинальная карточка, отдельный файл модели и лицензированные исходники новых деталей не найдены.",
+      "status": "project_model",
+      "reason": "Собственная модель проекта, собрана по восстановленному описанию на корпусе V1. Эскиз одобрен владельцем 25.12.2026. Сторонних деталей нет, в этом пакете файла нет.",
       "base_model": {
         "repo_path": "Assets/SpaceCleaner/Art/Models/Tools/Tool_Shredder.fbx",
         "preview_url": "https://github.com/fayymar/space_cleaner/blob/88a44933babc9c4863aa40569a6fdea5d3523ae9/docs/art/renders/Tool_Shredder_Hero.jpg",
@@ -1429,6 +1429,10 @@
         "placement_and_scale": null,
         "materials_and_emission": null,
         "effect_origin": null
+      },
+      "project_model": {
+        "repo_path": "Assets/SpaceCleaner/Art/Models/Tools/Tool_Graviton.fbx",
+        "generator": "Tools/AssetFactory/generators/v24_tools.py"
       }
     },
     {
@@ -1447,8 +1451,8 @@
       "has_animations": null,
       "animations": null,
       "name": "Фазовая сеть",
-      "status": "not_found",
-      "reason": "Частично восстановлено текстовое описание после выбора B. Оригинальная карточка, отдельный файл модели и лицензированные исходники новых деталей не найдены.",
+      "status": "project_model",
+      "reason": "Собственная модель проекта, собрана по восстановленному описанию на корпусе V1. Эскиз одобрен владельцем 25.12.2026. Сторонних деталей нет, в этом пакете файла нет.",
       "base_model": {
         "repo_path": "Assets/SpaceCleaner/Art/Models/Tools/Tool_Winch.fbx",
         "preview_url": "https://github.com/fayymar/space_cleaner/blob/88a44933babc9c4863aa40569a6fdea5d3523ae9/docs/art/renders/Tool_Winch_Hero.jpg",
@@ -1472,6 +1476,10 @@
         "placement_and_scale": null,
         "materials_and_emission": null,
         "effect_origin": null
+      },
+      "project_model": {
+        "repo_path": "Assets/SpaceCleaner/Art/Models/Tools/Tool_PhaseNet.fbx",
+        "generator": "Tools/AssetFactory/generators/v24_tools.py"
       }
     },
     {
