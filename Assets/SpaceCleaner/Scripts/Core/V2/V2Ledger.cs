@@ -23,10 +23,13 @@ namespace SpaceCleaner.Core.V2
     public readonly struct V2FurnaceSnapshot
     {
         public readonly int CreditYieldBp;
+        /// <summary>V2.4: fuel multiplier. The same upgrade line raises both; the base x1 always fills the tank from the whole field.</summary>
+        public readonly int FuelYieldBp;
 
-        public V2FurnaceSnapshot(int creditYieldBp)
+        public V2FurnaceSnapshot(int creditYieldBp, int fuelYieldBp = V2Units.BasisPoints)
         {
             CreditYieldBp = creditYieldBp;
+            FuelYieldBp = fuelYieldBp;
         }
 
         public static V2FurnaceSnapshot Base => new V2FurnaceSnapshot(V2Units.BasisPoints);
@@ -470,7 +473,7 @@ namespace SpaceCleaner.Core.V2
 
         /// <summary>
         /// Instantly burns a piece the owner holds (state Carried), exactly once, as ONE atomic transaction:
-        /// credits = floor(base * yield); fuel = the piece's base fuel (no multiplier exists for fuel); the rare bonus is
+        /// credits = floor(base * credit yield); fuel = floor(base fuel * fuel yield); the rare bonus is
         /// floor(bonus * yield) and is paid only with the last outstanding part of the original ID; fuel that does not fit into the
         /// tank is converted to credits at <paramref name="overflowCentsPerFuelMilli"/> (yield NOT applied).
         /// Every amount is computed and checked before anything changes; on any failure nothing changes and false is returned.
@@ -489,7 +492,11 @@ namespace SpaceCleaner.Core.V2
                 return false;
             }
 
-            long fuelProduced = _fuel[piece];
+            if (!V2Units.TryApplyBasisPoints(_fuel[piece], snapshot.FuelYieldBp, out long fuelProduced))
+            {
+                return false;
+            }
+
             int root = _root[piece];
             bool last = _outstanding[root] == 1;
             long rareBonus = 0;

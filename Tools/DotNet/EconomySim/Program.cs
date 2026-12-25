@@ -13,9 +13,9 @@ using SpaceCleaner.Core.V2.Sim;
 namespace SpaceCleaner.EconomySim
 {
     /// <summary>
-    /// V2.2 Economy Lab runner (local only; no data leaves the machine). Every number comes from the game's Core:
-    ///   export                 writes the catalog, start stats and world tables (docs/economy/v22_*.csv) from V2CatalogData
-    ///   v22 [seeds] [out]      variants x strategies x seeds, all runs to CSV (default 56 seeds -> 3 x 6 x 56 = 1008 runs)
+    /// V2 Economy Lab runner (local only; no data leaves the machine). Every number comes from the game's Core:
+    ///   export                 writes the catalog, start stats and world tables (docs/economy/v24_*.csv) from V2CatalogData
+    ///   study [seeds] [out]    variants x strategies x seeds, all runs to CSV
     ///   one variant strategy seed [hours]   a single run with its purchase log (calibration)
     /// </summary>
     public static class Program
@@ -24,7 +24,7 @@ namespace SpaceCleaner.EconomySim
 
         public static int Main(string[] args)
         {
-            string mode = args.Length > 0 ? args[0] : "v22";
+            string mode = args.Length > 0 ? args[0] : "study";
             string root = FindRepoRoot();
             string outDir = Path.Combine(root, "docs", "economy");
             Directory.CreateDirectory(outDir);
@@ -41,14 +41,14 @@ namespace SpaceCleaner.EconomySim
                 case "layers":
                     Layers(outDir, args.Length > 1 ? int.Parse(args[1], Inv) : 10);
                     return 0;
-                case "v22":
-                    int seeds = args.Length > 1 ? int.Parse(args[1], Inv) : 56;
+                case "study":
+                    int seeds = args.Length > 1 ? int.Parse(args[1], Inv) : 28;
                     string dir = args.Length > 2 ? args[2] : outDir;
                     Directory.CreateDirectory(dir);
                     RunStudy(seeds, dir);
                     return 0;
                 default:
-                    Console.Error.WriteLine("modes: export | v22 [seeds] [outDir] | one <variant> <strategy> <seed> [hours]");
+                    Console.Error.WriteLine("modes: export | study [seeds] [outDir] | one <variant> <strategy> <seed> [hours]");
                     return 2;
             }
         }
@@ -89,7 +89,7 @@ namespace SpaceCleaner.EconomySim
                 }
             }
 
-            File.WriteAllText(Path.Combine(dir, "v22_catalog.csv"), sb.ToString(), new UTF8Encoding(false));
+            File.WriteAllText(Path.Combine(dir, "v24_catalog.csv"), sb.ToString(), new UTF8Encoding(false));
 
             // the price model's parameters (the XLSX Model sheet recomputes the prices from them)
             var pm = new StringBuilder("balance_version,variant,parameter,index,value\n");
@@ -111,7 +111,7 @@ namespace SpaceCleaner.EconomySim
                 pm.AppendLine(string.Join(",", V2CatalogData.Version, v.Name, "first_container", 0, v.FirstContainerPrice));
             }
 
-            File.WriteAllText(Path.Combine(dir, "v22_price_model.csv"), pm.ToString(), new UTF8Encoding(false));
+            File.WriteAllText(Path.Combine(dir, "v24_price_model.csv"), pm.ToString(), new UTF8Encoding(false));
 
             var st = new StringBuilder("balance_version,stat,start_value\n");
             var start = V2StatBlock.Start();
@@ -120,7 +120,7 @@ namespace SpaceCleaner.EconomySim
                 st.AppendLine(V2CatalogData.Version + "," + (V2Stat)i + "," + F(start.Values[i]));
             }
 
-            File.WriteAllText(Path.Combine(dir, "v22_start_stats.csv"), st.ToString(), new UTF8Encoding(false));
+            File.WriteAllText(Path.Combine(dir, "v24_start_stats.csv"), st.ToString(), new UTF8Encoding(false));
 
             var w = V2WorldConfig.Default();
             var ws = new StringBuilder("world_version,category,count,size,metal_share,min_credits,avg_credits,max_credits,min_fuel,max_fuel\n");
@@ -141,10 +141,10 @@ namespace SpaceCleaner.EconomySim
             ws.AppendLine();
             ws.AppendLine("tank_units,overflow_credits_per_unit,fuel_lower_bound_units");
             ws.AppendLine(string.Join(",", w.ResolveFuelTankCapacityMilli() / 1000, w.OverflowCentsPerFuelMilli * 1000 / 100, w.FuelLowerBoundMilli() / 1000));
-            File.WriteAllText(Path.Combine(dir, "v22_world.csv"), ws.ToString(), new UTF8Encoding(false));
+            File.WriteAllText(Path.Combine(dir, "v24_world.csv"), ws.ToString(), new UTF8Encoding(false));
 
             var f = V2FieldConfig.Default();
-            File.WriteAllText(Path.Combine(dir, "v22_field.csv"),
+            File.WriteAllText(Path.Combine(dir, "v24_field.csv"),
                 "length_m,width_m,height_m,clear_radius_m,max_distance_from_ship_m\n" + string.Join(",", F(f.LengthM), F(f.WidthM), F(f.HeightM), F(f.ClearRadiusM), F(f.MaxDistanceFromShipM)) + "\n",
                 new UTF8Encoding(false));
             Console.WriteLine("exported " + V2CatalogData.Version + " to " + dir);
@@ -168,8 +168,8 @@ namespace SpaceCleaner.EconomySim
             var sw = Stopwatch.StartNew();
             var r = V2EconomySim.Run(V2ShopCatalog.Create(v), s, seed, cfg);
             Console.WriteLine($"{v.Name} {s} seed {seed}: finished={r.Finished} dead={r.DeadEnd} {r.DeadEndReason} finish={F(r.FinishMinutes)} min " +
-                              $"first={F(r.FirstPurchaseMinutes)} magnet={F(r.MagnetMinutes)} net={F(r.NetMinutes)} gravity={F(r.GravityMinutes)} grabber={F(r.GrabberMinutes)} " +
-                              $"collector={F(r.CollectorMinutes)} transporter={F(r.TransporterMinutes)} heavy={F(r.HeavyMinutes)} late_auto={F(r.LateAutomationShare)} " +
+                              $"first={F(r.FirstPurchaseMinutes)} gravity={F(r.GravityMinutes)} net={F(r.NetMinutes)} graviton={F(r.GravitonMinutes)} phase={F(r.PhaseMinutes)} relay={F(r.RelayMinutes)} " +
+                              $"collector={F(r.CollectorMinutes)} transporter={F(r.TransporterMinutes)} late_auto={F(r.LateAutomationShare)} " +
                               $"tank_full={F(r.TankFullMinutes)} last_buy={F(r.LastPurchaseMinutes)}@{F(r.LastPurchaseClearedPercent)}% earned={r.CreditsEarned} left={r.CreditsLeft} ({sw.Elapsed.TotalSeconds:0.0}s)");
             foreach (var p in r.Log)
             {
@@ -182,8 +182,8 @@ namespace SpaceCleaner.EconomySim
             }
 
             Console.WriteLine("by hour automation: " + string.Join(" ", r.AutomationShareByHour.Select(F)));
-            Console.WriteLine("player tools (hand/magnet/net/gravity/grabber): " + r.PlayerOriginalsByTool0 + "/" + r.PlayerOriginalsByTool1 + "/" + r.PlayerOriginalsByTool2 + "/" + r.PlayerOriginalsByTool3 + "/" + r.PlayerOriginalsByTool4);
-            Console.WriteLine("drone idle share (collector/transporter/heavy): " + string.Join(" ", r.DroneIdleShare.Select(F)));
+            Console.WriteLine("player tools (hands/gravity/net/graviton/phase/relay): " + string.Join("/", r.PlayerOriginalsByTool) + "  fuel made/over: " + r.FuelProducedUnits + "/" + r.FuelOverflowUnits + " overflow cr " + r.OverflowCredits);
+            Console.WriteLine("drone idle share (collector/transporter): " + string.Join(" ", r.DroneIdleShare.Select(F)));
             return 0;
         }
 
@@ -216,14 +216,14 @@ namespace SpaceCleaner.EconomySim
         private static void Studies(string dir, int seeds)
         {
             var strategies = new[] { V2SimStrategy.Normal, V2SimStrategy.AutomationFocused };
-            var fleets = new (string name, int c, int t, int h)[] { ("19 (8/6/5, V2.1)", 8, 6, 5), ("25 (12/8/5, V2.2)", 12, 8, 5), ("30 (15/9/6)", 15, 9, 6) };
-            var sb = new StringBuilder("study,config,strategy,runs,finish_median,finish_p10,finish_p90,late_automation_median,last_purchase_cleared_median,collector_idle_median,transporter_idle_median,heavy_idle_median,left_median\n");
+            var fleets = new (string name, int c, int t)[] { ("14 (8/6)", 8, 6), ("20 (12/8, shipped)", 12, 8), ("24 (15/9)", 15, 9) };
+            var sb = new StringBuilder("study,config,strategy,runs,finish_median,finish_p10,finish_p90,late_automation_median,last_purchase_cleared_median,collector_idle_median,transporter_idle_median,left_median\n");
             void Add(string study, string cfgName, V2SimStrategy s, List<V2SimResult> rs)
             {
                 List<double> Col(Func<V2SimResult, double> f) => rs.Select(f).Where(x => x >= 0).ToList();
                 sb.AppendLine(string.Join(",", study, Q(cfgName), s, rs.Count, F(Pct(Col(r => r.FinishMinutes), 0.5)), F(Pct(Col(r => r.FinishMinutes), 0.1)),
                     F(Pct(Col(r => r.FinishMinutes), 0.9)), F(Pct(rs.Select(r => r.LateAutomationShare).ToList(), 0.5)), F(Pct(Col(r => r.LastPurchaseClearedPercent), 0.5)),
-                    F(Pct(Col(r => r.DroneIdleShare[0]), 0.5)), F(Pct(Col(r => r.DroneIdleShare[1]), 0.5)), F(Pct(Col(r => r.DroneIdleShare[2]), 0.5)),
+                    F(Pct(Col(r => r.DroneIdleShare[0]), 0.5)), F(Pct(Col(r => r.DroneIdleShare[1]), 0.5)),
                     F(Pct(rs.Select(r => (double)r.CreditsLeft).ToList(), 0.5))));
                 Console.WriteLine(study + " " + cfgName + " " + s + " done");
             }
@@ -238,7 +238,6 @@ namespace SpaceCleaner.EconomySim
                         var c = V2ShopCatalog.CreateDefault();
                         SetMaxCount(c, "collector_count", V2Stat.CollectorCount, fl.c);
                         SetMaxCount(c, "transporter_count", V2Stat.TransporterCount, fl.t);
-                        SetMaxCount(c, "heavy_count", V2Stat.HeavyCount, fl.h);
                         rs[i] = V2EconomySim.Run(c, s, 2000UL + (ulong)i);
                     });
                     Add("fleet", fl.name, s, rs.ToList());
@@ -262,7 +261,7 @@ namespace SpaceCleaner.EconomySim
                 }
             }
 
-            File.WriteAllText(Path.Combine(dir, "v22_fleet_radius_study.csv"), sb.ToString(), new UTF8Encoding(false));
+            File.WriteAllText(Path.Combine(dir, "v24_fleet_radius_study.csv"), sb.ToString(), new UTF8Encoding(false));
             Console.WriteLine(sb.ToString());
         }
 
@@ -290,7 +289,7 @@ namespace SpaceCleaner.EconomySim
             var variants = new[] { "V2.2", "A", "B", "C" };
             var geo = new StringBuilder("variant,seed,layer,outer_m,objects,small,medium,large,huge,volume_m3,density_per_1000m3\n");
             var start = new StringBuilder("variant,seed,small_within_15m,small_within_25m,small_within_40m,hand_route_step_m,layer_violations\n");
-            var sim = new StringBuilder("variant,strategy,seed,first_pickup_min,first_full_min,first_delivery_min,first_purchase_min,magnet_min,net_min,collector_min,cleared_30,cleared_60,cleared_90,dead_end\n");
+            var sim = new StringBuilder("variant,strategy,seed,first_pickup_min,first_full_min,first_delivery_min,first_purchase_min,gravity_min,net_min,collector_min,cleared_30,cleared_60,cleared_90,dead_end\n");
             foreach (string v in variants)
             {
                 var cfg = LayerConfig(v);
@@ -398,16 +397,16 @@ namespace SpaceCleaner.EconomySim
                         }
 
                         sim.AppendLine(string.Join(",", v, s, r.Seed, F(r.FirstPickupMinutes), F(r.FirstFullMinutes), F(r.FirstDeliveryMinutes), F(r.FirstPurchaseMinutes),
-                            F(r.MagnetMinutes), F(r.NetMinutes), F(r.CollectorMinutes), F(At(30)), F(At(60)), F(At(90)), r.DeadEnd ? 1 : 0));
+                            F(r.GravityMinutes), F(r.NetMinutes), F(r.CollectorMinutes), F(At(30)), F(At(60)), F(At(90)), r.DeadEnd ? 1 : 0));
                     }
                 }
 
                 Console.WriteLine("layers " + v + " done");
             }
 
-            File.WriteAllText(Path.Combine(dir, "v23_layers_geometry.csv"), geo.ToString(), new UTF8Encoding(false));
-            File.WriteAllText(Path.Combine(dir, "v23_layers_start.csv"), start.ToString(), new UTF8Encoding(false));
-            File.WriteAllText(Path.Combine(dir, "v23_layers_sim.csv"), sim.ToString(), new UTF8Encoding(false));
+            File.WriteAllText(Path.Combine(dir, "v24_layers_geometry.csv"), geo.ToString(), new UTF8Encoding(false));
+            File.WriteAllText(Path.Combine(dir, "v24_layers_start.csv"), start.ToString(), new UTF8Encoding(false));
+            File.WriteAllText(Path.Combine(dir, "v24_layers_sim.csv"), sim.ToString(), new UTF8Encoding(false));
         }
 
         // ------------------------------------------------------------------ the study
@@ -443,31 +442,31 @@ namespace SpaceCleaner.EconomySim
                 }
             });
 
-            WriteRuns(results, Path.Combine(dir, "v22_runs.csv"));
-            WritePurchases(results, Path.Combine(dir, "v22_purchases.csv"));
-            WriteTimeline(results, Path.Combine(dir, "v22_timeline.csv"));
-            WriteSummary(results, Path.Combine(dir, "v22_summary.csv"));
+            WriteRuns(results, Path.Combine(dir, "v24_runs.csv"));
+            WritePurchases(results, Path.Combine(dir, "v24_purchases.csv"));
+            WriteTimeline(results, Path.Combine(dir, "v24_timeline.csv"));
+            WriteSummary(results, Path.Combine(dir, "v24_summary.csv"));
             Console.WriteLine($"{results.Length} runs in {sw.Elapsed.TotalMinutes:0.0} min -> {dir}");
         }
 
         private static void WriteRuns(V2SimResult[] rs, string path)
         {
             var sb = new StringBuilder();
-            sb.AppendLine("balance_version,variant,strategy,seed,finished,dead_end,finish_min,first_purchase_min,magnet_min,net_min,gravity_min,grabber_min," +
-                          "collector_min,transporter_min,heavy_min,buoy_min,container_min,tank_full_min,last_purchase_min,last_purchase_cleared_pct," +
+            sb.AppendLine("balance_version,variant,strategy,seed,finished,dead_end,finish_min,first_purchase_min,gravity_min,net_min,graviton_min,phase_min,relay_min," +
+                          "collector_min,transporter_min,container_min,tank_full_min,last_purchase_min,last_purchase_cleared_pct," +
                           "longest_purchase_gap_min,purchases,credits_earned,credits_spent,credits_left,rare_bonus,overflow_credits,manual_originals," +
-                          "automated_originals,late_automation_share,auto_h1,auto_h2,auto_h3,auto_h4,auto_h5,auto_h6,idle_collector,idle_transporter,idle_heavy," +
-                          "by_hand,by_magnet,by_net,by_gravity,by_grabber,dead_end_reason");
+                          "automated_originals,late_automation_share,auto_h1,auto_h2,auto_h3,auto_h4,auto_h5,auto_h6,idle_collector,idle_transporter," +
+                          "by_hands,by_gravity,by_net,by_graviton,by_phase,by_relay,fuel_produced,fuel_overflow,dead_end_reason");
             foreach (var r in rs)
             {
                 sb.AppendLine(string.Join(",", V2CatalogData.Version, r.Variant, r.Strategy, r.Seed, r.Finished ? 1 : 0, r.DeadEnd ? 1 : 0, F(r.FinishMinutes),
-                    F(r.FirstPurchaseMinutes), F(r.MagnetMinutes), F(r.NetMinutes), F(r.GravityMinutes), F(r.GrabberMinutes), F(r.CollectorMinutes),
-                    F(r.TransporterMinutes), F(r.HeavyMinutes), F(r.BuoyMinutes), F(r.ContainerMinutes), F(r.TankFullMinutes), F(r.LastPurchaseMinutes),
+                    F(r.FirstPurchaseMinutes), F(r.GravityMinutes), F(r.NetMinutes), F(r.GravitonMinutes), F(r.PhaseMinutes), F(r.RelayMinutes), F(r.CollectorMinutes),
+                    F(r.TransporterMinutes), F(r.ContainerMinutes), F(r.TankFullMinutes), F(r.LastPurchaseMinutes),
                     F(r.LastPurchaseClearedPercent), F(r.LongestPurchaseGapMinutes), r.Purchases, r.CreditsEarned, r.CreditsSpent, r.CreditsLeft,
                     r.RareBonusCredits, r.OverflowCredits, r.ManualOriginals, r.AutomatedOriginals, F(r.LateAutomationShare),
                     F(r.AutomationShareByHour[0]), F(r.AutomationShareByHour[1]), F(r.AutomationShareByHour[2]), F(r.AutomationShareByHour[3]),
-                    F(r.AutomationShareByHour[4]), F(r.AutomationShareByHour[5]), F(r.DroneIdleShare[0]), F(r.DroneIdleShare[1]), F(r.DroneIdleShare[2]),
-                    r.PlayerOriginalsByTool0, r.PlayerOriginalsByTool1, r.PlayerOriginalsByTool2, r.PlayerOriginalsByTool3, r.PlayerOriginalsByTool4,
+                    F(r.AutomationShareByHour[4]), F(r.AutomationShareByHour[5]), F(r.DroneIdleShare[0]), F(r.DroneIdleShare[1]),
+                    string.Join(",", r.PlayerOriginalsByTool), r.FuelProducedUnits, r.FuelOverflowUnits,
                     Q(r.DeadEndReason)));
             }
 
@@ -520,8 +519,8 @@ namespace SpaceCleaner.EconomySim
         private static void WriteSummary(V2SimResult[] rs, string path)
         {
             var sb = new StringBuilder("variant,strategy,runs,finished_share,dead_ends,finish_p10,finish_median,finish_p90,share_4_6h,first_purchase_median," +
-                                       "magnet_median,net_median,gravity_median,grabber_median,collector_median,collector_share_45_60,transporter_median,heavy_median," +
-                                       "late_automation_median,last_purchase_cleared_median,longest_gap_median,earned_median,left_median,rare_bonus_median\n");
+                                       "gravity_median,net_median,graviton_median,phase_median,relay_median,collector_median,collector_share_45_60,transporter_median," +
+                                       "late_automation_median,last_purchase_cleared_median,longest_gap_median,earned_median,left_median,rare_bonus_median,overflow_credits_median,tank_full_median\n");
             foreach (var g in rs.GroupBy(r => (r.Variant, r.Strategy)).Concat(rs.GroupBy(r => (r.Variant, (V2SimStrategy)(-1)))))
             {
                 var list = g.ToList();
@@ -534,11 +533,12 @@ namespace SpaceCleaner.EconomySim
                 string strat = (int)g.Key.Item2 < 0 ? "ALL" : g.Key.Item2.ToString();
                 sb.AppendLine(string.Join(",", g.Key.Variant, strat, list.Count, F(fin.Count / (double)list.Count), list.Count(r => r.DeadEnd),
                     F(Pct(finish, 0.1)), F(Pct(finish, 0.5)), F(Pct(finish, 0.9)), F(in46), F(Pct(Col(r => r.FirstPurchaseMinutes), 0.5)),
-                    F(Pct(Col(r => r.MagnetMinutes), 0.5)), F(Pct(Col(r => r.NetMinutes), 0.5)), F(Pct(Col(r => r.GravityMinutes), 0.5)), F(Pct(Col(r => r.GrabberMinutes), 0.5)),
-                    F(Pct(col, 0.5)), F(c4560), F(Pct(Col(r => r.TransporterMinutes), 0.5)), F(Pct(Col(r => r.HeavyMinutes), 0.5)),
+                    F(Pct(Col(r => r.GravityMinutes), 0.5)), F(Pct(Col(r => r.NetMinutes), 0.5)), F(Pct(Col(r => r.GravitonMinutes), 0.5)), F(Pct(Col(r => r.PhaseMinutes), 0.5)), F(Pct(Col(r => r.RelayMinutes), 0.5)),
+                    F(Pct(col, 0.5)), F(c4560), F(Pct(Col(r => r.TransporterMinutes), 0.5)),
                     F(Pct(fin.Select(r => r.LateAutomationShare).ToList(), 0.5)), F(Pct(Col(r => r.LastPurchaseClearedPercent), 0.5)),
                     F(Pct(Col(r => r.LongestPurchaseGapMinutes), 0.5)), F(Pct(list.Select(r => (double)r.CreditsEarned).ToList(), 0.5)),
-                    F(Pct(list.Select(r => (double)r.CreditsLeft).ToList(), 0.5)), F(Pct(list.Select(r => (double)r.RareBonusCredits).ToList(), 0.5))));
+                    F(Pct(list.Select(r => (double)r.CreditsLeft).ToList(), 0.5)), F(Pct(list.Select(r => (double)r.RareBonusCredits).ToList(), 0.5)),
+                    F(Pct(list.Select(r => (double)r.OverflowCredits).ToList(), 0.5)), F(Pct(Col(r => r.TankFullMinutes), 0.5))));
             }
 
             File.WriteAllText(path, sb.ToString(), new UTF8Encoding(false));

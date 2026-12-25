@@ -342,19 +342,23 @@ namespace SpaceCleaner.Gameplay.V2
             }
 
             bool gravity = _root.Owns(V2Tool.Gravity) && _root.GravityCount < _root.GravityCapacity;
-            bool grabber = _root.Owns(V2Tool.Grabber) && _root.GrabberCount < _root.GrabberCapacity;
-            return Room <= 0 && !gravity && !grabber;
+            bool graviton = _root.Owns(V2Tool.Graviton) && _root.GravitonCount < _root.GravitonCapacity;
+            return Room <= 0 && !gravity && !graviton;
         }
 
-        private V2Tool ChooseTool(out V2SizeClass min, out V2SizeClass max, out bool metal)
+        private V2Tool ChooseTool(out V2SizeClass min, out V2SizeClass max)
         {
             min = V2SizeClass.Small;
-            metal = false;
-            if (_root.Owns(V2Tool.Grabber) && _root.GrabberCount < _root.GrabberCapacity && NearestOf(V2SizeClass.Large, _root.MaxSizeOf(V2Tool.Grabber), false, 50f) >= 0)
+            if (_root.Owns(V2Tool.Relay) && _root.CooldownLeft(V2Tool.Relay) <= 0f)
             {
-                min = V2SizeClass.Large;
-                max = _root.MaxSizeOf(V2Tool.Grabber);
-                return V2Tool.Grabber;
+                max = _root.MaxSizeOf(V2Tool.Relay); // past every hold: use it whenever it is ready
+                return V2Tool.Relay;
+            }
+
+            if (_root.Owns(V2Tool.Graviton) && _root.GravitonCount < _root.GravitonCapacity)
+            {
+                max = _root.MaxSizeOf(V2Tool.Graviton);
+                return V2Tool.Graviton;
             }
 
             if (_root.Owns(V2Tool.Gravity) && _root.GravityCount < _root.GravityCapacity)
@@ -363,30 +367,29 @@ namespace SpaceCleaner.Gameplay.V2
                 return V2Tool.Gravity;
             }
 
+            if (_root.Owns(V2Tool.Phase) && Room >= 3)
+            {
+                max = _root.MaxSizeOf(V2Tool.Phase);
+                return V2Tool.Phase;
+            }
+
             if (_root.Owns(V2Tool.Net) && Room >= 3)
             {
                 max = _root.MaxSizeOf(V2Tool.Net);
                 return V2Tool.Net;
             }
 
-            if (_root.Owns(V2Tool.Magnet) && Room >= 2 && NearestOf(V2SizeClass.Small, _root.MaxSizeOf(V2Tool.Magnet), true, 25f) >= 0)
-            {
-                max = _root.MaxSizeOf(V2Tool.Magnet);
-                metal = true;
-                return V2Tool.Magnet;
-            }
-
             max = _root.MaxSizeOf(V2Tool.Hands);
             return V2Tool.Hands;
         }
 
-        private int NearestOf(V2SizeClass min, V2SizeClass max, bool metal, float radius)
+        private int NearestOf(V2SizeClass min, V2SizeClass max, float radius)
         {
             var head = _root.Player.Head.position;
             V2Space.ToField(head, out float fx, out float fy, out float fz);
             var l = _root.Game.Ledger;
             float now = Time.time;
-            return _root.Field.Nearest(fx, fy, fz, radius, id => l.StateOf(id) == V2PieceState.InWorld && l.SizeOf(id) >= min && l.SizeOf(id) <= max && (!metal || l.IsMetal(id))
+            return _root.Field.Nearest(fx, fy, fz, radius, id => l.StateOf(id) == V2PieceState.InWorld && l.SizeOf(id) >= min && l.SizeOf(id) <= max
                 && (!_skip.TryGetValue(id, out float until) || until < now), min, max);
         }
 
@@ -405,7 +408,7 @@ namespace SpaceCleaner.Gameplay.V2
             }
 
             HandleEquipment(ref f);
-            var tool = ChooseTool(out var min, out var max, out bool metal);
+            var tool = ChooseTool(out var min, out var max);
             if (_root.SelectedTool != tool)
             {
                 _input.Press(new PlayerInputFrame { ToolSlotPressed = (int)tool + 1 });
@@ -427,7 +430,7 @@ namespace SpaceCleaner.Gameplay.V2
 
             if (_target < 0 || !_root.IsVisible(_target))
             {
-                _target = NearestOf(min, max, metal, 400f);
+                _target = NearestOf(min, max, 400f);
                 _targetTime = 0f;
                 _flightTime = 0f;
                 if (_target < 0)
@@ -441,10 +444,11 @@ namespace SpaceCleaner.Gameplay.V2
             float range;
             switch (tool)
             {
-                case V2Tool.Magnet: range = (float)_root.Game.Stats[V2Stat.MagnetRangeM] * 0.55f; break;
                 case V2Tool.Net: range = (float)_root.Game.Stats[V2Stat.NetRangeM] * 0.6f; break;
                 case V2Tool.Gravity: range = (float)_root.Game.Stats[V2Stat.GravityRadiusM]; break;
-                case V2Tool.Grabber: range = (float)_root.Game.Stats[V2Stat.GrabberRangeM] * 0.6f; break;
+                case V2Tool.Graviton: range = (float)_root.Game.Stats[V2Stat.GravitonRadiusM]; break;
+                case V2Tool.Phase: range = (float)_root.Game.Stats[V2Stat.PhaseRangeM] * 0.6f; break;
+                case V2Tool.Relay: range = (float)_root.Game.Stats[V2Stat.RelayRangeM] * 0.7f; break;
                 default: range = (float)_root.Game.Stats[V2Stat.HandReachM] * 0.7f; break;
             }
 
@@ -452,7 +456,7 @@ namespace SpaceCleaner.Gameplay.V2
             if (!FlyTo(ref f, tp, range))
             {
                 _flightTime += dt;
-                if (tool == V2Tool.Gravity)
+                if (tool == V2Tool.Gravity || tool == V2Tool.Graviton)
                 {
                     f.PrimaryHeld = true; // sweeping while flying
                 }
@@ -472,7 +476,7 @@ namespace SpaceCleaner.Gameplay.V2
 
             // any takeable object under the crosshair is taken, like a player would (not only the planned one)
             int aimed = _root.AimPiece;
-            bool aimedOk = aimed >= 0 && _root.Game.Ledger.SizeOf(aimed) <= max && _root.Game.Ledger.SizeOf(aimed) >= min && (!metal || _root.Game.Ledger.IsMetal(aimed));
+            bool aimedOk = aimed >= 0 && _root.Game.Ledger.SizeOf(aimed) <= max && _root.Game.Ledger.SizeOf(aimed) >= min;
             switch (tool)
             {
                 case V2Tool.Hands:
@@ -483,10 +487,9 @@ namespace SpaceCleaner.Gameplay.V2
                     }
 
                     break;
-                case V2Tool.Magnet:
-                    f.PrimaryHeld = angle < 10f;
-                    break;
                 case V2Tool.Net:
+                case V2Tool.Phase:
+                case V2Tool.Relay:
                     if (angle < 4f && _root.ToolCooldown <= 0f && _actionCooldown <= 0f)
                     {
                         _input.Press(new PlayerInputFrame { PrimaryPressed = true });
@@ -495,34 +498,20 @@ namespace SpaceCleaner.Gameplay.V2
 
                     break;
                 case V2Tool.Gravity:
+                case V2Tool.Graviton:
                     f.PrimaryHeld = true;
                     f.Move = new Vector2(0f, 0.35f); // keep sweeping forward slowly
-                    break;
-                case V2Tool.Grabber:
-                    if (_root.GrabTarget < 0 && aimedOk && _actionCooldown <= 0f)
-                    {
-                        _input.Press(new PlayerInputFrame { PrimaryPressed = true });
-                        _actionCooldown = 1f;
-                    }
-
                     break;
             }
 
             return f;
         }
 
-        /// <summary>Buoys go out with B where the bot works; the first container is towed (E at it), anchored later for the drones.</summary>
+        /// <summary>The first container is towed (E at it), anchored later for the drones.</summary>
         private void HandleEquipment(ref PlayerInputFrame f)
         {
             var head = _root.Player.Head.position;
             float fromShip = Vector3.Distance(head, V2Space.FieldOrigin);
-            if (_root.Buoys.Owned > 0 && _root.Buoys.Unplaced > 0 && fromShip > 40f && _actionCooldown <= 0f)
-            {
-                _input.Press(new PlayerInputFrame { DeployPressed = true });
-                _actionCooldown = 1f;
-                Log("buoy placed (B)");
-            }
-
             var tow = _root.TowedContainer;
             bool haveTransport = _root.Game.Stats[V2Stat.TransporterCount] > 0;
             if (tow != null && haveTransport && fromShip > 45f && _actionCooldown <= 0f

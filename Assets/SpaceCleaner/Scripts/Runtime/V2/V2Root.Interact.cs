@@ -15,11 +15,6 @@ namespace SpaceCleaner.Gameplay.V2
         /// <summary>Distance from the intake within which E unloads into the furnace (metres).</summary>
         public const float FurnaceUseRadius = 7f;
 
-        /// <summary>Metres in front of the player where a buoy is placed.</summary>
-        public const float BuoyPlaceDistance = 6f;
-
-        private readonly List<int> _take = new List<int>();
-
         /// <summary>The furnace is the E target right now (presentation: highlight, prompt).</summary>
         public bool FurnaceTargeted { get; private set; }
 
@@ -120,7 +115,7 @@ namespace SpaceCleaner.Gameplay.V2
 
         /// <summary>
         /// Instant furnace delivery through the real interaction: only from the intake zone with a clear line of sight. Everything the
-        /// player carries is processed in the same frame (backpack, gravity container, grabber hold, the towed container) together
+        /// player carries is processed in the same frame (backpack, the gravity collectors' holds, the towed container) together
         /// with containers parked beside the furnace. Returns the number of objects processed.
         /// </summary>
         public int UnloadToFurnace()
@@ -141,9 +136,9 @@ namespace SpaceCleaner.Gameplay.V2
                 }
             }
 
-            foreach (int p in _grabber)
+            foreach (int p in _graviton)
             {
-                if (l.TryTakeFromContainer(p, GrabberContainerId, PlayerOwner))
+                if (l.TryTakeFromContainer(p, GravitonContainerId, PlayerOwner))
                 {
                     _unloadBatch.Add(p);
                 }
@@ -159,7 +154,7 @@ namespace SpaceCleaner.Gameplay.V2
 
             _unloadBatch.AddRange(_backpack);
             _gravity.Clear();
-            _grabber.Clear();
+            _graviton.Clear();
             _backpack.Clear();
             _unloadRejected.Clear();
             int moved = Game.DeliverAll(_unloadBatch, PlayerOwner, _unloadRejected);
@@ -171,7 +166,7 @@ namespace SpaceCleaner.Gameplay.V2
 
             if (moved > 0)
             {
-                ArtFx.Instance?.Incinerate(furnace.IntakePoint, (furnace.IntakePoint - furnace.transform.position).normalized);
+                ArtFx.Instance?.Flash(furnace.IntakePoint, ArtFx.Cyan, 1.4f, 0.25f); // FX-01 A: one short blue flash per batch
                 Tutorial.Mark(V2Tutorial.Step.FirstUnload);
             }
             else
@@ -240,93 +235,6 @@ namespace SpaceCleaner.Gameplay.V2
             }
         }
 
-        // ------------------------------------------------------------------ buoys
-
-        /// <summary>
-        /// B: places the next unplaced buoy in front of the player; when every buoy is out already, moves the one with the emptiest
-        /// hold (its patch is used up; its hold travels with it). Buoys stay inside the field box and outside the ship's clear zone.
-        /// </summary>
-        public bool PlaceBuoyAhead()
-        {
-            if (Buoys == null || player == null || Buoys.Owned <= 0)
-            {
-                Hint(V2Text.NoBuoys);
-                return false;
-            }
-
-            if (PlayerInAir)
-            {
-                return false;
-            }
-
-            var pos = player.Head.position + player.Head.forward * BuoyPlaceDistance;
-            V2Space.ToField(pos, out float fx, out float fy, out float fz);
-            var cfg = Field.Config;
-            fx = Mathf.Clamp(fx, cfg.MinX, cfg.MinX + cfg.LengthM);
-            fy = Mathf.Clamp(fy, cfg.MinY, cfg.MinY + cfg.WidthM);
-            fz = Mathf.Clamp(fz, cfg.MinZ, cfg.MinZ + cfg.HeightM);
-            float d = Mathf.Sqrt(fx * fx + fy * fy + fz * fz);
-            if (d < cfg.HullRadiusM + 3f)
-            {
-                Hint(V2Text.BuoyTooClose);
-                return false;
-            }
-
-            int prefer = -1;
-            if (Buoys.Unplaced == 0)
-            {
-                int least = int.MaxValue;
-                float far = -1f;
-                foreach (var b in Buoys.Buoys)
-                {
-                    float dd = (V2Space.ToWorld(b.X, b.Y, b.Z) - pos).sqrMagnitude;
-                    if (b.Count < least || (b.Count == least && dd > far))
-                    {
-                        least = b.Count;
-                        far = dd;
-                        prefer = b.Index;
-                    }
-                }
-            }
-
-            var placed = Buoys.Place(fx, fy, fz, prefer);
-            if (placed == null)
-            {
-                return false;
-            }
-
-            Play(SfxKind.Purchase, 0.5f);
-            Hint(V2Text.BuoyPlaced(placed.Index));
-            Tutorial.Mark(V2Tutorial.Step.BuoyPlaced);
-            return true;
-        }
-
-        /// <summary>E at a buoy: its hold goes into the backpack (then the towed container), as much as fits.</summary>
-        public int EmptyBuoy(V2Buoy b)
-        {
-            if (b == null || Buoys == null)
-            {
-                return 0;
-            }
-
-            _take.Clear();
-            Buoys.TakeFrom(b, PlayerOwner, PickupRoom, _take);
-            foreach (int p in _take)
-            {
-                Stow(p);
-            }
-
-            if (_take.Count > 0)
-            {
-                Play(SfxKind.Pickup);
-            }
-            else
-            {
-                Hint(b.Count > 0 ? V2Text.BackpackFull : V2Text.BuoyEmpty);
-            }
-
-            return _take.Count;
-        }
     }
 
     public enum V2ContainerAction

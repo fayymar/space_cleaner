@@ -5,10 +5,9 @@ using UnityEngine;
 namespace SpaceCleaner.Gameplay.V2
 {
     /// <summary>
-    /// Draws the V2 drone fleet where the Core fleet logic says each drone is (collectors, transporters, heavy collectors).
+    /// Draws the V2 drone fleet where the Core fleet logic says each drone is (collectors and transporters).
     /// Presentation only: positions, targets and loads come from V2DroneFleet; the existing factory drone models are reused
-    /// (one art role per type, procedural fallback), with a type-coloured running light. A heavy collector carrying a large
-    /// object shows it hanging below (the whole object: there is no cutting).
+    /// (one art role per type, procedural fallback), with a type-coloured running light.
     /// </summary>
     public sealed class V2DroneView : MonoBehaviour
     {
@@ -18,17 +17,15 @@ namespace SpaceCleaner.Gameplay.V2
         {
             new Color(0.3f, 0.9f, 1f),   // collector
             new Color(1f, 0.75f, 0.25f), // transporter
-            new Color(1f, 0.45f, 0.25f), // heavy collector
         };
 
-        /// <summary>Longest side of each drone type, metres (the heavy drone is visibly bigger).</summary>
-        private static readonly float[] KindSize = { 1.2f, 1.6f, 2.4f };
+        /// <summary>Longest side of each drone type, metres.</summary>
+        private static readonly float[] KindSize = { 1.2f, 1.6f };
 
         private static readonly string[][] KindRoles =
         {
             new[] { CollectorRole },
             new[] { "drone:hauler", CollectorRole },
-            new[] { "drone:heavy", "drone:dismantler", "drone:hauler", CollectorRole },
         };
 
         private sealed class Visual
@@ -38,7 +35,7 @@ namespace SpaceCleaner.Gameplay.V2
             public Vector3 Last;
         }
 
-        private readonly List<Visual>[] _pools = { new List<Visual>(), new List<Visual>(), new List<Visual>() };
+        private readonly List<Visual>[] _pools = { new List<Visual>(), new List<Visual>() };
         private Mesh _fallbackMesh;
         private Material _fallbackMaterial;
 
@@ -52,7 +49,6 @@ namespace SpaceCleaner.Gameplay.V2
 
             Sync(root.Fleet.Collectors, V2DroneKind.Collector);
             Sync(root.Fleet.Transporters, V2DroneKind.Transporter);
-            Sync(root.Fleet.Heavies, V2DroneKind.Heavy);
         }
 
         private void Sync(IReadOnlyList<V2Drone> drones, V2DroneKind kind)

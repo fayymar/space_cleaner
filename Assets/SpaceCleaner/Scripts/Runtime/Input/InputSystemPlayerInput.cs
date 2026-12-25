@@ -28,7 +28,7 @@ namespace SpaceCleaner.Gameplay
         private readonly InputAction _flashlight;
         private readonly InputAction _track;
         private readonly InputAction _inventory;
-        private readonly InputAction[] _tools = new InputAction[5];
+        private readonly InputAction[] _tools = new InputAction[6];
         private readonly InputAction _scroll;
         private readonly InputAction _deploy;
         private readonly InputAction _pause;

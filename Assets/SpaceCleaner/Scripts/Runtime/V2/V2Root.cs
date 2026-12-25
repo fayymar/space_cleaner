@@ -6,27 +6,17 @@ using UnityEngine;
 
 namespace SpaceCleaner.Gameplay.V2
 {
-    /// <summary>The five V2.2 tools (keys 1–5, mouse wheel). Buoys are placed with B; containers are used with E.</summary>
-    public enum V2Tool
-    {
-        Hands = 0,
-        Magnet = 1,
-        Net = 2,
-        Gravity = 3,
-        Grabber = 4,
-    }
-
     /// <summary>
     /// Composition root of the V2 game in Unity. All rules (objects, rewards, fuel, purchases, drones, containers, victory) live in
     /// SpaceCleaner.Core.V2 and are tested without Unity; this class feeds them player actions and the clock, owns the
-    /// presentation-only state (oxygen in the suit, pulls in flight, the tutorial) and saves to the V2.2 profile.
-    /// It never reads or writes the legacy save, and never writes the V2.1 save file.
+    /// presentation-only state (oxygen in the suit, pulls in flight, the tutorial) and saves to the V2.4 profile.
+    /// It never reads or writes the legacy save, and never writes the save file of an earlier version.
     /// </summary>
     public sealed partial class V2Root : MonoBehaviour
     {
         public const int PlayerOwner = 1;
-        public const int GravityContainerId = 1;
-        public const int GrabberContainerId = 3;
+        public const int GravityContainerId = V2Game.GravityContainerId;
+        public const int GravitonContainerId = V2Game.GravitonContainerId;
         public const float AutosaveSeconds = 60f;
 
         /// <summary>QA only (set by V2QaMode after its checks): the V2 profile goes to an isolated folder.</summary>
@@ -72,7 +62,7 @@ namespace SpaceCleaner.Gameplay.V2
         public V2Game Game { get; private set; }
         public V2FieldLayout Field { get; private set; }
         public V2DroneFleet Fleet { get; private set; }
-        public V2BuoyField Buoys { get; private set; }
+        public V2Relay Relay { get; private set; }
         public V2ContainerField Containers { get; private set; }
         public OxygenTank Oxygen { get; private set; }
         public PlayerController Player => player;
@@ -92,20 +82,20 @@ namespace SpaceCleaner.Gameplay.V2
         // ---- the player's holds (piece ids in the ledger): backpack = Carried by the player; tool holds = InContainer
         private readonly List<int> _backpack = new List<int>();
         private readonly List<int> _gravity = new List<int>();
-        private readonly List<int> _grabber = new List<int>();
+        private readonly List<int> _graviton = new List<int>();
         public IReadOnlyList<int> Backpack => _backpack;
         public int BackpackCount => _backpack.Count;
         public int BackpackCapacity => (int)Game.Stats[V2Stat.BackpackCap];
         public int BackpackFree => System.Math.Max(0, BackpackCapacity - _backpack.Count);
         public int GravityCount => _gravity.Count;
         public int GravityCapacity => (int)Game.Stats[V2Stat.GravityCapacity];
-        public int GrabberCount => _grabber.Count;
-        public int GrabberCapacity => (int)Game.Stats[V2Stat.GrabberCapacity];
+        public int GravitonCount => _graviton.Count;
+        public int GravitonCapacity => (int)Game.Stats[V2Stat.GravitonCapacity];
 
         /// <summary>Everything the player carries right now (backpack, tool holds and the towed container).</summary>
-        public int CarriedTotal => _backpack.Count + _gravity.Count + _grabber.Count + (TowedContainer != null ? TowedContainer.Count : 0);
+        public int CarriedTotal => _backpack.Count + _gravity.Count + _graviton.Count + (TowedContainer != null ? TowedContainer.Count : 0);
 
-        /// <summary>Free room for objects the hands, magnet and net take: the backpack, then the towed container.</summary>
+        /// <summary>Free room for objects the hands and the nets take: the backpack, then the towed container.</summary>
         public int PickupRoom => BackpackFree + TowedFree;
 
         public V2StorageContainer TowedContainer => Containers?.Towed;
@@ -118,12 +108,8 @@ namespace SpaceCleaner.Gameplay.V2
         // ---- run statistics the result screen needs (manual vs automated share by original object; persisted by the Core save)
         public int ManualOriginalsBurned => Game.ManualOriginalsBurned;
         public int AutomatedOriginalsBurned => Game.AutomatedOriginalsBurned;
-        private readonly List<int> _buoyCaptured = new List<int>();
         private readonly List<int> _unloadBatch = new List<int>();
         private readonly List<int> _unloadRejected = new List<int>();
-
-        /// <summary>Buoy captures since the last frame (presentation: pulse effect).</summary>
-        public int BuoyCapturesThisFrame { get; private set; }
 
         /// <summary>Aggregated furnace event of the last delivery burst (presentation: one flash/sound per burst, not per piece).</summary>
         public int LastBurstPieces { get; private set; }
@@ -134,8 +120,11 @@ namespace SpaceCleaner.Gameplay.V2
         public bool ShopOpen { get; private set; }
         public bool StatsOpen { get; private set; }
         public bool ResultOpen { get; private set; }
+
+        /// <summary>The settings screen (opened from the title or the pause menu, drawn above them).</summary>
+        public bool SettingsOpen { get; private set; }
         public bool CutsceneRunning => _cutscene != null && _cutscene.Running;
-        public bool IsModalOpen => TitleOpen || Paused || ShopOpen || StatsOpen || ResultOpen || CutsceneRunning;
+        public bool IsModalOpen => TitleOpen || Paused || ShopOpen || StatsOpen || ResultOpen || SettingsOpen || CutsceneRunning;
         public bool PlayerInAir { get; private set; }
         public V2Tool SelectedTool { get; private set; }
         public string LastSaveError { get; private set; }
@@ -216,20 +205,27 @@ namespace SpaceCleaner.Gameplay.V2
                 _messages.Post(V2Text.SaveRefused, true);
             }
 
-            // V2.3: no V2.3 save yet but a V2.2 run exists: continue it (read only; it keeps its own layout, so no debris moves);
-            // from now on it is saved to the V2.3 profile and the V2.2 file stays exactly as it was
-            if (game == null && string.Equals(loadError, "no save", System.StringComparison.Ordinal)
-                && V2SaveStore.TryLoad(SaveDirectory, out var v22, out _, V2SaveStore.V22FileName))
+            // No V2.4 save yet but a run of an earlier version exists (the newest first): continue it. The old file is only read; the
+            // converted run keeps its own IDs and layout, so no debris moves, and is saved to the V2.4 profile from now on.
+            if (game == null && string.Equals(loadError, "no save", System.StringComparison.Ordinal))
             {
-                game = V2Game.TryRestore(v22, out string why22);
-                if (game != null)
+                foreach (string name in new[] { V2SaveStore.V23FileName, V2SaveStore.V22FileName })
                 {
-                    ContinuedFromV22 = true;
-                    _messages.Post(V2Text.ContinuedV22, false, 12f);
-                }
-                else
-                {
-                    Debug.LogWarning("[V2] the V2.2 run could not be continued: " + why22 + " (its file is left untouched; a new run starts)");
+                    if (game != null || !V2SaveStore.TryLoad(SaveDirectory, out var earlier, out _, name))
+                    {
+                        continue;
+                    }
+
+                    game = V2Game.TryRestore(earlier, out string whyOld);
+                    if (game != null)
+                    {
+                        ContinuedFromEarlier = true;
+                        _messages.Post(V2Text.ContinuedEarlier(game.LegacyRefundCents / 100), false, 16f);
+                    }
+                    else
+                    {
+                        Debug.LogWarning("[V2] the run in " + name + " could not be continued: " + whyOld + " (its file is left untouched)");
+                    }
                 }
             }
 
@@ -240,12 +236,20 @@ namespace SpaceCleaner.Gameplay.V2
             }
 
             TitleOpen = !SkipTitle;
+            GameSettings.Changed -= ApplySettings;
+            GameSettings.Changed += ApplySettings;
             ApplySettings();
             ApplyTimeScale();
         }
 
+        private AmbientMusic _music;
+
+        /// <summary>The music follows the music volume of the settings.</summary>
+        public void SetMusic(AmbientMusic music) => _music = music;
+
         private void OnDestroy()
         {
+            GameSettings.Changed -= ApplySettings;
             if (Active == this)
             {
                 Active = null;
@@ -289,16 +293,15 @@ namespace SpaceCleaner.Gameplay.V2
             }
 
             Game = game;
-            Field = V2FieldLayout.Build(game.World, game.Specs, FieldConfigFor(game)); // V2.3: a V2.2 save keeps its layout
+            Field = V2FieldLayout.Build(game.World, game.Specs, FieldConfigFor(game)); // an old save keeps its layout
             Field.BindLedger(game.Ledger);
-            Buoys = new V2BuoyField(game, Field);
-            Buoys.ImportPlacements(game.BuoyPlacements);
-            Buoys.RebuildFromLedger();
             Containers = new V2ContainerField(game);
             Containers.ImportPlacements(game.ContainerPlacements);
             Containers.RebuildFromLedger();
-            Fleet = new V2DroneFleet(game, Field, Buoys, Containers);
+            Fleet = new V2DroneFleet(game, Field, Containers);
             Fleet.Restore(game.DronePositions);
+            Relay = new V2Relay(game, Field);
+            System.Array.Clear(_cooldowns, 0, _cooldowns.Length);
             Remaining = new V2Remaining(this);
             Oxygen = new OxygenTank(game.Stats[V2Stat.OxygenSec], Balance.OxygenWarningFraction, Balance.OxygenCriticalFraction);
             StopTools();
@@ -327,7 +330,7 @@ namespace SpaceCleaner.Gameplay.V2
                     Oxygen.FillToMax();
                 }
 
-                if (game.SelectedTool >= 0 && game.SelectedTool <= (int)V2Tool.Grabber && Owns((V2Tool)game.SelectedTool))
+                if (game.SelectedTool >= 0 && game.SelectedTool < V2ToolRules.ToolCount && Owns((V2Tool)game.SelectedTool))
                 {
                     SelectedTool = (V2Tool)game.SelectedTool;
                 }
@@ -349,7 +352,7 @@ namespace SpaceCleaner.Gameplay.V2
         {
             _backpack.Clear();
             _gravity.Clear();
-            _grabber.Clear();
+            _graviton.Clear();
             Game.Ledger.ForEachHeld((piece, st, owner) =>
             {
                 if (st == V2PieceState.Carried && owner == PlayerOwner)
@@ -360,9 +363,9 @@ namespace SpaceCleaner.Gameplay.V2
                 {
                     _gravity.Add(piece);
                 }
-                else if (st == V2PieceState.InContainer && owner == -GrabberContainerId)
+                else if (st == V2PieceState.InContainer && owner == -GravitonContainerId)
                 {
-                    _grabber.Add(piece);
+                    _graviton.Add(piece);
                 }
             });
         }
@@ -403,6 +406,11 @@ namespace SpaceCleaner.Gameplay.V2
             if (sfx != null)
             {
                 sfx.SetVolumeScale(GameSettings.EffectsVolume);
+            }
+
+            if (_music != null)
+            {
+                _music.SetVolume(GameSettings.MusicVolume);
             }
 
             if (ViewCamera != null)
@@ -461,11 +469,6 @@ namespace SpaceCleaner.Gameplay.V2
                     AimInteractable.Interact(this);
                 }
 
-                if (frame.DeployPressed)
-                {
-                    PlaceBuoyAhead();
-                }
-
                 TickTools(frame, dt);
             }
             else
@@ -476,9 +479,6 @@ namespace SpaceCleaner.Gameplay.V2
             if (dt > 0f)
             {
                 TickOxygen(dt);
-                _buoyCaptured.Clear();
-                Buoys.Tick(dt, _buoyCaptured);
-                BuoyCapturesThisFrame = _buoyCaptured.Count;
                 Fleet.Tick(dt);
                 SyncTowedContainer();
                 var before = Game.Endgame.State;
@@ -508,6 +508,24 @@ namespace SpaceCleaner.Gameplay.V2
         private void HandleMenuKeys()
         {
             var frame = input != null ? input.Frame : default;
+            if (SettingsOpen)
+            {
+                if (frame.PausePressed)
+                {
+                    var dm = DisplayManager.Instance;
+                    if (dm != null && dm.Pending)
+                    {
+                        dm.Revert(); // Esc during the confirmation: back to the last good screen setup
+                    }
+                    else
+                    {
+                        SetSettingsOpen(false);
+                    }
+                }
+
+                return;
+            }
+
             if (TitleOpen || CutsceneRunning)
             {
                 return;
@@ -596,9 +614,9 @@ namespace SpaceCleaner.Gameplay.V2
                 }
             }
 
-            foreach (int p in _grabber)
+            foreach (int p in _graviton)
             {
-                if (l.TryTakeFromContainer(p, GrabberContainerId, PlayerOwner))
+                if (l.TryTakeFromContainer(p, GravitonContainerId, PlayerOwner))
                 {
                     l.TryDrop(p, PlayerOwner);
                 }
@@ -606,7 +624,7 @@ namespace SpaceCleaner.Gameplay.V2
 
             _backpack.Clear();
             _gravity.Clear();
-            _grabber.Clear();
+            _graviton.Clear();
             // the towed container stays where the player was (anchored) with its load: nothing in it is lost
             var tow = TowedContainer;
             if (tow != null)
@@ -732,6 +750,18 @@ namespace SpaceCleaner.Gameplay.V2
             ApplyTimeScale();
         }
 
+        public void SetSettingsOpen(bool open)
+        {
+            if (!open)
+            {
+                InputBindings.CancelRebind();
+                GameSettings.Save();
+            }
+
+            SettingsOpen = open;
+            ApplyTimeScale();
+        }
+
         public void SetShopOpen(bool open)
         {
             ShopOpen = open;
@@ -747,8 +777,8 @@ namespace SpaceCleaner.Gameplay.V2
 
         public void ApplyTimeScale()
         {
-            // The shop and the statistics do not pause the world: drones and buoys keep working (no offline income).
-            Time.timeScale = TitleOpen || Paused || ResultOpen ? 0f : 1f;
+            // The shop and the statistics do not pause the world: drones keep working (no offline income).
+            Time.timeScale = TitleOpen || Paused || ResultOpen || SettingsOpen ? 0f : 1f;
             Cursor.lockState = IsModalOpen ? CursorLockMode.None : CursorLockMode.Locked;
             Cursor.visible = IsModalOpen;
         }
@@ -798,11 +828,11 @@ namespace SpaceCleaner.Gameplay.V2
 
         public V2RunResult Result => Game.Endgame.Result;
 
-        /// <summary>V2.3: this session continues a V2.2 run (read from its own file, saved to the V2.3 profile).</summary>
-        public bool ContinuedFromV22 { get; private set; }
+        /// <summary>This session continues a run of V2.2 or V2.3 (read from its own file, saved to the V2.4 profile).</summary>
+        public bool ContinuedFromEarlier { get; private set; }
 
         /// <summary>
-        /// V2.3 title "New game": a new run with a new seed (the layered field) in the V2.3 slot. The run it replaces stays in the
+        /// Title "New game": a new run with a new seed in the V2.4 slot. The run it replaces stays in the
         /// .bak copy of the slot; the earlier-version profiles are never touched.
         /// </summary>
         public void StartFreshRun()
@@ -810,7 +840,7 @@ namespace SpaceCleaner.Gameplay.V2
             var game = NewGame(NewSeed());
             game.TutorialFlags = Game != null ? Game.TutorialFlags : 0;
             ResultOpen = false;
-            ContinuedFromV22 = false;
+            ContinuedFromEarlier = false;
             StartRun(game, false);
             Save();
             ApplyTimeScale();
@@ -837,8 +867,6 @@ namespace SpaceCleaner.Gameplay.V2
                 return false;
             }
 
-            Game.BuoyPlacements.Clear();
-            Game.BuoyPlacements.AddRange(Buoys.ExportPlacements());
             Game.ContainerPlacements.Clear();
             Game.ContainerPlacements.AddRange(Containers.ExportPlacements());
             Game.DronePositions.Clear();

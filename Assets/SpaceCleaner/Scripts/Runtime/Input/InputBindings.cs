@@ -49,6 +49,7 @@ namespace SpaceCleaner.Gameplay
             new Entry("tool3", "3", ("Tool3", null)),
             new Entry("tool4", "4", ("Tool4", null)),
             new Entry("tool5", "5", ("Tool5", null)),
+            new Entry("tool6", "6", ("Tool6", null)),
             new Entry("pda", "Q", ("Pda", null)),
             new Entry("mail", "J", ("Journal", null)),
             new Entry("hidehud", "F2", ("HideHud", null)),

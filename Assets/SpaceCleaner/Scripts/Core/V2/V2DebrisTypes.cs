@@ -3,7 +3,10 @@ using System.Collections.Generic;
 
 namespace SpaceCleaner.Core.V2
 {
-    /// <summary>The six ordinary categories of the single V2 junk field (master plan 6.2).</summary>
+    /// <summary>
+    /// The ordinary categories of the single V2 junk field (master plan 6.2). V2.4: <see cref="HighValueLarge"/> is no longer generated;
+    /// the number stays because runs started in V2.2 / V2.3 still contain it.
+    /// </summary>
     public enum V2Category
     {
         SmallDebris = 0,
@@ -23,6 +26,7 @@ namespace SpaceCleaner.Core.V2
         Small = 0,
         Medium = 1,
         Large = 2,
+        /// <summary>V2.4: legacy only. New worlds have no huge objects; old runs keep the class for their layout, but play them as Large.</summary>
         Huge = 3,
     }
 
@@ -78,8 +82,11 @@ namespace SpaceCleaner.Core.V2
     /// <summary>Complete, versioned definition of a generated world. Same config + seed =&gt; the same 100,000 IDs.</summary>
     public sealed class V2WorldConfig
     {
-        /// <summary>v2.2: size classes and metal flags added (the generator output and the fingerprint changed).</summary>
-        public const string CurrentVersion = "v2.2";
+        /// <summary>v2.4: no huge objects; their 200 IDs and their value are spread over the other categories.</summary>
+        public const string CurrentVersion = "v2.4";
+
+        /// <summary>The world of V2.2 and V2.3 (size classes including Huge). Only for continuing runs started there.</summary>
+        public const string LegacyVersion = "v2.2";
 
         /// <summary>Owner decision 21.12.2026: exactly 750 rare IDs inside the 100 000.</summary>
         public const int DefaultRareCount = 750;
@@ -106,7 +113,41 @@ namespace SpaceCleaner.Core.V2
             return new V2WorldConfig { Seed = seed, RareCount = rareCount };
         }
 
+        /// <summary>The world definition a run was started with (saves store the version); null for an unknown version.</summary>
+        public static V2WorldConfig For(string version, ulong seed, int rareCount = DefaultRareCount)
+        {
+            switch (version)
+            {
+                case CurrentVersion:
+                    return Default(seed, rareCount);
+                case LegacyVersion:
+                    return new V2WorldConfig { Version = LegacyVersion, Seed = seed, RareCount = rareCount, Categories = LegacyCategories() };
+                default:
+                    return null;
+            }
+        }
+
+        public bool IsLegacy => Version == LegacyVersion;
+
+        /// <summary>
+        /// V2.4 composition (handoff section 2): the huge class is gone. Its 200 IDs went to large wreckage (+100), tech modules (+60)
+        /// and electronics (+40); the large objects carry its value and fuel, so the field is worth about the same and the tank of
+        /// 123 000 units stays guaranteed for any seed.
+        /// </summary>
         public static List<V2CategoryDef> DefaultCategories()
+        {
+            return new List<V2CategoryDef>
+            {
+                new V2CategoryDef { Category = V2Category.SmallDebris, Count = 45000, MinCredits = 1, MaxCredits = 5, AvgCredits = 3, MinVolumeLiters = 60, MaxVolumeLiters = 100, MinFuelMilli = 360, MaxFuelMilli = 440, Size = V2SizeClass.Small, MetalShareBp = 5000 },
+                new V2CategoryDef { Category = V2Category.IndustrialScrap, Count = 30000, MinCredits = 5, MaxCredits = 20, AvgCredits = 12, MinVolumeLiters = 140, MaxVolumeLiters = 260, MinFuelMilli = 900, MaxFuelMilli = 1100, Size = V2SizeClass.Medium, MetalShareBp = 9000 },
+                new V2CategoryDef { Category = V2Category.Electronics, Count = 17040, MinCredits = 20, MaxCredits = 80, AvgCredits = 45, MinVolumeLiters = 110, MaxVolumeLiters = 210, MinFuelMilli = 720, MaxFuelMilli = 880, Size = V2SizeClass.Small, MetalShareBp = 4000 },
+                new V2CategoryDef { Category = V2Category.TechModules, Count = 6060, MinCredits = 80, MaxCredits = 300, AvgCredits = 160, MinVolumeLiters = 350, MaxVolumeLiters = 650, MinFuelMilli = 2250, MaxFuelMilli = 2750, Size = V2SizeClass.Medium, MetalShareBp = 7000 },
+                new V2CategoryDef { Category = V2Category.LargeWreckage, Count = 1900, MinCredits = 300, MaxCredits = 3000, AvgCredits = 1100, MinVolumeLiters = 3000, MaxVolumeLiters = 7000, MinFuelMilli = 28800, MaxFuelMilli = 35200, Size = V2SizeClass.Large, MetalShareBp = 8000 },
+            };
+        }
+
+        /// <summary>The V2.2 / V2.3 composition, bit for bit: a legacy run must regenerate exactly the same IDs (fingerprint check).</summary>
+        public static List<V2CategoryDef> LegacyCategories()
         {
             // Counts, credits and fuel unchanged from V2.1 (the tank of 123 000 units stays reachable for any seed).
             // V2.2: size class per category (which tool takes it whole) and the metal share (magnet and buoys).
@@ -307,11 +348,14 @@ namespace SpaceCleaner.Core.V2
         public readonly long BaseFuelMilli;
         /// <summary>Technical only (render size and bounding radius); never shown and never a capacity.</summary>
         public readonly int VolumeLiters;
+        /// <summary>What the tools see: Small, Medium or Large.</summary>
         public readonly V2SizeClass Size;
+        /// <summary>The class the object was placed with. Differs from <see cref="Size"/> only for the huge objects of legacy runs (played as Large).</summary>
+        public readonly V2SizeClass LayoutSize;
         public readonly bool IsMetal;
 
         public V2DebrisSpec(int id, V2Category category, V2Rare rare, long baseCreditsCents, long baseFuelMilli, int volumeLiters,
-            V2SizeClass size = V2SizeClass.Small, bool isMetal = false)
+            V2SizeClass size = V2SizeClass.Small, bool isMetal = false, V2SizeClass? layoutSize = null)
         {
             Id = id;
             Category = category;
@@ -320,7 +364,12 @@ namespace SpaceCleaner.Core.V2
             BaseFuelMilli = baseFuelMilli;
             VolumeLiters = volumeLiters;
             Size = size;
+            LayoutSize = layoutSize ?? size;
             IsMetal = isMetal;
         }
+
+        /// <summary>V2.4: a huge object of a legacy run becomes Large for every tool and drone; ID, value and position stay.</summary>
+        public V2DebrisSpec WithoutHuge() => Size != V2SizeClass.Huge ? this
+            : new V2DebrisSpec(Id, Category, Rare, BaseCreditsCents, BaseFuelMilli, VolumeLiters, V2SizeClass.Large, IsMetal, LayoutSize);
     }
 }

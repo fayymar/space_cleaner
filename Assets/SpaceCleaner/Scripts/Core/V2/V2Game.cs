@@ -263,16 +263,24 @@ namespace SpaceCleaner.Core.V2
             }
         }
 
-        /// <summary>Buoy placements to persist (index, x, y, z in field coordinates); the presentation keeps it current.</summary>
-        public readonly List<float[]> BuoyPlacements = new List<float[]>();
         /// <summary>V2.2: storage containers (index, mode, x, y, z) and drones (owner, x, y, z) to persist.</summary>
         public readonly List<float[]> ContainerPlacements = new List<float[]>();
         public readonly List<float[]> DronePositions = new List<float[]>();
         /// <summary>V2.2: player pose (x, y, z world, yaw, pitch), oxygen seconds, selected tool and tutorial flags (presentation state).</summary>
         public float[] PlayerPose = new float[0];
         public double OxygenSec = -1;
+        /// <summary>(int)<see cref="V2Tool"/>.</summary>
         public int SelectedTool;
         public long TutorialFlags;
+
+        /// <summary>V2.4: play time at which the quantum relay is charged again (saved, so a load never refills it).</summary>
+        public double RelayReadyAt;
+
+        /// <summary>V2.4: credits (cents) returned for retired purchases when this run was converted from V2.2 / V2.3; 0 otherwise.</summary>
+        public long LegacyRefundCents { get; private set; }
+
+        /// <summary>True right after an old save was converted (this session only): the presentation explains it once.</summary>
+        public bool JustMigrated { get; private set; }
 
         /// <summary>
         /// V2.3: field layout version of this run. New runs use the current one (size layers); a run restored from a V2.2 save
@@ -339,6 +347,14 @@ namespace SpaceCleaner.Core.V2
             RunIndex = runIndex;
             Specs = V2WorldGenerator.Generate(world);
             WorldFingerprint = V2WorldGenerator.Summarize(Specs, world).Fingerprint;
+            if (world.IsLegacy)
+            {
+                for (int i = 0; i < Specs.Length; i++)
+                {
+                    Specs[i] = Specs[i].WithoutHuge(); // after the fingerprint: the IDs are the old ones, only their tool class changes
+                }
+            }
+
             Ledger = new V2Ledger(Specs, world);
             Tank = new V2FuelTank(world.ResolveFuelTankCapacityMilli());
             Wallet = new V2Wallet();
@@ -370,6 +386,7 @@ namespace SpaceCleaner.Core.V2
         {
             Stats = Catalog.BuildStats(Shop);
             FurnaceStats.CreditYieldBp = (int)Stats[V2Stat.FurnaceCreditBp];
+            FurnaceStats.FuelYieldBp = (int)Stats[V2Stat.FurnaceFuelBp];
         }
 
         /// <summary>Advances the play clock and re-evaluates the win state. The furnace has nothing to advance: delivery is instant.</summary>
@@ -414,14 +431,12 @@ namespace SpaceCleaner.Core.V2
                 TutorialFlags = TutorialFlags,
                 BalanceVersion = Catalog.BalanceVersion,
                 LayoutVersion = LayoutVersion,
+                WorldVersion = World.Version,
+                RelayReadyAt = RelayReadyAt,
+                LegacyRefundCents = LegacyRefundCents,
             };
             Array.Copy(ManualByHour, d.ManualByHour, HourBuckets);
             Array.Copy(AutomatedByHour, d.AutomatedByHour, HourBuckets);
-            foreach (var b in BuoyPlacements)
-            {
-                d.BuoyPlacements.Add((float[])b.Clone());
-            }
-
             foreach (var c in ContainerPlacements)
             {
                 d.ContainerPlacements.Add((float[])c.Clone());
@@ -443,6 +458,51 @@ namespace SpaceCleaner.Core.V2
             return d;
         }
 
+        /// <summary>
+        /// Holders of an old run in V2.4 terms: the hold of the old gravity collector (container 1) belongs to the Graviton now;
+        /// whatever the grabber (container 3), the buoys (101–164, or carried by one) and the heavy drones held floats in the field
+        /// again at its own place. Everything else keeps its holder. The save data itself is not changed.
+        /// </summary>
+        private static V2LedgerSnapshot MigrateHolders(V2LedgerSnapshot old)
+        {
+            if (old == null)
+            {
+                return null;
+            }
+
+            var s = new V2LedgerSnapshot
+            {
+                OriginalCount = old.OriginalCount,
+                TotalPieces = old.TotalPieces,
+                BurnedBits = old.BurnedBits,
+                BurnedOriginals = old.BurnedOriginals,
+                PartsBurned = old.PartsBurned,
+                BaseCreditsBurnedCents = old.BaseCreditsBurnedCents,
+                BaseFuelBurnedMilli = old.BaseFuelBurnedMilli,
+            };
+            s.Pieces.AddRange(old.Pieces);
+            foreach (var h in old.Holders)
+            {
+                bool released = h.Owner == -3 || (h.Owner <= -100 && h.Owner > -V2ContainerField.ContainerBase) || h.Owner >= 30_000;
+                if (!released)
+                {
+                    s.Holders.Add(new V2HolderRecord
+                    {
+                        Index = h.Index,
+                        State = h.State,
+                        Owner = h.Owner == -1 ? -GravitonContainerId : h.Owner,
+                        CollectedBy = h.CollectedBy,
+                    });
+                }
+            }
+
+            return s;
+        }
+
+        /// <summary>Ledger container ids of the tools' own holds.</summary>
+        public const int GravityContainerId = 1;
+        public const int GravitonContainerId = 4;
+
         /// <summary>Restores a run from a save. Returns null (and a reason) on any inconsistency; never throws for bad data.</summary>
         public static V2Game TryRestore(V2SaveData d, out string error, V2ShopCatalog catalog = null)
         {
@@ -455,7 +515,14 @@ namespace SpaceCleaner.Core.V2
 
             try
             {
-                var world = V2WorldConfig.Default(d.Seed, d.RareCount);
+                bool old = d.SchemaVersion < V2SaveData.CurrentSchema;
+                var world = V2WorldConfig.For(old ? V2WorldConfig.LegacyVersion : d.WorldVersion, d.Seed, d.RareCount);
+                if (world == null)
+                {
+                    error = "unknown world version " + d.WorldVersion;
+                    return null;
+                }
+
                 if (world.TotalCount != d.TotalCount)
                 {
                     error = "world size";
@@ -469,7 +536,26 @@ namespace SpaceCleaner.Core.V2
                     return null;
                 }
 
-                foreach (var kv in d.ShopLevels)
+                var levels = new SortedDictionary<string, int>(StringComparer.Ordinal);
+                long refund = 0;
+                if (old)
+                {
+                    if (!V2LegacyShop.TryMigrate(d.ShopLevels, d.BalanceVersion, g.Catalog, levels, out refund, out error))
+                    {
+                        return null;
+                    }
+
+                    refund = Math.Min(refund, Math.Max(0, d.WalletSpent)); // never more than was really spent
+                }
+                else
+                {
+                    foreach (var kv in d.ShopLevels)
+                    {
+                        levels[kv.Key] = kv.Value;
+                    }
+                }
+
+                foreach (var kv in levels)
                 {
                     var item = g.Catalog.Find(kv.Key);
                     if (item == null || kv.Value < 0 || kv.Value > item.MaxLevel)
@@ -481,9 +567,9 @@ namespace SpaceCleaner.Core.V2
                     g.Shop.Set(kv.Key, kv.Value);
                 }
 
-                g.Wallet.Restore(d.WalletBalance, d.WalletEarned, d.WalletSpent);
+                g.Wallet.Restore(checked(d.WalletBalance + refund), d.WalletEarned, d.WalletSpent - refund);
                 g.Tank.Restore(d.TankContent, d.TankProduced, d.TankOverflow);
-                if (!g.Ledger.TryApplySnapshot(d.Ledger))
+                if (!g.Ledger.TryApplySnapshot(old ? MigrateHolders(d.Ledger) : d.Ledger))
                 {
                     error = "ledger snapshot";
                     return null;
@@ -501,11 +587,6 @@ namespace SpaceCleaner.Core.V2
                 g.AutomatedOriginalsBurned = d.AutomatedOriginals;
                 Array.Copy(d.ManualByHour, g.ManualByHour, HourBuckets);
                 Array.Copy(d.AutomatedByHour, g.AutomatedByHour, HourBuckets);
-                foreach (var b in d.BuoyPlacements)
-                {
-                    g.BuoyPlacements.Add((float[])b.Clone());
-                }
-
                 foreach (var c in d.ContainerPlacements)
                 {
                     g.ContainerPlacements.Add((float[])c.Clone());
@@ -518,7 +599,11 @@ namespace SpaceCleaner.Core.V2
 
                 g.PlayerPose = d.PlayerPose != null ? (float[])d.PlayerPose.Clone() : new float[0];
                 g.OxygenSec = d.OxygenSec;
-                g.SelectedTool = d.SelectedTool;
+                g.SelectedTool = old ? (int)V2ToolRules.FromLegacy(d.SelectedTool) : d.SelectedTool;
+                g.LegacyRefundCents = old ? refund : Math.Max(0, d.LegacyRefundCents);
+                g.JustMigrated = old;
+                g.RelayReadyAt = old || !(d.RelayReadyAt > 0) || double.IsInfinity(d.RelayReadyAt) ? 0
+                    : Math.Min(d.RelayReadyAt, d.PlaySeconds + V2StatBlock.Start()[V2Stat.RelayCooldownSec]);
                 g.TutorialFlags = d.TutorialFlags;
                 g.LayoutVersion = d.LayoutVersion;
 
@@ -529,6 +614,11 @@ namespace SpaceCleaner.Core.V2
                 return g;
             }
             catch (ArgumentException ex)
+            {
+                error = ex.Message;
+                return null;
+            }
+            catch (OverflowException ex)
             {
                 error = ex.Message;
                 return null;

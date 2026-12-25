@@ -144,7 +144,7 @@ namespace SpaceCleaner.Gameplay.V2
             fromShip.y = 0f;
             yield return Look("h11_furnace", intake + fromShip.normalized * 2.2f + Vector3.up * 0.3f, intake, 1.5f);
 
-            // 6. the five tools in hand (QA credits)
+            // 6. the six tools in hand (QA credits)
             root.Game.Wallet.TryAdd(5_000_000_000_00L);
             foreach (var it in root.Game.Catalog.Items)
             {
@@ -153,7 +153,7 @@ namespace SpaceCleaner.Gameplay.V2
                 }
             }
 
-            var tools = new[] { V2Tool.Hands, V2Tool.Magnet, V2Tool.Net, V2Tool.Gravity, V2Tool.Grabber };
+            var tools = new[] { V2Tool.Hands, V2Tool.Gravity, V2Tool.Net, V2Tool.Graviton, V2Tool.Phase, V2Tool.Relay };
             for (int i = 0; i < tools.Length; i++)
             {
                 root.SelectTool(tools[i]);

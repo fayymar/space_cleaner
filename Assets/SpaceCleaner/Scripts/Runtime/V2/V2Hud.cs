@@ -10,7 +10,7 @@ namespace SpaceCleaner.Gameplay.V2
     /// (<see cref="V2HudCanvas"/>); this class only draws modals and the scanner's world markers. Every purchase goes through
     /// V2Root.TryBuy (Core rules).
     /// </summary>
-    public sealed class V2Hud : MonoBehaviour
+    public sealed partial class V2Hud : MonoBehaviour
     {
         private const float RefH = 1080f;
         private const float ScanCooldown = 5f;
@@ -18,9 +18,12 @@ namespace SpaceCleaner.Gameplay.V2
         private const float ScanRadius = 90f;
 
         private V2Root _root;
-        private GUIStyle _label, _small, _big, _title, _button, _box, _center, _tab;
-        private V2ShopCategory _tab0 = V2ShopCategory.Tools;
-        private Vector2 _scroll;
+        private GUIStyle _label, _small, _big, _title, _button, _box, _center, _tab, _right;
+        private V2SettingsScreen _settings;
+
+        /// <summary>The settings screen (captures and tests pick a tab).</summary>
+        public V2SettingsScreen Settings => _settings ??= new V2SettingsScreen(_root);
+
         private static float _scanCd;
         private float _scanLeft;
         private readonly List<int> _scanMarks = new List<int>();
@@ -131,8 +134,7 @@ namespace SpaceCleaner.Gameplay.V2
         public float ScanShowing => Mathf.Max(0f, _scanLeft);
 
         /// <summary>
-        /// Keeps the objects the selected tool can take — size and power (max size), material (the magnet only metal), the
-        /// grabber's minimum size and the ledger state — via the shared V2ToolRules. Re-run when the player switches tools.
+        /// Keeps the objects the selected tool can take — size and power (max size) and the ledger state — via the shared V2ToolRules. Re-run when the player switches tools.
         /// </summary>
         private void SelectForTool()
         {
@@ -207,6 +209,8 @@ namespace SpaceCleaner.Gameplay.V2
             _title.alignment = TextAnchor.MiddleCenter;
             _center = UiTheme.Label(skin.label, 20);
             _center.alignment = TextAnchor.MiddleCenter;
+            _right = UiTheme.Label(skin.label, 18);
+            _right.alignment = TextAnchor.MiddleRight;
             _button = UiTheme.Button(skin.button, 22);
             _tab = UiTheme.Button(skin.button, 21);
             _box = UiTheme.Box(skin.box);
@@ -231,6 +235,12 @@ namespace SpaceCleaner.Gameplay.V2
             if (!_root.IsModalOpen && !GameSettings.HudHidden)
             {
                 DrawScanMarkers(w);
+            }
+
+            if (_root.SettingsOpen)
+            {
+                Settings.Draw(w, RefH); // above the title or the pause menu it was opened from
+                return;
             }
 
             if (_root.ShopOpen)
@@ -346,148 +356,6 @@ namespace SpaceCleaner.Gameplay.V2
             GUI.color = old;
         }
 
-        // ------------------------------------------------------------------ shop
-
-        private static readonly V2ShopCategory[] Tabs = { V2ShopCategory.Tools, V2ShopCategory.Gear, V2ShopCategory.Furnace, V2ShopCategory.Equipment, V2ShopCategory.Automation };
-
-        private void DrawShop(float w)
-        {
-            var g = _root.Game;
-            var r = new Rect(w * 0.5f - 660, 70, 1320, RefH - 140);
-            GUI.Box(r, GUIContent.none, _box);
-            GUI.Label(new Rect(r.x + 24, r.y + 14, 700, 44), V2Text.ShopTitle, _big);
-            GUI.Label(new Rect(r.x + 760, r.y + 22, 540, 32), V2Text.CreditsLabel + ": <color=#F5BD37><b>" + V2Text.N(g.Wallet.WholeCredits) + "</b></color>", _label);
-            for (int i = 0; i < Tabs.Length; i++)
-            {
-                var c = Tabs[i];
-                if (GUI.Toggle(new Rect(r.x + 24 + i * 254, r.y + 70, 246, 46), _tab0 == c, V2Text.Category(c), _tab) && _tab0 != c)
-                {
-                    _tab0 = c;
-                    _scroll = Vector2.zero;
-                }
-            }
-
-            var list = new Rect(r.x + 24, r.y + 130, r.width - 48, r.height - 250);
-            int rows = 0;
-            foreach (var it in g.Catalog.Items)
-            {
-                if (it.Category == _tab0)
-                {
-                    rows++;
-                }
-            }
-
-            _scroll = GUI.BeginScrollView(list, _scroll, new Rect(0, 0, list.width - 24, rows * 86));
-            int row = 0;
-            foreach (var it in g.Catalog.Items)
-            {
-                if (it.Category != _tab0)
-                {
-                    continue;
-                }
-
-                DrawItem(new Rect(0, row * 86, list.width - 24, 80), it);
-                row++;
-            }
-
-            GUI.EndScrollView();
-
-            // return home: shown in the terminal, enabled only by both victory conditions
-            var bottom = new Rect(r.x + 24, r.yMax - 110, r.width - 48, 90);
-            if (g.Endgame.State == V2EndState.Ready)
-            {
-                if (GUI.Button(new Rect(bottom.x, bottom.y, 520, 64), V2Text.ReturnHome, _button))
-                {
-                    _root.TryLaunchHome();
-                }
-            }
-            else
-            {
-                GUI.Label(new Rect(bottom.x, bottom.y + 16, 900, 32), V2Text.NotReady(g.Ledger.RemainingOriginals, g.Tank.Fraction), _small);
-            }
-
-            if (GUI.Button(new Rect(r.xMax - 284, bottom.y, 260, 64), V2Text.Close, _button))
-            {
-                _root.SetShopOpen(false);
-            }
-        }
-
-        private void DrawItem(Rect r, V2ShopItem it)
-        {
-            var g = _root.Game;
-            int level = g.Shop.LevelOf(it.Id);
-            GUI.Box(r, GUIContent.none, _box);
-            string name = UiText.En ? it.NameEn : it.NameRu;
-            GUI.Label(new Rect(r.x + 16, r.y + 8, 460, 30), "<b>" + name + "</b>", _label);
-            GUI.Label(new Rect(r.x + 16, r.y + 42, 460, 26), V2Text.Level(level, it.MaxLevel), _small);
-            string now = level > 0 ? Effect(it, level - 1) : StartEffect(it), next = level < it.MaxLevel ? Effect(it, level) : null;
-            GUI.Label(new Rect(r.x + 480, r.y + 10, 440, 60), V2Text.ShopNow + ": " + (now ?? "—") + (next != null ? "\n" + V2Text.ShopNext + ": <color=#73DB80>" + next + "</color>" : ""), _small);
-            long price = g.Catalog.NextPriceCents(it, g.Shop);
-            var buy = new Rect(r.xMax - 300, r.y + 12, 284, 56);
-            if (price < 0)
-            {
-                GUI.Label(buy, V2Text.MaxLevel, _center);
-                return;
-            }
-
-            if (!g.Catalog.PrerequisiteMet(it, g.Shop))
-            {
-                var req = g.Catalog.Find(it.RequiresItem);
-                GUI.Label(buy, V2Text.NeedsItem(req != null ? (UiText.En ? req.NameEn : req.NameRu) : it.RequiresItem), _center);
-                return;
-            }
-
-            bool afford = g.Wallet.CreditsCents >= price;
-            GUI.enabled = afford;
-            if (GUI.Button(buy, V2Text.Buy + "  " + V2Text.Credits(price), _button))
-            {
-                _root.TryBuy(it.Id);
-            }
-
-            GUI.enabled = true;
-            if (!afford)
-            {
-                GUI.Label(new Rect(buy.x - 4, buy.yMax - 2, buy.width + 8, 20), "<color=#E7A04D>" + V2Text.NeedCredits(price - g.Wallet.CreditsCents) + "</color>", _small);
-            }
-        }
-
-        /// <summary>The value before the first purchase of a line (start stats), so "now" is never empty.</summary>
-        private static string StartEffect(V2ShopItem it)
-        {
-            var start = V2StatBlock.Start();
-            string s = null;
-            foreach (var e in it.Effects[0])
-            {
-                string line = V2Text.StatLine(e.Stat, start[e.Stat]);
-                if (line != null)
-                {
-                    s = s == null ? line : s + ", " + line;
-                }
-            }
-
-            return s;
-        }
-
-        private static string Effect(V2ShopItem it, int levelIndex)
-        {
-            if (levelIndex < 0 || levelIndex >= it.Effects.Count)
-            {
-                return null;
-            }
-
-            string s = null;
-            foreach (var e in it.Effects[levelIndex])
-            {
-                string line = V2Text.StatLine(e.Stat, e.Value);
-                if (line != null)
-                {
-                    s = s == null ? line : s + ", " + line;
-                }
-            }
-
-            return s;
-        }
-
         // ------------------------------------------------------------------ extended statistics (Tab)
 
         private void DrawStats(float w)
@@ -506,9 +374,8 @@ namespace SpaceCleaner.Gameplay.V2
             int h = Mathf.Min(V2Game.HourBuckets - 1, (int)(g.PlaySeconds / 3600));
             int hourAll = Mathf.Max(1, g.ManualByHour[h] + g.AutomatedByHour[h]);
             Line(r, ref y, V2Text.Automation + " (" + (h + 1) + (UiText.En ? " h" : " ч") + ")", (g.AutomatedByHour[h] * 100 / hourAll) + " %");
-            Line(r, ref y, V2Text.Drones, _root.Fleet.CollectorCount + " / " + _root.Fleet.TransporterCount + " / " + _root.Fleet.HeavyCount);
-            Line(r, ref y, V2Text.Buoys, (_root.Buoys.Owned - _root.Buoys.Unplaced) + " / " + _root.Buoys.Owned);
-            Line(r, ref y, V2Text.FurnaceYield, "×" + (g.FurnaceStats.CreditYieldBp / 10000.0).ToString("0.0#"));
+            Line(r, ref y, V2Text.Drones, _root.Fleet.CollectorCount + " / " + _root.Fleet.TransporterCount);
+            Line(r, ref y, V2Text.FurnaceYield, "×" + (g.FurnaceStats.CreditYieldBp / 10000.0).ToString("0.00") + " / ×" + (g.FurnaceStats.FuelYieldBp / 10000.0).ToString("0.00"));
             Line(r, ref y, V2Text.FuelLabel, V2Text.Fuel(g.Tank.ContentMilli) + " / " + V2Text.Fuel(g.Tank.CapacityMilli));
             Line(r, ref y, V2Text.Earned, V2Text.Credits(g.Wallet.TotalEarnedCents));
             Line(r, ref y, V2Text.Spent, V2Text.Credits(g.Wallet.TotalSpentCents));
@@ -535,10 +402,9 @@ namespace SpaceCleaner.Gameplay.V2
                 _root.CloseTitle();
             }
 
-            if (GUI.Button(new Rect(x, 500, 400, 56), V2Text.Language, _button))
+            if (GUI.Button(new Rect(x, 500, 400, 56), V2Text.Settings, _button))
             {
-                GameSettings.Language = UiText.En ? GameLanguage.Russian : GameLanguage.English;
-                GameSettings.Save();
+                _root.SetSettingsOpen(true);
             }
 
             if (GUI.Button(new Rect(x, 572, 400, 56), _newGameArmed ? V2Text.NewGameConfirm : V2Text.NewGame, _button))
@@ -627,10 +493,9 @@ namespace SpaceCleaner.Gameplay.V2
                 _root.SetPaused(false);
             }
 
-            if (GUI.Button(new Rect(r.x + 60, r.y + 186, 400, 56), V2Text.Language, _button))
+            if (GUI.Button(new Rect(r.x + 60, r.y + 186, 400, 56), V2Text.Settings, _button))
             {
-                GameSettings.Language = UiText.En ? GameLanguage.Russian : GameLanguage.English;
-                GameSettings.Save();
+                _root.SetSettingsOpen(true);
             }
 
             if (GUI.Button(new Rect(r.x + 60, r.y + 258, 400, 60), V2Text.SaveAndQuit, _button))
@@ -666,7 +531,7 @@ namespace SpaceCleaner.Gameplay.V2
             Line(r, ref y, V2Text.RareFound, res.RareBurned + " / " + res.RareCount);
             Line(r, ref y, V2Text.RareIncome, V2Text.Credits(res.RareBonusCents));
             Line(r, ref y, V2Text.OverflowIncome, V2Text.Credits(res.OverflowCreditsCents));
-            Line(r, ref y, V2Text.DroneCount, (_root.Fleet.CollectorCount + _root.Fleet.TransporterCount + _root.Fleet.HeavyCount).ToString());
+            Line(r, ref y, V2Text.DroneCount, (_root.Fleet.CollectorCount + _root.Fleet.TransporterCount).ToString());
             Line(r, ref y, V2Text.Purchases, res.Purchases.ToString());
             int all = Mathf.Max(1, res.ManualOriginals + res.AutomatedOriginals);
             Line(r, ref y, V2Text.ManualShare, (res.ManualOriginals * 100 / all) + " % / " + (res.AutomatedOriginals * 100 / all) + " %");

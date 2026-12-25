@@ -14,24 +14,23 @@ namespace SpaceCleaner.Core.V2
         BackpackCap, OxygenSec, JetpackSpeedK,
         // Robo Hand (always owned): one click = one object, instant
         HandReachM, HandCooldownSec, HandMaxSize,
-        // Electromagnet: hold, pulls several METAL objects from a cone ahead into the backpack
-        MagnetUnlocked, MagnetRangeM, MagnetPullCount, MagnetPullSpeedMps, MagnetMaxSize,
-        // Impulse net: one press, captures a group around the impact point (any material) into the backpack
-        NetUnlocked, NetRangeM, NetSpreadM, NetMaxPieces, NetMaxSize, NetCooldownSec,
-        // Gravity collector: hold, continuous pull of a sphere ahead into its own container
+        // Gravity collector (first device, V1 model): hold, continuous pull of a small sphere ahead into its own container
         GravityUnlocked, GravityRadiusM, GravityRatePps, GravityCapacity, GravityMaxSize,
-        // Industrial grabber: takes large objects whole into its own hold
-        GrabberUnlocked, GrabberRangeM, GrabberCycleSec, GrabberCapacity, GrabberMaxSize,
-        // Furnace: the credit yield is the ONLY furnace stat; processing is instant and unlimited
-        FurnaceCreditBp,
-        // Magnetic buoys: placed in the field, they pull nearby metal into their own hold
-        BuoyCount, BuoyRadiusM, BuoyRatePps, BuoyCapacity,
+        // Impulse net (V1 model): one press, captures a group around the impact point into the backpack
+        NetUnlocked, NetRangeM, NetSpreadM, NetMaxPieces, NetMaxSize, NetCooldownSec,
+        // Graviton: the big brother of the gravity collector, own container
+        GravitonUnlocked, GravitonRadiusM, GravitonRatePps, GravitonCapacity, GravitonMaxSize,
+        // Phase net: the big brother of the impulse net, into the backpack
+        PhaseUnlocked, PhaseRangeM, PhaseSpreadM, PhaseMaxPieces, PhaseMaxSize, PhaseCooldownSec,
+        // Quantum relay: one press sends a whole group straight into the recycler, then recharges by time
+        RelayUnlocked, RelayRangeM, RelayRadiusM, RelayMaxPieces, RelayMaxSize, RelayCooldownSec,
+        // Molecular recycler: one upgrade line raises both yields; processing is instant and unlimited
+        FurnaceCreditBp, FurnaceFuelBp,
         // Storage containers: anchored in the field or towed; the player and collectors unload into them, transporters empty them
         ContainerCount, ContainerCapacity,
         // Drones (whole fleet per type)
         CollectorCount, CollectorRadiusM, CollectorCapacity, CollectorSpeedMps, CollectorMaxSize,
         TransporterCount, TransporterCapacity, TransporterSpeedMps, TransporterRadiusM,
-        HeavyCount, HeavyRadiusM, HeavySpeedMps, HeavyCycleSec, HeavyMaxSize, HeavyCapacity,
         Count,
     }
 
@@ -87,7 +86,7 @@ namespace SpaceCleaner.Core.V2
         public string NameEn;
         public string NameRu;
         public V2ShopCategory Category;
-        /// <summary>Equipment tier of the price model (0 = first purchases … 4 = late automation).</summary>
+        /// <summary>Equipment tier of the price model (0 = first purchases … 5 = the quantum relay).</summary>
         public int Tier;
         /// <summary>Price in whole credits per level (index 0 = first purchase).</summary>
         public long[] Prices;

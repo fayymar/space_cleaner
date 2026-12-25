@@ -136,12 +136,6 @@ namespace SpaceCleaner.Gameplay.V2
                 }
             }
 
-            for (int b = 0; b < root.Buoys.Owned; b++)
-            {
-                float a = b * 1.047f;
-                root.Buoys.Place(Mathf.Cos(a) * 60f, Mathf.Sin(a) * 60f, (b % 3 - 1) * 20f);
-            }
-
             foreach (var c in root.Containers.Items)
             {
                 float a = c.Index * 1.4f;
@@ -149,8 +143,8 @@ namespace SpaceCleaner.Gameplay.V2
                 root.Containers.SetMode(c, Core.V2.V2ContainerMode.Anchored);
             }
 
-            info.AppendLine("fleet=" + g.Stats[Core.V2.V2Stat.CollectorCount] + "/" + g.Stats[Core.V2.V2Stat.TransporterCount] + "/" + g.Stats[Core.V2.V2Stat.HeavyCount]
-                            + " buoys=" + root.Buoys.Owned + " containers=" + root.Containers.Owned);
+            info.AppendLine("fleet=" + g.Stats[Core.V2.V2Stat.CollectorCount] + "/" + g.Stats[Core.V2.V2Stat.TransporterCount]
+                            + " containers=" + root.Containers.Owned);
             for (int run = 1; run <= _runs; run++)
             {
                 var times = new List<float>();

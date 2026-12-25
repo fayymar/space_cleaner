@@ -43,14 +43,6 @@ namespace SpaceCleaner.Gameplay.V2
                 }
             }
 
-            foreach (var b in _root.Buoys.Buoys)
-            {
-                if (b.Placed)
-                {
-                    into.Add(new NavTarget { Kind = NavTargetKind.Beacon, Key = 200 + b.Index, Position = V2Space.ToWorld(b.X, b.Y, b.Z).ToFloat3(), Remaining = -1f });
-                }
-            }
-
             var rem = _root.Remaining;
             if (rem != null && rem.Active)
             {
@@ -73,7 +65,7 @@ namespace SpaceCleaner.Gameplay.V2
     /// <summary>
     /// The last objects (prompt 16): after 95 % processed, the remaining FREE debris is grouped by spatial chunk every two seconds;
     /// the nearest groups and the few nearest single objects become markers (never thousands). Pieces held by the player, a tool,
-    /// a drone, a container or a buoy are counted separately, so the player sees where everything left is — and a marker never
+    /// a drone or a container are counted separately, so the player sees where everything left is — and a marker never
     /// points at a position an object has left (it is rebuilt from the live ledger).
     /// </summary>
     public sealed class V2Remaining
@@ -99,8 +91,8 @@ namespace SpaceCleaner.Gameplay.V2
         public bool Active { get; private set; }
         public readonly List<Group> Groups = new List<Group>();
 
-        /// <summary>Remaining originals by where they are: field, player (backpack + tools), drones, containers, buoys.</summary>
-        public int InField, WithPlayer, InDrones, InContainers, InBuoys;
+        /// <summary>Remaining originals by where they are: field, player (backpack + tools), drones, containers.</summary>
+        public int InField, WithPlayer, InDrones, InContainers;
 
         public int Total => _root.Game != null ? _root.Game.Ledger.RemainingOriginals : 0;
 
@@ -159,14 +151,14 @@ namespace SpaceCleaner.Gameplay.V2
                 }
             }
 
-            int player = 0, drones = 0, containers = 0, buoys = 0;
+            int player = 0, drones = 0, containers = 0;
             l.ForEachHeld((piece, st, owner) =>
             {
-                if (owner > 0 && owner < Ledger.AutomationOwnerBase || owner == -V2Root.GravityContainerId || owner == -V2Root.GrabberContainerId)
+                if (owner > 0 && owner < Ledger.AutomationOwnerBase || owner == -V2Root.GravityContainerId || owner == -V2Root.GravitonContainerId)
                 {
                     player++;
                 }
-                else if (owner >= V2DroneFleet.CollectorOwnerBase && owner < V2BuoyField.OwnerBase)
+                else if (owner >= V2DroneFleet.CollectorOwnerBase)
                 {
                     drones++;
                 }
@@ -174,15 +166,10 @@ namespace SpaceCleaner.Gameplay.V2
                 {
                     containers++;
                 }
-                else if (-owner > V2BuoyField.ContainerBase)
-                {
-                    buoys++;
-                }
             });
             WithPlayer = player;
             InDrones = drones;
             InContainers = containers;
-            InBuoys = buoys;
 
             var eye = _root.Player != null ? _root.Player.Head.position : Vector3.zero;
             _all.Clear();

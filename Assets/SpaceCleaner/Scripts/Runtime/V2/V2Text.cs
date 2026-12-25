@@ -30,27 +30,37 @@ namespace SpaceCleaner.Gameplay.V2
         public static string OxygenLabel => "O₂";
         public static string PerMinute => T("/мин", "/min");
         public static string IdsPerMinute => T("объектов/мин", "objects/min");
-        public static string FurnaceYield => T("Доходность печи", "Furnace yield");
-        public static string Buoys => T("Буи", "Buoys");
+        public static string FurnaceYield => T("Эффективность переработчика (кредиты / топливо)", "Recycler efficiency (credits / fuel)");
         public static string Drones => T("Дроны", "Drones");
         public static string Automation => T("автоматизация", "automation");
         public static string ToShip => T("Корабль", "Ship");
-        public static string ToFurnace => T("Печь", "Furnace");
+        public static string ToFurnace => T("Переработчик", "Recycler");
         public static string FuelFull => T("Бак полон", "Tank full");
         public static string Towed => T("Контейнер", "Container");
 
-        /// <summary>"25 000 / 100 000 — 25%"</summary>
-        public static string Progress(int done, int total) => N(done) + " / " + N(total) + " — " + (total > 0 ? (int)(100L * done / total) : 0) + "%";
+        /// <summary>
+        /// Share processed with hundredths, rounded DOWN: "100.00%" appears only when every object is processed
+        /// (99 999 of 100 000 is still "99.99%").
+        /// </summary>
+        public static string Percent(int done, int total)
+        {
+            long bp = total > 0 ? 10000L * done / total : 0;
+            return (bp / 100) + "." + (bp % 100).ToString("00") + "%";
+        }
+
+        /// <summary>"25 000 / 100 000 — 25.00%"</summary>
+        public static string Progress(int done, int total) => N(done) + " / " + N(total) + " — " + Percent(done, total);
 
         public static string ToolName(V2Tool t)
         {
             switch (t)
             {
                 case V2Tool.Hands: return T("Руки", "Hands");
-                case V2Tool.Magnet: return T("Магнит", "Magnet");
-                case V2Tool.Net: return T("Сеть", "Net");
                 case V2Tool.Gravity: return T("Сборщик", "Collector");
-                default: return T("Захват", "Grabber");
+                case V2Tool.Net: return T("Сеть", "Net");
+                case V2Tool.Graviton: return T("Гравитон", "Graviton");
+                case V2Tool.Phase: return T("Фаз. сеть", "Phase net");
+                default: return T("Реле", "Relay");
             }
         }
 
@@ -58,11 +68,12 @@ namespace SpaceCleaner.Gameplay.V2
         {
             switch (t)
             {
-                case V2Tool.Hands: return T("Робо-руки", "Robo Hand");
-                case V2Tool.Magnet: return T("Электромагнит", "Electromagnet");
-                case V2Tool.Net: return T("Импульсная сеть", "Impulse net");
+                case V2Tool.Hands: return T("Перчатки скафандра", "Suit gloves");
                 case V2Tool.Gravity: return T("Гравитационный сборщик", "Gravity collector");
-                default: return T("Промышленный захват", "Industrial grabber");
+                case V2Tool.Net: return T("Импульсная сеть", "Impulse net");
+                case V2Tool.Graviton: return T("Гравитон", "Graviton");
+                case V2Tool.Phase: return T("Фазовая сеть", "Phase net");
+                default: return T("Квантовый ретранслятор", "Quantum relay");
             }
         }
 
@@ -104,14 +115,12 @@ namespace SpaceCleaner.Gameplay.V2
 
         // ---- prompts (V1 style: keycap, name, short info)
         public static string HandPrompt => T("[ЛКМ] Взять", "[LMB] Take");
-        public static string MagnetPrompt => T("[ЛКМ] держать — притянуть металл", "[LMB] hold — pull metal");
         public static string NetPrompt => T("[ЛКМ] Выстрелить сетью", "[LMB] Fire the net");
         public static string GravityPrompt => T("[ЛКМ] держать — собирать", "[LMB] hold — collect");
-        public static string GrabberPrompt => T("[ЛКМ] Захватить целиком", "[LMB] Grab it whole");
+        public static string RelayPrompt => T("[ЛКМ] Отправить группу в переработчик", "[LMB] Send the group to the recycler");
         public static string TooFar => T("Слишком далеко", "Too far");
-        public static string FurnaceUnload(int n) => T("[E] Переработать в печи · " + N(n) + " шт.", "[E] Process in the furnace · " + N(n) + " pcs");
-        public static string FurnaceEmptyHands => T("Печь: принесите мусор — переработка мгновенная", "Furnace: bring junk — processing is instant");
-        public static string BuoyPrompt(int index, int pieces, int cap) => T("[E] Буй " + index + " · забрать " + Pieces(pieces, cap), "[E] Buoy " + index + " · take " + Pieces(pieces, cap));
+        public static string FurnaceUnload(int n) => T("[E] Переработать · " + N(n) + " шт.", "[E] Process · " + N(n) + " pcs");
+        public static string FurnaceEmptyHands => T("Переработчик: принесите мусор — начисление мгновенное", "Recycler: bring junk — the payout is instant");
         public static string ContainerPrompt(V2ContainerAction next, int index, int count, int cap, int backpack)
         {
             switch (next)
@@ -129,17 +138,26 @@ namespace SpaceCleaner.Gameplay.V2
         // ---- messages
         public static string Welcome => T("Очистите свалку и заполните бак — тогда корабль вернётся на Землю.", "Clear the junkyard and fill the tank — then the ship can return to Earth.");
         public static string SaveRefused => T("Сохранение не подошло — начата новая игра (копия файла сохранена рядом)", "The save could not be used — a new run started (a copy of the file was kept)");
-        public static string ContinuedV22 => T("Продолжена партия V2.2: мусор на прежних местах, её файл не изменяется. Новая свалка со слоями — «Новая игра» в меню.",
-            "Your V2.2 run continues: the debris stays where it was and its file is not changed. The new layered junkyard: \"New game\" in the menu.");
+
+        /// <summary>A run of an earlier version was continued; retired equipment was paid back (credits, 0 when there was none).</summary>
+        public static string ContinuedEarlier(long refundCredits)
+        {
+            string text = T("Продолжена партия прежней версии: мусор на прежних местах, её файл не изменяется. Новая свалка — «Новая игра» в меню.",
+                "A run of an earlier version continues: the debris stays where it was and its file is not changed. New junkyard: \"New game\" in the menu.");
+            return refundCredits > 0
+                ? text + " " + T("За снятое оборудование возвращено " + N(refundCredits) + " кр.", N(refundCredits) + " cr returned for retired equipment.")
+                : text;
+        }
+
         public static string NewGame => T("Новая игра", "New game");
         public static string NewGameConfirm => T("Ещё раз — новая партия (копия в .bak)", "Again: new run (.bak copy kept)");
-        public static string OldProfileKept => T("Сохранение V2.1 оставлено без изменений. V2.2 начинает новый профиль.", "The V2.1 save is kept unchanged. V2.2 starts a new profile.");
+        public static string OldProfileKept => T("Сохранение V2.1 оставлено без изменений. Начат новый профиль.", "The V2.1 save is kept unchanged. A new profile starts.");
         public static string OxygenLow => T("Кислород на исходе — возвращайтесь в корабль", "Oxygen low — return to the ship");
         public static string Died => T("Кислород кончился. Содержимое рюкзака осталось в свалке.", "Out of oxygen. The backpack's contents drifted back into the junkyard.");
-        public static string BackpackFull => T("Рюкзак полон — выгрузите его в печь", "Backpack full — unload it at the furnace");
-        public static string GravityFull => T("Контейнер сборщика полон — выгрузите его в печь", "Collector container full — unload it at the furnace");
-        public static string GrabberFull => T("Трюм захвата полон — выгрузите его в печь", "Grabber hold full — unload it at the furnace");
-        public static string GrabberForLarge => T("Захват берёт только крупные объекты", "The grabber takes large objects only");
+        public static string BackpackFull => T("Рюкзак полон — отнесите груз в переработчик", "Backpack full — take the load to the recycler");
+        public static string GravityFull => T("Контейнер инструмента полон — отнесите груз в переработчик", "Tool container full — take the load to the recycler");
+        public static string RelayRecharging(double seconds) => T("Ретранслятор перезаряжается: " + N((long)System.Math.Ceiling(seconds)) + " с", "The relay is recharging: " + N((long)System.Math.Ceiling(seconds)) + " s");
+        public static string RelayNothing => T("В луче нет подходящих объектов — заряд не потрачен", "Nothing suitable in the beam — no charge used");
         public static string TankFull => T("Топливный бак полон! Излишки топлива теперь превращаются в кредиты.", "The fuel tank is full! Surplus fuel now turns into credits.");
         public static string ToolNotOwned(V2Tool t) => T(ToolFullName(t) + " — купите в магазине корабля", ToolFullName(t) + " — buy it at the ship's shop");
 
@@ -149,10 +167,6 @@ namespace SpaceCleaner.Gameplay.V2
             return what + T(": нужен " + ToolFullName(needed) + " или улучшение мощности", ": needs the " + ToolFullName(needed) + " or a power upgrade");
         }
 
-        public static string BuoyPlaced(int index) => T("Буй " + index + " установлен: он сам притягивает металлический мусор", "Buoy " + index + " placed: it pulls metal junk by itself");
-        public static string NoBuoys => T("Магнитные буи — в магазине корабля", "Magnetic buoys are sold at the ship's shop");
-        public static string BuoyTooClose => T("Слишком близко к кораблю для буя", "Too close to the ship for a buoy");
-        public static string BuoyEmpty => T("Буй пока пуст", "The buoy is empty so far");
         public static string ContainerAnchored(int i) => T("Контейнер " + i + " оставлен: дроны-сборщики будут выгружаться в него", "Container " + i + " left here: collector drones will unload into it");
         public static string ContainerTowed(int i) => T("Контейнер " + i + " на буксире: в него идёт всё, что не влезло в рюкзак", "Container " + i + " in tow: it takes whatever does not fit into the backpack");
         public static string ContainerUnloaded(int moved, int count, int cap) => T("В контейнер: " + N(moved) + " шт. · " + Pieces(count, cap), "Into the container: " + N(moved) + " pcs · " + Pieces(count, cap));
@@ -165,21 +179,20 @@ namespace SpaceCleaner.Gameplay.V2
         public static string TutMove => T("[W][A][S][D] — движение, мышь — обзор. Шлюз в конце коридора ведёт в космос.", "[W][A][S][D] move, mouse to look. The airlock at the end of the corridor leads outside.");
         public static string TutFly => T("В космосе: [W][A][S][D], [Space]/[Ctrl] — вверх/вниз, [Shift] — ускорение.", "In space: [W][A][S][D], [Space]/[Ctrl] up/down, [Shift] boost.");
         public static string TutPickup => T("Наведите прицел на небольшой обломок и нажмите [ЛКМ] — он сразу окажется в рюкзаке.", "Aim at a small piece and press [LMB] — it goes straight into the backpack.");
-        public static string TutBackpack => T("Рюкзак полон. Вернитесь к печи у корабля — вместимость считается в штуках.", "The backpack is full. Fly back to the furnace at the ship — capacity counts pieces.");
+        public static string TutBackpack => T("Рюкзак полон. Вернитесь к переработчику на корпусе корабля — вместимость считается в штуках.", "The backpack is full. Fly back to the recycler on the ship's hull — capacity counts pieces.");
         public static string TutOxygen => T("Кислород расходуется в открытом космосе. В корабле баллон пополняется.", "Oxygen drains in open space. The tank refills inside the ship.");
-        public static string TutFurnace => T("У печи нажмите [E]: мусор мгновенно превращается в кредиты и топливо.", "At the furnace press [E]: junk instantly turns into credits and fuel.");
+        public static string TutFurnace => T("У переработчика нажмите [E]: мусор мгновенно превращается в кредиты и топливо.", "At the recycler press [E]: junk instantly turns into credits and fuel.");
         public static string TutShop => T("Терминал магазина — в зале корабля. Купите первое улучшение.", "The shop terminal is in the ship's hall. Buy your first upgrade.");
         public static string TutGoal => T("Цель: переработать все 100 000 объектов и заполнить бак — тогда корабль вернётся на Землю.", "Goal: process all 100 000 objects and fill the tank — then the ship returns to Earth.");
-        public static string TutTooBig => T("Крупные объекты берут другие инструменты: сборщик, захват или их улучшения мощности.", "Large objects need other tools: the gravity collector, the grabber or their power upgrades.");
-        public static string TutMagnet => T("Электромагнит [2]: держите [ЛКМ] — притягивает сразу несколько металлических обломков.", "Electromagnet [2]: hold [LMB] — pulls several metal pieces at once.");
+        public static string TutTooBig => T("Крупные объекты берут старшие инструменты: Гравитон, Фазовая сеть, ретранслятор и улучшения мощности.", "Large objects need the later tools: Graviton, Phase net, the relay and power upgrades.");
+        public static string TutGravity => T("Гравитационный сборщик [2]: держите [ЛКМ] — непрерывный сбор в собственный контейнер.", "Gravity collector [2]: hold [LMB] — continuous collection into its own container.");
         public static string TutNet => T("Импульсная сеть [3]: [ЛКМ] — одним выстрелом ловит группу обломков в плотном скоплении.", "Impulse net [3]: [LMB] catches a whole group in a dense cluster with one shot.");
-        public static string TutGravity => T("Гравитационный сборщик [4]: держите [ЛКМ] — непрерывный сбор в свой контейнер.", "Gravity collector [4]: hold [LMB] — continuous collection into its own container.");
-        public static string TutGrabber => T("Промышленный захват [5]: [ЛКМ] по крупному объекту — берёт его целиком.", "Industrial grabber [5]: [LMB] on a large object — takes it whole.");
-        public static string TutCollector => T("Дрон-сборщик работает сам: собирает мелкий мусор вокруг корабля и везёт в печь.", "The collector drone works on its own: it gathers small junk around the ship and takes it to the furnace.");
-        public static string TutTransporter => T("Транспортировщик сам опустошает контейнеры и буи и возит груз в печь.", "The transporter empties containers and buoys by itself and hauls the load to the furnace.");
-        public static string TutHeavy => T("Тяжёлый сборщик сам находит крупные объекты и доставляет их в печь целиком.", "The heavy collector finds large objects by itself and brings them to the furnace whole.");
-        public static string TutBuoy => T("Магнитный буй: [B] — поставить впереди. Он сам притягивает металл; [E] у буя — забрать.", "Magnetic buoy: [B] places it ahead. It pulls metal by itself; [E] at the buoy takes the catch.");
-        public static string TutContainer => T("Контейнер стоит у печи. [E] у контейнера — взять на буксир или выгрузить рюкзак.", "The container waits at the furnace. [E] at it — tow it or unload the backpack.");
+        public static string TutGraviton => T("Гравитон [4]: держите [ЛКМ] — широкое поле и большой контейнер, с улучшением берёт крупные объекты.", "Graviton [4]: hold [LMB] — a wide field and a large container; takes large objects once upgraded.");
+        public static string TutPhase => T("Фазовая сеть [5]: [ЛКМ] — захватывает большую группу на дальней дистанции.", "Phase net [5]: [LMB] catches a large group at long range.");
+        public static string TutRelay => T("Квантовый ретранслятор [6]: [ЛКМ] — группа в луче сразу уходит в переработчик, минуя рюкзак. Затем перезарядка.", "Quantum relay [6]: [LMB] sends the group in the beam straight to the recycler, past the backpack. Then it recharges.");
+        public static string TutCollector => T("Дрон-сборщик работает сам: собирает мелкий мусор вокруг корабля и везёт в переработчик.", "The collector drone works on its own: it gathers small junk around the ship and takes it to the recycler.");
+        public static string TutTransporter => T("Транспортировщик сам опустошает контейнеры и возит груз в переработчик.", "The transporter empties containers by itself and hauls the load to the recycler.");
+        public static string TutContainer => T("Контейнер стоит у переработчика. [E] у контейнера — взять на буксир или выгрузить рюкзак.", "The container waits at the recycler. [E] at it — tow it or unload the backpack.");
 
         // ---- menus
         public static string Title => "SPACE CLEANER";
@@ -188,11 +201,16 @@ namespace SpaceCleaner.Gameplay.V2
         public static string Resume => T("Вернуться в игру", "Resume");
         public static string SaveAndQuit => T("Сохранить и выйти", "Save and quit");
         public static string Paused => T("Пауза", "Paused");
-        public static string Language => T("Язык: русский", "Language: English");
         public static string Close => T("Закрыть [Esc]", "Close [Esc]");
         public static string ShopTitle => T("Терминал корабля", "Ship terminal");
         public static string StatsTitle => T("Статистика", "Statistics");
         public static string Buy => T("Купить", "Buy");
+        public static string Settings => T("Настройки", "Settings");
+        public static string Characteristic => T("Характеристика", "Characteristic");
+        public static string Price => T("Цена", "Price");
+        public static string Owned => T("Куплено", "Owned");
+        public static string Locked => T("Закрыто", "Locked");
+        public static string AllBought => T("Все уровни куплены", "Every level is bought");
         public static string MaxLevel => T("Максимум", "Maxed");
         public static string NeedsItem(string name) => T("Сначала: " + name, "Requires: " + name);
         public static string Level(int l, int max) => T("ур. " + l + "/" + max, "lvl " + l + "/" + max);
@@ -206,7 +224,7 @@ namespace SpaceCleaner.Gameplay.V2
             {
                 case V2ShopCategory.Tools: return T("Инструменты", "Tools");
                 case V2ShopCategory.Gear: return T("Снаряжение", "Gear");
-                case V2ShopCategory.Furnace: return T("Печь", "Furnace");
+                case V2ShopCategory.Furnace: return T("Переработчик", "Recycler");
                 case V2ShopCategory.Equipment: return T("Оборудование", "Equipment");
                 default: return T("Дроны", "Drones");
             }
@@ -214,60 +232,110 @@ namespace SpaceCleaner.Gameplay.V2
 
         private static string Sz(double v) => SizeName((V2SizeClass)(int)System.Math.Round(v));
 
-        /// <summary>Shop line of one stat: pieces, metres, seconds — never litres.</summary>
-        public static string StatLine(V2Stat s, double v)
+        /// <summary>Name of a stat in the shop table; null for stats the shop does not show.</summary>
+        public static string StatName(V2Stat s)
         {
-            string pcs = " " + Pcs;
             switch (s)
             {
-                case V2Stat.BackpackCap: return T("рюкзак " + N((long)v) + pcs, "backpack " + N((long)v) + pcs);
-                case V2Stat.OxygenSec: return T("кислород " + v.ToString("0") + " с", "oxygen " + v.ToString("0") + " s");
-                case V2Stat.JetpackSpeedK: return T("скорость полёта ×" + v.ToString("0.00"), "flight speed ×" + v.ToString("0.00"));
-                case V2Stat.MagnetUnlocked:
-                case V2Stat.NetUnlocked:
+                case V2Stat.BackpackCap: return T("Вместимость рюкзака", "Backpack capacity");
+                case V2Stat.OxygenSec: return T("Запас кислорода", "Oxygen supply");
+                case V2Stat.JetpackSpeedK: return T("Скорость полёта", "Flight speed");
                 case V2Stat.GravityUnlocked:
-                case V2Stat.GrabberUnlocked: return v > 0 ? T("инструмент получен", "tool owned") : T("нет", "not owned");
-                case V2Stat.MagnetRangeM:
+                case V2Stat.NetUnlocked:
+                case V2Stat.GravitonUnlocked:
+                case V2Stat.PhaseUnlocked:
+                case V2Stat.RelayUnlocked: return T("Инструмент", "Tool");
                 case V2Stat.NetRangeM:
-                case V2Stat.GrabberRangeM: return T("дальность " + v.ToString("0") + " м", "range " + v.ToString("0") + " m");
-                case V2Stat.MagnetPullCount: return T("одновременно " + v.ToString("0") + pcs, v.ToString("0") + " at once");
-                case V2Stat.MagnetPullSpeedMps: return T("притяжение " + v.ToString("0") + " м/с", "pull " + v.ToString("0") + " m/s");
-                case V2Stat.MagnetMaxSize:
-                case V2Stat.NetMaxSize:
+                case V2Stat.PhaseRangeM:
+                case V2Stat.RelayRangeM: return T("Дальность", "Range");
                 case V2Stat.GravityMaxSize:
-                case V2Stat.GrabberMaxSize:
-                case V2Stat.CollectorMaxSize:
-                case V2Stat.HeavyMaxSize: return T("объекты: до «" + Sz(v) + "»", "objects up to " + Sz(v));
-                case V2Stat.NetSpreadM: return T("зона захвата " + v.ToString("0.0") + " м", "capture zone " + v.ToString("0.0") + " m");
-                case V2Stat.NetMaxPieces: return T("за выстрел до " + N((long)v) + pcs, "up to " + N((long)v) + " per shot");
-                case V2Stat.NetCooldownSec: return T("перезарядка " + v.ToString("0.0") + " с", "reload " + v.ToString("0.0") + " s");
+                case V2Stat.NetMaxSize:
+                case V2Stat.GravitonMaxSize:
+                case V2Stat.PhaseMaxSize:
+                case V2Stat.RelayMaxSize:
+                case V2Stat.CollectorMaxSize: return T("Размер объектов до", "Objects up to");
+                case V2Stat.NetSpreadM:
+                case V2Stat.PhaseSpreadM: return T("Зона захвата", "Capture zone");
+                case V2Stat.RelayRadiusM: return T("Радиус луча", "Beam radius");
+                case V2Stat.NetMaxPieces:
+                case V2Stat.PhaseMaxPieces: return T("Объектов за выстрел", "Objects per shot");
+                case V2Stat.RelayMaxPieces: return T("Объектов за отправку", "Objects per transfer");
+                case V2Stat.NetCooldownSec:
+                case V2Stat.PhaseCooldownSec:
+                case V2Stat.RelayCooldownSec: return T("Перезарядка", "Recharge");
                 case V2Stat.GravityRadiusM:
-                case V2Stat.BuoyRadiusM:
+                case V2Stat.GravitonRadiusM:
                 case V2Stat.CollectorRadiusM:
-                case V2Stat.HeavyRadiusM:
-                case V2Stat.TransporterRadiusM: return T("радиус " + v.ToString("0") + " м", "radius " + v.ToString("0") + " m");
+                case V2Stat.TransporterRadiusM: return T("Радиус", "Radius");
                 case V2Stat.GravityRatePps:
-                case V2Stat.BuoyRatePps: return T("сбор " + v.ToString("0.0") + " шт./с", "collects " + v.ToString("0.0") + " pcs/s");
+                case V2Stat.GravitonRatePps: return T("Скорость сбора", "Collection speed");
                 case V2Stat.GravityCapacity:
-                case V2Stat.GrabberCapacity:
-                case V2Stat.BuoyCapacity:
+                case V2Stat.GravitonCapacity:
                 case V2Stat.ContainerCapacity:
                 case V2Stat.CollectorCapacity:
-                case V2Stat.TransporterCapacity:
-                case V2Stat.HeavyCapacity: return T("вместимость " + N((long)v) + pcs, "holds " + N((long)v) + pcs);
-                case V2Stat.GrabberCycleSec:
-                case V2Stat.HeavyCycleSec: return T("захват " + v.ToString("0.0") + " с", "grab " + v.ToString("0.0") + " s");
-                case V2Stat.FurnaceCreditBp: return T("доходность ×" + (v / 10000.0).ToString("0.00") + " (и редкий бонус)", "yield ×" + (v / 10000.0).ToString("0.00") + " (incl. rare bonus)");
-                case V2Stat.BuoyCount: return T("буёв: " + v.ToString("0"), "buoys: " + v.ToString("0"));
-                case V2Stat.ContainerCount: return T("контейнеров: " + v.ToString("0"), "containers: " + v.ToString("0"));
-                case V2Stat.CollectorCount: return T("сборщиков: " + v.ToString("0"), "collectors: " + v.ToString("0"));
-                case V2Stat.TransporterCount: return T("транспортировщиков: " + v.ToString("0"), "transporters: " + v.ToString("0"));
-                case V2Stat.HeavyCount: return T("тяжёлых сборщиков: " + v.ToString("0"), "heavy collectors: " + v.ToString("0"));
+                case V2Stat.TransporterCapacity: return T("Вместимость", "Capacity");
+                case V2Stat.FurnaceCreditBp: return T("Кредиты (и редкий бонус)", "Credits (and rare bonus)");
+                case V2Stat.FurnaceFuelBp: return T("Выход топлива", "Fuel output");
+                case V2Stat.ContainerCount: return T("Контейнеров", "Containers");
+                case V2Stat.CollectorCount: return T("Сборщиков", "Collectors");
+                case V2Stat.TransporterCount: return T("Транспортировщиков", "Transporters");
                 case V2Stat.CollectorSpeedMps:
-                case V2Stat.TransporterSpeedMps:
-                case V2Stat.HeavySpeedMps: return T("скорость " + v.ToString("0.#") + " м/с", "speed " + v.ToString("0.#") + " m/s");
+                case V2Stat.TransporterSpeedMps: return T("Скорость", "Speed");
                 default: return null;
             }
+        }
+
+        /// <summary>Value of a stat with its unit: pieces, metres, seconds — never litres.</summary>
+        public static string StatValue(V2Stat s, double v)
+        {
+            var c = System.Globalization.CultureInfo.InvariantCulture;
+            string m = T(" м", " m"), sec = T(" с", " s");
+            switch (s)
+            {
+                case V2Stat.GravityUnlocked:
+                case V2Stat.NetUnlocked:
+                case V2Stat.GravitonUnlocked:
+                case V2Stat.PhaseUnlocked:
+                case V2Stat.RelayUnlocked: return v > 0 ? T("есть", "owned") : T("нет", "not owned");
+                case V2Stat.GravityMaxSize:
+                case V2Stat.NetMaxSize:
+                case V2Stat.GravitonMaxSize:
+                case V2Stat.PhaseMaxSize:
+                case V2Stat.RelayMaxSize:
+                case V2Stat.CollectorMaxSize: return Sz(v);
+                case V2Stat.OxygenSec: return v.ToString("0", c) + sec;
+                case V2Stat.NetCooldownSec:
+                case V2Stat.PhaseCooldownSec:
+                case V2Stat.RelayCooldownSec: return v.ToString("0.#", c) + sec;
+                case V2Stat.JetpackSpeedK: return "×" + v.ToString("0.00", c);
+                case V2Stat.FurnaceCreditBp:
+                case V2Stat.FurnaceFuelBp: return "×" + (v / 10000.0).ToString("0.00", c);
+                case V2Stat.NetRangeM:
+                case V2Stat.PhaseRangeM:
+                case V2Stat.RelayRangeM:
+                case V2Stat.NetSpreadM:
+                case V2Stat.PhaseSpreadM:
+                case V2Stat.RelayRadiusM:
+                case V2Stat.GravityRadiusM:
+                case V2Stat.GravitonRadiusM:
+                case V2Stat.CollectorRadiusM:
+                case V2Stat.TransporterRadiusM: return v.ToString("0.#", c) + m;
+                case V2Stat.GravityRatePps:
+                case V2Stat.GravitonRatePps: return v.ToString("0.0", c) + T(" шт./с", " pcs/s");
+                case V2Stat.CollectorSpeedMps:
+                case V2Stat.TransporterSpeedMps: return v.ToString("0.#", c) + T(" м/с", " m/s");
+                case V2Stat.ContainerCount:
+                case V2Stat.CollectorCount:
+                case V2Stat.TransporterCount: return N((long)v);
+                default: return N((long)v) + " " + Pcs;
+            }
+        }
+
+        /// <summary>One-line form "name value" (logs, reports).</summary>
+        public static string StatLine(V2Stat s, double v)
+        {
+            string name = StatName(s);
+            return name == null ? null : name + ": " + StatValue(s, v);
         }
 
         // ---- result
@@ -297,7 +365,7 @@ namespace SpaceCleaner.Gameplay.V2
         public static string ResultRecord(V2RunResult r, V2Root root)
         {
             var sb = new StringBuilder();
-            sb.AppendLine("SPACE CLEANER V2.2 — run result");
+            sb.AppendLine("SPACE CLEANER V2.4 — run result");
             sb.AppendLine("seed=" + r.Seed.ToString("X16") + " rare=" + r.RareCount);
             sb.AppendLine("play_seconds=" + r.PlaySeconds.ToString("0"));
             sb.AppendLine("ids_burned=" + r.IdsBurned + " rare_burned=" + r.RareBurned);

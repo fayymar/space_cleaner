@@ -12,6 +12,7 @@ namespace SpaceCleaner.Gameplay.V2
     {
         public enum Step
         {
+            // the numbers are bit positions in saves: 10, 13, 16, 17 and 18 belonged to equipment retired in V2.4 and stay unused
             Move = 0,
             LeaveShip = 1,
             FirstPickup = 2,
@@ -22,17 +23,16 @@ namespace SpaceCleaner.Gameplay.V2
             FirstPurchase = 7,
             Goal = 8,
             TooBig = 9,
-            Magnet = 10,
             Net = 11,
             Gravity = 12,
-            Grabber = 13,
             Collector = 14,
             Transporter = 15,
-            Heavy = 16,
-            Buoy = 17,
-            BuoyPlaced = 18,
             Container = 19,
             ContainerUsed = 20,
+            Graviton = 21,
+            Phase = 22,
+            Relay = 23,
+            RelayUsed = 24,
         }
 
         private long _flags;
@@ -79,14 +79,13 @@ namespace SpaceCleaner.Gameplay.V2
 
             switch (itemId)
             {
-                case "magnet": Show(Step.Magnet, 9f); break;
                 case "net": Show(Step.Net, 9f); break;
                 case "gravity": Show(Step.Gravity, 9f); break;
-                case "grabber": Show(Step.Grabber, 9f); break;
+                case "graviton": Show(Step.Graviton, 9f); break;
+                case "phase": Show(Step.Phase, 9f); break;
+                case "relay": Show(Step.Relay, 10f); break;
                 case "collector_count": Show(Step.Collector, 9f); break;
                 case "transporter_count": Show(Step.Transporter, 9f); break;
-                case "heavy_count": Show(Step.Heavy, 9f); break;
-                case "buoy_count": Show(Step.Buoy, 10f); break;
                 case "container_count": Show(Step.Container, 10f); break;
             }
         }
@@ -199,13 +198,6 @@ namespace SpaceCleaner.Gameplay.V2
             if (Done(Step.FirstUnload) && !Done(Step.Shop) && root.Game.Wallet.CreditsCents >= CheapestPriceCents(root))
             {
                 Set(Step.Shop);
-                return;
-            }
-
-            if (!Done(Step.BuoyPlaced) && Done(Step.Buoy) && root.Buoys.Unplaced > 0 && !inside)
-            {
-                Set(Step.Buoy);
-                return;
             }
         }
 
@@ -243,15 +235,14 @@ namespace SpaceCleaner.Gameplay.V2
                 case Step.Shop: return V2Text.TutShop;
                 case Step.Goal: return V2Text.TutGoal;
                 case Step.TooBig: return V2Text.TutTooBig;
-                case Step.Magnet: return V2Text.TutMagnet;
                 case Step.Net: return V2Text.TutNet;
                 case Step.Gravity: return V2Text.TutGravity;
-                case Step.Grabber: return V2Text.TutGrabber;
+                case Step.Graviton: return V2Text.TutGraviton;
+                case Step.Phase: return V2Text.TutPhase;
+                case Step.Relay:
+                case Step.RelayUsed: return V2Text.TutRelay;
                 case Step.Collector: return V2Text.TutCollector;
                 case Step.Transporter: return V2Text.TutTransporter;
-                case Step.Heavy: return V2Text.TutHeavy;
-                case Step.Buoy:
-                case Step.BuoyPlaced: return V2Text.TutBuoy;
                 case Step.Container:
                 case Step.ContainerUsed: return V2Text.TutContainer;
                 default: return null;

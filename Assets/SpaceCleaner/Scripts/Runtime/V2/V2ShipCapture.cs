@@ -127,9 +127,9 @@ namespace SpaceCleaner.Gameplay.V2
 
             yield return Look("s15_scanner_hands", scanEye, scanAt, 0.3f);
             root.Game.Wallet.TryAdd(5_000_000_00L);
-            root.TryBuy("magnet");
-            root.SelectTool(V2Tool.Magnet);
-            yield return Look("s16_scanner_magnet_metal_only", scanEye, scanAt, 0.3f);
+            root.TryBuy("gravity");
+            root.SelectTool(V2Tool.Gravity);
+            yield return Look("s16_scanner_gravity", scanEye, scanAt, 0.3f);
 
             File.WriteAllText(Path.Combine(_dir, "shipcap_log.txt"), _log.ToString());
             Application.Quit(0);

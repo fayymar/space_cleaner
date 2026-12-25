@@ -6,9 +6,10 @@ namespace SpaceCleaner.Gameplay.V2
 {
     /// <summary>
     /// V2.2: feeds the ORIGINAL first-person view model (Robo Hand gloves, held tools, grab / push / point animations, the wrist
-    /// computer) from the V2 game. The hands are always visible in normal play, also with a tool in hand. Tool models are the V1
-    /// art: electromagnet = the magnet, impulse net = the capture net, gravity collector = the gravity collector, industrial
-    /// grabber = the heavy two-handed industrial tool (the V1 shredder model; no shredding, no cutting).
+    /// computer) from the V2 game. The hands are always visible in normal play, also with a tool in hand. V2.4: the first two
+    /// devices are the V1 models (gravity collector, capture net). TEMPORARY stand-ins until the approved sources are
+    /// imported: Graviton = the largest variant of the gravity collector, Phase net = the largest variant of the capture net,
+    /// quantum relay = the V1 two-handed industrial tool. They are not the approved models (docs/V24_ASSET_REGISTRY.md).
     /// </summary>
     public sealed class V2ViewModelHost : IViewModelHost
     {
@@ -26,10 +27,11 @@ namespace SpaceCleaner.Gameplay.V2
         {
             switch (t)
             {
-                case V2Tool.Magnet: return ToolKind.Magnet;
-                case V2Tool.Net: return ToolKind.CaptureNet;
-                case V2Tool.Gravity: return ToolKind.GravityCollector;
-                case V2Tool.Grabber: return ToolKind.Shredder;
+                case V2Tool.Gravity:
+                case V2Tool.Graviton: return ToolKind.GravityCollector;
+                case V2Tool.Net:
+                case V2Tool.Phase: return ToolKind.CaptureNet;
+                case V2Tool.Relay: return ToolKind.Shredder;
                 default: return ToolKind.Hands;
             }
         }
@@ -40,23 +42,19 @@ namespace SpaceCleaner.Gameplay.V2
 
         public int ToolTier(ToolKind tool)
         {
-            // the art has three variants per tool: follow the tool's own upgrade line
-            var s = _root.Game.Stats;
+            // the art has three variants per tool: the V1 devices use the first two, the later device of the same family the third
+            var shop = _root.Game.Shop;
             switch (tool)
             {
-                case ToolKind.Magnet: return 1 + Tier(s[V2Stat.MagnetPullCount], 4, 8);
-                case ToolKind.CaptureNet: return 1 + Tier(s[V2Stat.NetMaxPieces], 13, 25);
-                case ToolKind.GravityCollector: return 1 + Tier(s[V2Stat.GravityRatePps], 4, 6.2);
-                case ToolKind.Shredder: return 1 + (s.Size(V2Stat.GrabberMaxSize) == V2SizeClass.Huge ? 2 : Tier(s[V2Stat.GrabberCapacity], 8, 99));
+                case ToolKind.CaptureNet: return _root.SelectedTool == V2Tool.Phase ? 3 : shop.LevelOf("net_capacity") >= 2 ? 2 : 1;
+                case ToolKind.GravityCollector: return _root.SelectedTool == V2Tool.Graviton ? 3 : shop.LevelOf("gravity_rate") >= 2 ? 2 : 1;
                 default: return 1;
             }
         }
 
-        private static int Tier(double v, double second, double third) => v >= third ? 2 : v >= second ? 1 : 0;
-
         public bool TwoHanded(ToolKind tool) => tool == ToolKind.GravityCollector || tool == ToolKind.CaptureNet || tool == ToolKind.Shredder;
 
-        public long HeldUnits => _root.BackpackCount + _root.GravityCount + _root.GrabberCount;
+        public long HeldUnits => _root.BackpackCount + _root.GravityCount + _root.GravitonCount;
 
         public bool InsideShip => _root.PlayerInAir;
 
@@ -85,11 +83,11 @@ namespace SpaceCleaner.Gameplay.V2
 
         public int ScannerPulses => V2Hud.ScanPulses;
 
-        public bool ToolWorking => _root.PullCount > 0 || _root.GrabTarget >= 0 || _root.LastNetAge < 0.3f;
+        public bool ToolWorking => _root.PullCount > 0 || _root.LastNetAge < 0.3f || _root.LastRelayAge < 0.3f;
 
         public bool ToolTrying => _root.Input != null && _root.Input.Frame.PrimaryHeld && _root.SelectedTool != V2Tool.Hands && !_root.PlayerInAir;
 
-        public bool MagnetActive => _root.SelectedTool == V2Tool.Magnet && ToolTrying;
+        public bool MagnetActive => false;
 
         public int CapturedThisFrame => _root.SelectedTool != V2Tool.Hands ? _root.PickedThisFrame : 0;
 

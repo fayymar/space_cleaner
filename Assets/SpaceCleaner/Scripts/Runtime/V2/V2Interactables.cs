@@ -12,7 +12,7 @@ namespace SpaceCleaner.Gameplay.V2
     }
 
     /// <summary>
-    /// Intake of the external furnace module. The player unloads the backpack, the tool holds and the towed container here;
+    /// Intake of the molecular recycler built into the hull. The player unloads the backpack, the tool holds and the towed container here;
     /// processing is instant. V2.2: usable from the intake zone (distance + line of sight, see V2Root.FurnaceInReach) whatever
     /// debris floats nearby, highlighted while it is the E target. The chamber glow, sparks and sound are presentation only and never
     /// delay a reward: a burst of deliveries in one frame gives one flash whose strength grows with the burst size.
@@ -23,6 +23,10 @@ namespace SpaceCleaner.Gameplay.V2
         [SerializeField] private Renderer mouth;
         [SerializeField] private ParticleSystem sparks;
         [SerializeField] private Transform intake;
+        /// <summary>FX-01 A: particles of one burst at most, however large the batch.</summary>
+        public const int MaxBurst = 40;
+
+        private static readonly Color MouthBlue = new Color(0.35f, 1.6f, 3f);
         private float _flash;
         private bool _highlighted;
 
@@ -66,7 +70,7 @@ namespace SpaceCleaner.Gameplay.V2
             _flash = Mathf.Min(2.5f, Mathf.Max(_flash, 0.6f + 0.25f * Mathf.Log(1f + pieces, 2f)));
             if (sparks != null)
             {
-                sparks.Emit(Mathf.Clamp(6 + pieces * 2, 6, 60)); // one burst per delivery batch, capped
+                sparks.Emit(Mathf.Clamp(6 + pieces * 2, 6, MaxBurst)); // one burst per delivery batch, capped
             }
         }
 
@@ -75,7 +79,7 @@ namespace SpaceCleaner.Gameplay.V2
             var root = V2Root.Active;
             bool busy = _flash > 0.05f;
             _flash = Mathf.MoveTowards(_flash, 0f, Time.deltaTime * 2.5f);
-            float target = (busy ? 2.2f : 0.6f) + _flash * 3f + (_highlighted ? 1.4f + 0.5f * Mathf.Sin(Time.unscaledTime * 5f) : 0f);
+            float target = (busy ? 2.2f : 0.35f) + _flash * 3f + (_highlighted ? 1.4f + 0.5f * Mathf.Sin(Time.unscaledTime * 5f) : 0f);
             if (glow != null)
             {
                 glow.intensity = Mathf.Lerp(glow.intensity, target, Time.deltaTime * 6f);
@@ -85,8 +89,8 @@ namespace SpaceCleaner.Gameplay.V2
             {
                 _mpb ??= new MaterialPropertyBlock();
                 mouth.GetPropertyBlock(_mpb);
-                float k = busy ? 1f + 0.25f * Mathf.Sin(Time.time * 9f) + _flash : (_highlighted ? 0.9f + 0.3f * Mathf.Sin(Time.unscaledTime * 5f) : 0.35f);
-                _mpb.SetColor("_EmissionColor", new Color(3f, 1.1f, 0.2f) * k);
+                float k = busy ? 1f + 0.25f * Mathf.Sin(Time.time * 9f) + _flash : (_highlighted ? 0.9f + 0.3f * Mathf.Sin(Time.unscaledTime * 5f) : 0.2f);
+                _mpb.SetColor("_EmissionColor", MouthBlue * k);
                 mouth.SetPropertyBlock(_mpb);
             }
         }

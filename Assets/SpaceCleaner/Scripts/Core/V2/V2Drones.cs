@@ -7,8 +7,6 @@ namespace SpaceCleaner.Core.V2
     {
         Collector = 0,
         Transporter = 1,
-        /// <summary>V2.2: replaces the dismantler. Takes large objects WHOLE to the furnace; never cuts, never creates pieces.</summary>
-        Heavy = 2,
     }
 
     public enum V2DroneState
@@ -31,7 +29,7 @@ namespace SpaceCleaner.Core.V2
         public int Target = -1;
         /// <summary>Collectors: index of the container it unloads into (0 = the furnace).</summary>
         public int DropContainer;
-        /// <summary>Transporters: source being emptied (+k = storage container k, -k = buoy k, 0 = none).</summary>
+        /// <summary>Transporters: source being emptied (index of a storage container, 0 = none).</summary>
         public int Source;
         /// <summary>Seconds before an idle drone searches again after finding nothing (keeps empty-field searches cheap).</summary>
         public double SearchCooldown;
@@ -50,9 +48,9 @@ namespace SpaceCleaner.Core.V2
     }
 
     /// <summary>
-    /// The automation layer (V2.2). Routes:
-    /// collector → furnace, or collector → storage container → transporter → furnace; buoy → transporter → furnace;
-    /// heavy collector → furnace. Drones choose the shorter available route on their own; containers and transporters are never
+    /// The automation layer: two drone types (V2.4). Routes:
+    /// collector → recycler, or collector → storage container → transporter → recycler. Collectors take large objects whole once
+    /// their grip is upgraded. Drones choose the shorter available route on their own; containers and transporters are never
     /// required. Reservation through the ledger guarantees one owner per piece; the ledger's absorbing states guarantee
     /// exactly-once rewards; transporters deliver only to the furnace, so cargo never cycles between containers. Upgrades are read
     /// from the shared stat block, so they apply to every drone of the type at once. Drones fly around the ship's hull.
@@ -61,7 +59,7 @@ namespace SpaceCleaner.Core.V2
     {
         public const int CollectorOwnerBase = 10_000;
         public const int TransporterOwnerBase = 20_000;
-        public const int HeavyOwnerBase = 30_000;
+        private const int OwnerEnd = 30_000;
         private const double PickupSeconds = 0.4;
         private const double EmptySearchBackoffSec = 0.75;
         /// <summary>A collector unloads into a container only when it saves at least this share of the way to the furnace.</summary>
@@ -71,11 +69,9 @@ namespace SpaceCleaner.Core.V2
 
         private readonly V2Game _game;
         private readonly V2FieldLayout _field;
-        private readonly V2BuoyField _buoys;
         private readonly V2ContainerField _containers;
         private readonly List<V2Drone> _collectors = new List<V2Drone>();
         private readonly List<V2Drone> _transporters = new List<V2Drone>();
-        private readonly List<V2Drone> _heavies = new List<V2Drone>();
         private readonly List<int> _rejected = new List<int>();
         private readonly float _fx, _fy, _fz;
 
@@ -84,11 +80,10 @@ namespace SpaceCleaner.Core.V2
         private V2SizeClass _qMin, _qMax;
         private float _qRadius2;
 
-        public V2DroneFleet(V2Game game, V2FieldLayout field, V2BuoyField buoys = null, V2ContainerField containers = null)
+        public V2DroneFleet(V2Game game, V2FieldLayout field, V2ContainerField containers = null)
         {
             _game = game;
             _field = field;
-            _buoys = buoys;
             _containers = containers;
             _accept = Accept;
             _fx = field.Config.FurnaceX;
@@ -99,19 +94,16 @@ namespace SpaceCleaner.Core.V2
         /// <summary>Profiling counters: searches run and searches that found nothing.</summary>
         public long Searches { get; private set; }
         public long EmptySearches { get; private set; }
-        public long PiecesFromBuoys { get; private set; }
         public long PiecesFromContainers { get; private set; }
         public long PiecesIntoContainers { get; private set; }
         public long PiecesDelivered { get; private set; }
         /// <summary>Pieces taken out of the field by each drone kind (index = (int)V2DroneKind).</summary>
-        public readonly long[] Captured = new long[3];
+        public readonly long[] Captured = new long[2];
 
         public int CollectorCount => _collectors.Count;
         public int TransporterCount => _transporters.Count;
-        public int HeavyCount => _heavies.Count;
         public IReadOnlyList<V2Drone> Collectors => _collectors;
         public IReadOnlyList<V2Drone> Transporters => _transporters;
-        public IReadOnlyList<V2Drone> Heavies => _heavies;
 
         public IEnumerable<V2Drone> All
         {
@@ -126,11 +118,6 @@ namespace SpaceCleaner.Core.V2
                 {
                     yield return d;
                 }
-
-                foreach (var d in _heavies)
-                {
-                    yield return d;
-                }
             }
         }
 
@@ -138,7 +125,6 @@ namespace SpaceCleaner.Core.V2
         {
             Grow(_collectors, (int)_game.Stats[V2Stat.CollectorCount], V2DroneKind.Collector, CollectorOwnerBase);
             Grow(_transporters, (int)_game.Stats[V2Stat.TransporterCount], V2DroneKind.Transporter, TransporterOwnerBase);
-            Grow(_heavies, (int)_game.Stats[V2Stat.HeavyCount], V2DroneKind.Heavy, HeavyOwnerBase);
         }
 
         private void Grow(List<V2Drone> list, int target, V2DroneKind kind, int ownerBase)
@@ -177,18 +163,11 @@ namespace SpaceCleaner.Core.V2
             }
 
             SyncFleetSize();
-            foreach (var d in _heavies)
-            {
-                TickGatherer(d, dt, (float)_game.Stats[V2Stat.HeavySpeedMps], (float)_game.Stats[V2Stat.HeavyRadiusM],
-                    Math.Max(1, (int)_game.Stats[V2Stat.HeavyCapacity]), V2SizeClass.Large, _game.Stats.Size(V2Stat.HeavyMaxSize),
-                    _game.Stats[V2Stat.HeavyCycleSec], false);
-            }
-
             foreach (var d in _collectors)
             {
                 TickGatherer(d, dt, (float)_game.Stats[V2Stat.CollectorSpeedMps], (float)_game.Stats[V2Stat.CollectorRadiusM],
                     Math.Max(1, (int)_game.Stats[V2Stat.CollectorCapacity]), V2SizeClass.Small, _game.Stats.Size(V2Stat.CollectorMaxSize),
-                    PickupSeconds, true);
+                    PickupSeconds);
             }
 
             foreach (var d in _transporters)
@@ -334,10 +313,10 @@ namespace SpaceCleaner.Core.V2
             direct = false;
         }
 
-        // ---------------- collectors and heavy collectors ----------------
+        // ---------------- collectors ----------------
 
         private void TickGatherer(V2Drone d, double dt, float speed, float radius, int cap, V2SizeClass minSize, V2SizeClass maxSize,
-            double workSeconds, bool mayUseContainers)
+            double workSeconds)
         {
             speed = Math.Max(0.1f, speed);
             var l = _game.Ledger;
@@ -350,7 +329,7 @@ namespace SpaceCleaner.Core.V2
                     {
                         if (d.Load.Count >= cap)
                         {
-                            BeginReturn(d, mayUseContainers);
+                            BeginReturn(d);
                             break;
                         }
 
@@ -373,7 +352,7 @@ namespace SpaceCleaner.Core.V2
                         {
                             if (d.Load.Count > 0)
                             {
-                                BeginReturn(d, mayUseContainers);
+                                BeginReturn(d);
                                 break;
                             }
 
@@ -436,7 +415,7 @@ namespace SpaceCleaner.Core.V2
                         var c = d.DropContainer > 0 ? _containers?.Find(d.DropContainer) : null;
                         if (d.DropContainer > 0 && (c == null || c.Mode != V2ContainerMode.Anchored || _containers.Free(c) <= 0))
                         {
-                            BeginReturn(d, mayUseContainers); // the container moved or filled up meanwhile: choose again
+                            BeginReturn(d); // the container moved or filled up meanwhile: choose again
                             c = d.DropContainer > 0 ? _containers?.Find(d.DropContainer) : null;
                         }
 
@@ -493,11 +472,11 @@ namespace SpaceCleaner.Core.V2
         }
 
         /// <summary>Chooses where a gatherer unloads: an anchored container with room that clearly shortens the way, else the furnace.</summary>
-        private void BeginReturn(V2Drone d, bool mayUseContainers)
+        private void BeginReturn(V2Drone d)
         {
             d.State = V2DroneState.Returning;
             d.DropContainer = 0;
-            if (!mayUseContainers || _containers == null)
+            if (_containers == null)
             {
                 return;
             }
@@ -558,26 +537,11 @@ namespace SpaceCleaner.Core.V2
                 return true;
             }
 
-            if (source < 0)
-            {
-                var b = _buoys?.Find(-source);
-                if (b == null || !b.Placed)
-                {
-                    return false;
-                }
-
-                x = b.X;
-                y = b.Y;
-                z = b.Z;
-                count = b.Count;
-                return true;
-            }
-
             return false;
         }
 
         /// <summary>
-        /// The fullest source (anchored container or placed buoy) in the service radius that no other transporter serves. A source
+        /// The fullest anchored container in the service radius that no other transporter serves. A source
         /// is worth a trip from <see cref="MinHaul"/> pieces; when nothing has that much, any non-empty source is emptied (the last
         /// leftovers must reach the furnace too, otherwise the final objects would wait forever in a container).
         /// </summary>
@@ -601,19 +565,6 @@ namespace SpaceCleaner.Core.V2
                     {
                         best = c.Index;
                         bestCount = c.Count;
-                    }
-                }
-            }
-
-            if (_buoys != null)
-            {
-                foreach (var b in _buoys.Buoys)
-                {
-                    if (b.Placed && b.Count > bestCount && (b.Count >= min || b.Count >= _buoys.Capacity)
-                        && b.X * b.X + b.Y * b.Y + b.Z * b.Z <= r2 && !SourceTaken(-b.Index, d))
-                    {
-                        best = -b.Index;
-                        bestCount = b.Count;
                     }
                 }
             }
@@ -706,14 +657,6 @@ namespace SpaceCleaner.Core.V2
                                 PiecesFromContainers += _containers.TakeFrom(c, d.Owner, room, d.Load);
                             }
                         }
-                        else if (d.Source < 0)
-                        {
-                            var b = _buoys?.Find(-d.Source);
-                            if (b != null)
-                            {
-                                PiecesFromBuoys += _buoys.TakeFrom(b, d.Owner, room, d.Load);
-                            }
-                        }
 
                         d.Source = 0;
                         d.State = d.Load.Count > 0 ? V2DroneState.Returning : V2DroneState.Idle;
@@ -795,7 +738,7 @@ namespace SpaceCleaner.Core.V2
 
             _game.Ledger.ForEachHeld((piece, st, owner) =>
             {
-                if (st == V2PieceState.Carried && owner >= CollectorOwnerBase && owner < V2BuoyField.OwnerBase)
+                if (st == V2PieceState.Carried && owner >= CollectorOwnerBase && owner < OwnerEnd)
                 {
                     var d = FindByOwner(owner);
                     if (d != null)
@@ -810,9 +753,9 @@ namespace SpaceCleaner.Core.V2
         /// <summary>Telemetry: share of drone time spent idle, per kind (index = (int)V2DroneKind); -1 when the kind has no drones.</summary>
         public double[] IdleShare()
         {
-            var r = new double[3];
-            var lists = new[] { _collectors, _transporters, _heavies };
-            for (int k = 0; k < 3; k++)
+            var r = new double[2];
+            var lists = new[] { _collectors, _transporters };
+            for (int k = 0; k < 2; k++)
             {
                 double idle = 0, busy = 0;
                 foreach (var d in lists[k])

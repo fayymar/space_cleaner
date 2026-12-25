@@ -32,7 +32,7 @@ namespace SpaceCleaner.Core.V2
     }
 
     /// <summary>
-    /// V2.2 storage containers (up to 6): intermediate points that shorten the way to the furnace. The player unloads into them
+    /// Storage containers (up to 6), the only external equipment since V2.4: intermediate points that shorten the way to the furnace. The player unloads into them
     /// (or tows one, which then takes the backpack's overflow), collector drones unload into the nearest anchored one with room
     /// when it is closer than the furnace, and transporter drones carry their contents to the furnace. Pieces are owned only
     /// through the ledger (state InContainer), so nothing is paid twice, lost or moved in a loop: transporters only ever deliver

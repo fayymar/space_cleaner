@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace SpaceCleaner.Core.V2.Sim
 {
-    /// <summary>Player behaviours of the V2.2 economy study (prompt 15.5).</summary>
+    /// <summary>Player behaviours of the economy study. V2.4 names: ToolFocused = manual play, Normal = balanced, AutomationFocused = automation.</summary>
     public enum V2SimStrategy
     {
         Normal = 0,
@@ -21,8 +21,8 @@ namespace SpaceCleaner.Core.V2.Sim
     }
 
     /// <summary>
-    /// Behaviour model of the simulated player (calibration parameters, documented in docs/V22_ECONOMY.md). The rules themselves —
-    /// field, ledger, furnace, shop, drones, buoys, containers — are the game's own Core code; only the player's hands and eyes
+    /// Behaviour model of the simulated player (calibration parameters, documented in docs/V24_ECONOMY.md). The rules themselves —
+    /// field, ledger, recycler, shop, drones, containers, relay — are the game's own Core code; only the player's hands and eyes
     /// are modelled here (how long an aim, a click or a manoeuvre takes).
     /// </summary>
     public sealed class V2SimConfig
@@ -33,14 +33,12 @@ namespace SpaceCleaner.Core.V2.Sim
         public double LocalMps = 2.5;
         /// <summary>Aim + click of the Robo Hand per object (the pickup itself is instant).</summary>
         public double HandActSec = 1.0;
-        public double MagnetAimSec = 0.8;
-        /// <summary>Share of the sphere of magnet range a skilled aim covers (cone of ~25 degrees, aimed at clusters).</summary>
-        public double MagnetConeShare = 0.14;
         public double NetAimSec = 0.9;
         public double NetFlightMps = 30;
         /// <summary>Gravity collector: how fast the player sweeps through the field while holding the button.</summary>
         public double GravitySweepMps = 2.5;
-        public double GrabberAimSec = 1.0;
+        /// <summary>Quantum relay: choosing a cluster and aiming at it.</summary>
+        public double RelayAimSec = 1.5;
         public double UnloadSec = 3.0;
         /// <summary>Walking to the terminal, reading, buying and back to the airlock (only on visits with a purchase).</summary>
         public double ShopVisitSec = 18;
@@ -52,7 +50,7 @@ namespace SpaceCleaner.Core.V2.Sim
         public double ActScale = 1.0;
         public double IdleShare = 0.05;
         public double MaxHours = 12;
-        /// <summary>Simulation step for the world (drones, buoys, clock) in seconds.</summary>
+        /// <summary>Simulation step for the world (drones, clock) in seconds.</summary>
         public double WorldStep = 1.0;
         /// <summary>V2.3: the field to simulate (layout version and size layers); null = the game's current field.</summary>
         public V2FieldConfig Field;
@@ -109,8 +107,8 @@ namespace SpaceCleaner.Core.V2.Sim
         public string DeadEndReason;
         public double FinishMinutes = -1;
         public double FirstPurchaseMinutes = -1;
-        public double MagnetMinutes = -1, NetMinutes = -1, GravityMinutes = -1, GrabberMinutes = -1;
-        public double CollectorMinutes = -1, TransporterMinutes = -1, HeavyMinutes = -1, BuoyMinutes = -1, ContainerMinutes = -1;
+        public double GravityMinutes = -1, NetMinutes = -1, GravitonMinutes = -1, PhaseMinutes = -1, RelayMinutes = -1;
+        public double CollectorMinutes = -1, TransporterMinutes = -1, ContainerMinutes = -1;
         public double TankFullMinutes = -1;
         /// <summary>V2.3 start metrics: first object taken, backpack first full, first delivery at the furnace (minutes).</summary>
         public double FirstPickupMinutes = -1, FirstFullMinutes = -1, FirstDeliveryMinutes = -1;
@@ -126,31 +124,32 @@ namespace SpaceCleaner.Core.V2.Sim
         /// <summary>Per 10-minute bucket: credits earned, credits spent, originals cleared (cumulative %), automation share.</summary>
         public readonly List<double[]> Timeline = new List<double[]>();
         public readonly List<V2SimPurchase> Log = new List<V2SimPurchase>();
-        public double[] DroneIdleShare = new double[3];
-        public long PlayerOriginalsByTool0, PlayerOriginalsByTool1, PlayerOriginalsByTool2, PlayerOriginalsByTool3, PlayerOriginalsByTool4;
+        public double[] DroneIdleShare = new double[2];
+        /// <summary>Originals the player processed per tool (index = (int)<see cref="V2Tool"/>).</summary>
+        public long[] PlayerOriginalsByTool = new long[V2ToolRules.ToolCount];
+        /// <summary>Fuel produced in total and what no longer fitted into the tank (units).</summary>
+        public long FuelProducedUnits, FuelOverflowUnits;
     }
 
     /// <summary>
-    /// V2.2 economy simulator: a discrete-event model of one player in the REAL field (100 000 placed objects, the game's ledger,
-    /// furnace, shop catalog, drone fleet, buoys and containers from Core). The player flies out from the furnace, collects with
-    /// the best owned tool (Robo Hand, electromagnet, impulse net, gravity collector, industrial grabber), returns before the oxygen
-    /// runs out or when the holds are full, delivers, and buys by a strategy. Drones, buoys and containers run their own Core code
+    /// V2 economy simulator: a discrete-event model of one player in the REAL field (100 000 placed objects, the game's ledger,
+    /// recycler, shop catalog, drone fleet, relay and containers from Core). The player flies out from the recycler, collects with
+    /// the best owned tool (hands, gravity collector, impulse net, Graviton, phase net, quantum relay), returns before the oxygen
+    /// runs out or when the holds are full, delivers, and buys by a strategy. Drones and containers run their own Core code
     /// on the same clock, so automation share, idle time and the last-percent cleanup emerge from the same rules as in the game.
     /// Deterministic for (catalog, strategy, seed, config).
     /// </summary>
     public sealed class V2EconomySim
     {
         private const int PlayerOwner = 1;
-        private const int GravityHold = 1;
-        private const int GrabberHold = 3;
 
         private readonly V2Game _g;
         private readonly V2FieldLayout _f;
-        private readonly V2BuoyField _buoys;
         private readonly V2ContainerField _containers;
         private readonly V2DroneFleet _fleet;
         private readonly V2SimConfig _c;
         private readonly V2SimStrategy _s;
+        private readonly V2Relay _relay;
         private readonly DeterministicRandom _rng;
         private readonly V2SimResult _r = new V2SimResult();
 
@@ -158,7 +157,7 @@ namespace SpaceCleaner.Core.V2.Sim
         private double _oxygen;
         private readonly List<int> _backpack = new List<int>();
         private readonly List<int> _gravity = new List<int>();
-        private readonly List<int> _grabber = new List<int>();
+        private readonly List<int> _graviton = new List<int>();
         private readonly List<int> _scratch = new List<int>();
         private double _worldDebt;
         private double _lastPurchaseAt;
@@ -167,13 +166,12 @@ namespace SpaceCleaner.Core.V2.Sim
         private double _nextBucket = 600;
         private readonly List<double> _incomeHistory = new List<double>(); // credits per 10-minute bucket
         private readonly Dictionary<int, int> _toolOf = new Dictionary<int, int>();
-        private readonly long[] _byTool = new long[5];
+        private readonly long[] _byTool = new long[V2ToolRules.ToolCount];
         private int _idleTrips;
 
         // search scratch
         private readonly Func<int, bool> _accept;
         private V2SizeClass _qMax;
-        private bool _qMetalOnly;
 
         private V2EconomySim(V2ShopCatalog catalog, V2SimStrategy strategy, ulong seed, V2SimConfig config, int totalCount)
         {
@@ -186,9 +184,9 @@ namespace SpaceCleaner.Core.V2.Sim
             _g = new V2Game(world, 0, catalog);
             _f = V2FieldLayout.Build(world, _g.Specs, config?.Field ?? V2FieldConfig.Default()); // V2.3: layout variants for the studies
             _f.BindLedger(_g.Ledger);
-            _buoys = new V2BuoyField(_g, _f);
             _containers = new V2ContainerField(_g);
-            _fleet = new V2DroneFleet(_g, _f, _buoys, _containers);
+            _fleet = new V2DroneFleet(_g, _f, _containers);
+            _relay = new V2Relay(_g, _f);
             _c = config ?? V2SimConfig.For(strategy);
             _s = strategy;
             _rng = DeterministicRandom.Derive(seed, 0x51A2B3C4UL + (ulong)strategy);
@@ -234,7 +232,7 @@ namespace SpaceCleaner.Core.V2.Sim
 
         // ------------------------------------------------------------------ world clock
 
-        /// <summary>The player spends <paramref name="sec"/> seconds; the world (drones, buoys, clock, oxygen) runs with it.</summary>
+        /// <summary>The player spends <paramref name="sec"/> seconds; the world (drones, clock, oxygen) runs with it.</summary>
         private void Spend(double sec, bool outside)
         {
             if (!(sec > 0))
@@ -261,7 +259,6 @@ namespace SpaceCleaner.Core.V2.Sim
 
         private void StepWorld(double dt)
         {
-            _buoys.Tick(dt);
             _fleet.Tick(dt);
             _g.Advance(dt);
             // bucket totals from the cumulative counters (the player's own deliveries happen outside this step)
@@ -341,7 +338,7 @@ namespace SpaceCleaner.Core.V2.Sim
         private string DescribeStall()
         {
             var alive = _f.AliveBySize();
-            return "no progress for 30 min: free S/M/L/H = " + alive[0] + "/" + alive[1] + "/" + alive[2] + "/" + alive[3]
+            return "no progress for 30 min: free S/M/L = " + alive[0] + "/" + alive[1] + "/" + (alive[2] + alive[3])
                    + ", credits " + _g.Wallet.WholeCredits;
         }
 
@@ -377,11 +374,9 @@ namespace SpaceCleaner.Core.V2.Sim
             double manual = _g.ManualOriginalsBurned - manualThen, auto = _g.AutomatedOriginalsBurned - autoThen;
             _r.LateAutomationShare = manual + auto > 0 ? auto / (manual + auto) : 0;
             _r.DroneIdleShare = _fleet.IdleShare();
-            _r.PlayerOriginalsByTool0 = _byTool[0];
-            _r.PlayerOriginalsByTool1 = _byTool[1];
-            _r.PlayerOriginalsByTool2 = _byTool[2];
-            _r.PlayerOriginalsByTool3 = _byTool[3];
-            _r.PlayerOriginalsByTool4 = _byTool[4];
+            Array.Copy(_byTool, _r.PlayerOriginalsByTool, _byTool.Length);
+            _r.FuelProducedUnits = _g.Tank.TotalProducedMilli / V2Units.FuelMilliPerUnit;
+            _r.FuelOverflowUnits = _g.Tank.OverflowMilli / V2Units.FuelMilliPerUnit;
             foreach (var p in _r.Log)
             {
                 p.IncomeAfter = IncomeAround(p.Minute, +1);
@@ -414,7 +409,7 @@ namespace SpaceCleaner.Core.V2.Sim
                     continue;
                 }
 
-                if (it.Id.StartsWith("transporter", StringComparison.Ordinal) && g.Stats[V2Stat.ContainerCount] == 0 && g.Stats[V2Stat.BuoyCount] == 0)
+                if (it.Id.StartsWith("transporter", StringComparison.Ordinal) && g.Stats[V2Stat.ContainerCount] == 0)
                 {
                     continue;
                 }
@@ -432,8 +427,7 @@ namespace SpaceCleaner.Core.V2.Sim
 
         private static double Weight(V2ShopItem it, int level, V2SimStrategy strategy)
         {
-            bool unlock = it.Effects[0][0].Stat == V2Stat.MagnetUnlocked || it.Effects[0][0].Stat == V2Stat.NetUnlocked
-                          || it.Effects[0][0].Stat == V2Stat.GravityUnlocked || it.Effects[0][0].Stat == V2Stat.GrabberUnlocked;
+            bool unlock = V2CatalogModel.IsToolUnlock(it);
             switch (strategy)
             {
                 case V2SimStrategy.ToolFocused:
@@ -478,7 +472,7 @@ namespace SpaceCleaner.Core.V2.Sim
             }
 
             // oxygen beyond what the way out and back needs, and the jetpack once flights are short, still help; keep simple
-            if (it.Id.StartsWith("transporter", StringComparison.Ordinal) && _containers.Owned == 0 && _buoys.Owned == 0)
+            if (it.Id.StartsWith("transporter", StringComparison.Ordinal) && _containers.Owned == 0)
             {
                 return false;
             }
@@ -585,14 +579,13 @@ namespace SpaceCleaner.Core.V2.Sim
 
             switch (id)
             {
-                case "magnet": Set(ref _r.MagnetMinutes); break;
                 case "net": Set(ref _r.NetMinutes); break;
                 case "gravity": Set(ref _r.GravityMinutes); break;
-                case "grabber": Set(ref _r.GrabberMinutes); break;
+                case "graviton": Set(ref _r.GravitonMinutes); break;
+                case "phase": Set(ref _r.PhaseMinutes); break;
+                case "relay": Set(ref _r.RelayMinutes); break;
                 case "collector_count": Set(ref _r.CollectorMinutes); break;
                 case "transporter_count": Set(ref _r.TransporterMinutes); break;
-                case "heavy_count": Set(ref _r.HeavyMinutes); break;
-                case "buoy_count": Set(ref _r.BuoyMinutes); break;
                 case "container_count": Set(ref _r.ContainerMinutes); break;
             }
         }
@@ -601,8 +594,7 @@ namespace SpaceCleaner.Core.V2.Sim
 
         /// <summary>
         /// Anchors storage containers around the ship at about half the collectors' radius (so collectors use them and transporters
-        /// empty them), keeping one on the tow line while there are no transporters; places buoys in the richest metal patches nearby
-        /// and moves a buoy whose patch is used up.
+        /// empty them), keeping one on the tow line while there are no transporters.
         /// </summary>
         private void PlaceEquipment()
         {
@@ -632,24 +624,6 @@ namespace SpaceCleaner.Core.V2.Sim
                 }
             }
 
-            foreach (var b in _buoys.Buoys)
-            {
-                bool depleted = b.Placed && b.PiecesCaptured > 0 && b.Count == 0 && b.SearchCooldown > 0.5;
-                if (!b.Placed || depleted)
-                {
-                    // the next metal-rich spot: the nearest free metal object a bit away from the ship, in a direction per buoy
-                    double ang = b.Index * 1.7 + Now / 900.0;
-                    float rad = (float)(45 + (Now / 3600.0) * 25);
-                    float x = (float)(Math.Cos(ang) * rad), y = (float)(Math.Sin(ang) * rad), z = (float)((b.Index % 3 - 1) * 15);
-                    _qMax = V2SizeClass.Medium;
-                    _qMetalOnly = true;
-                    int id = _f.Nearest(x, y, z, 120f, _accept, V2SizeClass.Small, V2SizeClass.Medium);
-                    if (id >= 0)
-                    {
-                        _buoys.Place(_f.X[id], _f.Y[id], _f.Z[id], b.Index);
-                    }
-                }
-            }
         }
 
         // ------------------------------------------------------------------ one trip out of the airlock
@@ -657,7 +631,7 @@ namespace SpaceCleaner.Core.V2.Sim
         private bool Accept(int id)
         {
             var l = _g.Ledger;
-            return l.StateOf(id) == V2PieceState.InWorld && l.SizeOf(id) <= _qMax && (!_qMetalOnly || l.IsMetal(id))
+            return l.StateOf(id) == V2PieceState.InWorld && l.SizeOf(id) <= _qMax
                    && (_s != V2SimStrategy.NoRares || l.RareOf(id) == V2Rare.None);
         }
 
@@ -688,25 +662,13 @@ namespace SpaceCleaner.Core.V2.Sim
         /// <summary>The biggest size class any owned tool can take (drives where the player goes).</summary>
         private V2SizeClass PlayerMaxSize()
         {
-            var m = St.Size(V2Stat.HandMaxSize);
-            if (St[V2Stat.MagnetUnlocked] > 0 && St.Size(V2Stat.MagnetMaxSize) > m)
+            var m = V2SizeClass.Small;
+            for (int t = 0; t < V2ToolRules.ToolCount; t++)
             {
-                m = St.Size(V2Stat.MagnetMaxSize);
-            }
-
-            if (St[V2Stat.NetUnlocked] > 0 && St.Size(V2Stat.NetMaxSize) > m)
-            {
-                m = St.Size(V2Stat.NetMaxSize);
-            }
-
-            if (St[V2Stat.GravityUnlocked] > 0 && St.Size(V2Stat.GravityMaxSize) > m)
-            {
-                m = St.Size(V2Stat.GravityMaxSize);
-            }
-
-            if (St[V2Stat.GrabberUnlocked] > 0 && St.Size(V2Stat.GrabberMaxSize) > m)
-            {
-                m = St.Size(V2Stat.GrabberMaxSize);
+                if (V2ToolRules.Owned((V2Tool)t, St) && V2ToolRules.ReachOf((V2Tool)t, St).MaxSize > m)
+                {
+                    m = V2ToolRules.ReachOf((V2Tool)t, St).MaxSize;
+                }
             }
 
             return m;
@@ -719,7 +681,6 @@ namespace SpaceCleaner.Core.V2.Sim
             int taken = 0;
             // fly to the nearest object the player can take (search from the furnace outwards)
             _qMax = PlayerMaxSize();
-            _qMetalOnly = false;
             int first = _f.Nearest(_px, _py, _pz, 400f, _accept, V2SizeClass.Small, _qMax);
             if (first < 0)
             {
@@ -732,7 +693,6 @@ namespace SpaceCleaner.Core.V2.Sim
                 return 0; // out of reach with this oxygen tank
             }
 
-            EmptyBuoyFirst();
             MoveTo(_f.X[first], _f.Y[first], _f.Z[first], Math.Max(0, d - 3), true);
             for (int guard = 0; guard < 2000 && !MustReturn(); guard++)
             {
@@ -749,44 +709,6 @@ namespace SpaceCleaner.Core.V2.Sim
             MoveTo(_f.Config.FurnaceX, _f.Config.FurnaceY, _f.Config.FurnaceZ, DistToFurnace(), true);
             Unload();
             return taken;
-        }
-
-        /// <summary>Without transporters the player empties the fullest buoy (when it is worth the detour) at the start of a trip.</summary>
-        private void EmptyBuoyFirst()
-        {
-            if (St[V2Stat.TransporterCount] > 0)
-            {
-                return;
-            }
-
-            var b = _buoys.Fullest(Math.Max(5, _buoys.Capacity / 3));
-            if (b == null)
-            {
-                return;
-            }
-
-            double d = Dist(_px, _py, _pz, b.X, b.Y, b.Z);
-            if (d / Cruise * 2 * _c.ReturnMargin + _c.OxygenReserveSec + 20 > _oxygen)
-            {
-                return;
-            }
-
-            MoveTo(b.X, b.Y, b.Z, Math.Max(0, d - 3), true);
-            Spend(Act(1.5), true);
-            _scratch.Clear();
-            _buoys.TakeFrom(b, PlayerOwner, Room, _scratch);
-            var tow = _containers.Towed;
-            foreach (int p in _scratch)
-            {
-                if (_backpack.Count < (int)St[V2Stat.BackpackCap])
-                {
-                    _backpack.Add(p);
-                }
-                else if (tow == null || !_containers.TryStore(tow, p, PlayerOwner))
-                {
-                    _g.Ledger.TryDrop(p, PlayerOwner); // cannot happen: Room bounded the take
-                }
-            }
         }
 
         private void MoveTo(float x, float y, float z, double dist, bool cruise)
@@ -806,8 +728,8 @@ namespace SpaceCleaner.Core.V2.Sim
             _scratch.Clear();
             _scratch.AddRange(_backpack);
             _backpack.Clear();
-            Take(_gravity, GravityHold);
-            Take(_grabber, GrabberHold);
+            Take(_gravity, V2Game.GravityContainerId);
+            Take(_graviton, V2Game.GravitonContainerId);
             var tow = _containers.Towed;
             if (tow != null)
             {
@@ -905,58 +827,78 @@ namespace SpaceCleaner.Core.V2.Sim
         /// <summary>One action with the best tool for the spot. Returns objects taken, or -1 when the trip should end.</summary>
         private int WorkStep()
         {
-            bool grabber = St[V2Stat.GrabberUnlocked] > 0 && _grabber.Count < (int)St[V2Stat.GrabberCapacity];
-            bool gravity = St[V2Stat.GravityUnlocked] > 0 && _gravity.Count < (int)St[V2Stat.GravityCapacity];
+            if (V2ToolRules.Owned(V2Tool.Relay, St) && _relay.Ready)
+            {
+                int n = RelayStep();
+                if (n > 0)
+                {
+                    return n;
+                }
+            }
+
             int room = Room;
-
-            if (grabber)
+            // the phase net clears whole clusters (and the large objects) while the backpack has room for a real shot
+            if (V2ToolRules.Owned(V2Tool.Phase, St) && room >= 12)
             {
-                _qMax = St.Size(V2Stat.GrabberMaxSize);
-                _qMetalOnly = false;
-                float range = (float)St[V2Stat.GrabberRangeM];
-                int id = _f.Nearest(_px, _py, _pz, range, _accept, V2SizeClass.Large, _qMax);
-                if (id >= 0)
-                {
-                    Spend(Act(_c.GrabberAimSec) + St[V2Stat.GrabberCycleSec], true);
-                    return StowIn(_grabber, GrabberHold, id, 4) ? 1 : 0;
-                }
-            }
-
-            if (gravity)
-            {
-                return GravityStep();
-            }
-
-            if (room <= 0)
-            {
-                return -1;
-            }
-
-            if (St[V2Stat.NetUnlocked] > 0 && room >= 3)
-            {
-                int n = NetStep(room);
+                int n = NetStep(room, V2Tool.Phase);
                 if (n > 0)
                 {
                     return n;
                 }
             }
 
-            if (St[V2Stat.MagnetUnlocked] > 0 && room >= 2)
+            if (V2ToolRules.Owned(V2Tool.Graviton, St) && _graviton.Count < (int)St[V2Stat.GravitonCapacity])
             {
-                int n = MagnetStep(room);
+                return ContinuousStep(_graviton, V2Tool.Graviton);
+            }
+
+            if (room >= 3 && V2ToolRules.Owned(V2Tool.Net, St))
+            {
+                int n = NetStep(room, V2Tool.Net);
                 if (n > 0)
                 {
                     return n;
                 }
             }
 
-            return HandStep();
+            if (V2ToolRules.Owned(V2Tool.Gravity, St) && _gravity.Count < (int)St[V2Stat.GravityCapacity])
+            {
+                return ContinuousStep(_gravity, V2Tool.Gravity);
+            }
+
+            return room <= 0 ? -1 : HandStep();
+        }
+
+        /// <summary>One relay shot at the cluster around the nearest object the relay can take, when it is worth the charge.</summary>
+        private int RelayStep()
+        {
+            float range = (float)St[V2Stat.RelayRangeM];
+            _qMax = V2ToolRules.ReachOf(V2Tool.Relay, St).MaxSize;
+            int aim = _f.Nearest(_px, _py, _pz, range, _accept, V2SizeClass.Small, _qMax);
+            if (aim < 0)
+            {
+                return 0;
+            }
+
+            _relay.Select(_f.X[aim], _f.Y[aim], _f.Z[aim], _near);
+            if (_near.Count < 3)
+            {
+                return 0;
+            }
+
+            Spend(Act(_c.RelayAimSec), true);
+            if (_relay.TryFire(_px, _py, _pz, _f.X[aim], _f.Y[aim], _f.Z[aim], _near) != V2RelayResult.Sent)
+            {
+                return 0;
+            }
+
+            _byTool[(int)V2Tool.Relay] += _near.Count;
+            return _near.Count;
         }
 
         private int HandStep()
         {
             _qMax = St.Size(V2Stat.HandMaxSize);
-            _qMetalOnly = false;
             int id = _f.Nearest(_px, _py, _pz, 60f, _accept, V2SizeClass.Small, _qMax);
             if (id < 0)
             {
@@ -978,7 +920,6 @@ namespace SpaceCleaner.Core.V2.Sim
         private int LeaveForNextPatch()
         {
             _qMax = PlayerMaxSize();
-            _qMetalOnly = false;
             int id = _f.Nearest(_px, _py, _pz, 400f, _accept, V2SizeClass.Small, _qMax);
             if (id < 0)
             {
@@ -999,12 +940,11 @@ namespace SpaceCleaner.Core.V2.Sim
         private readonly List<float> _nearD = new List<float>();
 
         /// <summary>Free accepted originals within <paramref name="radius"/> of a point, nearest first (at most <paramref name="max"/>).</summary>
-        private void Gather(float cx, float cy, float cz, float radius, int max, V2SizeClass maxSize, bool metal)
+        private void Gather(float cx, float cy, float cz, float radius, int max, V2SizeClass maxSize)
         {
             _near.Clear();
             _nearD.Clear();
             _qMax = maxSize;
-            _qMetalOnly = metal;
             _f.QuerySphere(cx, cy, cz, radius, id =>
             {
                 if (Accept(id))
@@ -1034,57 +974,31 @@ namespace SpaceCleaner.Core.V2.Sim
             }
         }
 
-        private int MagnetStep(int room)
+        private int NetStep(int room, V2Tool tool)
         {
-            float range = (float)St[V2Stat.MagnetRangeM];
-            var size = St.Size(V2Stat.MagnetMaxSize);
-            Gather(_px, _py, _pz, range, int.MaxValue, size, true);
-            int inCone = (int)Math.Round(_near.Count * _c.MagnetConeShare);
-            int k = Math.Min(Math.Min(inCone, (int)St[V2Stat.MagnetPullCount]), room);
-            if (k < 2)
-            {
-                return 0;
-            }
-
-            Gather(_px, _py, _pz, range, k, size, true);
-            Spend(Act(_c.MagnetAimSec) + range * 0.7 / St[V2Stat.MagnetPullSpeedMps], true);
-            int got = 0;
-            foreach (int id in _near)
-            {
-                if (Stow(id, 1))
-                {
-                    got++;
-                }
-            }
-
-            return got;
-        }
-
-        private int NetStep(int room)
-        {
-            float range = (float)St[V2Stat.NetRangeM];
-            var size = St.Size(V2Stat.NetMaxSize);
+            bool phase = tool == V2Tool.Phase;
+            float range = (float)St[phase ? V2Stat.PhaseRangeM : V2Stat.NetRangeM];
+            var size = V2ToolRules.ReachOf(tool, St).MaxSize;
             _qMax = size;
-            _qMetalOnly = false;
             int aim = _f.Nearest(_px, _py, _pz, range, _accept, V2SizeClass.Small, size);
             if (aim < 0)
             {
                 return 0;
             }
 
-            int k = Math.Min((int)St[V2Stat.NetMaxPieces], room);
-            Gather(_f.X[aim], _f.Y[aim], _f.Z[aim], (float)St[V2Stat.NetSpreadM], k, size, false);
+            int k = Math.Min((int)St[phase ? V2Stat.PhaseMaxPieces : V2Stat.NetMaxPieces], room);
+            Gather(_f.X[aim], _f.Y[aim], _f.Z[aim], (float)St[phase ? V2Stat.PhaseSpreadM : V2Stat.NetSpreadM], k, size);
             if (_near.Count < 3)
             {
                 return 0; // not worth a shot: the hands are faster for single pieces
             }
 
             double flight = Dist(_px, _py, _pz, _f.X[aim], _f.Y[aim], _f.Z[aim]) / _c.NetFlightMps;
-            Spend(Math.Max(St[V2Stat.NetCooldownSec], Act(_c.NetAimSec) + 2 * flight), true);
+            Spend(Math.Max(V2ToolRules.CooldownOf(tool, St), Act(_c.NetAimSec) + 2 * flight), true);
             int got = 0;
             foreach (int id in _near)
             {
-                if (Stow(id, 2))
+                if (Stow(id, (int)tool))
                 {
                     got++;
                 }
@@ -1095,13 +1009,17 @@ namespace SpaceCleaner.Core.V2.Sim
 
         private double _gravityCarry;
 
-        private int GravityStep()
+        /// <summary>One second of a continuous collector (gravity collector or Graviton) while flying through the field.</summary>
+        private int ContinuousStep(List<int> hold, V2Tool tool)
         {
-            float r = (float)St[V2Stat.GravityRadiusM];
-            var size = St.Size(V2Stat.GravityMaxSize);
+            bool big = tool == V2Tool.Graviton;
+            float r = (float)St[big ? V2Stat.GravitonRadiusM : V2Stat.GravityRadiusM];
+            double rate = St[big ? V2Stat.GravitonRatePps : V2Stat.GravityRatePps];
+            int capacity = (int)St[big ? V2Stat.GravitonCapacity : V2Stat.GravityCapacity];
+            int container = big ? V2Game.GravitonContainerId : V2Game.GravityContainerId;
+            var size = V2ToolRules.ReachOf(tool, St).MaxSize;
             // the field is projected ahead of the suit: take the free objects around the point one radius ahead (towards the nearest)
             _qMax = size;
-            _qMetalOnly = false;
             int ahead = _f.Nearest(_px, _py, _pz, 80f, _accept, V2SizeClass.Small, size);
             if (ahead < 0)
             {
@@ -1114,16 +1032,16 @@ namespace SpaceCleaner.Core.V2.Sim
                 MoveTo(_f.X[ahead], _f.Y[ahead], _f.Z[ahead], d - r * 0.6, d > 30);
             }
 
-            _gravityCarry += St[V2Stat.GravityRatePps] * 1.0;
-            int want = Math.Min((int)_gravityCarry, (int)St[V2Stat.GravityCapacity] - _gravity.Count);
-            Gather(_px, _py, _pz, r, want, size, false);
+            _gravityCarry += rate;
+            int want = Math.Min((int)_gravityCarry, capacity - hold.Count);
+            Gather(_px, _py, _pz, r, want, size);
             Spend(1.0, true);
             // the sweep moves the player on through the field
             MoveTo(_f.X[ahead], _f.Y[ahead], _f.Z[ahead], Math.Min(_c.GravitySweepMps, Dist(_px, _py, _pz, _f.X[ahead], _f.Y[ahead], _f.Z[ahead])), false);
             int got = 0;
             foreach (int id in _near)
             {
-                if (StowIn(_gravity, GravityHold, id, 3))
+                if (StowIn(hold, container, id, (int)tool))
                 {
                     got++;
                 }
@@ -1132,19 +1050,7 @@ namespace SpaceCleaner.Core.V2.Sim
             _gravityCarry -= got;
             if (_near.Count < want)
             {
-                _gravityCarry = Math.Min(_gravityCarry, St[V2Stat.GravityRatePps]); // nothing more in reach: no stored-up burst
-            }
-
-            if (_gravity.Count >= (int)St[V2Stat.GravityCapacity] && Room <= 0)
-            {
-                return -1;
-            }
-
-            if (_gravity.Count >= (int)St[V2Stat.GravityCapacity])
-            {
-                // the gravity container is full: go on with the hands/net/magnet into the backpack
-                int n = St[V2Stat.NetUnlocked] > 0 ? NetStep(Room) : 0;
-                return got + Math.Max(0, n > 0 ? n : HandStep());
+                _gravityCarry = Math.Min(_gravityCarry, rate); // nothing more in reach: no stored-up burst
             }
 
             return got;

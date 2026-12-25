@@ -8,7 +8,7 @@ namespace SpaceCleaner.Gameplay.V2
     /// V2.2: the unchanged mother ship hull IN THE CENTRE of the junkyard (no capsule, no docking, no sector map), the airlock
     /// corridor open to space, the external furnace module beside the airlock, the shop terminal in the hall, the junk field
     /// view around the ship, the player rig with the original Robo Hand gloves (ToolViewModel), the approved V1 HUD
-    /// (V2HudCanvas), storage containers, buoys, drones and the return-home cutscene engines. Legacy GameRoot/GameSession are not created.
+    /// (V2HudCanvas), storage containers, drones and the return-home cutscene engines. Legacy GameRoot/GameSession are not created.
     /// </summary>
     public static class V2WorldBuilder
     {
@@ -107,8 +107,8 @@ namespace SpaceCleaner.Gameplay.V2
             var music = PrototypeWorldBuilder.Child("AmbientMusic", systems.transform).AddComponent<AmbientMusic>();
             music.SetVolume(GameSettings.MusicVolume);
             music.Bind(null);
+            v2.SetMusic(music);
             PrototypeWorldBuilder.Child("V2Drones", rootT).AddComponent<V2DroneView>();
-            PrototypeWorldBuilder.Child("V2Buoys", rootT).AddComponent<V2BuoyView>();
             Footsteps.Install(player, sfx);
             RoomAcoustics.Install(null, shipT);
             return v2;
@@ -188,9 +188,9 @@ namespace SpaceCleaner.Gameplay.V2
             glowGo.transform.localPosition = new Vector3(0f, 0f, -2.8f);
             var glow = glowGo.AddComponent<Light>();
             glow.type = LightType.Point;
-            glow.color = new Color(1f, 0.5f, 0.15f);
+            glow.color = new Color(0.35f, 0.75f, 1f);
             glow.range = 9f;
-            glow.intensity = 0.6f;
+            glow.intensity = 0.35f;
             glow.shadows = LightShadows.None;
             var sparks = BuildSparks(f, new Vector3(0f, 0f, -1.9f));
             var intake = body.AddComponent<V2FurnaceIntake>();
@@ -224,7 +224,7 @@ namespace SpaceCleaner.Gameplay.V2
             return go;
         }
 
-        /// <summary>Sparks at the furnace mouth: purely visual, emitted once per delivery burst (never per piece).</summary>
+        /// <summary>FX-01 A, the blue molecular breakdown at the recycler mouth: purely visual, emitted once per delivery burst (never per piece).</summary>
         private static ParticleSystem BuildSparks(Transform parent, Vector3 localPos)
         {
             var go = PrototypeWorldBuilder.Child("Sparks", parent);
@@ -235,11 +235,11 @@ namespace SpaceCleaner.Gameplay.V2
             var main = ps.main;
             main.loop = false;
             main.playOnAwake = false;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(0.4f, 1.1f);
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.25f, 0.6f);
             main.startSpeed = new ParticleSystem.MinMaxCurve(2f, 6f);
             main.startSize = new ParticleSystem.MinMaxCurve(0.04f, 0.1f);
-            main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 0.75f, 0.3f), new Color(1f, 0.4f, 0.1f));
-            main.maxParticles = 300;
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.6f, 0.9f, 1f), new Color(0.2f, 0.55f, 1f));
+            main.maxParticles = 120;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
             var emission = ps.emission;
             emission.rateOverTime = 0f;
@@ -248,7 +248,7 @@ namespace SpaceCleaner.Gameplay.V2
             shape.angle = 35f;
             shape.radius = 0.8f;
             var r = go.GetComponent<ParticleSystemRenderer>();
-            r.material = RuntimeMaterials.CreateLit("V2Sparks_Mat", new Color(1f, 0.6f, 0.2f), new Color(4f, 1.8f, 0.4f), 0f);
+            r.material = RuntimeMaterials.CreateLit("V2Sparks_Mat", new Color(0.45f, 0.8f, 1f), new Color(0.6f, 2.2f, 4f), 0f);
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             return ps;
         }

@@ -399,7 +399,7 @@ namespace SpaceCleaner.Core.V2
 
             for (int id = 0; id < n; id++)
             {
-                pools[(int)specs[id].Size].Add(id);
+                pools[(int)specs[id].LayoutSize].Add(id); // the class it was generated with: legacy runs never move
             }
 
             for (int s = 0; s < 4; s++)

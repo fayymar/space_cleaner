@@ -10,12 +10,12 @@ namespace SpaceCleaner.Gameplay.V2
     /// V2.2: the APPROVED V1 HUD (docs/ORBITAL_COMPASS.md, the owner's SVG mock-up), built from the same widgets with the same
     /// positions, sizes, fonts and colours, fed with V2 data. No minimap and no radar (owner, 21.12.2026). Layout:
     /// <list type="bullet">
-    /// <item>top centre: the horizontal Orbital Compass at 88 % (ship, furnace, containers, buoys; the last objects after 95 %);</item>
+    /// <item>top centre: the horizontal Orbital Compass at 88 % (ship, recycler, containers; the last objects after 95 %);</item>
     /// <item>top left: credits (count-up on rewards), credits per minute;</item>
-    /// <item>top right: junkyard cleanup "25 000 / 100 000 — 25%", bar, objects per minute, automation share;</item>
+    /// <item>top right: junkyard cleanup "25 000 / 100 000 — 25.00%", bar, objects per minute, automation share;</item>
     /// <item>right: fuel for the trip home (value, "/ tank", short bar);</item>
     /// <item>bottom left: "[F] SCANNER · READY" over the large "O₂", seconds and the segmented bar;</item>
-    /// <item>bottom centre: tool slots 1–5 with line icons, orange active frame, lock marks; the tool's own hold above them;</item>
+    /// <item>bottom centre: tool slots 1–6 with line icons, orange active frame, lock marks, the recharge ring of the selected slot (HUD-02 A); the tool's own hold above them;</item>
     /// <item>bottom right: the backpack in PIECES "18 / 50 шт." and its segmented bar;</item>
     /// <item>centre: the thin corner crosshair and the frameless prompt (name, key cap, action, reason);</item>
     /// <item>notifications top right (cards, at most two), critical lane under the compass, the hint / tutorial line low in the centre.</item>
@@ -64,8 +64,9 @@ namespace SpaceCleaner.Gameplay.V2
             public RectTransform Root;
             public FrameGraphic Frame;
             public VectorIcon Icon, Lock;
-            public Text Key, Name;
-            public SegmentedBarGauge Cooldown;
+            public Text Key, Name, Seconds;
+            public CooldownRing Ring;
+            public int ShownSeconds = -1;
             public float Selected;
         }
 
@@ -265,14 +266,15 @@ namespace SpaceCleaner.Gameplay.V2
             Place(_ticker.rectTransform, new Vector2(0f, 1f), new Vector2(0f, -90f), new Vector2(420f, 22f), new Vector2(0f, 1f));
         }
 
-        private static HudIcon IconFor(V2Tool t)
+        public static HudIcon IconFor(V2Tool t)
         {
             switch (t)
             {
-                case V2Tool.Magnet: return HudIcon.Magnet;
-                case V2Tool.Net: return HudIcon.Net;
                 case V2Tool.Gravity: return HudIcon.Gravity;
-                case V2Tool.Grabber: return HudIcon.Shredder;
+                case V2Tool.Net: return HudIcon.Net;
+                case V2Tool.Graviton: return HudIcon.Graviton;
+                case V2Tool.Phase: return HudIcon.PhaseNet;
+                case V2Tool.Relay: return HudIcon.Relay;
                 default: return HudIcon.Hands;
             }
         }
@@ -292,10 +294,11 @@ namespace SpaceCleaner.Gameplay.V2
                 v.Frame = Add<FrameGraphic>(v.Root);
                 v.Frame.FillAlpha = 0.28f;
                 v.Icon = Icon("Icon", v.Root, IconFor((V2Tool)i), new Vector2(0.5f, 0.5f), new Vector2(0f, 4f), 36f);
-                v.Cooldown = Add<SegmentedBarGauge>(Rect("Cooldown", v.Root, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 5f), new Vector2(-14f, 4f)));
-                v.Cooldown.Segments = 8;
-                v.Cooldown.Gap = 2f;
-                v.Cooldown.Fill = HudPalette.EmissiveCyan;
+                v.Ring = Add<CooldownRing>(Rect("Cooldown", v.Root, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 2f), new Vector2(60f, 60f)));
+                v.Ring.gameObject.SetActive(false);
+                v.Seconds = Label("Seconds", v.Root, 20, HudPalette.OffWhite, TextAnchor.MiddleCenter, bold: true);
+                Place(v.Seconds.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 2f), new Vector2(60f, 26f));
+                v.Seconds.enabled = false;
                 v.Lock = Icon("Lock", v.Root, HudIcon.Lock, new Vector2(1f, 1f), new Vector2(-14f, -14f), 13f);
                 v.Lock.Stroke = 1.6f;
                 v.Key = Label("Key", v.Root, 14, HudPalette.Neutral, TextAnchor.MiddleLeft, bold: true);
@@ -582,11 +585,11 @@ namespace SpaceCleaner.Gameplay.V2
             _progressLabel.text = V2Text.ProgressLabel;
             if (burned != _cBurned || total != _cTotal)
             {
-                // "25 000 / 100 000 — 25%" (never rounded up to 100 % before the end)
+                // "25 000 / 100 000 — 25.00%" (hundredths, rounded down: 100.00% only at the very end)
                 _cBurned = burned;
                 _cTotal = total;
                 _progressValue.text = V2Text.N(burned) + " / " + V2Text.N(total);
-                _progressPercent.text = (total > 0 ? (int)(100L * burned / total) : 0) + "%";
+                _progressPercent.text = V2Text.Percent(burned, total);
             }
 
             int line = 0;
@@ -600,8 +603,8 @@ namespace SpaceCleaner.Gameplay.V2
             _statusLines[line++].enabled = true;
             int h = Mathf.Min(V2Game.HourBuckets - 1, (int)(g.PlaySeconds / 3600));
             int done = g.ManualByHour[h] + g.AutomatedByHour[h];
-            int drones = _root.Fleet.CollectorCount + _root.Fleet.TransporterCount + _root.Fleet.HeavyCount;
-            if (drones > 0 || _root.Buoys.Owned > 0)
+            int drones = _root.Fleet.CollectorCount + _root.Fleet.TransporterCount;
+            if (drones > 0)
             {
                 int share = done > 0 ? g.AutomatedByHour[h] * 100 / done : 0;
                 SetStatus(line++, V2Text.Drones + " " + drones + " · " + V2Text.Automation + " " + share + "%", HudPalette.OffWhite);
@@ -700,32 +703,48 @@ namespace SpaceCleaner.Gameplay.V2
                 v.Key.color = selected ? HudPalette.SafetyOrange : HudPalette.Neutral;
                 v.Name.text = V2Text.ToolName(tool);
                 v.Name.color = selected ? HudPalette.OffWhite : owned ? HudPalette.Neutral : HudPalette.WithAlpha(HudPalette.OffWhite, 0.3f);
-                float cd = selected && tool == V2Tool.Net ? _root.ToolCooldown : 0f;
-                v.Cooldown.gameObject.SetActive(cd > 0.01f);
-                if (cd > 0.01f)
+                // HUD-02 A: ring and seconds only in the selected slot and only for tools that recharge (not the gloves' short click gate)
+                float cd = selected && tool != V2Tool.Hands ? _root.CooldownLeft(tool) : 0f;
+                bool recharging = cd > 0.01f;
+                if (v.Ring.gameObject.activeSelf != recharging)
                 {
-                    v.Cooldown.Value = 1f - Mathf.Clamp01(cd / Mathf.Max(0.1f, (float)_root.Game.Stats[V2Stat.NetCooldownSec]));
+                    v.Ring.gameObject.SetActive(recharging);
+                    v.Seconds.enabled = recharging;
+                }
+
+                if (recharging)
+                {
+                    v.Icon.Tone = HudPalette.WithAlpha(HudPalette.OffWhite, 0.2f); // the seconds stay readable over the icon
+                    v.Ring.Fill = 1f - _root.CooldownFraction(tool);
+                    int left = Mathf.CeilToInt(cd);
+                    if (left != v.ShownSeconds)
+                    {
+                        v.ShownSeconds = left;
+                        v.Seconds.text = left.ToString();
+                    }
                 }
             }
 
-            // one status line: the hold of the tool in hand (gravity container, grabber hold) or the net's load
+            // one status line: the hold of the tool in hand (gravity collector, Graviton) or the load of one shot
             string status = null;
             float gauge = -1f;
-            switch (_root.SelectedTool)
+            var held = _root.SelectedTool;
+            var st = _root.Game.Stats;
+            switch (held)
             {
                 case V2Tool.Gravity:
-                    status = V2Text.ToolFullName(V2Tool.Gravity) + ": " + V2Text.Pieces(_root.GravityCount, _root.GravityCapacity);
+                    status = V2Text.ToolFullName(held) + ": " + V2Text.Pieces(_root.GravityCount, _root.GravityCapacity);
                     gauge = (float)_root.GravityCount / Mathf.Max(1, _root.GravityCapacity);
                     break;
-                case V2Tool.Grabber:
-                    status = V2Text.ToolFullName(V2Tool.Grabber) + ": " + V2Text.Pieces(_root.GrabberCount, _root.GrabberCapacity);
-                    gauge = _root.GrabTarget >= 0 ? _root.GrabProgress / Mathf.Max(0.01f, _root.GrabNeeded) : (float)_root.GrabberCount / Mathf.Max(1, _root.GrabberCapacity);
+                case V2Tool.Graviton:
+                    status = V2Text.ToolFullName(held) + ": " + V2Text.Pieces(_root.GravitonCount, _root.GravitonCapacity);
+                    gauge = (float)_root.GravitonCount / Mathf.Max(1, _root.GravitonCapacity);
                     break;
                 case V2Tool.Net:
-                    status = V2Text.ToolFullName(V2Tool.Net) + (UiText.En ? ": up to " : ": до ") + (int)_root.Game.Stats[V2Stat.NetMaxPieces] + " " + V2Text.Pcs;
-                    break;
-                case V2Tool.Magnet:
-                    status = _root.PullCount > 0 ? V2Text.ToolFullName(V2Tool.Magnet) + ": " + _root.PullCount + " " + V2Text.Pcs : null;
+                case V2Tool.Phase:
+                case V2Tool.Relay:
+                    var max = held == V2Tool.Net ? V2Stat.NetMaxPieces : held == V2Tool.Phase ? V2Stat.PhaseMaxPieces : V2Stat.RelayMaxPieces;
+                    status = V2Text.ToolFullName(held) + (UiText.En ? ": up to " : ": до ") + (int)st[max] + " " + V2Text.Pcs;
                     break;
             }
 
@@ -764,19 +783,14 @@ namespace SpaceCleaner.Gameplay.V2
                 var spec = _root.Game.Specs[_root.Game.Ledger.RootOf(piece)];
                 valuable = spec.Rare != V2Rare.None;
                 title = valuable ? V2Text.RareName(spec.Rare) : V2Text.CategoryName(spec.Category);
-                detail = V2Text.SizeName(spec.Size) + (spec.IsMetal ? (UiText.En ? " · metal" : " · металл") : "");
-                var tool = _root.SelectedTool;
                 var size = _root.Game.Ledger.SizeOf(piece);
-                var refusal = V2ToolRules.Refusal(_root.ReachOf(tool), size, spec.IsMetal); // V2.3: the shared rule (scanner, tools, bot)
-                bool fits = refusal == V2TakeRefusal.None;
-                float range = tool == V2Tool.Hands ? _root.HandReach(piece) : tool == V2Tool.Magnet ? (float)_root.Game.Stats[V2Stat.MagnetRangeM]
-                    : tool == V2Tool.Net ? (float)_root.Game.Stats[V2Stat.NetRangeM] : tool == V2Tool.Grabber ? (float)_root.Game.Stats[V2Stat.GrabberRangeM] + _root.RadiusOf(piece)
-                    : (float)_root.Game.Stats[V2Stat.GravityRadiusM] * 1.8f;
+                detail = V2Text.SizeName(size);
+                var tool = _root.SelectedTool;
+                bool fits = V2ToolRules.Fits(_root.ReachOf(tool), size); // the shared rule (scanner, tools, bot)
+                float range = AimRange(tool, piece);
                 if (!fits)
                 {
-                    reason = refusal == V2TakeRefusal.NotMetal ? (UiText.En ? "Not metal: the magnet cannot pull it" : "Не металл: магнит его не притянет")
-                        : refusal == V2TakeRefusal.TooSmallForGrabber ? V2Text.GrabberForLarge
-                        : V2Text.TooBig(size, _root.BestToolFor(size));
+                    reason = V2Text.TooBig(size, _root.BestToolFor(size));
                 }
                 else if (_root.AimDistance > range)
                 {
@@ -784,10 +798,11 @@ namespace SpaceCleaner.Gameplay.V2
                 }
                 else
                 {
-                    string p = tool == V2Tool.Hands ? V2Text.HandPrompt : tool == V2Tool.Magnet ? V2Text.MagnetPrompt : tool == V2Tool.Net ? V2Text.NetPrompt
-                        : tool == V2Tool.Gravity ? V2Text.GravityPrompt : V2Text.GrabberPrompt;
+                    string p = tool == V2Tool.Hands ? V2Text.HandPrompt : tool == V2Tool.Net || tool == V2Tool.Phase ? V2Text.NetPrompt
+                        : tool == V2Tool.Relay ? V2Text.RelayPrompt : V2Text.GravityPrompt;
                     SplitPrompt(p, out key, out action);
-                    if (tool != V2Tool.Gravity && tool != V2Tool.Grabber && _root.PickupRoom <= 0)
+                    bool intoBackpack = tool == V2Tool.Hands || tool == V2Tool.Net || tool == V2Tool.Phase;
+                    if (intoBackpack && _root.PickupRoom <= 0)
                     {
                         key = action = null;
                         reason = V2Text.BackpackFull;
@@ -798,10 +813,11 @@ namespace SpaceCleaner.Gameplay.V2
             bool aim = title != null || action != null || reason != null;
             _aimBlend = anim ? Mathf.MoveTowards(_aimBlend, aim ? 1f : 0f, dt * 8f) : (aim ? 1f : 0f);
             Color tone = action != null ? Color.white : reason != null ? HudPalette.SafetyOrange : new Color(1f, 1f, 1f, 0.55f);
+            var held = _root.SelectedTool;
             _crosshair.Spread = Mathf.Lerp(9f, 14f, _aimBlend);
             _crosshair.Tone = Color.Lerp(new Color(1f, 1f, 1f, 0.55f), tone, _aimBlend);
-            _crosshair.Ring = _root.SelectedTool == V2Tool.Magnet && _root.PullCount > 0 ? 0.35f + 0.65f * Pulse(anim, 1.5f) : 0f;
-            _crosshair.Progress = _root.GrabTarget >= 0 ? _root.GrabProgress / Mathf.Max(0.01f, _root.GrabNeeded) : 0f;
+            _crosshair.Ring = _root.PullCount > 0 && (held == V2Tool.Gravity || held == V2Tool.Graviton) ? 0.35f + 0.65f * Pulse(anim, 1.5f) : 0f;
+            _crosshair.Progress = 0f;
 
             float y = PromptTopY;
             _promptTitle.enabled = title != null;
@@ -849,6 +865,27 @@ namespace SpaceCleaner.Gameplay.V2
                 _promptReason.rectTransform.anchoredPosition = new Vector2(0f, y);
             }
         }
+
+        /// <summary>How far the tool in hand reaches the aimed object, metres.</summary>
+        private float AimRange(V2Tool tool, int piece)
+        {
+            var s = _root.Game.Stats;
+            switch (tool)
+            {
+                case V2Tool.Hands: return _root.HandReach(piece);
+                case V2Tool.Net: return (float)s[V2Stat.NetRangeM];
+                case V2Tool.Phase: return (float)s[V2Stat.PhaseRangeM];
+                case V2Tool.Relay: return (float)s[V2Stat.RelayRangeM];
+                case V2Tool.Graviton: return (float)s[V2Stat.GravitonRadiusM] * 1.8f;
+                default: return (float)s[V2Stat.GravityRadiusM] * 1.8f;
+            }
+        }
+
+        /// <summary>Captures and tests: the recharge ring of a slot is on screen.</summary>
+        public bool RingVisible(V2Tool tool) => _slots[(int)tool].Ring.gameObject.activeSelf;
+
+        /// <summary>Tests: the progress percentage as shown.</summary>
+        public Text ProgressPercent => _progressPercent;
 
         /// <summary>"[E] Unload …" → key "E" and the action text (the V1 prompt shows the key in its own cap).</summary>
         private static void SplitPrompt(string prompt, out string key, out string action)

@@ -98,16 +98,20 @@ namespace SpaceCleaner.Gameplay.V2
                 }
             }
 
-            root.SelectTool(V2Tool.Magnet);
-            yield return AimAt("13_tool_magnet", V2SizeClass.Small, 6f);
+            root.SelectTool(V2Tool.Gravity);
+            yield return AimAt("13_tool_gravity", V2SizeClass.Small, 6f);
             root.SelectTool(V2Tool.Net);
             yield return AimAt("14_tool_net", V2SizeClass.Small, 8f);
             root.FireNet();
             yield return ShotHere("15_net_shot", 8);
-            root.SelectTool(V2Tool.Gravity);
-            yield return AimAt("16_tool_gravity", V2SizeClass.Medium, 6f);
-            root.SelectTool(V2Tool.Grabber);
-            yield return AimAt("17_tool_grabber", V2SizeClass.Large, 9f);
+            root.SelectTool(V2Tool.Graviton);
+            yield return AimAt("16_tool_graviton", V2SizeClass.Medium, 6f);
+            root.SelectTool(V2Tool.Phase);
+            yield return AimAt("17_tool_phase", V2SizeClass.Medium, 9f);
+            root.SelectTool(V2Tool.Relay);
+            yield return AimAt("17b_tool_relay", V2SizeClass.Medium, 9f);
+            root.FireRelay();
+            yield return ShotHere("17c_relay_recharge_ring", 30); // HUD-02 A: ring and seconds in the selected slot
 
             // scanner pulse
             var hud = FindAnyObjectByType<V2Hud>();
@@ -121,13 +125,7 @@ namespace SpaceCleaner.Gameplay.V2
 
             yield return ShotHere("19_scanner", 10);
 
-            // buoy, container and drones working for a while
-            for (int b = 0; b < root.Buoys.Owned; b++)
-            {
-                float a = b * 2.1f;
-                root.Buoys.Place(Mathf.Cos(a) * 45f, Mathf.Sin(a) * 45f, 0f);
-            }
-
+            // container and drones working for a while
             var c1 = root.Containers.Find(1);
             if (c1 != null)
             {
@@ -137,14 +135,7 @@ namespace SpaceCleaner.Gameplay.V2
 
             for (int i = 0; i < 600; i++)
             {
-                yield return null; // ten seconds of drones and buoys at work
-            }
-
-            var b1 = root.Buoys.Find(1);
-            if (b1 != null && b1.Placed)
-            {
-                var bp = V2Space.ToWorld(b1.X, b1.Y, b1.Z);
-                yield return Shot("20_buoy", bp + new Vector3(0f, 1.2f, -7f), 0f, 5f);
+                yield return null; // ten seconds of drones at work
             }
 
             if (c1 != null)
@@ -155,7 +146,6 @@ namespace SpaceCleaner.Gameplay.V2
 
             yield return DroneShot("22_drone_collector", root.Fleet.Collectors);
             yield return DroneShot("23_drone_transporter", root.Fleet.Transporters);
-            yield return DroneShot("24_drone_heavy", root.Fleet.Heavies);
 
             // the HUD and compass in normal play (EN copy too)
             yield return AimAt("25_hud_compass_ru", V2SizeClass.Small, 3f);
