@@ -61,23 +61,27 @@ namespace SpaceCleaner.Gameplay
         public bool External { get; private set; }
 
         /// <summary>
-        /// The overlay's ready-made hands when present (same bone contract, own material and measured flex axes),
-        /// otherwise the Asset Factory glove from the art library.
+        /// The project's own V1 suit glove from the art library (owner decision, 25 Dec 2026). The overlay's Robo Hand is only the
+        /// fallback of an art library without the glove (same bone contract, own material and measured flex axes).
         /// </summary>
         public static EvaHandRig CreatePreferred(Transform parent, bool right, ArtLibrary art)
         {
-            var ext = ExternalArtOverlay.ActiveHands;
-            if (ext != null)
+            var glove = art != null ? Create(right ? art.HandRightRig : art.HandLeftRig, parent, right, art) : null;
+            if (glove != null)
             {
-                var rig = Create(right ? ext.right : ext.left, parent, right, art, ext.material, ext.flexAxesRight, ext.thumbTwistAxisRight);
-                if (rig != null)
-                {
-                    rig.External = true;
-                    return rig;
-                }
+                return glove;
             }
 
-            return art != null ? Create(right ? art.HandRightRig : art.HandLeftRig, parent, right, art) : null;
+            var ext = ExternalArtOverlay.ActiveHands;
+            var rig = ext != null
+                ? Create(right ? ext.right : ext.left, parent, right, art, ext.material, ext.flexAxesRight, ext.thumbTwistAxisRight)
+                : null;
+            if (rig != null)
+            {
+                rig.External = true;
+            }
+
+            return rig;
         }
 
         public static EvaHandRig Create(GameObject prefab, Transform parent, bool right, ArtLibrary art,

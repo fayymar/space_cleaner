@@ -7,7 +7,7 @@ namespace SpaceCleaner.Gameplay.V2
     /// Builds the V2 world from code (one path for the scene at runtime and for PlayMode tests):
     /// V2.2: the unchanged mother ship hull IN THE CENTRE of the junkyard (no capsule, no docking, no sector map), the airlock
     /// corridor open to space, the external furnace module beside the airlock, the shop terminal in the hall, the junk field
-    /// view around the ship, the player rig with the original Robo Hand gloves (ToolViewModel), the approved V1 HUD
+    /// view around the ship, the player rig with the V1 suit gloves (ToolViewModel), the approved V1 HUD
     /// (V2HudCanvas), storage containers, drones and the return-home cutscene engines. Legacy GameRoot/GameSession are not created.
     /// </summary>
     public static class V2WorldBuilder
@@ -93,7 +93,7 @@ namespace SpaceCleaner.Gameplay.V2
             var hud = systems.AddComponent<V2Hud>();
             hud.Setup(v2);
             V2HudCanvas.Create(v2, systems.transform);
-            // the original first-person Robo Hand gloves and tool models of V1 (same rig, materials, poses and camera placement)
+            // the V1 first-person suit gloves and tool models of V1 (same rig, materials, poses and camera placement)
             ToolViewModel.Create(head.transform, new V2ViewModelHost(v2));
 
             root.SetActive(true);

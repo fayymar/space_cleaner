@@ -13,7 +13,7 @@ namespace SpaceCleaner.Tests.PlayMode
 {
     /// <summary>
     /// V2.2 in the real Unity runtime (built by V2WorldBuilder, the code path of the V2 scene): the ship in the centre of the
-    /// 100k field, the original Robo Hand gloves and the V1 HUD, one-click pickup, five tools, the furnace interaction, drones,
+    /// 100k field, the V1 suit gloves and the V1 HUD, one-click pickup, five tools, the furnace interaction, drones,
     /// buoys, containers, saves with cargo and the ending. Saves go to a temporary folder; the legacy and V2.1 saves are never
     /// involved. These are INTEGRATION tests (they may place the player and call game methods); the realistic run is the autoplayer.
     /// </summary>
@@ -126,7 +126,7 @@ namespace SpaceCleaner.Tests.PlayMode
         // ------------------------------------------------------------------ 1–4, 32, 40: start, hands, HUD, compass, centre, no litres
 
         [UnityTest]
-        public IEnumerator NewGame_StartsInTheShipInTheCentre_WithRoboHands_TheV1Hud_TheCompass_AndNoLitres()
+        public IEnumerator NewGame_StartsInTheShipInTheCentre_WithSuitGloves_TheV1Hud_TheCompass_AndNoLitres()
         {
             yield return Build();
             Assert.AreEqual(100000, _root.Game.Ledger.OriginalCount);
@@ -136,7 +136,9 @@ namespace SpaceCleaner.Tests.PlayMode
 
             // the original first-person gloves (ToolViewModel + EvaHandRig), visible in normal play
             var vm = Object.FindAnyObjectByType<ToolViewModel>();
-            Assert.IsNotNull(vm, "the Robo Hand view model exists");
+            Assert.IsNotNull(vm, "the first-person view model exists");
+            Assert.IsNotNull(vm.RightRig, "the V1 suit glove is in the art library");
+            Assert.IsFalse(vm.RightRig.External, "the V1 suit gloves, not the Robo Hand of the external overlay");
             Place(V2Space.AirlockPosition + new Vector3(0f, 0f, -10f), V2Space.AirlockPosition + new Vector3(0f, 0f, -30f));
             for (int i = 0; i < 40; i++)
             {

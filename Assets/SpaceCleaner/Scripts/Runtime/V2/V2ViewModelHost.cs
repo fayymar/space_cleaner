@@ -5,7 +5,7 @@ using UnityEngine;
 namespace SpaceCleaner.Gameplay.V2
 {
     /// <summary>
-    /// V2.2: feeds the ORIGINAL first-person view model (Robo Hand gloves, held tools, grab / push / point animations, the wrist
+    /// V2.2: feeds the ORIGINAL first-person view model (V1 suit gloves, held tools, grab / push / point animations, the wrist
     /// computer) from the V2 game. The hands are always visible in normal play, also with a tool in hand. V2.4: the first two
     /// devices are the V1 models (gravity collector, capture net). The approved cards describe Graviton and the
     /// Phase net as assemblies on the V1 shredder and winch bodies, so those plain bodies are shown until the assemblies exist.

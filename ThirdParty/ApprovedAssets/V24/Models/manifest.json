@@ -645,7 +645,8 @@
           "sha256": "dbb906796c2d542831174b42230c35d4b179f7e1d55f892a7943b6be67fbf886",
           "size_bytes": 246640
         }
-      ]
+      ],
+      "usage": "Не используется: 25.12.2026 владелец выбрал перчатки скафандра V1 (собственная модель проекта)."
     },
     {
       "id": "EQUIPMENT-01-A",
@@ -1330,25 +1331,6 @@
   ],
   "schema_version": 2,
   "pending_models": [
-    {
-      "id": "HANDS-02",
-      "approval_id": "HANDS-02",
-      "variant": null,
-      "name": "Hand With Gloves",
-      "author": "JUST",
-      "source_url": "https://sketchfab.com/3d-models/hand-with-gloves-5a6a434b8ec943ffacc581358781eecb",
-      "license": "CC-BY-4.0 (заявлена, под сомнением)",
-      "license_url": "https://creativecommons.org/licenses/by/4.0/",
-      "path": null,
-      "sha256": null,
-      "size_bytes": null,
-      "triangles": 20536,
-      "rigged": true,
-      "has_animations": false,
-      "animations": 0,
-      "status": "license_doubt",
-      "reason": "Не добавлена: имена материалов glove_hardknuckle и sleeve_st6_generalist совпадают с ресурсами Counter-Strike: Global Offensive (Valve). Право автора страницы выдавать CC BY под сомнением. Ждёт решения владельца."
-    },
     {
       "id": "GRAVITON-01-B",
       "approval_id": "GRAVITON-01",

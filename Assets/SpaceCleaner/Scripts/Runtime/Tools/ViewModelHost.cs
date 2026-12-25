@@ -4,7 +4,7 @@ using UnityEngine;
 namespace SpaceCleaner.Gameplay
 {
     /// <summary>
-    /// What the first-person view model (the Robo Hand gloves and the held tool, <see cref="ToolViewModel"/>) needs to know about the
+    /// What the first-person view model (the V1 suit gloves and the held tool, <see cref="ToolViewModel"/>) needs to know about the
     /// game. V2.2: the same original hands, models, poses and animations serve the legacy game (<see cref="GameRootViewModelHost"/>)
     /// and V2 (Gameplay.V2.V2ViewModelHost); only this adapter differs. Purely visual.
     /// </summary>
