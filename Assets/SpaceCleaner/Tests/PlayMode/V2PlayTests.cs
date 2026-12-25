@@ -142,6 +142,9 @@ namespace SpaceCleaner.Tests.PlayMode
             Assert.IsNotNull(ArtLibrary.Active.Find(V2ViewModelHost.GravitonRole), "the Graviton model is in the art library");
             Assert.IsNotNull(ArtLibrary.Active.Find(V2ViewModelHost.PhaseRole), "the Phase net model is in the art library");
             Assert.IsNotNull(ArtLibrary.Active.Find(V2ViewModelHost.RelayRole), "the Quantum relay model is in the art library");
+            Assert.IsNotNull(ArtLibrary.Active.DroneRig, "the rigged collector drone is in the art library");
+            Assert.IsNotNull(ArtLibrary.Active.DroneMaterial, "the collector drone has its material");
+            Assert.IsNotNull(ArtLibrary.Active.DroneRig.GetComponentInChildren<Animation>()?.clip, "the collector drone brings its hover clip");
             Place(V2Space.AirlockPosition + new Vector3(0f, 0f, -10f), V2Space.AirlockPosition + new Vector3(0f, 0f, -30f));
             for (int i = 0; i < 40; i++)
             {

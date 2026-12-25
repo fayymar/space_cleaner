@@ -6,8 +6,8 @@ namespace SpaceCleaner.Gameplay.V2
 {
     /// <summary>
     /// Draws the V2 drone fleet where the Core fleet logic says each drone is (one type: the collector).
-    /// Presentation only: positions, targets and loads come from V2DroneFleet; the existing factory drone models are reused
-    /// (one art role per type, procedural fallback), with a type-coloured running light.
+    /// Presentation only: positions, targets and loads come from V2DroneFleet. V2.4: the approved Mech Drone (DRONE-01 B) with its
+    /// hover animation; the factory drone model and a procedural one are the fallbacks. A type-coloured running light on top.
     /// </summary>
     public sealed class V2DroneView : MonoBehaviour
     {
@@ -99,11 +99,56 @@ namespace SpaceCleaner.Gameplay.V2
         {
             var go = new GameObject("V2Drone_" + kind);
             go.transform.SetParent(transform, false);
+            float size = KindSize[(int)kind];
+            var art = ArtLibrary.Active;
+            if (art == null || art.DroneRig == null || art.DroneMaterial == null)
+            {
+                BuildStaticBody(go.transform, art, kind, size);
+            }
+            else
+            {
+                BuildRig(go.transform, art, _pools[(int)kind].Count);
+            }
+
+            var lampGo = new GameObject("Lamp");
+            lampGo.transform.SetParent(go.transform, false);
+            lampGo.transform.localPosition = new Vector3(0f, 0.4f * size, 0f);
+            var lamp = lampGo.AddComponent<Light>();
+            lamp.type = LightType.Point;
+            lamp.range = 6f;
+            lamp.shadows = LightShadows.None;
+            return new Visual { Root = go.transform, Lamp = lamp, Last = go.transform.position };
+        }
+
+        /// <summary>The rigged model, made at its game size (Tools/V2/build_v24_models.py); each drone hovers in its own phase.</summary>
+        private static void BuildRig(Transform parent, ArtLibrary art, int index)
+        {
+            var body = Instantiate(art.DroneRig, parent, false);
+            body.name = "Body";
+            foreach (var r in body.GetComponentsInChildren<Renderer>(true))
+            {
+                r.sharedMaterial = art.DroneMaterial;
+            }
+
+            var anim = body.GetComponentInChildren<Animation>();
+            if (anim == null || anim.clip == null)
+            {
+                return;
+            }
+
+            anim.cullingType = AnimationCullingType.BasedOnRenderers; // off-screen drones cost no animation
+            var state = anim[anim.clip.name];
+            state.wrapMode = WrapMode.Loop;
+            anim.Play(anim.clip.name);
+            state.normalizedTime = Mathf.Repeat(index * 0.37f, 1f);
+        }
+
+        private void BuildStaticBody(Transform parent, ArtLibrary art, V2DroneKind kind, float size)
+        {
             var body = new GameObject("Body");
-            body.transform.SetParent(go.transform, false);
+            body.transform.SetParent(parent, false);
             var mf = body.AddComponent<MeshFilter>();
             var mr = body.AddComponent<MeshRenderer>();
-            var art = ArtLibrary.Active;
             string role = null;
             if (art != null)
             {
@@ -117,7 +162,6 @@ namespace SpaceCleaner.Gameplay.V2
                 }
             }
 
-            float size = KindSize[(int)kind];
             if (role != null)
             {
                 mf.sharedMesh = art.VariantMesh(role, 0, 0);
@@ -136,15 +180,6 @@ namespace SpaceCleaner.Gameplay.V2
                 mr.sharedMaterial = _fallbackMaterial;
                 body.transform.localScale = Vector3.one * size;
             }
-
-            var lampGo = new GameObject("Lamp");
-            lampGo.transform.SetParent(go.transform, false);
-            lampGo.transform.localPosition = new Vector3(0f, 0.4f * size, 0f);
-            var lamp = lampGo.AddComponent<Light>();
-            lamp.type = LightType.Point;
-            lamp.range = 6f;
-            lamp.shadows = LightShadows.None;
-            return new Visual { Root = go.transform, Lamp = lamp, Last = go.transform.position };
         }
     }
 }

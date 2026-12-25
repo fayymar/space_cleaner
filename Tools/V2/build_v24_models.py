@@ -25,6 +25,9 @@ SPECS = {
     # The source has no emission map: the portal and the lamps are painted into the base colour, so the glow is masked from it.
     "Tool_QuantumRelay": dict(src="QUANTUM-01-A/sci-fi-energy-blaster-pistol.glb", group="Tools", yaw=180.0,
                               origin=(0.0, 0.735, -0.13), length=0.46, glow=0.45),
+    # DRONE-01 B with its skeleton and its looping hover clip (frames 8-120, 24 fps). Specular/glossiness source, converted to
+    # metallic/roughness; the transparent exhaust cones are left out. 1.2 m across the arms, the size of the collector in the game.
+    "Drone_Mech": dict(src="DRONE-01-B/mech-drone.glb", group="Rigged", rig=True, width=1.2, frames=(8, 120)),
 }
 
 
@@ -63,6 +66,38 @@ def linked_image(mat, socket):
     return None
 
 
+def linear(c):
+    return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+
+
+def srgb(c):
+    c = np.clip(c, 0.0, 1.0)
+    return np.where(c <= 0.0031308, c * 12.92, 1.055 * c ** (1.0 / 2.4) - 0.055)
+
+
+def spec_gloss_textures(fam, images):
+    """KHR_materials_pbrSpecularGlossiness -> base colour + metallic/smoothness (the conversion of the Khronos reference sample)."""
+    diffuse, sg, emission, normal, occlusion = images
+    n = max(diffuse.size[0], sg.size[0])
+    d, s = linear(pixels(diffuse, n)[..., :3]), pixels(sg, n)
+    gloss, s = s[..., 3], linear(s[..., :3])
+    f0, eps = 0.04, 1e-6
+    bright = lambda c: np.sqrt(0.299 * c[..., 0] ** 2 + 0.587 * c[..., 1] ** 2 + 0.114 * c[..., 2] ** 2)
+    strength = 1.0 - s.max(axis=2)
+    db, sb = bright(d), bright(s)
+    b = db * strength / (1.0 - f0) + sb - 2.0 * f0
+    disc = np.maximum(b * b - 4.0 * f0 * (f0 - sb), 0.0)
+    metal = np.where(sb < f0, 0.0, np.clip((-b + np.sqrt(disc)) / (2.0 * f0), 0.0, 1.0))[..., None]
+    from_d = d * (strength[..., None] / (1.0 - f0) / np.maximum(1.0 - metal, eps))
+    from_s = (s - f0 * (1.0 - metal)) / np.maximum(metal, eps)
+    save(srgb(from_d + (from_s - from_d) * metal * metal), fam + "_BaseColor")
+    save(np.dstack([metal, metal, metal, gloss]), fam + "_MetallicSmoothness", alpha=True)
+    save(pixels(normal)[..., :3], fam + "_Normal")
+    save(np.repeat(pixels(occlusion)[..., :1], 3, axis=2), fam + "_Occlusion")
+    save(pixels(emission)[..., :3], fam + "_Emission")
+    print("V24_SG", fam, "metal mean", round(float(metal.mean()), 3), "gloss mean", round(float(gloss.mean()), 3), "emission max", round(float(pixels(emission)[..., :3].max()), 3))
+
+
 def textures(fam, mat, spec):
     base = pixels(linked_image(mat, "Base Color"))[..., :3]
     save(base, fam + "_BaseColor")
@@ -80,8 +115,77 @@ def textures(fam, mat, spec):
         save(pixels(linked_image(mat, "Emission Color"))[..., :3] * spec.get("emission", 1.0), fam + "_Emission")
 
 
+def fcurves(action):
+    return [c for layer in action.layers for strip in layer.strips for bag in strip.channelbags for c in bag.fcurves]
+
+
+def build_rig(fam):
+    spec = SPECS[fam]
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.import_scene.gltf(filepath=os.path.join(SRC, *spec["src"].split("/")))
+    scene = bpy.context.scene
+    arm = next(o for o in bpy.data.objects if o.type == "ARMATURE")
+    ob = next(o for o in bpy.data.objects if o.type == "MESH" and any(m.type == "ARMATURE" for m in o.modifiers))
+    spec_gloss_textures(fam, [bpy.data.images["Image_%d" % i] for i in range(5)])
+    scene.frame_start, scene.frame_end = spec["frames"]
+    scene.render.fps = 24
+    scene.frame_set(spec["frames"][0])
+
+    def bounds():
+        dg = bpy.context.evaluated_depsgraph_get()
+        e = ob.evaluated_get(dg)
+        m = e.to_mesh()
+        c = np.array([e.matrix_world @ v.co for v in m.vertices])
+        e.to_mesh_clear()
+        return c.min(axis=0), c.max(axis=0)
+
+    lo, hi = bounds()
+    k = spec["width"] / (hi[0] - lo[0])
+    world = arm.matrix_world.copy()
+    place = Matrix.Scale(k, 4) @ Matrix.Translation(-Vector((lo + hi) * 0.5))
+    action = arm.animation_data.action
+    rest = place @ world
+    # the scale goes into the bones and the mesh, so every node in Unity has scale 1; bone locations are in bone space
+    unit = rest.to_scale()[0]
+    for c in fcurves(action):
+        if c.data_path.endswith(".location"):
+            for p in c.keyframe_points:
+                p.co.y *= unit
+                p.handle_left.y *= unit
+                p.handle_right.y *= unit
+    ob.data.transform(rest @ world.inverted() @ ob.matrix_world)
+    arm.data.transform(rest)
+    for o in (ob, arm):
+        o.parent = None
+        o.matrix_parent_inverse = Matrix.Identity(4)
+        o.matrix_world = Matrix.Identity(4)
+    ob.parent = arm
+    for o in list(bpy.data.objects):
+        if o not in (ob, arm):
+            bpy.data.objects.remove(o)
+    arm.name, ob.name, ob.data.name = fam, fam + "_Body", fam + "_Body"
+    action.name = "Hover"
+    scene.frame_set(spec["frames"][0])
+    lo, hi = bounds()
+    print("V24_RIG", fam, "tris", sum(len(p.vertices) - 2 for p in ob.data.polygons), "bones", len(arm.data.bones),
+          "blender min", lo.round(3), "max", hi.round(3))
+    for o in bpy.data.objects:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.export_scene.fbx(
+        filepath=os.path.join(ART, "Models", spec["group"], fam + ".fbx"), use_selection=True, object_types={"ARMATURE", "MESH"},
+        axis_forward="-Z", axis_up="Y", apply_unit_scale=True, apply_scale_options="FBX_SCALE_ALL", bake_space_transform=False,
+        mesh_smooth_type="OFF", use_mesh_modifiers=False, use_tspace=False, use_triangles=True, use_custom_props=False,
+        add_leaf_bones=False, primary_bone_axis="Y", secondary_bone_axis="X", armature_nodetype="NULL", bake_anim=True,
+        bake_anim_use_all_bones=True, bake_anim_use_nla_strips=False, bake_anim_use_all_actions=False, bake_anim_step=2.0,
+        path_mode="STRIP", embed_textures=False)
+
+
 def build(fam):
     spec = SPECS[fam]
+    if spec.get("rig"):
+        build_rig(fam)
+        return
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=os.path.join(SRC, *spec["src"].split("/")))
     meshes = [o for o in bpy.data.objects if o.type == "MESH" and o.data.materials]

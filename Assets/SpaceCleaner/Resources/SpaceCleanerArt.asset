@@ -2036,6 +2036,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: ff2e0bde8811b3c4cafef802ec32175e, type: 2}
   - {fileID: 11400000, guid: 627b6ceb1c9230246944ffd2d461ceb2, type: 2}
   - {fileID: 11400000, guid: 5302a2b5ce66666449f1687103dcc395, type: 2}
+  DroneRig: {fileID: 919132149155446097, guid: 4dd854dd488ef8c4386eb82f91dbdb2b, type: 3}
+  DroneMaterial: {fileID: 2100000, guid: 956950c2e78ed8b4c81463a5d4200b61, type: 2}
   HandRightRig: {fileID: 919132149155446097, guid: 110c6f021bebdee4ba2a13a383d4d91b, type: 3}
   HandLeftRig: {fileID: 919132149155446097, guid: eadb9a4fb5acfc341be3b2953cd06d83, type: 3}
   InteriorProfile: {fileID: 11400000, guid: b8e2cd148f5fcd841b31f5dcf0f0afb3, type: 2}

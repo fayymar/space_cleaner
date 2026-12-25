@@ -26,6 +26,7 @@ namespace SpaceCleaner.EditorTools.Art
         public const string RolesFile = ArtRoot + "/art_roles.txt";
         /// <summary>V2.4: approved ready-made models (Tools/V2/build_v24_models.py); the factory rewrites art_roles.txt, not this list.</summary>
         public const string ReadyMadeRolesFile = ArtRoot + "/art_roles_v24.txt";
+        public const string DroneRigPath = ArtRoot + "/Models/Rigged/Drone_Mech.fbx";
         public const string MaterialsFolder = ArtRoot + "/Materials";
         public const string LibraryPath = "Assets/SpaceCleaner/Resources/SpaceCleanerArt.asset";
         public const string AtlasMaterialPath = MaterialsFolder + "/SC_Atlas.mat";
@@ -69,7 +70,7 @@ namespace SpaceCleaner.EditorTools.Art
         public static void EnsureRoles(params string[] roles)
         {
             var lib = AssetDatabase.LoadAssetAtPath<ArtLibrary>(LibraryPath);
-            if (lib == null || roles.Any(r => lib.Find(r) == null))
+            if (lib == null || roles.Any(r => lib.Find(r) == null) || (lib.DroneRig == null && File.Exists(DroneRigPath)))
             {
                 Debug.Log(Build(false));
             }
@@ -141,6 +142,9 @@ namespace SpaceCleaner.EditorTools.Art
             sb.AppendLine("  rigged gloves: " + (lib.HandRightRig != null ? "right " : "") + (lib.HandLeftRig != null ? "left" : ""));
             // A12: the gloves get their own baked PBR set (Textures/Hero/Gear_Hand_*), shared by both hands
             lib.HandMaterial = ArtHeroMaterials.For("Gear_Hand", 0, sb);
+            // V2.4: the approved collector drone keeps its skeleton and its hover clip
+            lib.DroneRig = AssetDatabase.LoadAssetAtPath<GameObject>(DroneRigPath);
+            lib.DroneMaterial = lib.DroneRig != null ? ArtHeroMaterials.For("Drone_Mech", 0, sb) : null;
             ArtEnvironmentBuilder.Build(lib, forceMaterials, sb);
             EditorUtility.SetDirty(lib);
 

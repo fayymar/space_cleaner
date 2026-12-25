@@ -58,3 +58,4 @@ TEX4|Hexagonal Black Perforated Metal Grille Mesh|TextureCan|TextureCan licence|
 
 # V2.4 - approved ready-made models in the art library (ThirdParty/ApprovedAssets/V24/Models), always shipped
 MDL1|Sci-Fi Energy Blaster Pistol|Mint|CC0 1.0|https://mint.gg/free-3d-models/sci-fi-energy-blaster-pistol
+MDL2|Mech Drone|Willy Decarpentrie|CC BY 4.0|https://sketchfab.com/3d-models/mech-drone-8d06874aac5246c59edb4adbe3606e0e
