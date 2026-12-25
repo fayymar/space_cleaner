@@ -10,7 +10,7 @@ namespace SpaceCleaner.Core.V2
     public static class V2CatalogData
     {
         /// <summary>Bump on every balance change (exported with the tables; the consistency test compares it).</summary>
-        public const string Version = "v2.4.1"; // collectors carry everything to the recycler themselves, no transporter drones (docs/V24_ECONOMY.md)
+        public const string Version = "v2.4.2"; // no transporter drones, stronger collectors, later prices up to keep the 5.5 h run (docs/V24_ECONOMY.md)
 
         private const double S = (double)V2SizeClass.Small;
         private const double M = (double)V2SizeClass.Medium;
@@ -178,9 +178,9 @@ namespace SpaceCleaner.Core.V2
             c.Add(Requires(Line("collector_radius", "Collector work radius", "Радиус сборщиков", A, 3, V2Stat.CollectorRadiusM,
                 95, 120, 145, 170, 190), "collector_count"));
             c.Add(Requires(Line("collector_capacity", "Collector hold", "Вместимость сборщиков", A, 3, V2Stat.CollectorCapacity,
-                10, 18, 30, 50, 80), "collector_count"));
+                12, 24, 40, 64, 100), "collector_count"));
             c.Add(Requires(Line("collector_speed", "Collector speed", "Скорость сборщиков", A, 3, V2Stat.CollectorSpeedMps,
-                11, 15, 20, 26, 32), "collector_count"));
+                12, 17, 24, 32, 40), "collector_count"));
             c.Add(Requires(Line("collector_power", "Collector grip", "Мощность захвата сборщиков", A, 3, V2Stat.CollectorMaxSize, M, L), "collector_count"));
             return c;
         }
