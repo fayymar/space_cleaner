@@ -145,7 +145,6 @@ namespace SpaceCleaner.Gameplay.V2
             }
 
             yield return DroneShot("22_drone_collector", root.Fleet.Collectors);
-            yield return DroneShot("23_drone_transporter", root.Fleet.Transporters);
 
             // the HUD and compass in normal play (EN copy too)
             yield return AimAt("25_hud_compass_ru", V2SizeClass.Small, 3f);

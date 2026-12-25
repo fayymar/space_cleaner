@@ -119,7 +119,7 @@ namespace SpaceCleaner.Gameplay.V2
         /// Gameplay-load benchmark (<c>-sc-v2-bench-load &lt;long minutes&gt;</c>). PERFORMANCE ONLY: to reach late-game states in minutes
         /// it grants QA credits and fast-forwards the ledger — never use these numbers as economy or progression evidence.
         /// Phases (each repeated <c>-sc-v2-runs</c> times where it makes sense):
-        ///  drones_full — the full late fleet (10 collectors, 6 transporters, 5 dismantlers, max stats) and 6 buoys working
+        ///  drones_full — the full late fleet (20 collectors, max stats) at work
         ///  while the camera flies through the field; mass_delivery — one instant delivery of 5 000 pieces (worst frame);
         ///  scanner — scanner pulses while flying; save — save time of the late state; last1pct — the field burned down to 1 %
         ///  with every drone searching (empty-search worst case); long — a long session with memory sampling.
@@ -143,8 +143,7 @@ namespace SpaceCleaner.Gameplay.V2
                 root.Containers.SetMode(c, Core.V2.V2ContainerMode.Anchored);
             }
 
-            info.AppendLine("fleet=" + g.Stats[Core.V2.V2Stat.CollectorCount] + "/" + g.Stats[Core.V2.V2Stat.TransporterCount]
-                            + " containers=" + root.Containers.Owned);
+            info.AppendLine("fleet=" + g.Stats[Core.V2.V2Stat.CollectorCount] + " containers=" + root.Containers.Owned);
             for (int run = 1; run <= _runs; run++)
             {
                 var times = new List<float>();

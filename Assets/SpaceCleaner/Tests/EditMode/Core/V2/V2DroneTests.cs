@@ -202,32 +202,100 @@ namespace SpaceCleaner.Tests.Core.V2
             Assert.That(fleet.EmptySearches, Is.EqualTo(fleet.Searches));
         }
 
+        /// <summary>Puts <paramref name="count"/> field objects into the container as the player would; returns them.</summary>
+        private static List<int> FillByPlayer(V2Game g, V2ContainerField containers, V2StorageContainer c, int count, System.Func<int, bool> pick = null)
+        {
+            var ids = Enumerable.Range(0, g.Ledger.OriginalCount).Where(id => g.Ledger.StateOf(id) == V2PieceState.InWorld && (pick == null || pick(id))).Take(count).ToList();
+            Assert.That(ids.Count, Is.EqualTo(count));
+            foreach (int id in ids)
+            {
+                Assert.That(g.Ledger.TryPickUp(id, 1) && containers.TryStore(c, id, 1), Is.True);
+            }
+
+            return ids;
+        }
+
         [Test]
-        public void Collectors_UseAnAnchoredContainer_TransportersEmptyItIntoTheFurnace_NoCycles()
+        public void Collectors_CarryEverythingToTheRecycler_AndEmptyThePlayersContainer_NeverFillIt()
         {
             var g = new V2Game(SmallWorld(45UL));
             var f = V2FieldLayout.Build(g.World, g.Specs, SmallField());
             f.BindLedger(g.Ledger);
-            Fund(g);
+            Fund(g, large: false);
             Buy(g, "container_count");
-            Buy(g, "transporter_count");
             var containers = new V2ContainerField(g);
             var c = containers.Find(1);
             Assert.That(c.Mode, Is.EqualTo(V2ContainerMode.Parked), "a bought container starts parked at the furnace");
             containers.SetPosition(c, -38f, 0f, 0f); // on the far side of the ship from the furnace
             containers.SetMode(c, V2ContainerMode.Anchored);
+            // the player's load, with large objects the drones themselves could not grip yet
+            int large = g.Specs.Count(s => s.Size >= V2SizeClass.Large);
+            Assert.That(large, Is.GreaterThan(0));
+            int byHand = System.Math.Min(large, 40);
+            FillByPlayer(g, containers, c, byHand, id => g.Specs[id].Size >= V2SizeClass.Large);
+            FillByPlayer(g, containers, c, 61, id => g.Specs[id].Size == V2SizeClass.Small);
+            int stored = c.Count, before = stored;
             var fleet = new V2DroneFleet(g, f, containers);
-            for (int step = 0; step < 60000 && g.Endgame.State != V2EndState.Ready; step++)
+            for (int step = 0; step < 60000 && g.Ledger.RemainingOriginals > large - byHand; step++)
             {
                 fleet.Tick(0.5);
                 g.Advance(0.5);
-                Assert.That(c.Count, Is.LessThanOrEqualTo(containers.Capacity));
+                Assert.That(c.Count, Is.LessThanOrEqualTo(before), "drones never unload into a container");
+                before = c.Count;
             }
 
-            Assert.That(g.Endgame.State, Is.EqualTo(V2EndState.Ready), "everything reached the furnace, also the last leftovers in the container");
-            Assert.That(fleet.PiecesIntoContainers, Is.GreaterThan(0), "collectors unloaded into the closer container");
-            Assert.That(fleet.PiecesFromContainers, Is.EqualTo(fleet.PiecesIntoContainers), "transporters carried exactly what was stored, to the furnace only");
-            Assert.That(c.Count, Is.EqualTo(0));
+            Assert.That(g.Ledger.RemainingOriginals, Is.EqualTo(large - byHand), "only large objects beyond the grip are left in the field");
+            Assert.That(c.Count, Is.EqualTo(0), "also the last leftovers");
+            Assert.That(fleet.PiecesFromContainers, Is.EqualTo(stored));
+            Assert.That(fleet.PiecesDelivered, Is.EqualTo(3000 - (large - byHand)), "everything went to the recycler by drone, each piece once");
+            Assert.That(g.ManualOriginalsBurned, Is.EqualTo(stored), "what the player collected stays the player's");
+        }
+
+        [Test]
+        public void Containers_ParkedTowedOrOutOfRadius_AreNotTouched_AndATowedOneReleasesItsDrone()
+        {
+            var g = new V2Game(SmallWorld(47UL));
+            var f = V2FieldLayout.Build(g.World, g.Specs, SmallField());
+            g.Wallet.TryAdd(1_000_000_000_00L);
+            Buy(g, "collector_count", 2);
+            Buy(g, "container_count", 3);
+            var containers = new V2ContainerField(g);
+            for (int i = 1; i <= 3; i++)
+            {
+                FillByPlayer(g, containers, containers.Find(i), 30);
+            }
+
+            containers.SetMode(containers.Find(2), V2ContainerMode.Towed);
+            var far = containers.Find(3);
+            containers.SetPosition(far, (float)g.Stats[V2Stat.CollectorRadiusM] + 5f, 0f, 0f);
+            containers.SetMode(far, V2ContainerMode.Anchored);
+            var fleet = new V2DroneFleet(g, f, containers);
+            void Run(int steps)
+            {
+                for (int i = 0; i < steps; i++)
+                {
+                    fleet.Tick(0.5);
+                    g.Advance(0.5);
+                }
+            }
+
+            Run(400);
+            Assert.That(new[] { 1, 2, 3 }.Select(i => containers.Find(i).Count), Is.EqualTo(new[] { 30, 30, 30 }));
+
+            // in range now: a drone sets off; the player takes the container on the tow line before it arrives
+            containers.SetPosition(far, -40f, 0f, 0f);
+            for (int i = 0; i < 400 && fleet.All.All(d => d.Source == 0); i++)
+            {
+                Run(1);
+            }
+
+            Assert.That(fleet.All.Any(d => d.Source == 3), Is.True);
+            containers.SetMode(far, V2ContainerMode.Towed);
+            int held = far.Count;
+            Run(200);
+            Assert.That(far.Count, Is.EqualTo(held), "a towed container belongs to the player");
+            Assert.That(fleet.All.All(d => d.Source == 0), Is.True);
+            Assert.That(fleet.PiecesDelivered, Is.GreaterThan(0), "the drones went on working");
         }
 
         [Test]
@@ -297,9 +365,8 @@ namespace SpaceCleaner.Tests.Core.V2
             Assert.That(g.Stats[V2Stat.CollectorSpeedMps], Is.GreaterThan(speedBefore), "one stat block feeds all drones of the type");
             g.TryBuy("collector_count");
             fleet.Tick(0.1);
-            Assert.That(fleet.CollectorCount, Is.EqualTo(3));
-            Assert.That(fleet.TransporterCount, Is.EqualTo(0));
-            Assert.That(fleet.All.Count(), Is.EqualTo(3), "two kinds of drones, nothing else");
+            Assert.That(fleet.CollectorCount, Is.EqualTo(4), "the third level adds two drones");
+            Assert.That(fleet.All.Count(), Is.EqualTo(4), "one kind of drone, nothing else");
         }
 
         [Test]
@@ -314,8 +381,9 @@ namespace SpaceCleaner.Tests.Core.V2
             var c = containers.Find(1);
             containers.SetPosition(c, -45f, 0f, 0f);
             containers.SetMode(c, V2ContainerMode.Anchored);
+            FillByPlayer(g, containers, c, 120);
             var fleet = new V2DroneFleet(g, f, containers);
-            for (int i = 0; i < 1200; i++)
+            for (int i = 0; i < 25; i++)
             {
                 fleet.Tick(0.5);
                 g.Advance(0.5);
@@ -325,7 +393,8 @@ namespace SpaceCleaner.Tests.Core.V2
             int p1 = Enumerable.Range(0, g.Ledger.OriginalCount).First(id => g.Ledger.StateOf(id) == V2PieceState.InWorld);
             Assert.That(g.Ledger.TryPickUp(p1, 1), Is.True);
             var loads = fleet.All.ToDictionary(d => d.Owner, d => d.Load.OrderBy(x => x).ToArray());
-            Assert.That(loads.Values.Sum(l => l.Length) + c.Count, Is.GreaterThan(0), "something is in flight");
+            Assert.That(loads.Values.Sum(l => l.Length), Is.GreaterThan(0), "something is in flight");
+            Assert.That(c.Count, Is.GreaterThan(0), "and something is in the container");
 
             g.ContainerPlacements.AddRange(containers.ExportPlacements());
             g.DronePositions.AddRange(fleet.ExportPositions());

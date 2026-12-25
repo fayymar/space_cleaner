@@ -5,7 +5,7 @@ using UnityEngine;
 namespace SpaceCleaner.Gameplay.V2
 {
     /// <summary>
-    /// Draws the V2 drone fleet where the Core fleet logic says each drone is (collectors and transporters).
+    /// Draws the V2 drone fleet where the Core fleet logic says each drone is (one type: the collector).
     /// Presentation only: positions, targets and loads come from V2DroneFleet; the existing factory drone models are reused
     /// (one art role per type, procedural fallback), with a type-coloured running light.
     /// </summary>
@@ -16,16 +16,14 @@ namespace SpaceCleaner.Gameplay.V2
         private static readonly Color[] KindColor =
         {
             new Color(0.3f, 0.9f, 1f),   // collector
-            new Color(1f, 0.75f, 0.25f), // transporter
         };
 
         /// <summary>Longest side of each drone type, metres.</summary>
-        private static readonly float[] KindSize = { 1.2f, 1.6f };
+        private static readonly float[] KindSize = { 1.2f };
 
         private static readonly string[][] KindRoles =
         {
             new[] { CollectorRole },
-            new[] { "drone:hauler", CollectorRole },
         };
 
         private sealed class Visual
@@ -35,7 +33,7 @@ namespace SpaceCleaner.Gameplay.V2
             public Vector3 Last;
         }
 
-        private readonly List<Visual>[] _pools = { new List<Visual>(), new List<Visual>() };
+        private readonly List<Visual>[] _pools = { new List<Visual>() };
         private Mesh _fallbackMesh;
         private Material _fallbackMaterial;
 
@@ -48,7 +46,6 @@ namespace SpaceCleaner.Gameplay.V2
             }
 
             Sync(root.Fleet.Collectors, V2DroneKind.Collector);
-            Sync(root.Fleet.Transporters, V2DroneKind.Transporter);
         }
 
         private void Sync(IReadOnlyList<V2Drone> drones, V2DroneKind kind)

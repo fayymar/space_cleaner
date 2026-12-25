@@ -10,7 +10,7 @@ namespace SpaceCleaner.Core.V2
     public static class V2CatalogData
     {
         /// <summary>Bump on every balance change (exported with the tables; the consistency test compares it).</summary>
-        public const string Version = "v2.4.0"; // V2.4: new tool line, no huge objects, recycler raises fuel too (docs/V24_ECONOMY.md)
+        public const string Version = "v2.4.1"; // collectors carry everything to the recycler themselves, no transporter drones (docs/V24_ECONOMY.md)
 
         private const double S = (double)V2SizeClass.Small;
         private const double M = (double)V2SizeClass.Medium;
@@ -55,9 +55,6 @@ namespace SpaceCleaner.Core.V2
             b[V2Stat.CollectorCapacity] = 6;
             b[V2Stat.CollectorSpeedMps] = 8;
             b[V2Stat.CollectorMaxSize] = S;
-            b[V2Stat.TransporterCapacity] = 60;
-            b[V2Stat.TransporterSpeedMps] = 12;
-            b[V2Stat.TransporterRadiusM] = 100;
             return b;
         }
 
@@ -176,22 +173,15 @@ namespace SpaceCleaner.Core.V2
             c.Add(Requires(Line("container_capacity", "Container capacity", "Вместимость контейнеров", E, 2, V2Stat.ContainerCapacity,
                 200, 320, 500, 750, 1100), "container_count"));
 
-            // ---- automation: instances per type, then upgrades of the whole type ----
-            c.Add(Line("collector_count", "Collector drone", "Дрон-сборщик", A, 3, V2Stat.CollectorCount, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12));
+            // ---- automation: the number of collector drones, then upgrades of the whole fleet ----
+            c.Add(Line("collector_count", "Collector drone", "Дрон-сборщик", A, 3, V2Stat.CollectorCount, 1, 2, 4, 6, 8, 10, 12, 14, 16, 18, 19, 20));
             c.Add(Requires(Line("collector_radius", "Collector work radius", "Радиус сборщиков", A, 3, V2Stat.CollectorRadiusM,
                 95, 120, 145, 170, 190), "collector_count"));
             c.Add(Requires(Line("collector_capacity", "Collector hold", "Вместимость сборщиков", A, 3, V2Stat.CollectorCapacity,
-                8, 11, 16, 25, 40), "collector_count"));
+                10, 18, 30, 50, 80), "collector_count"));
             c.Add(Requires(Line("collector_speed", "Collector speed", "Скорость сборщиков", A, 3, V2Stat.CollectorSpeedMps,
-                10, 13, 16.5, 21, 26), "collector_count"));
+                11, 15, 20, 26, 32), "collector_count"));
             c.Add(Requires(Line("collector_power", "Collector grip", "Мощность захвата сборщиков", A, 3, V2Stat.CollectorMaxSize, M, L), "collector_count"));
-            c.Add(Line("transporter_count", "Transporter drone", "Дрон-транспортировщик", A, 3, V2Stat.TransporterCount, 1, 2, 3, 4, 5, 6, 7, 8));
-            c.Add(Requires(Line("transporter_capacity", "Transporter hold", "Вместимость транспортировщиков", A, 3, V2Stat.TransporterCapacity,
-                90, 130, 180, 250), "transporter_count"));
-            c.Add(Requires(Line("transporter_speed", "Transporter speed", "Скорость транспортировщиков", A, 3, V2Stat.TransporterSpeedMps,
-                14, 16.5, 19, 22, 25), "transporter_count"));
-            c.Add(Requires(Line("transporter_radius", "Transporter service radius", "Радиус обслуживания", A, 3, V2Stat.TransporterRadiusM,
-                130, 160, 190), "transporter_count"));
             return c;
         }
     }

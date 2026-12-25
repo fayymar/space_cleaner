@@ -374,7 +374,7 @@ namespace SpaceCleaner.Gameplay.V2
             int h = Mathf.Min(V2Game.HourBuckets - 1, (int)(g.PlaySeconds / 3600));
             int hourAll = Mathf.Max(1, g.ManualByHour[h] + g.AutomatedByHour[h]);
             Line(r, ref y, V2Text.Automation + " (" + (h + 1) + (UiText.En ? " h" : " ч") + ")", (g.AutomatedByHour[h] * 100 / hourAll) + " %");
-            Line(r, ref y, V2Text.Drones, _root.Fleet.CollectorCount + " / " + _root.Fleet.TransporterCount);
+            Line(r, ref y, V2Text.Drones, _root.Fleet.CollectorCount.ToString());
             Line(r, ref y, V2Text.FurnaceYield, "×" + (g.FurnaceStats.CreditYieldBp / 10000.0).ToString("0.00") + " / ×" + (g.FurnaceStats.FuelYieldBp / 10000.0).ToString("0.00"));
             Line(r, ref y, V2Text.FuelLabel, V2Text.Fuel(g.Tank.ContentMilli) + " / " + V2Text.Fuel(g.Tank.CapacityMilli));
             Line(r, ref y, V2Text.Earned, V2Text.Credits(g.Wallet.TotalEarnedCents));
@@ -531,7 +531,7 @@ namespace SpaceCleaner.Gameplay.V2
             Line(r, ref y, V2Text.RareFound, res.RareBurned + " / " + res.RareCount);
             Line(r, ref y, V2Text.RareIncome, V2Text.Credits(res.RareBonusCents));
             Line(r, ref y, V2Text.OverflowIncome, V2Text.Credits(res.OverflowCreditsCents));
-            Line(r, ref y, V2Text.DroneCount, (_root.Fleet.CollectorCount + _root.Fleet.TransporterCount).ToString());
+            Line(r, ref y, V2Text.DroneCount, _root.Fleet.CollectorCount.ToString());
             Line(r, ref y, V2Text.Purchases, res.Purchases.ToString());
             int all = Mathf.Max(1, res.ManualOriginals + res.AutomatedOriginals);
             Line(r, ref y, V2Text.ManualShare, (res.ManualOriginals * 100 / all) + " % / " + (res.AutomatedOriginals * 100 / all) + " %");

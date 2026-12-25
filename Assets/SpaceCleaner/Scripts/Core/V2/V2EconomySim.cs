@@ -108,7 +108,7 @@ namespace SpaceCleaner.Core.V2.Sim
         public double FinishMinutes = -1;
         public double FirstPurchaseMinutes = -1;
         public double GravityMinutes = -1, NetMinutes = -1, GravitonMinutes = -1, PhaseMinutes = -1, RelayMinutes = -1;
-        public double CollectorMinutes = -1, TransporterMinutes = -1, ContainerMinutes = -1;
+        public double CollectorMinutes = -1, ContainerMinutes = -1;
         public double TankFullMinutes = -1;
         /// <summary>V2.3 start metrics: first object taken, backpack first full, first delivery at the furnace (minutes).</summary>
         public double FirstPickupMinutes = -1, FirstFullMinutes = -1, FirstDeliveryMinutes = -1;
@@ -124,7 +124,7 @@ namespace SpaceCleaner.Core.V2.Sim
         /// <summary>Per 10-minute bucket: credits earned, credits spent, originals cleared (cumulative %), automation share.</summary>
         public readonly List<double[]> Timeline = new List<double[]>();
         public readonly List<V2SimPurchase> Log = new List<V2SimPurchase>();
-        public double[] DroneIdleShare = new double[2];
+        public double DroneIdleShare = -1;
         /// <summary>Originals the player processed per tool (index = (int)<see cref="V2Tool"/>).</summary>
         public long[] PlayerOriginalsByTool = new long[V2ToolRules.ToolCount];
         /// <summary>Fuel produced in total and what no longer fitted into the tank (units).</summary>
@@ -409,11 +409,6 @@ namespace SpaceCleaner.Core.V2.Sim
                     continue;
                 }
 
-                if (it.Id.StartsWith("transporter", StringComparison.Ordinal) && g.Stats[V2Stat.ContainerCount] == 0)
-                {
-                    continue;
-                }
-
                 double score = cents / Weight(it, g.Shop.LevelOf(it.Id), strategy);
                 if (score < best)
                 {
@@ -463,23 +458,6 @@ namespace SpaceCleaner.Core.V2.Sim
             }
         }
 
-        /// <summary>An upgrade that cannot help right now is never bought (except by the sub-optimal player).</summary>
-        private bool Useful(V2ShopItem it)
-        {
-            if (_s == V2SimStrategy.Suboptimal)
-            {
-                return true;
-            }
-
-            // oxygen beyond what the way out and back needs, and the jetpack once flights are short, still help; keep simple
-            if (it.Id.StartsWith("transporter", StringComparison.Ordinal) && _containers.Owned == 0)
-            {
-                return false;
-            }
-
-            return true;
-        }
-
         private void Shop()
         {
             bool bought = false;
@@ -491,7 +469,7 @@ namespace SpaceCleaner.Core.V2.Sim
                 foreach (var it in _g.Catalog.Items)
                 {
                     long cents = _g.Catalog.NextPriceCents(it, _g.Shop);
-                    if (cents < 0 || !_g.Catalog.PrerequisiteMet(it, _g.Shop) || !Useful(it))
+                    if (cents < 0 || !_g.Catalog.PrerequisiteMet(it, _g.Shop))
                     {
                         continue;
                     }
@@ -585,7 +563,6 @@ namespace SpaceCleaner.Core.V2.Sim
                 case "phase": Set(ref _r.PhaseMinutes); break;
                 case "relay": Set(ref _r.RelayMinutes); break;
                 case "collector_count": Set(ref _r.CollectorMinutes); break;
-                case "transporter_count": Set(ref _r.TransporterMinutes); break;
                 case "container_count": Set(ref _r.ContainerMinutes); break;
             }
         }
@@ -593,37 +570,16 @@ namespace SpaceCleaner.Core.V2.Sim
         // ------------------------------------------------------------------ equipment placement
 
         /// <summary>
-        /// Anchors storage containers around the ship at about half the collectors' radius (so collectors use them and transporters
-        /// empty them), keeping one on the tow line while there are no transporters.
+        /// The first container is always on the tow line (it is never full in the model, so the player needs no drop-off in the
+        /// field); the others stay parked at the furnace.
         /// </summary>
         private void PlaceEquipment()
         {
             var items = _containers.Items;
-            bool haveTransport = St[V2Stat.TransporterCount] > 0;
-            for (int i = 0; i < items.Count; i++)
+            if (items.Count > 0)
             {
-                var c = items[i];
-                bool tow = i == 0 && !haveTransport;
-                if (tow)
-                {
-                    _containers.SetMode(c, V2ContainerMode.Towed);
-                    continue;
-                }
-
-                if (!haveTransport)
-                {
-                    continue; // nobody would empty an anchored container: the extra ones stay parked at the furnace
-                }
-
-                if (c.Mode != V2ContainerMode.Anchored)
-                {
-                    double ang = i * 2.399963; // golden angle around the ship
-                    float rad = (float)Math.Max(40, St[V2Stat.CollectorRadiusM] * 0.55);
-                    _containers.SetPosition(c, (float)(Math.Cos(ang) * rad), (float)(Math.Sin(ang) * rad), (float)((i % 3 - 1) * 20));
-                    _containers.SetMode(c, V2ContainerMode.Anchored);
-                }
+                _containers.SetMode(items[0], V2ContainerMode.Towed);
             }
-
         }
 
         // ------------------------------------------------------------------ one trip out of the airlock

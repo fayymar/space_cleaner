@@ -603,7 +603,7 @@ namespace SpaceCleaner.Gameplay.V2
             _statusLines[line++].enabled = true;
             int h = Mathf.Min(V2Game.HourBuckets - 1, (int)(g.PlaySeconds / 3600));
             int done = g.ManualByHour[h] + g.AutomatedByHour[h];
-            int drones = _root.Fleet.CollectorCount + _root.Fleet.TransporterCount;
+            int drones = _root.Fleet.CollectorCount;
             if (drones > 0)
             {
                 int share = done > 0 ? g.AutomatedByHour[h] * 100 / done : 0;

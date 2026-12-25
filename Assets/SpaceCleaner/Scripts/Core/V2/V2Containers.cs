@@ -7,7 +7,7 @@ namespace SpaceCleaner.Core.V2
     {
         /// <summary>Beside the furnace (bought, not deployed yet, or brought back): emptied together with the player at the furnace.</summary>
         Parked = 0,
-        /// <summary>Left in the field: the player and collector drones unload into it, transporters empty it.</summary>
+        /// <summary>Left in the field: the player unloads into it, collector drones empty it.</summary>
         Anchored = 1,
         /// <summary>Following the player on the tow line: takes what no longer fits into the backpack.</summary>
         Towed = 2,
@@ -32,11 +32,10 @@ namespace SpaceCleaner.Core.V2
     }
 
     /// <summary>
-    /// Storage containers (up to 6), the only external equipment since V2.4: intermediate points that shorten the way to the furnace. The player unloads into them
-    /// (or tows one, which then takes the backpack's overflow), collector drones unload into the nearest anchored one with room
-    /// when it is closer than the furnace, and transporter drones carry their contents to the furnace. Pieces are owned only
-    /// through the ledger (state InContainer), so nothing is paid twice, lost or moved in a loop: transporters only ever deliver
-    /// to the furnace and never into another container.
+    /// Storage containers (up to 6), the only external equipment since V2.4: the player's extra
+    /// room. The player unloads into them (or tows one, which then takes the backpack's overflow); collector drones empty the ones
+    /// left in the field and carry the contents to the recycler. Pieces are owned only through the ledger (state InContainer), so
+    /// nothing is paid twice, lost or moved in a loop.
     /// </summary>
     public sealed class V2ContainerField
     {
@@ -166,31 +165,6 @@ namespace SpaceCleaner.Core.V2
             }
 
             return moved;
-        }
-
-        /// <summary>Nearest anchored container with room within <paramref name="maxDistance"/> of a point (null when none).</summary>
-        public V2StorageContainer NearestAnchoredWithRoom(float x, float y, float z, float maxDistance)
-        {
-            Sync();
-            V2StorageContainer best = null;
-            float bestD = maxDistance * maxDistance;
-            foreach (var c in _items)
-            {
-                if (c.Mode != V2ContainerMode.Anchored || Free(c) <= 0)
-                {
-                    continue;
-                }
-
-                float dx = c.X - x, dy = c.Y - y, dz = c.Z - z;
-                float d = dx * dx + dy * dy + dz * dz;
-                if (d <= bestD)
-                {
-                    bestD = d;
-                    best = c;
-                }
-            }
-
-            return best;
         }
 
         /// <summary>Rebuilds every hold from the ledger after a load (pieces InContainer with a container id of this field).</summary>

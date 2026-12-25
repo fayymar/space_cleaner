@@ -74,7 +74,7 @@ namespace SpaceCleaner.Core.V2
 
     /// <summary>
     /// V2.2 attribution of the work: the first holder that took an original out of the field (the player or the automation:
-    /// drones and buoys). A transporter hauling the player's container does not change it, so nothing is counted twice.
+    /// drones and buoys). A drone hauling the player's container does not change it, so nothing is counted twice.
     /// </summary>
     public enum V2Collector : byte
     {

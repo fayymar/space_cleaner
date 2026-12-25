@@ -169,7 +169,7 @@ namespace SpaceCleaner.EconomySim
             var r = V2EconomySim.Run(V2ShopCatalog.Create(v), s, seed, cfg);
             Console.WriteLine($"{v.Name} {s} seed {seed}: finished={r.Finished} dead={r.DeadEnd} {r.DeadEndReason} finish={F(r.FinishMinutes)} min " +
                               $"first={F(r.FirstPurchaseMinutes)} gravity={F(r.GravityMinutes)} net={F(r.NetMinutes)} graviton={F(r.GravitonMinutes)} phase={F(r.PhaseMinutes)} relay={F(r.RelayMinutes)} " +
-                              $"collector={F(r.CollectorMinutes)} transporter={F(r.TransporterMinutes)} late_auto={F(r.LateAutomationShare)} " +
+                              $"collector={F(r.CollectorMinutes)} late_auto={F(r.LateAutomationShare)} " +
                               $"tank_full={F(r.TankFullMinutes)} last_buy={F(r.LastPurchaseMinutes)}@{F(r.LastPurchaseClearedPercent)}% earned={r.CreditsEarned} left={r.CreditsLeft} ({sw.Elapsed.TotalSeconds:0.0}s)");
             foreach (var p in r.Log)
             {
@@ -183,7 +183,7 @@ namespace SpaceCleaner.EconomySim
 
             Console.WriteLine("by hour automation: " + string.Join(" ", r.AutomationShareByHour.Select(F)));
             Console.WriteLine("player tools (hands/gravity/net/graviton/phase/relay): " + string.Join("/", r.PlayerOriginalsByTool) + "  fuel made/over: " + r.FuelProducedUnits + "/" + r.FuelOverflowUnits + " overflow cr " + r.OverflowCredits);
-            Console.WriteLine("drone idle share (collector/transporter): " + string.Join(" ", r.DroneIdleShare.Select(F)));
+            Console.WriteLine("drone idle share: " + F(r.DroneIdleShare));
             return 0;
         }
 
@@ -216,14 +216,14 @@ namespace SpaceCleaner.EconomySim
         private static void Studies(string dir, int seeds)
         {
             var strategies = new[] { V2SimStrategy.Normal, V2SimStrategy.AutomationFocused };
-            var fleets = new (string name, int c, int t)[] { ("14 (8/6)", 8, 6), ("20 (12/8, shipped)", 12, 8), ("24 (15/9)", 15, 9) };
-            var sb = new StringBuilder("study,config,strategy,runs,finish_median,finish_p10,finish_p90,late_automation_median,last_purchase_cleared_median,collector_idle_median,transporter_idle_median,left_median\n");
+            var fleets = new (string name, int levels)[] { ("8 drones", 5), ("14 drones", 8), ("20 drones (shipped)", 12) };
+            var sb = new StringBuilder("study,config,strategy,runs,finish_median,finish_p10,finish_p90,late_automation_median,last_purchase_cleared_median,collector_idle_median,left_median\n");
             void Add(string study, string cfgName, V2SimStrategy s, List<V2SimResult> rs)
             {
                 List<double> Col(Func<V2SimResult, double> f) => rs.Select(f).Where(x => x >= 0).ToList();
                 sb.AppendLine(string.Join(",", study, Q(cfgName), s, rs.Count, F(Pct(Col(r => r.FinishMinutes), 0.5)), F(Pct(Col(r => r.FinishMinutes), 0.1)),
                     F(Pct(Col(r => r.FinishMinutes), 0.9)), F(Pct(rs.Select(r => r.LateAutomationShare).ToList(), 0.5)), F(Pct(Col(r => r.LastPurchaseClearedPercent), 0.5)),
-                    F(Pct(Col(r => r.DroneIdleShare[0]), 0.5)), F(Pct(Col(r => r.DroneIdleShare[1]), 0.5)),
+                    F(Pct(Col(r => r.DroneIdleShare), 0.5)),
                     F(Pct(rs.Select(r => (double)r.CreditsLeft).ToList(), 0.5))));
                 Console.WriteLine(study + " " + cfgName + " " + s + " done");
             }
@@ -236,8 +236,7 @@ namespace SpaceCleaner.EconomySim
                     Parallel.For(0, seeds, i =>
                     {
                         var c = V2ShopCatalog.CreateDefault();
-                        SetMaxCount(c, "collector_count", V2Stat.CollectorCount, fl.c);
-                        SetMaxCount(c, "transporter_count", V2Stat.TransporterCount, fl.t);
+                        SetMaxCount(c, "collector_count", V2Stat.CollectorCount, fl.levels);
                         rs[i] = V2EconomySim.Run(c, s, 2000UL + (ulong)i);
                     });
                     Add("fleet", fl.name, s, rs.ToList());
@@ -453,19 +452,19 @@ namespace SpaceCleaner.EconomySim
         {
             var sb = new StringBuilder();
             sb.AppendLine("balance_version,variant,strategy,seed,finished,dead_end,finish_min,first_purchase_min,gravity_min,net_min,graviton_min,phase_min,relay_min," +
-                          "collector_min,transporter_min,container_min,tank_full_min,last_purchase_min,last_purchase_cleared_pct," +
+                          "collector_min,container_min,tank_full_min,last_purchase_min,last_purchase_cleared_pct," +
                           "longest_purchase_gap_min,purchases,credits_earned,credits_spent,credits_left,rare_bonus,overflow_credits,manual_originals," +
-                          "automated_originals,late_automation_share,auto_h1,auto_h2,auto_h3,auto_h4,auto_h5,auto_h6,idle_collector,idle_transporter," +
+                          "automated_originals,late_automation_share,auto_h1,auto_h2,auto_h3,auto_h4,auto_h5,auto_h6,idle_collector," +
                           "by_hands,by_gravity,by_net,by_graviton,by_phase,by_relay,fuel_produced,fuel_overflow,dead_end_reason");
             foreach (var r in rs)
             {
                 sb.AppendLine(string.Join(",", V2CatalogData.Version, r.Variant, r.Strategy, r.Seed, r.Finished ? 1 : 0, r.DeadEnd ? 1 : 0, F(r.FinishMinutes),
                     F(r.FirstPurchaseMinutes), F(r.GravityMinutes), F(r.NetMinutes), F(r.GravitonMinutes), F(r.PhaseMinutes), F(r.RelayMinutes), F(r.CollectorMinutes),
-                    F(r.TransporterMinutes), F(r.ContainerMinutes), F(r.TankFullMinutes), F(r.LastPurchaseMinutes),
+                    F(r.ContainerMinutes), F(r.TankFullMinutes), F(r.LastPurchaseMinutes),
                     F(r.LastPurchaseClearedPercent), F(r.LongestPurchaseGapMinutes), r.Purchases, r.CreditsEarned, r.CreditsSpent, r.CreditsLeft,
                     r.RareBonusCredits, r.OverflowCredits, r.ManualOriginals, r.AutomatedOriginals, F(r.LateAutomationShare),
                     F(r.AutomationShareByHour[0]), F(r.AutomationShareByHour[1]), F(r.AutomationShareByHour[2]), F(r.AutomationShareByHour[3]),
-                    F(r.AutomationShareByHour[4]), F(r.AutomationShareByHour[5]), F(r.DroneIdleShare[0]), F(r.DroneIdleShare[1]),
+                    F(r.AutomationShareByHour[4]), F(r.AutomationShareByHour[5]), F(r.DroneIdleShare),
                     string.Join(",", r.PlayerOriginalsByTool), r.FuelProducedUnits, r.FuelOverflowUnits,
                     Q(r.DeadEndReason)));
             }
@@ -519,7 +518,7 @@ namespace SpaceCleaner.EconomySim
         private static void WriteSummary(V2SimResult[] rs, string path)
         {
             var sb = new StringBuilder("variant,strategy,runs,finished_share,dead_ends,finish_p10,finish_median,finish_p90,share_4_6h,first_purchase_median," +
-                                       "gravity_median,net_median,graviton_median,phase_median,relay_median,collector_median,collector_share_45_60,transporter_median," +
+                                       "gravity_median,net_median,graviton_median,phase_median,relay_median,collector_median,collector_share_45_60," +
                                        "late_automation_median,last_purchase_cleared_median,longest_gap_median,earned_median,left_median,rare_bonus_median,overflow_credits_median,tank_full_median\n");
             foreach (var g in rs.GroupBy(r => (r.Variant, r.Strategy)).Concat(rs.GroupBy(r => (r.Variant, (V2SimStrategy)(-1)))))
             {
@@ -534,7 +533,7 @@ namespace SpaceCleaner.EconomySim
                 sb.AppendLine(string.Join(",", g.Key.Variant, strat, list.Count, F(fin.Count / (double)list.Count), list.Count(r => r.DeadEnd),
                     F(Pct(finish, 0.1)), F(Pct(finish, 0.5)), F(Pct(finish, 0.9)), F(in46), F(Pct(Col(r => r.FirstPurchaseMinutes), 0.5)),
                     F(Pct(Col(r => r.GravityMinutes), 0.5)), F(Pct(Col(r => r.NetMinutes), 0.5)), F(Pct(Col(r => r.GravitonMinutes), 0.5)), F(Pct(Col(r => r.PhaseMinutes), 0.5)), F(Pct(Col(r => r.RelayMinutes), 0.5)),
-                    F(Pct(col, 0.5)), F(c4560), F(Pct(Col(r => r.TransporterMinutes), 0.5)),
+                    F(Pct(col, 0.5)), F(c4560),
                     F(Pct(fin.Select(r => r.LateAutomationShare).ToList(), 0.5)), F(Pct(Col(r => r.LastPurchaseClearedPercent), 0.5)),
                     F(Pct(Col(r => r.LongestPurchaseGapMinutes), 0.5)), F(Pct(list.Select(r => (double)r.CreditsEarned).ToList(), 0.5)),
                     F(Pct(list.Select(r => (double)r.CreditsLeft).ToList(), 0.5)), F(Pct(list.Select(r => (double)r.RareBonusCredits).ToList(), 0.5)),

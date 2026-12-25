@@ -12,7 +12,7 @@ namespace SpaceCleaner.Gameplay.V2
     {
         public enum Step
         {
-            // the numbers are bit positions in saves: 10, 13, 16, 17 and 18 belonged to equipment retired in V2.4 and stay unused
+            // the numbers are bit positions in saves: 10, 13 and 15 to 18 belonged to equipment retired in V2.4 and stay unused
             Move = 0,
             LeaveShip = 1,
             FirstPickup = 2,
@@ -26,7 +26,6 @@ namespace SpaceCleaner.Gameplay.V2
             Net = 11,
             Gravity = 12,
             Collector = 14,
-            Transporter = 15,
             Container = 19,
             ContainerUsed = 20,
             Graviton = 21,
@@ -85,7 +84,6 @@ namespace SpaceCleaner.Gameplay.V2
                 case "phase": Show(Step.Phase, 9f); break;
                 case "relay": Show(Step.Relay, 10f); break;
                 case "collector_count": Show(Step.Collector, 9f); break;
-                case "transporter_count": Show(Step.Transporter, 9f); break;
                 case "container_count": Show(Step.Container, 10f); break;
             }
         }
@@ -242,7 +240,6 @@ namespace SpaceCleaner.Gameplay.V2
                 case Step.Relay:
                 case Step.RelayUsed: return V2Text.TutRelay;
                 case Step.Collector: return V2Text.TutCollector;
-                case Step.Transporter: return V2Text.TutTransporter;
                 case Step.Container:
                 case Step.ContainerUsed: return V2Text.TutContainer;
                 default: return null;

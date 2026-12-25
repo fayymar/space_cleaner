@@ -317,12 +317,12 @@ namespace SpaceCleaner.Tests.PlayMode
         // ------------------------------------------------------------------ 20–22, 25–28: drones
 
         [UnityTest]
-        public IEnumerator Drones_BothTypes_RunTheFullCycle_AndAreDrawn()
+        public IEnumerator Drones_RunTheFullCycle_AndAreDrawn()
         {
             yield return Build();
             var g = _root.Game;
             Assert.IsTrue(g.Wallet.TryAdd(50_000_000 * V2Units.CreditCentsPerCredit));
-            foreach (var id in new[] { "collector_count", "collector_count", "container_count", "transporter_count" })
+            foreach (var id in new[] { "collector_count", "collector_count", "container_count" })
             {
                 Assert.IsTrue(_root.TryBuy(id), id);
             }
@@ -347,7 +347,7 @@ namespace SpaceCleaner.Tests.PlayMode
                 }
             }
 
-            Assert.AreEqual(3, visuals, "every bought drone is drawn");
+            Assert.AreEqual(2, visuals, "every bought drone is drawn");
         }
 
         // ------------------------------------------------------------------ 24: container (E)

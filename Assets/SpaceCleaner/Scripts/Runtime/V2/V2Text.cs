@@ -175,7 +175,7 @@ namespace SpaceCleaner.Gameplay.V2
             return what + T(": нужен " + ToolFullName(needed) + " или улучшение мощности", ": needs the " + ToolFullName(needed) + " or a power upgrade");
         }
 
-        public static string ContainerAnchored(int i) => T("Контейнер " + i + " оставлен: дроны-сборщики будут выгружаться в него", "Container " + i + " left here: collector drones will unload into it");
+        public static string ContainerAnchored(int i) => T("Контейнер " + i + " оставлен: дроны-сборщики сами вывезут груз, когда он в их радиусе", "Container " + i + " left here: collector drones will empty it when it is within their radius");
         public static string ContainerTowed(int i) => T("Контейнер " + i + " на буксире: в него идёт всё, что не влезло в рюкзак", "Container " + i + " in tow: it takes whatever does not fit into the backpack");
         public static string ContainerUnloaded(int moved, int count, int cap) => T("В контейнер: " + N(moved) + " шт. · " + Pieces(count, cap), "Into the container: " + N(moved) + " pcs · " + Pieces(count, cap));
         public static string RaresBurned(int count, long bonusCents) => T("Редкие находки: " + count + " шт. +" + Credits(bonusCents) + " кр", "Rare finds: " + count + " +" + Credits(bonusCents) + " cr");
@@ -199,7 +199,6 @@ namespace SpaceCleaner.Gameplay.V2
         public static string TutPhase => T("Фазовая сеть [5]: [ЛКМ] — захватывает большую группу на дальней дистанции.", "Phase net [5]: [LMB] catches a large group at long range.");
         public static string TutRelay => T("Квантовый ретранслятор [6]: [ЛКМ] — группа в луче сразу уходит в переработчик, минуя рюкзак. Затем перезарядка.", "Quantum relay [6]: [LMB] sends the group in the beam straight to the recycler, past the backpack. Then it recharges.");
         public static string TutCollector => T("Дрон-сборщик работает сам: собирает мелкий мусор вокруг корабля и везёт в переработчик.", "The collector drone works on its own: it gathers small junk around the ship and takes it to the recycler.");
-        public static string TutTransporter => T("Транспортировщик сам опустошает контейнеры и возит груз в переработчик.", "The transporter empties containers by itself and hauls the load to the recycler.");
         public static string TutContainer => T("Контейнер стоит у переработчика. [E] у контейнера — взять на буксир или выгрузить рюкзак.", "The container waits at the recycler. [E] at it — tow it or unload the backpack.");
 
         // ---- menus
@@ -274,21 +273,17 @@ namespace SpaceCleaner.Gameplay.V2
                 case V2Stat.GravityRadiusM:
                 case V2Stat.GravitonRadiusM:
                 case V2Stat.CollectorRadiusM:
-                case V2Stat.TransporterRadiusM: return T("Радиус", "Radius");
                 case V2Stat.GravityRatePps:
                 case V2Stat.GravitonRatePps: return T("Скорость сбора", "Collection speed");
                 case V2Stat.GravityCapacity:
                 case V2Stat.GravitonCapacity:
                 case V2Stat.ContainerCapacity:
                 case V2Stat.CollectorCapacity:
-                case V2Stat.TransporterCapacity: return T("Вместимость", "Capacity");
                 case V2Stat.FurnaceCreditBp: return T("Кредиты (и редкий бонус)", "Credits (and rare bonus)");
                 case V2Stat.FurnaceFuelBp: return T("Выход топлива", "Fuel output");
                 case V2Stat.ContainerCount: return T("Контейнеров", "Containers");
                 case V2Stat.CollectorCount: return T("Сборщиков", "Collectors");
-                case V2Stat.TransporterCount: return T("Транспортировщиков", "Transporters");
                 case V2Stat.CollectorSpeedMps:
-                case V2Stat.TransporterSpeedMps: return T("Скорость", "Speed");
                 default: return null;
             }
         }
@@ -327,14 +322,11 @@ namespace SpaceCleaner.Gameplay.V2
                 case V2Stat.GravityRadiusM:
                 case V2Stat.GravitonRadiusM:
                 case V2Stat.CollectorRadiusM:
-                case V2Stat.TransporterRadiusM: return v.ToString("0.#", c) + m;
                 case V2Stat.GravityRatePps:
                 case V2Stat.GravitonRatePps: return v.ToString("0.0", c) + T(" шт./с", " pcs/s");
                 case V2Stat.CollectorSpeedMps:
-                case V2Stat.TransporterSpeedMps: return v.ToString("0.#", c) + T(" м/с", " m/s");
                 case V2Stat.ContainerCount:
                 case V2Stat.CollectorCount:
-                case V2Stat.TransporterCount: return N((long)v);
                 default: return N((long)v) + " " + Pcs;
             }
         }

@@ -5,8 +5,7 @@ namespace SpaceCleaner.Core.V2
 {
     public enum V2DroneKind
     {
-        Collector = 0,
-        Transporter = 1,
+        Collector = 0, // the only drone type since v2.4.1
     }
 
     public enum V2DroneState
@@ -27,9 +26,7 @@ namespace SpaceCleaner.Core.V2
         public float X, Y, Z;
         public double Timer;
         public int Target = -1;
-        /// <summary>Collectors: index of the container it unloads into (0 = the furnace).</summary>
-        public int DropContainer;
-        /// <summary>Transporters: source being emptied (index of a storage container, 0 = none).</summary>
+        /// <summary>Storage container being emptied (its index, 0 = none: the target is an object in the field).</summary>
         public int Source;
         /// <summary>Seconds before an idle drone searches again after finding nothing (keeps empty-field searches cheap).</summary>
         public double SearchCooldown;
@@ -48,30 +45,24 @@ namespace SpaceCleaner.Core.V2
     }
 
     /// <summary>
-    /// The automation layer: two drone types (V2.4). Routes:
-    /// collector → recycler, or collector → storage container → transporter → recycler. Collectors take large objects whole once
-    /// their grip is upgraded. Drones choose the shorter available route on their own; containers and transporters are never
-    /// required. Reservation through the ledger guarantees one owner per piece; the ledger's absorbing states guarantee
-    /// exactly-once rewards; transporters deliver only to the furnace, so cargo never cycles between containers. Upgrades are read
-    /// from the shared stat block, so they apply to every drone of the type at once. Drones fly around the ship's hull.
+    /// The automation layer: one drone type (v2.4.1, owner decision of 2026-12-25). A collector gathers in the field and carries
+    /// its load to the recycler itself; it also empties the storage containers the player left in the field. It takes large
+    /// objects whole once its grip is upgraded. Reservation through the ledger guarantees one owner per piece; the ledger's
+    /// absorbing states guarantee exactly-once rewards; drones deliver only to the recycler, never into a container, so cargo
+    /// cannot cycle. Upgrades are read from the shared stat block, so they apply to every drone at once. Drones fly around the
+    /// ship's hull.
     /// </summary>
     public sealed class V2DroneFleet
     {
         public const int CollectorOwnerBase = 10_000;
-        public const int TransporterOwnerBase = 20_000;
-        private const int OwnerEnd = 30_000;
+        private const int OwnerEnd = 20_000;
         private const double PickupSeconds = 0.4;
         private const double EmptySearchBackoffSec = 0.75;
-        /// <summary>A collector unloads into a container only when it saves at least this share of the way to the furnace.</summary>
-        private const float ContainerAdvantage = 0.7f;
-        /// <summary>Transporters only leave for a source holding at least this many pieces (or a full one).</summary>
-        private const int MinHaul = 8;
 
         private readonly V2Game _game;
         private readonly V2FieldLayout _field;
         private readonly V2ContainerField _containers;
         private readonly List<V2Drone> _collectors = new List<V2Drone>();
-        private readonly List<V2Drone> _transporters = new List<V2Drone>();
         private readonly List<int> _rejected = new List<int>();
         private readonly float _fx, _fy, _fz;
 
@@ -95,36 +86,18 @@ namespace SpaceCleaner.Core.V2
         public long Searches { get; private set; }
         public long EmptySearches { get; private set; }
         public long PiecesFromContainers { get; private set; }
-        public long PiecesIntoContainers { get; private set; }
         public long PiecesDelivered { get; private set; }
         /// <summary>Pieces taken out of the field by each drone kind (index = (int)V2DroneKind).</summary>
-        public readonly long[] Captured = new long[2];
+        public readonly long[] Captured = new long[1];
 
         public int CollectorCount => _collectors.Count;
-        public int TransporterCount => _transporters.Count;
         public IReadOnlyList<V2Drone> Collectors => _collectors;
-        public IReadOnlyList<V2Drone> Transporters => _transporters;
 
-        public IEnumerable<V2Drone> All
-        {
-            get
-            {
-                foreach (var d in _collectors)
-                {
-                    yield return d;
-                }
-
-                foreach (var d in _transporters)
-                {
-                    yield return d;
-                }
-            }
-        }
+        public IReadOnlyList<V2Drone> All => _collectors;
 
         public void SyncFleetSize()
         {
             Grow(_collectors, (int)_game.Stats[V2Stat.CollectorCount], V2DroneKind.Collector, CollectorOwnerBase);
-            Grow(_transporters, (int)_game.Stats[V2Stat.TransporterCount], V2DroneKind.Transporter, TransporterOwnerBase);
         }
 
         private void Grow(List<V2Drone> list, int target, V2DroneKind kind, int ownerBase)
@@ -168,11 +141,6 @@ namespace SpaceCleaner.Core.V2
                 TickGatherer(d, dt, (float)_game.Stats[V2Stat.CollectorSpeedMps], (float)_game.Stats[V2Stat.CollectorRadiusM],
                     Math.Max(1, (int)_game.Stats[V2Stat.CollectorCapacity]), V2SizeClass.Small, _game.Stats.Size(V2Stat.CollectorMaxSize),
                     PickupSeconds);
-            }
-
-            foreach (var d in _transporters)
-            {
-                TickTransporter(d, dt);
             }
         }
 
@@ -347,12 +315,25 @@ namespace SpaceCleaner.Core.V2
                             break;
                         }
 
+                        if (d.Load.Count == 0 && (d.Source = ChooseContainer(radius, cap, cap)) > 0)
+                        {
+                            d.State = V2DroneState.ToTarget; // a whole load in one stop
+                            break;
+                        }
+
                         int t = FindTarget(d.X, d.Y, d.Z, radius, minSize, maxSize);
                         if (t < 0 || !l.TryReserve(t, d.Owner))
                         {
                             if (d.Load.Count > 0)
                             {
                                 BeginReturn(d);
+                                break;
+                            }
+
+                            // nothing left in the field: the last leftovers in containers must reach the recycler too
+                            if ((d.Source = ChooseContainer(radius, cap, 1)) > 0)
+                            {
+                                d.State = V2DroneState.ToTarget;
                                 break;
                             }
 
@@ -367,15 +348,36 @@ namespace SpaceCleaner.Core.V2
 
                     case V2DroneState.ToTarget:
                     {
-                        if (l.StateOf(d.Target) != V2PieceState.Reserved || l.OwnerOf(d.Target) != d.Owner)
+                        float tx, ty, tz;
+                        if (d.Source > 0)
+                        {
+                            var c = ServicedContainer(d.Source, radius);
+                            if (c == null || c.Count == 0)
+                            {
+                                d.Source = 0; // the player took it on the tow line or emptied it meanwhile: search again
+                                d.State = V2DroneState.Idle;
+                                break;
+                            }
+
+                            tx = c.X;
+                            ty = c.Y;
+                            tz = c.Z;
+                        }
+                        else if (l.StateOf(d.Target) != V2PieceState.Reserved || l.OwnerOf(d.Target) != d.Owner)
                         {
                             d.Target = -1; // stale (cannot happen through the public API): search again
                             d.State = V2DroneState.Idle;
                             break;
                         }
+                        else
+                        {
+                            tx = PosX(d.Target);
+                            ty = PosY(d.Target);
+                            tz = PosZ(d.Target);
+                        }
 
                         double before = left;
-                        bool arrived = Fly(d, PosX(d.Target), PosY(d.Target), PosZ(d.Target), speed, ref left);
+                        bool arrived = Fly(d, tx, ty, tz, speed, ref left);
                         d.BusySeconds += before - left;
                         if (!arrived)
                         {
@@ -398,7 +400,17 @@ namespace SpaceCleaner.Core.V2
 
                         left -= d.Timer;
                         d.BusySeconds += d.Timer;
-                        if (l.TryPickUp(d.Target, d.Owner))
+                        if (d.Source > 0)
+                        {
+                            var c = ServicedContainer(d.Source, radius);
+                            if (c != null)
+                            {
+                                PiecesFromContainers += _containers.TakeFrom(c, d.Owner, cap - d.Load.Count, d.Load);
+                            }
+
+                            d.Source = 0;
+                        }
+                        else if (l.TryPickUp(d.Target, d.Owner))
                         {
                             d.Load.Add(d.Target);
                             Captured[(int)d.Kind]++;
@@ -406,260 +418,6 @@ namespace SpaceCleaner.Core.V2
 
                         d.Target = -1;
                         d.State = V2DroneState.Idle;
-                        break;
-                    }
-
-                    case V2DroneState.Returning:
-                    {
-                        float tx = _fx, ty = _fy, tz = _fz;
-                        var c = d.DropContainer > 0 ? _containers?.Find(d.DropContainer) : null;
-                        if (d.DropContainer > 0 && (c == null || c.Mode != V2ContainerMode.Anchored || _containers.Free(c) <= 0))
-                        {
-                            BeginReturn(d); // the container moved or filled up meanwhile: choose again
-                            c = d.DropContainer > 0 ? _containers?.Find(d.DropContainer) : null;
-                        }
-
-                        if (c != null)
-                        {
-                            tx = c.X;
-                            ty = c.Y;
-                            tz = c.Z;
-                        }
-
-                        double before = left;
-                        bool arrived = Fly(d, tx, ty, tz, speed, ref left);
-                        d.BusySeconds += before - left;
-                        if (!arrived)
-                        {
-                            return;
-                        }
-
-                        d.State = V2DroneState.Delivering;
-                        break;
-                    }
-
-                    case V2DroneState.Delivering:
-                    {
-                        if (d.DropContainer > 0)
-                        {
-                            var c = _containers?.Find(d.DropContainer);
-                            for (int i = d.Load.Count - 1; i >= 0; i--)
-                            {
-                                if (c != null && _containers.TryStore(c, d.Load[i], d.Owner))
-                                {
-                                    PiecesIntoContainers++;
-                                    d.Load.RemoveAt(i);
-                                }
-                            }
-
-                            d.DropContainer = 0;
-                            if (d.Load.Count > 0)
-                            {
-                                d.State = V2DroneState.Returning; // the rest goes on to the furnace
-                                break;
-                            }
-                        }
-                        else
-                        {
-                            DeliverHold(d);
-                        }
-
-                        d.State = V2DroneState.Idle;
-                        break;
-                    }
-                }
-            }
-        }
-
-        /// <summary>Chooses where a gatherer unloads: an anchored container with room that clearly shortens the way, else the furnace.</summary>
-        private void BeginReturn(V2Drone d)
-        {
-            d.State = V2DroneState.Returning;
-            d.DropContainer = 0;
-            if (_containers == null)
-            {
-                return;
-            }
-
-            float fdx = d.X - _fx, fdy = d.Y - _fy, fdz = d.Z - _fz;
-            float toFurnace = (float)Math.Sqrt(fdx * fdx + fdy * fdy + fdz * fdz);
-            var c = _containers.NearestAnchoredWithRoom(d.X, d.Y, d.Z, toFurnace * ContainerAdvantage);
-            if (c != null)
-            {
-                d.DropContainer = c.Index;
-            }
-        }
-
-        /// <summary>Instant furnace delivery of a drone's whole hold; anything the furnace refused goes back to the field (never lost).</summary>
-        private void DeliverHold(V2Drone d)
-        {
-            _rejected.Clear();
-            PiecesDelivered += _game.DeliverAll(d.Load, d.Owner, _rejected);
-            foreach (int p in _rejected)
-            {
-                _game.Ledger.TryDrop(p, d.Owner);
-            }
-
-            d.Load.Clear();
-        }
-
-        // ---------------- transporters ----------------
-
-        private bool SourceTaken(int source, V2Drone self)
-        {
-            foreach (var t in _transporters)
-            {
-                if (!ReferenceEquals(t, self) && t.Source == source && t.State != V2DroneState.Returning && t.State != V2DroneState.Delivering)
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        private bool SourcePosition(int source, out float x, out float y, out float z, out int count)
-        {
-            x = y = z = 0f;
-            count = 0;
-            if (source > 0)
-            {
-                var c = _containers?.Find(source);
-                if (c == null || c.Mode != V2ContainerMode.Anchored)
-                {
-                    return false;
-                }
-
-                x = c.X;
-                y = c.Y;
-                z = c.Z;
-                count = c.Count;
-                return true;
-            }
-
-            return false;
-        }
-
-        /// <summary>
-        /// The fullest anchored container in the service radius that no other transporter serves. A source
-        /// is worth a trip from <see cref="MinHaul"/> pieces; when nothing has that much, any non-empty source is emptied (the last
-        /// leftovers must reach the furnace too, otherwise the final objects would wait forever in a container).
-        /// </summary>
-        private int ChooseSource(V2Drone d, int cap)
-        {
-            int s = ChooseSourceMin(d, Math.Max(1, Math.Min(MinHaul, cap / 4)));
-            return s != 0 ? s : ChooseSourceMin(d, 1);
-        }
-
-        private int ChooseSourceMin(V2Drone d, int min)
-        {
-            float radius = (float)_game.Stats[V2Stat.TransporterRadiusM];
-            float r2 = radius * radius;
-            int best = 0, bestCount = 0;
-            if (_containers != null)
-            {
-                foreach (var c in _containers.Items)
-                {
-                    if (c.Mode == V2ContainerMode.Anchored && c.Count > bestCount && (c.Count >= min || _containers.Free(c) == 0)
-                        && c.X * c.X + c.Y * c.Y + c.Z * c.Z <= r2 && !SourceTaken(c.Index, d))
-                    {
-                        best = c.Index;
-                        bestCount = c.Count;
-                    }
-                }
-            }
-
-            return best;
-        }
-
-        private void TickTransporter(V2Drone d, double dt)
-        {
-            double speed = Math.Max(0.1, _game.Stats[V2Stat.TransporterSpeedMps]);
-            int cap = Math.Max(1, (int)_game.Stats[V2Stat.TransporterCapacity]);
-            double left = dt;
-            for (int guard = 0; guard < 64 && (left > 1e-9 || d.State == V2DroneState.Delivering); guard++)
-            {
-                switch (d.State)
-                {
-                    case V2DroneState.Idle:
-                    {
-                        if (d.Load.Count > 0)
-                        {
-                            d.State = V2DroneState.Returning;
-                            break;
-                        }
-
-                        if (d.SearchCooldown > 0)
-                        {
-                            double wait = Math.Min(d.SearchCooldown, left);
-                            d.SearchCooldown -= wait;
-                            d.IdleSeconds += wait;
-                            left -= wait;
-                            if (d.SearchCooldown > 0)
-                            {
-                                return;
-                            }
-
-                            break;
-                        }
-
-                        int s = ChooseSource(d, cap);
-                        if (s == 0)
-                        {
-                            d.SearchCooldown = EmptySearchBackoffSec * 2;
-                            break;
-                        }
-
-                        d.Source = s;
-                        d.State = V2DroneState.ToTarget;
-                        break;
-                    }
-
-                    case V2DroneState.ToTarget:
-                    {
-                        if (!SourcePosition(d.Source, out float tx, out float ty, out float tz, out _))
-                        {
-                            d.Source = 0;
-                            d.State = V2DroneState.Idle;
-                            break;
-                        }
-
-                        double before = left;
-                        bool arrived = Fly(d, tx, ty, tz, speed, ref left);
-                        d.BusySeconds += before - left;
-                        if (!arrived)
-                        {
-                            return;
-                        }
-
-                        d.Timer = PickupSeconds;
-                        d.State = V2DroneState.Working;
-                        break;
-                    }
-
-                    case V2DroneState.Working:
-                    {
-                        if (d.Timer > left)
-                        {
-                            d.Timer -= left;
-                            d.BusySeconds += left;
-                            return;
-                        }
-
-                        left -= d.Timer;
-                        d.BusySeconds += d.Timer;
-                        int room = cap - d.Load.Count;
-                        if (d.Source > 0)
-                        {
-                            var c = _containers?.Find(d.Source);
-                            if (c != null)
-                            {
-                                PiecesFromContainers += _containers.TakeFrom(c, d.Owner, room, d.Load);
-                            }
-                        }
-
-                        d.Source = 0;
-                        d.State = d.Load.Count > 0 ? V2DroneState.Returning : V2DroneState.Idle;
                         break;
                     }
 
@@ -685,6 +443,66 @@ namespace SpaceCleaner.Core.V2
                     }
                 }
             }
+        }
+
+        private static void BeginReturn(V2Drone d) => d.State = V2DroneState.Returning;
+
+        /// <summary>The container of this index if a drone may empty it: left in the field and inside the work radius.</summary>
+        private V2StorageContainer ServicedContainer(int index, float radiusFromShip)
+        {
+            var c = _containers?.Find(index);
+            return c != null && c.Mode == V2ContainerMode.Anchored && c.X * c.X + c.Y * c.Y + c.Z * c.Z <= radiusFromShip * radiusFromShip ? c : null;
+        }
+
+        /// <summary>
+        /// The serviced container with the most pieces that no drone is already on its way for (each of them takes up to a full
+        /// hold), at least <paramref name="min"/> of them; 0 when there is none. Any size goes: the pieces are already packed.
+        /// </summary>
+        private int ChooseContainer(float radiusFromShip, int cap, int min)
+        {
+            if (_containers == null)
+            {
+                return 0;
+            }
+
+            int best = 0, bestCount = min - 1;
+            foreach (var c in _containers.Items)
+            {
+                if (c.Count <= bestCount || ServicedContainer(c.Index, radiusFromShip) == null)
+                {
+                    continue;
+                }
+
+                int left = c.Count;
+                foreach (var other in _collectors)
+                {
+                    if (other.Source == c.Index)
+                    {
+                        left -= cap;
+                    }
+                }
+
+                if (left > bestCount)
+                {
+                    best = c.Index;
+                    bestCount = left;
+                }
+            }
+
+            return best;
+        }
+
+        /// <summary>Instant furnace delivery of a drone's whole hold; anything the furnace refused goes back to the field (never lost).</summary>
+        private void DeliverHold(V2Drone d)
+        {
+            _rejected.Clear();
+            PiecesDelivered += _game.DeliverAll(d.Load, d.Owner, _rejected);
+            foreach (int p in _rejected)
+            {
+                _game.Ledger.TryDrop(p, d.Owner);
+            }
+
+            d.Load.Clear();
         }
 
         // ---------------- persistence ----------------
@@ -733,7 +551,6 @@ namespace SpaceCleaner.Core.V2
                 d.State = V2DroneState.Idle;
                 d.Target = -1;
                 d.Source = 0;
-                d.DropContainer = 0;
             }
 
             _game.Ledger.ForEachHeld((piece, st, owner) =>
@@ -750,24 +567,17 @@ namespace SpaceCleaner.Core.V2
             });
         }
 
-        /// <summary>Telemetry: share of drone time spent idle, per kind (index = (int)V2DroneKind); -1 when the kind has no drones.</summary>
-        public double[] IdleShare()
+        /// <summary>Telemetry: share of drone time spent idle; -1 without drones.</summary>
+        public double IdleShare()
         {
-            var r = new double[2];
-            var lists = new[] { _collectors, _transporters };
-            for (int k = 0; k < 2; k++)
+            double idle = 0, busy = 0;
+            foreach (var d in _collectors)
             {
-                double idle = 0, busy = 0;
-                foreach (var d in lists[k])
-                {
-                    idle += d.IdleSeconds;
-                    busy += d.BusySeconds;
-                }
-
-                r[k] = idle + busy > 0 ? idle / (idle + busy) : -1;
+                idle += d.IdleSeconds;
+                busy += d.BusySeconds;
             }
 
-            return r;
+            return idle + busy > 0 ? idle / (idle + busy) : -1;
         }
     }
 }

@@ -460,37 +460,39 @@ namespace SpaceCleaner.Core.V2
 
         /// <summary>
         /// Holders of an old run in V2.4 terms: the hold of the old gravity collector (container 1) belongs to the Graviton now;
-        /// whatever the grabber (container 3), the buoys (101–164, or carried by one) and the heavy drones held floats in the field
-        /// again at its own place. Everything else keeps its holder. The save data itself is not changed.
+        /// whatever the grabber (container 3), the buoys (101–164, or carried by one), the heavy drones and the transporter drones held
+        /// floats in the field again at its own place. Everything else keeps its holder. In a run of the v2.4.0 draft
+        /// (<paramref name="old"/> false) only the transporters' cargo is released. The save data itself is not changed.
         /// </summary>
-        private static V2LedgerSnapshot MigrateHolders(V2LedgerSnapshot old)
+        private static V2LedgerSnapshot MigrateHolders(V2LedgerSnapshot saved, bool old)
         {
-            if (old == null)
+            if (saved == null)
             {
                 return null;
             }
 
             var s = new V2LedgerSnapshot
             {
-                OriginalCount = old.OriginalCount,
-                TotalPieces = old.TotalPieces,
-                BurnedBits = old.BurnedBits,
-                BurnedOriginals = old.BurnedOriginals,
-                PartsBurned = old.PartsBurned,
-                BaseCreditsBurnedCents = old.BaseCreditsBurnedCents,
-                BaseFuelBurnedMilli = old.BaseFuelBurnedMilli,
+                OriginalCount = saved.OriginalCount,
+                TotalPieces = saved.TotalPieces,
+                BurnedBits = saved.BurnedBits,
+                BurnedOriginals = saved.BurnedOriginals,
+                PartsBurned = saved.PartsBurned,
+                BaseCreditsBurnedCents = saved.BaseCreditsBurnedCents,
+                BaseFuelBurnedMilli = saved.BaseFuelBurnedMilli,
             };
-            s.Pieces.AddRange(old.Pieces);
-            foreach (var h in old.Holders)
+            s.Pieces.AddRange(saved.Pieces);
+            foreach (var h in saved.Holders)
             {
-                bool released = h.Owner == -3 || (h.Owner <= -100 && h.Owner > -V2ContainerField.ContainerBase) || h.Owner >= 30_000;
+                bool released = h.Owner >= RetiredDroneOwnerBase
+                                || (old && (h.Owner == -3 || (h.Owner <= -100 && h.Owner > -V2ContainerField.ContainerBase)));
                 if (!released)
                 {
                     s.Holders.Add(new V2HolderRecord
                     {
                         Index = h.Index,
                         State = h.State,
-                        Owner = h.Owner == -1 ? -GravitonContainerId : h.Owner,
+                        Owner = old && h.Owner == -1 ? -GravitonContainerId : h.Owner,
                         CollectedBy = h.CollectedBy,
                     });
                 }
@@ -498,6 +500,9 @@ namespace SpaceCleaner.Core.V2
 
             return s;
         }
+
+        /// <summary>Owners from here on were drone types that no longer exist (20 000 transporters, 30 000 heavy drones).</summary>
+        private const int RetiredDroneOwnerBase = 20_000;
 
         /// <summary>Ledger container ids of the tools' own holds.</summary>
         public const int GravityContainerId = 1;
@@ -545,15 +550,13 @@ namespace SpaceCleaner.Core.V2
                         return null;
                     }
 
-                    refund = Math.Min(refund, Math.Max(0, d.WalletSpent)); // never more than was really spent
                 }
-                else
+                else if (!V2LegacyShop.TryRetireTransporters(d.ShopLevels, d.BalanceVersion, levels, out refund, out error))
                 {
-                    foreach (var kv in d.ShopLevels)
-                    {
-                        levels[kv.Key] = kv.Value;
-                    }
+                    return null;
                 }
+
+                refund = Math.Min(refund, Math.Max(0, d.WalletSpent)); // never more than was really spent
 
                 foreach (var kv in levels)
                 {
@@ -569,7 +572,7 @@ namespace SpaceCleaner.Core.V2
 
                 g.Wallet.Restore(checked(d.WalletBalance + refund), d.WalletEarned, d.WalletSpent - refund);
                 g.Tank.Restore(d.TankContent, d.TankProduced, d.TankOverflow);
-                if (!g.Ledger.TryApplySnapshot(old ? MigrateHolders(d.Ledger) : d.Ledger))
+                if (!g.Ledger.TryApplySnapshot(MigrateHolders(d.Ledger, old)))
                 {
                     error = "ledger snapshot";
                     return null;
@@ -600,8 +603,8 @@ namespace SpaceCleaner.Core.V2
                 g.PlayerPose = d.PlayerPose != null ? (float[])d.PlayerPose.Clone() : new float[0];
                 g.OxygenSec = d.OxygenSec;
                 g.SelectedTool = old ? (int)V2ToolRules.FromLegacy(d.SelectedTool) : d.SelectedTool;
-                g.LegacyRefundCents = old ? refund : Math.Max(0, d.LegacyRefundCents);
-                g.JustMigrated = old;
+                g.LegacyRefundCents = old ? refund : checked(Math.Max(0, d.LegacyRefundCents) + refund);
+                g.JustMigrated = old || refund > 0;
                 g.RelayReadyAt = old || !(d.RelayReadyAt > 0) || double.IsInfinity(d.RelayReadyAt) ? 0
                     : Math.Min(d.RelayReadyAt, d.PlaySeconds + V2StatBlock.Start()[V2Stat.RelayCooldownSec]);
                 g.TutorialFlags = d.TutorialFlags;

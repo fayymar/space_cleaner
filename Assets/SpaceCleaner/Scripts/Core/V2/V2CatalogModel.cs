@@ -80,6 +80,16 @@ namespace SpaceCleaner.Core.V2
             FirstCollectorPrice = 6200,
         };
 
+        /// <summary>Prices of the v2.4.0 draft; only used to refund the transporter drones that left in v2.4.1. Frozen.</summary>
+        public static V2TieredPrices LegacyV240() => new V2TieredPrices
+        {
+            Name = "v24",
+            TierBase = new double[] { 1200, 1500, 2700, 6000, 17000, 40000 },
+            Growth = new[] { 1.72, 1.65, 2.5, 1.8, 1.8 },
+            AutomationFactor = 0.9,
+            FirstCollectorPrice = 6000,
+        };
+
         public static V2TieredPrices[] Variants() => new[] { V24(), V24Soft(), V24Hard() };
 
         /// <summary>True for the first level of a tool line: buying it gives the player a new tool.</summary>
@@ -138,7 +148,7 @@ namespace SpaceCleaner.Core.V2
 
     /// <summary>
     /// V2.4: what happens to the purchases of a run started in V2.2 / V2.3. Lines that left the shop (electromagnet, industrial
-    /// grabber, magnetic buoys, heavy drones) are refunded in full at the price they were bought for. The old gravity collector was
+    /// grabber, magnetic buoys, heavy drones, transporter drones) are refunded in full at the price they were bought for. The old gravity collector was
     /// the strong late device, which is now called Graviton: its levels move to the Graviton line and the small gravity collector
     /// comes with it. Every level above a line's new maximum is refunded too, so no purchase ever disappears.
     /// </summary>
@@ -163,6 +173,8 @@ namespace SpaceCleaner.Core.V2
             { "heavy_count", Other(V2ShopCategory.Automation, 4, 5) }, { "heavy_power", Other(V2ShopCategory.Automation, 4, 1) },
             { "heavy_speed", Other(V2ShopCategory.Automation, 4, 4) }, { "heavy_rate", Other(V2ShopCategory.Automation, 4, 4) },
             { "heavy_radius", Other(V2ShopCategory.Automation, 4, 4) }, { "heavy_capacity", Other(V2ShopCategory.Automation, 4, 2) },
+            { "transporter_count", Other(V2ShopCategory.Automation, 3, 8) }, { "transporter_capacity", Other(V2ShopCategory.Automation, 3, 4) },
+            { "transporter_speed", Other(V2ShopCategory.Automation, 3, 5) }, { "transporter_radius", Other(V2ShopCategory.Automation, 3, 3) },
         };
 
         private static Line Tool(int tier, int levels, bool unlock = false, string movesTo = null) =>
@@ -184,7 +196,40 @@ namespace SpaceCleaner.Core.V2
         }
 
         private static V2TieredPrices PricesOf(string balanceVersion) =>
-            balanceVersion != null && balanceVersion.StartsWith("v2.2", StringComparison.Ordinal) ? V2CatalogModel.LegacyV22() : V2CatalogModel.LegacyV23();
+            balanceVersion != null && balanceVersion.StartsWith("v2.2", StringComparison.Ordinal) ? V2CatalogModel.LegacyV22()
+            : balanceVersion != null && balanceVersion.StartsWith("v2.4", StringComparison.Ordinal) ? V2CatalogModel.LegacyV240() : V2CatalogModel.LegacyV23();
+
+        /// <summary>
+        /// A run saved by the v2.4.0 draft: only the transporter lines left the shop since. Everything else is copied unchanged (and
+        /// checked by the caller).
+        /// </summary>
+        public static bool TryRetireTransporters(IEnumerable<KeyValuePair<string, int>> saved, string balanceVersion, IDictionary<string, int> levels,
+            out long refundCents, out string error)
+        {
+            refundCents = 0;
+            error = null;
+            foreach (var kv in saved)
+            {
+                if (!kv.Key.StartsWith("transporter_", StringComparison.Ordinal))
+                {
+                    levels[kv.Key] = kv.Value;
+                    continue;
+                }
+
+                if (!Lines.TryGetValue(kv.Key, out var line) || kv.Value < 0 || kv.Value > line.Levels)
+                {
+                    error = "shop item " + kv.Key;
+                    return false;
+                }
+
+                for (int i = 0; i < kv.Value; i++)
+                {
+                    refundCents += OldPrice(kv.Key, i, balanceVersion) * V2Units.CreditCentsPerCredit;
+                }
+            }
+
+            return true;
+        }
 
         /// <summary>
         /// Converts old shop levels into levels of <paramref name="catalog"/>. Returns false for a level the old shop never sold (corrupt data).

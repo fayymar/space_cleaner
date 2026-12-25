@@ -26,11 +26,10 @@ namespace SpaceCleaner.Core.V2
         RelayUnlocked, RelayRangeM, RelayRadiusM, RelayMaxPieces, RelayMaxSize, RelayCooldownSec,
         // Molecular recycler: one upgrade line raises both yields; processing is instant and unlimited
         FurnaceCreditBp, FurnaceFuelBp,
-        // Storage containers: anchored in the field or towed; the player and collectors unload into them, transporters empty them
+        // Storage containers: anchored in the field or towed; the player unloads into them, collectors empty them
         ContainerCount, ContainerCapacity,
-        // Drones (whole fleet per type)
+        // Collector drones (the whole fleet)
         CollectorCount, CollectorRadiusM, CollectorCapacity, CollectorSpeedMps, CollectorMaxSize,
-        TransporterCount, TransporterCapacity, TransporterSpeedMps, TransporterRadiusM,
         Count,
     }
 

@@ -43,7 +43,7 @@ namespace SpaceCleaner.Tests.Core.V2
         }
 
         [Test]
-        public void SixTools_TwoDroneTypes_ContainersOnly_NothingRetiredInTheShop()
+        public void SixTools_OneDroneType_ContainersOnly_NothingRetiredInTheShop()
         {
             var c = V2ShopCatalog.CreateDefault();
             foreach (var id in new[] { "gravity", "net", "graviton", "phase", "relay" })
@@ -60,8 +60,7 @@ namespace SpaceCleaner.Tests.Core.V2
                         + start[V2Stat.RelayUnlocked], Is.EqualTo(0));
 
             int Max(string id, V2Stat s) => (int)c.Find(id).Effects[c.Find(id).MaxLevel - 1].First(e => e.Stat == s).Value;
-            Assert.That(Max("collector_count", V2Stat.CollectorCount), Is.EqualTo(12));
-            Assert.That(Max("transporter_count", V2Stat.TransporterCount), Is.EqualTo(8));
+            Assert.That(Max("collector_count", V2Stat.CollectorCount), Is.EqualTo(20));
             Assert.That(Max("container_count", V2Stat.ContainerCount), Is.EqualTo(6));
             Assert.That(c.Find("oxygen").MaxLevel, Is.EqualTo(3));
 
@@ -69,7 +68,7 @@ namespace SpaceCleaner.Tests.Core.V2
             {
                 string all = (it.Id + " " + it.NameEn + " " + it.NameRu).ToLowerInvariant();
                 foreach (var banned in new[] { "cutter", "резак", "harpoon", "гарпун", "winch", "лебёдк", "лебедк", "dismantl", "демонтаж", "magnet", "магнит", "grabber", "захват промыш",
-                             "buoy", "буй", "буёв", "heavy", "тяжёл" })
+                             "buoy", "буй", "буёв", "heavy", "тяжёл", "transporter", "транспортиров" })
                 {
                     Assert.That(all, Does.Not.Contain(banned), it.Id);
                 }
@@ -78,7 +77,7 @@ namespace SpaceCleaner.Tests.Core.V2
             foreach (var n in Enum.GetNames(typeof(V2Stat)))
             {
                 Assert.That(n, Does.Not.Contain("Cutter").And.Not.Contain("Dismantler").And.Not.Contain("Liter").And.Not.Contain("Magnet").And.Not.Contain("Grabber")
-                    .And.Not.Contain("Buoy").And.Not.Contain("Heavy"), n);
+                    .And.Not.Contain("Buoy").And.Not.Contain("Heavy").And.Not.Contain("Transporter"), n);
             }
         }
 
@@ -96,7 +95,7 @@ namespace SpaceCleaner.Tests.Core.V2
             var s = V2StatBlock.Start();
             foreach (var stat in new[] { V2Stat.BackpackCap, V2Stat.GravityCapacity, V2Stat.GravitonCapacity, V2Stat.NetMaxPieces, V2Stat.PhaseMaxPieces,
                          V2Stat.RelayMaxPieces, V2Stat.ContainerCapacity,
-                         V2Stat.CollectorCapacity, V2Stat.TransporterCapacity })
+                         V2Stat.CollectorCapacity })
             {
                 Assert.That(s[stat], Is.EqualTo(Math.Floor(s[stat])), stat + " is a whole number of pieces");
             }
@@ -107,7 +106,7 @@ namespace SpaceCleaner.Tests.Core.V2
         {
             var c = V2ShopCatalog.CreateDefault();
             double reach = V2FieldConfig.Default().MaxDistanceFromShipM;
-            foreach (var id in new[] { "collector_radius", "transporter_radius" })
+            foreach (var id in new[] { "collector_radius" })
             {
                 var it = c.Find(id);
                 double max = it.Effects[it.MaxLevel - 1][0].Value;

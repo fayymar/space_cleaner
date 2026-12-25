@@ -59,9 +59,10 @@ namespace SpaceCleaner.Tests.Core.V2
         [TestCase(V2SaveData.Schema2004, "v2.3.0")]
         public void RetiredPurchases_AreRefundedInFull_Once_AndTheOldGravityCollectorBecomesTheGraviton(int schema, string version)
         {
-            var shop = new Dictionary<string, int> { { "backpack", 2 }, { "magnet", 3 }, { "magnet_power", 2 }, { "buoy_count", 2 }, { "heavy_count", 1 }, { "grabber", 1 }, { "gravity", 1 }, { "gravity_rate", 2 } };
+            var shop = new Dictionary<string, int> { { "backpack", 2 }, { "magnet", 3 }, { "magnet_power", 2 }, { "buoy_count", 2 }, { "heavy_count", 1 }, { "transporter_count", 3 }, { "transporter_speed", 2 }, { "grabber", 1 }, { "gravity", 1 }, { "gravity_rate", 2 } };
             long refund = OldSum("magnet", 3, version) + OldSum("magnet_power", 2, version) + OldSum("buoy_count", 2, version)
-                          + OldSum("heavy_count", 1, version) + OldSum("grabber", 1, version);
+                          + OldSum("heavy_count", 1, version) + OldSum("grabber", 1, version)
+                          + OldSum("transporter_count", 3, version) + OldSum("transporter_speed", 2, version);
             long spent = refund + 5_000_000_00L; // plus what the kept purchases cost
             var d = OldSave(schema, shop, spent, out _);
             var g = V2Game.TryRestore(d, out string err);
@@ -103,7 +104,7 @@ namespace SpaceCleaner.Tests.Core.V2
         [Test]
         public void Holds_OfRetiredEquipment_ReturnToTheField_TheRestStaysWithItsHolder()
         {
-            const int heavyDrone = 30_001;
+            const int heavyDrone = 30_001, transporter = 20_001;
             var d = OldSave(V2SaveData.Schema2004, new Dictionary<string, int> { { "gravity", 1 }, { "backpack", 1 } }, 5_000_000_00L, out var source, s =>
             {
                 Assert.That(s.Ledger.TryPickUp(1, 1), Is.True); // backpack
@@ -112,18 +113,55 @@ namespace SpaceCleaner.Tests.Core.V2
                 Assert.That(s.Ledger.TryPickUp(4, 1) && s.Ledger.TryStoreInContainer(4, 1, 101), Is.True); // a buoy
                 Assert.That(s.Ledger.TryPickUp(5, heavyDrone), Is.True); // a heavy drone
                 Assert.That(s.Ledger.TryPickUp(6, 1) && s.Deliver(6, 1), Is.True); // recycled
+                Assert.That(s.Ledger.TryPickUp(7, transporter), Is.True); // a transporter drone
             });
             var g = V2Game.TryRestore(d, out string err);
             Assert.That(g, Is.Not.Null, err);
             Assert.That(g.Ledger.OwnerOf(1), Is.EqualTo(1));
             Assert.That(g.Ledger.OwnerOf(2), Is.EqualTo(-V2Game.GravitonContainerId), "now in the Graviton's container");
-            foreach (int released in new[] { 3, 4, 5 })
+            foreach (int released in new[] { 3, 4, 5, 7 })
             {
                 Assert.That(g.Ledger.StateOf(released), Is.EqualTo(V2PieceState.InWorld), "object " + released + " is free in the field again, not lost");
             }
 
             Assert.That(g.Ledger.StateOf(6), Is.EqualTo(V2PieceState.Burned));
             Assert.That(g.Ledger.BurnedOriginals, Is.EqualTo(source.Ledger.BurnedOriginals));
+        }
+
+        [Test]
+        public void TransportersOfTheV240Draft_AreRefundedOnce_TheirCargoReturns_TheRestStays()
+        {
+            const string version = "v2.4.0";
+            var s = new V2Game(V2WorldConfig.Default(78UL));
+            s.Wallet.TryAdd(5_000_000_00L);
+            Assert.That(s.TryBuy("gravity"), Is.EqualTo(V2PurchaseResult.Ok));
+            Assert.That(s.Ledger.TryPickUp(1, 20_002), Is.True); // a transporter's cargo
+            Assert.That(s.Ledger.TryPickUp(2, V2DroneFleet.CollectorOwnerBase + 1), Is.True); // a collector's cargo
+            Assert.That(s.Ledger.TryPickUp(3, 1) && s.Ledger.TryStoreInContainer(3, 1, V2Game.GravityContainerId), Is.True); // the gravity collector's own container
+            var d = s.CaptureSave();
+            long refund = OldSum("transporter_count", 2, version) + OldSum("transporter_radius", 3, version);
+            d.BalanceVersion = version;
+            d.ShopLevels["transporter_count"] = 2;
+            d.ShopLevels["transporter_radius"] = 3;
+            d.WalletSpent += refund;
+            d.WalletBalance -= refund;
+            var g = V2Game.TryRestore(d, out string err);
+            Assert.That(g, Is.Not.Null, err);
+            Assert.That(g.LegacyRefundCents, Is.EqualTo(refund));
+            Assert.That(g.Wallet.CreditsCents, Is.EqualTo(s.Wallet.CreditsCents));
+            Assert.That(g.JustMigrated, Is.True, "the player is told about the refund");
+            Assert.That(g.Shop.LevelOf("gravity"), Is.EqualTo(1));
+            Assert.That(g.Ledger.StateOf(1), Is.EqualTo(V2PieceState.InWorld));
+            Assert.That(g.Ledger.OwnerOf(2), Is.EqualTo(V2DroneFleet.CollectorOwnerBase + 1));
+            Assert.That(g.Ledger.OwnerOf(3), Is.EqualTo(-V2Game.GravityContainerId), "not moved to the Graviton: that is only for V2.2 / V2.3 runs");
+
+            var again = V2Game.TryRestore(g.CaptureSave(), out err);
+            Assert.That(again, Is.Not.Null, err);
+            Assert.That(again.Wallet.CreditsCents, Is.EqualTo(g.Wallet.CreditsCents), "no second refund");
+            Assert.That(again.JustMigrated, Is.False);
+
+            d.ShopLevels["transporter_count"] = 9;
+            Assert.That(V2Game.TryRestore(d, out _), Is.Null, "a level the shop never sold");
         }
 
         [Test]

@@ -513,8 +513,8 @@ namespace SpaceCleaner.Gameplay.V2
             var head = _root.Player.Head.position;
             float fromShip = Vector3.Distance(head, V2Space.FieldOrigin);
             var tow = _root.TowedContainer;
-            bool haveTransport = _root.Game.Stats[V2Stat.TransporterCount] > 0;
-            if (tow != null && haveTransport && fromShip > 45f && _actionCooldown <= 0f
+            bool haveDrones = _root.Game.Stats[V2Stat.CollectorCount] > 0;
+            if (tow != null && haveDrones && fromShip > 45f && _actionCooldown <= 0f
                 && _root.AimInteractable is V2ContainerInteractable ci && ci.Index == tow.Index)
             {
                 _input.Press(new PlayerInputFrame { InteractPressed = true });
@@ -878,7 +878,7 @@ namespace SpaceCleaner.Gameplay.V2
             }
 
             var idle = _root.Fleet.IdleShare();
-            sb.AppendLine("drone_idle collector/transporter/heavy=" + string.Join("/", Array.ConvertAll(idle, v => v.ToString("0.000", CultureInfo.InvariantCulture))));
+            sb.AppendLine("drone_idle=" + idle.ToString("0.000", CultureInfo.InvariantCulture));
             sb.AppendLine("tank_full=" + g.Tank.IsFull + " overflow_credits=" + V2Units.CentsToCredits(g.OverflowCreditsCents));
             sb.AppendLine("no_cheats=true (input only: no teleport, no granted credits, no direct unload, the ending through the terminal)");
             File.WriteAllText(Path.Combine(_dir, "result.txt"), sb.ToString());
