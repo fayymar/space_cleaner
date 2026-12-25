@@ -9,7 +9,7 @@ namespace SpaceCleaner.Gameplay.V2
     /// computer) from the V2 game. The hands are always visible in normal play, also with a tool in hand. V2.4: the first two
     /// devices are the V1 models (gravity collector, capture net). Graviton and the Phase net have their own models, assembled on
     /// the V1 shredder and winch bodies (Tools/AssetFactory/generators/v24_tools.py); the plain bodies are the fallback.
-    /// Quantum relay = the largest variant of the gravity collector, TEMPORARY (docs/V24_ASSET_REGISTRY.md).
+    /// Quantum relay = the approved QUANTUM-01 A pistol (Tools/V2/build_v24_models.py); without it, the largest gravity collector.
     /// </summary>
     public sealed class V2ViewModelHost : IViewModelHost
     {
@@ -54,11 +54,17 @@ namespace SpaceCleaner.Gameplay.V2
 
         public bool TwoHanded(ToolKind tool) => tool == ToolKind.GravityCollector || tool == ToolKind.CaptureNet || tool == ToolKind.Shredder || tool == ToolKind.Winch;
 
-        // art library roles and emitters (Unity model space) of the V2.4 models; the numbers come from v24_tools.py
+        // art library roles and emitters (Unity model space) of the V2.4 models; the numbers come from v24_tools.py and build_v24_models.py
         public const string GravitonRole = "tool:graviton";
         public const string PhaseRole = "tool:phase_net";
+        public const string RelayRole = "tool:quantum_relay";
+
+        /// <summary>Every art role V2.4 added to the library (the scene generator and the build make sure they are there).</summary>
+        public static readonly string[] V24Roles = { GravitonRole, PhaseRole, RelayRole };
+
         private static readonly Vector3 GravitonEmitter = new Vector3(0f, 0.112f, 0.330f);
         private static readonly Vector3 PhaseEmitter = new Vector3(0f, 0.080f, 0.300f);
+        private static readonly Vector3 RelayEmitter = new Vector3(0f, 0.105f, 0.407f);
 
         public static bool OwnModelOf(V2Tool t, out string role, out Vector3 emitter)
         {
@@ -71,6 +77,10 @@ namespace SpaceCleaner.Gameplay.V2
                 case V2Tool.Phase:
                     role = PhaseRole;
                     emitter = PhaseEmitter;
+                    return true;
+                case V2Tool.Relay:
+                    role = RelayRole;
+                    emitter = RelayEmitter;
                     return true;
                 default:
                     role = null;

@@ -25,6 +25,11 @@ namespace SpaceCleaner.Gameplay
 
         public static bool IsTexture(Item it) => it != null && it.Id != null && it.Id.StartsWith(TexturePrefix, System.StringComparison.Ordinal);
 
+        /// <summary>V2.4: the approved ready-made models in the art library ship in every build too.</summary>
+        public const string ModelPrefix = "MDL";
+
+        public static bool IsLibraryModel(Item it) => it != null && it.Id != null && it.Id.StartsWith(ModelPrefix, System.StringComparison.Ordinal);
+
         public sealed class Item
         {
             public string Id, Title, Author, Licence, Url;
@@ -165,7 +170,7 @@ namespace SpaceCleaner.Gameplay
             var list = new List<Item>();
             foreach (var it in catalog)
             {
-                if (it.Id == AlwaysId || IsSound(it) || IsTexture(it))
+                if (it.Id == AlwaysId || IsSound(it) || IsTexture(it) || IsLibraryModel(it))
                 {
                     list.Add(it);
                 }

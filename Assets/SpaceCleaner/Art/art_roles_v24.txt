@@ -1,0 +1,2 @@
+# family|role|fbx  (approved ready-made models, made by Tools/V2/build_v24_models.py; art_roles.txt is rewritten by the factory)
+Tool_QuantumRelay|tool:quantum_relay|Assets/SpaceCleaner/Art/Models/Tools/Tool_QuantumRelay.fbx

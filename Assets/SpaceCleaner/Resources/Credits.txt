@@ -55,3 +55,6 @@ TEX1|Metal Plate|Poly Haven|CC0 1.0|https://polyhaven.com/a/metal_plate
 TEX2|Metal Plates 001|ambientCG|CC0 1.0|https://ambientcg.com/view?id=MetalPlates001
 TEX3|Metal Plates 015 B|ambientCG|CC0 1.0|https://ambientcg.com/view?id=MetalPlates015B
 TEX4|Hexagonal Black Perforated Metal Grille Mesh|TextureCan|TextureCan licence|https://www.texturecan.com/details/609/
+
+# V2.4 - approved ready-made models in the art library (ThirdParty/ApprovedAssets/V24/Models), always shipped
+MDL1|Sci-Fi Energy Blaster Pistol|Mint|CC0 1.0|https://mint.gg/free-3d-models/sci-fi-energy-blaster-pistol

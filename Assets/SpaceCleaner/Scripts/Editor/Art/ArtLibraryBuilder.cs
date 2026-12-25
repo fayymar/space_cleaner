@@ -24,6 +24,8 @@ namespace SpaceCleaner.EditorTools.Art
     {
         public const string ArtRoot = "Assets/SpaceCleaner/Art";
         public const string RolesFile = ArtRoot + "/art_roles.txt";
+        /// <summary>V2.4: approved ready-made models (Tools/V2/build_v24_models.py); the factory rewrites art_roles.txt, not this list.</summary>
+        public const string ReadyMadeRolesFile = ArtRoot + "/art_roles_v24.txt";
         public const string MaterialsFolder = ArtRoot + "/Materials";
         public const string LibraryPath = "Assets/SpaceCleaner/Resources/SpaceCleanerArt.asset";
         public const string AtlasMaterialPath = MaterialsFolder + "/SC_Atlas.mat";
@@ -61,7 +63,7 @@ namespace SpaceCleaner.EditorTools.Art
         }
 
         /// <summary>
-        /// V2.4: adds newly committed families (Graviton, Phase net) to the library. Does nothing when the library already has
+        /// V2.4: adds newly committed families (the V2.4 tools and ready-made models) to the library. Does nothing when the library already has
         /// them, so a normal scene generation or build never rewrites it.
         /// </summary>
         public static void EnsureRoles(params string[] roles)
@@ -106,7 +108,7 @@ namespace SpaceCleaner.EditorTools.Art
             }
             else
             {
-                foreach (string raw in File.ReadAllLines(RolesFile))
+                foreach (string raw in File.ReadAllLines(RolesFile).Concat(File.Exists(ReadyMadeRolesFile) ? File.ReadAllLines(ReadyMadeRolesFile) : new string[0]))
                 {
                     string line = raw.Trim();
                     if (line.Length == 0 || line.StartsWith("#"))

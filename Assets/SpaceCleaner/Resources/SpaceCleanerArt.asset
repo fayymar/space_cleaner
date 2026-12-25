@@ -2019,6 +2019,14 @@ MonoBehaviour:
       - {fileID: -1183158260348480448, guid: 238ea3a691abe1f4280ab8c32f006278, type: 3}
       Hero: {fileID: 2100000, guid: 95b20c02b4b89074aa80b9d669f03002, type: 2}
       Materials: []
+  - Name: Tool_QuantumRelay
+    Role: tool:quantum_relay
+    Variants:
+    - Lods:
+      - {fileID: 5254409330493658335, guid: b38ae26248df8a8478785252ec38d0f6, type: 3}
+      - {fileID: 3528068653085723841, guid: b38ae26248df8a8478785252ec38d0f6, type: 3}
+      Hero: {fileID: 2100000, guid: e73eedc2396f24d43864dccd0728f207, type: 2}
+      Materials: []
   Skybox: {fileID: 2100000, guid: 1114b8a4953f7db4b85a05151a60a33b, type: 2}
   Earth: {fileID: 2100000, guid: 3e6460173b9d48143aa4da1336e1c56f, type: 2}
   Atmosphere: {fileID: 2100000, guid: 1963cf786fd053a40bb84ea2b9102f0f, type: 2}

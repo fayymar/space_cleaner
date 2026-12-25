@@ -41,7 +41,7 @@ namespace SpaceCleaner.EditorTools
                 var genReport = PrototypeSceneGenerator.Generate(new GeneratorOptions());
                 Debug.Log(genReport.ToString());
                 Art.V24InteriorMaterials.Build(); // idempotent: the hall needs them in Resources
-                Art.ArtLibraryBuilder.EnsureRoles(Gameplay.V2.V2ViewModelHost.GravitonRole, Gameplay.V2.V2ViewModelHost.PhaseRole);
+                Art.ArtLibraryBuilder.EnsureRoles(Gameplay.V2.V2ViewModelHost.V24Roles);
 
                 string[] args = Environment.GetCommandLineArgs();
                 string output = ArgValue(args, "-customBuildPath") ?? defaultOutput;
