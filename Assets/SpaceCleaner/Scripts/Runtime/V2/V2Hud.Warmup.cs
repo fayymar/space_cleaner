@@ -108,7 +108,7 @@ namespace SpaceCleaner.Gameplay.V2
                 // the first letter of a font opens the font file: in the very first frame, which is part of the loading
                 _fontsReady = true;
                 double f0 = Time.realtimeSinceStartupAsDouble;
-                GUI.Label(new Rect(0f, 0f, 600f, 80f), "А<b>А</b>", _label);
+                GUI.Label(new Rect(0f, 0f, 600f, 80f), "А<b>А</b>₂²→", _label); // the rare signs come from a fallback font, also slow to find
                 GUI.Label(new Rect(0f, 0f, 600f, 80f), "А", _big);
                 _fontMs = (float)((Time.realtimeSinceStartupAsDouble - f0) * 1000.0);
                 GUI.matrix = matrix;
