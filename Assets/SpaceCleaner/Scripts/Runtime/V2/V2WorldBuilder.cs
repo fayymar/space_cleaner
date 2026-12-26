@@ -69,6 +69,7 @@ namespace SpaceCleaner.Gameplay.V2
             V24HallArt.Apply(shipT, assets);
             BuildAirlockMarkers(shipT, assets);
             V24AirlockDoor.Create(shipT, assets.HullDark);
+            V24InnerDoor.Create(shipT);
             var furnace = BuildFurnace(shipT, assets);
             var hullEntry = ArtDressing.ExternalEntry("ship:exterior");
             bool v23Hull = hullEntry != null && hullEntry.label != null && hullEntry.label.StartsWith("Ship_Hull_V23", System.StringComparison.Ordinal);

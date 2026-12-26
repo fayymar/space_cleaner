@@ -11,6 +11,9 @@ namespace SpaceCleaner.Gameplay
     /// </summary>
     public static class V23ShipArt
     {
+        /// <summary>The bulkhead at the inner end of the airlock corridor, drawn only from outside.</summary>
+        public const string InnerDoorName = "V23AirlockInnerDoor";
+
         public const string FurnaceRole = "v23:furnace";
         public const string HullColliderName = "HullColliderV23";
 
@@ -113,7 +116,7 @@ namespace SpaceCleaner.Gameplay
             }
 
             var door = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            door.name = "V23AirlockInnerDoor";
+            door.name = InnerDoorName;
             PrototypeWorldBuilder.RemoveCollider(door); // also safe in edit mode (the scene generator builds the ship there)
             door.transform.SetParent(ship, false);
             door.transform.localPosition = new Vector3(0f, PrototypeWorldBuilder.CorridorHeight * 0.5f, -0.12f);
