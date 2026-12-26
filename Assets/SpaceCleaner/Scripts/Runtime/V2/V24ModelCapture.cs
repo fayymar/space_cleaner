@@ -91,6 +91,8 @@ namespace SpaceCleaner.Gameplay.V2
             yield return Look("h_hall_from_airlock", At(0f, 1.7f, 0.6f), () => At(0f, 1.9f, 8f));
             yield return Look("h_hall_from_station", At(0f, 1.7f, 7.2f), () => At(0f, 1.9f, 0f));
             yield return Look("h_station", At(0f, 1.7f, 5.2f), () => At(0f, 1.7f, 9f));
+            yield return Look("h_console_eye", At(0f, 1.7f, 6.4f), () => At(0f, 1.7f, 9f));
+            yield return Look("h_console_side", At(2.2f, 1.7f, 6.2f), () => At(0f, 1.2f, 8.6f));
             yield return Look("h_left_wall", At(2.4f, 1.7f, 2f), () => At(-3.5f, 1.9f, 4.5f));
             yield return Look("h_right_wall", At(-2.4f, 1.7f, 7f), () => At(3.5f, 1.9f, 4.5f));
             foreach (string role in V24Props.SceneryRoles)
@@ -119,10 +121,14 @@ namespace SpaceCleaner.Gameplay.V2
             if (door != null)
             {
                 yield return Look("a_door_closed_16m", door.transform.position - ship.forward * 16f + ship.right * 3f, () => door.transform.position);
+                yield return Look("a_door_closed_side", door.transform.position - ship.forward * 10f + ship.right * 10f, () => door.transform.position);
                 yield return Look("a_door_open_8m", door.transform.position - ship.forward * 8f + ship.right * 1.5f, () => door.transform.position);
+                yield return Look("a_door_open_side", door.transform.position - ship.forward * 6f - ship.right * 6f, () => door.transform.position);
+                yield return Look("a_door_open_beside", door.transform.position + ship.forward * 1.5f + ship.right * 6f, () => door.transform.position);
                 yield return Look("a_door_from_corridor", At(0f, 1.6f, -2f), () => At(0f, 1.6f, -12f));
             }
 
+            yield return Look("s_hull_back", At(-14f, 9f, 38f), () => At(0f, 2f, 8f));
             var intake = _root.Furnace.IntakePoint;
             yield return Look("r_recycler_front", intake + new Vector3(-1.5f, 0.6f, -6f), () => intake);
             yield return Look("r_recycler_side", intake + new Vector3(9f, 3f, -5f), () => intake + new Vector3(0f, 0f, 4f));
