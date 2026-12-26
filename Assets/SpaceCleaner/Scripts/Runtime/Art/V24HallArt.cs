@@ -210,8 +210,8 @@ namespace SpaceCleaner.Gameplay
                 wall.Quad(new Vector3(w, 0f, hl - Gap), x, hw - w, y, Ceiling);
                 wall.Quad(new Vector3(-w, StationHeight, hl - Gap), x, w * 2f, y, Ceiling - StationHeight);
                 wall.Quad(new Vector3(-w, 0f, hl + back), x, w * 2f, y, StationHeight);
-                wall.Quad(new Vector3(-w, 0f, hl - Gap), z, back, y, StationHeight);
-                wall.Quad(new Vector3(w, 0f, hl + back), -z, back, y, StationHeight);
+                wall.Quad(new Vector3(-w, 0f, hl - Gap), z, back + Gap, y, StationHeight); // from the front panel to the back one: no slit
+                wall.Quad(new Vector3(w, 0f, hl + back), -z, back + Gap, y, StationHeight);
                 Overhead(wall, -w, w, hl - Gap, hl + back, StationHeight);
             }
             else
