@@ -294,9 +294,18 @@ namespace SpaceCleaner.Gameplay.V2
 
             float t = Mathf.Clamp01(Vector3.Dot(c - from, u) / len2);
             var closest = from + u * t;
-            if ((closest - c).sqrMagnitude >= r * r || t <= 0f || t >= 1f || (from - c).sqrMagnitude < r * r || (to - c).sqrMagnitude < r * r)
+            float fromDist = (from - c).magnitude;
+            // the line crosses the ship when it passes nearer to the centre than both ends do; an end close to the hull is no exception:
+            // a target right behind the stern used to pull the player from the airlock back into the corridor, for hours
+            float clear = Mathf.Min(r, Mathf.Min(fromDist, (to - c).magnitude) - 2f);
+            if (t <= 0f || t >= 1f || (closest - c).magnitude >= clear || InsideShip(from) || InsideShip(to))
             {
-                return to; // clear, or one end is at the ship itself (airlock, hall: a direct approach is meant)
+                return to; // clear, or the way leads through the airlock (a straight line is meant)
+            }
+
+            if (fromDist < r)
+            {
+                return c + (from - c).normalized * (r + 6f); // beside the hull: away from it first, then around
             }
 
             var away = closest - c;
@@ -413,6 +422,7 @@ namespace SpaceCleaner.Gameplay.V2
             var f = default(PlayerInputFrame);
             if (LeaveShipFirst(ref f))
             {
+                _flightTime += dt; // a target that keeps leading back into the ship is given up too
                 return f;
             }
 
@@ -838,6 +848,17 @@ namespace SpaceCleaner.Gameplay.V2
             _frames = 0;
             _fpsAcc = 0f;
             var at = _root.Player.Head.position - V2Space.FieldOrigin; // from the ship's centre: shows which sides were worked
+            if (g.ManualOriginalsBurned != _lastManual)
+            {
+                _lastManual = g.ManualOriginalsBurned;
+                _lastManualMin = GameMin;
+            }
+            else if (GameMin - _lastManualMin > 10.0)
+            {
+                _lastManualMin = GameMin;
+                Log("STALL: nothing burned by hand for 10 min, phase=" + _phase + " target=" + _target + " tool=" + _root.SelectedTool);
+            }
+
             _trace.Append(string.Format(CultureInfo.InvariantCulture, "{0:0.00},{1:0.00},{2},{3},{4:0.000},{5},{6},{7},{8},{9},{10:0.0},{11:0.0},{12:0.0},{13:0.0},{14}\n",
                 GameMin, (Time.realtimeSinceStartup - _realStart) / 60f, _phase, g.Wallet.WholeCredits, Cleared(), _root.BackpackCount, _root.SelectedTool,
                 g.ManualOriginalsBurned, g.AutomatedOriginalsBurned, g.Shop.TotalPurchases, fps, at.x, at.y, at.z, _skips));
@@ -854,6 +875,8 @@ namespace SpaceCleaner.Gameplay.V2
         }
 
         private System.Threading.Tasks.Task _writing;
+        private int _lastManual = -1;
+        private double _lastManualMin;
 
         private void FinishWriting()
         {
