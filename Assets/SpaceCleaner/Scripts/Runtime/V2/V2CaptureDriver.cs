@@ -67,9 +67,9 @@ namespace SpaceCleaner.Gameplay.V2
             var root = _root;
             var spawn = V2WorldBuilder.SpawnLocal;
             yield return Shot("01_start_hall", spawn, 180f, 0f);
-            yield return Shot("02_hall_interior", spawn + new Vector3(4f, 0f, 3f), 210f, -5f);
+            yield return Shot("02_hall_interior", spawn + new Vector3(2f, 0f, 2f), 210f, -5f);
             root.SetShopOpen(true);
-            yield return Shot("03_shop", spawn + new Vector3(0f, 0f, 5f), 0f, 0f);
+            yield return Shot("03_shop", spawn + new Vector3(0f, 0f, 1.5f), 0f, 0f);
             root.SetShopOpen(false);
             yield return Shot("04_airlock_exit", new Vector3(0f, 0.9f, -5.5f), 180f, -3f);
             yield return Shot("05_overview_from_space", V2Space.FieldOrigin + new Vector3(-26f, 12f, -24f), 45f, 18f);

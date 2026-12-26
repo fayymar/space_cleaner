@@ -219,7 +219,10 @@ namespace SpaceCleaner.Gameplay
 
         private void LightShip(Transform ship)
         {
-            float hh = PrototypeWorldBuilder.HallHeight, hl = PrototypeWorldBuilder.HallLength, hw = PrototypeWorldBuilder.HallHalfWidth;
+            var layout = ShipLayout.Of(ship);
+            float hh = layout.Height, hl = layout.Length, hw = layout.HalfWidth;
+            _hallCenter = layout.HallCenter;
+            _hallSize = layout.HallSize;
             var hall = ship.Find("Hall");
             if (hall != null)
             {
@@ -353,8 +356,8 @@ namespace SpaceCleaner.Gameplay
                 // The cabin's and the hall's key lights only matter in and around their rooms: shadows on when the
                 // camera is within ShadowNearMetres of the room box, off out in the debris field.
                 GateShadows(_cabinKey, _capsule, CabinCenter, CabinSize);
-                GateShadows(_hallKey, _ship, HallCenter, HallSize);
-                float target = Mathf.Max(Inside(_capsule, CabinCenter, CabinSize), Mathf.Max(Inside(_ship, HallCenter, HallSize), Inside(_ship, CorridorCenter, CorridorSize)));
+                GateShadows(_hallKey, _ship, _hallCenter, _hallSize);
+                float target = Mathf.Max(Inside(_capsule, CabinCenter, CabinSize), Mathf.Max(Inside(_ship, _hallCenter, _hallSize), Inside(_ship, CorridorCenter, CorridorSize)));
                 InteriorWeight = Mathf.MoveTowards(InteriorWeight, target, Time.deltaTime * 2.5f);
                 if (_interiorVolume != null)
                 {
@@ -365,8 +368,7 @@ namespace SpaceCleaner.Gameplay
 
         private static Vector3 CabinCenter => new Vector3(0f, (PrototypeWorldBuilder.CabinFloorY + PrototypeWorldBuilder.CabinCeilingY) * 0.5f, 0f);
         private static Vector3 CabinSize => new Vector3(PrototypeWorldBuilder.CabinHalfWidth * 2f, PrototypeWorldBuilder.CabinCeilingY - PrototypeWorldBuilder.CabinFloorY, PrototypeWorldBuilder.CabinHalfLength * 2f);
-        private static Vector3 HallCenter => new Vector3(0f, PrototypeWorldBuilder.HallHeight * 0.5f, PrototypeWorldBuilder.HallLength * 0.5f);
-        private static Vector3 HallSize => new Vector3(PrototypeWorldBuilder.HallHalfWidth * 2f, PrototypeWorldBuilder.HallHeight, PrototypeWorldBuilder.HallLength);
+        private Vector3 _hallCenter, _hallSize; // from the ship's own layout (LightShip)
         private static Vector3 CorridorCenter => new Vector3(0f, PrototypeWorldBuilder.CorridorHeight * 0.5f, -PrototypeWorldBuilder.CorridorLength * 0.5f);
         private static Vector3 CorridorSize => new Vector3(PrototypeWorldBuilder.CorridorHalfWidth * 2f, PrototypeWorldBuilder.CorridorHeight, PrototypeWorldBuilder.CorridorLength);
 
@@ -404,7 +406,7 @@ namespace SpaceCleaner.Gameplay
         /// Full pass D: local-space bounds of the hull model the art overlay supplies for a role (null = the Asset
         /// Factory hull, whose practical-light positions are authored for it).
         /// </summary>
-        private static Bounds? ExternalHullBounds(string role)
+        public static Bounds? ExternalHullBounds(string role)
         {
             var e = ArtDressing.ExternalEntry(role);
             if (e == null || e.variants.Length == 0 || e.variants[0].lods.Length == 0 || e.variants[0].lods[0] == null)

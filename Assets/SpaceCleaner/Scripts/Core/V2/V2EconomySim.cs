@@ -156,7 +156,6 @@ namespace SpaceCleaner.Core.V2.Sim
         private float _px, _py, _pz;
         private double _oxygen;
         private readonly List<int> _backpack = new List<int>();
-        private readonly List<int> _gravity = new List<int>();
         private readonly List<int> _graviton = new List<int>();
         private readonly List<int> _scratch = new List<int>();
         private double _worldDebt;
@@ -684,7 +683,6 @@ namespace SpaceCleaner.Core.V2.Sim
             _scratch.Clear();
             _scratch.AddRange(_backpack);
             _backpack.Clear();
-            Take(_gravity, V2Game.GravityContainerId);
             Take(_graviton, V2Game.GravitonContainerId);
             var tow = _containers.Towed;
             if (tow != null)
@@ -817,9 +815,9 @@ namespace SpaceCleaner.Core.V2.Sim
                 }
             }
 
-            if (V2ToolRules.Owned(V2Tool.Gravity, St) && _gravity.Count < (int)St[V2Stat.GravityCapacity])
+            if (V2ToolRules.Owned(V2Tool.Gravity, St) && room > 0)
             {
-                return ContinuousStep(_gravity, V2Tool.Gravity);
+                return ContinuousStep(null, V2Tool.Gravity);
             }
 
             return room <= 0 ? -1 : HandStep();
@@ -965,14 +963,16 @@ namespace SpaceCleaner.Core.V2.Sim
 
         private double _gravityCarry;
 
-        /// <summary>One second of a continuous collector (gravity collector or Graviton) while flying through the field.</summary>
+        /// <summary>
+        /// One second of a continuous collector while flying through the field: the Graviton fills its own hold (<paramref name="hold"/>),
+        /// the gravity collector (null) the backpack and the towed container.
+        /// </summary>
         private int ContinuousStep(List<int> hold, V2Tool tool)
         {
             bool big = tool == V2Tool.Graviton;
             float r = (float)St[big ? V2Stat.GravitonRadiusM : V2Stat.GravityRadiusM];
-            double rate = St[big ? V2Stat.GravitonRatePps : V2Stat.GravityRatePps];
-            int capacity = (int)St[big ? V2Stat.GravitonCapacity : V2Stat.GravityCapacity];
-            int container = big ? V2Game.GravitonContainerId : V2Game.GravityContainerId;
+            double rate = big ? St[V2Stat.GravitonRatePps] : V2ToolRules.GravityPiecesPerSecond(St);
+            int space = big ? (int)St[V2Stat.GravitonCapacity] - hold.Count : Room;
             var size = V2ToolRules.ReachOf(tool, St).MaxSize;
             // the field is projected ahead of the suit: take the free objects around the point one radius ahead (towards the nearest)
             _qMax = size;
@@ -989,7 +989,7 @@ namespace SpaceCleaner.Core.V2.Sim
             }
 
             _gravityCarry += rate;
-            int want = Math.Min((int)_gravityCarry, capacity - hold.Count);
+            int want = Math.Min((int)_gravityCarry, space);
             Gather(_px, _py, _pz, r, want, size);
             Spend(1.0, true);
             // the sweep moves the player on through the field
@@ -997,7 +997,7 @@ namespace SpaceCleaner.Core.V2.Sim
             int got = 0;
             foreach (int id in _near)
             {
-                if (StowIn(hold, container, id, (int)tool))
+                if (big ? StowIn(hold, V2Game.GravitonContainerId, id, (int)tool) : Stow(id, (int)tool))
                 {
                     got++;
                 }

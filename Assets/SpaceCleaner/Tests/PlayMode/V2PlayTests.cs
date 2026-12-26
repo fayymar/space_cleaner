@@ -236,12 +236,15 @@ namespace SpaceCleaner.Tests.PlayMode
             Assert.Greater(_root.FireNet(), 0, "the net caught something");
             yield return Until(() => _root.BackpackCount > before && _root.PullCount == 0, 10f, "the net reeling in");
 
-            // gravity collector: hold, into its own container
+            // gravity collector: hold, small and medium objects fly into the backpack like with the V1 magnet
             _root.SelectTool(V2Tool.Gravity);
             int gt = Nearest(id => g.Ledger.SizeOf(id) <= V2SizeClass.Medium && g.Ledger.StateOf(id) == V2PieceState.InWorld);
             yield return AimAt(gt, 4f);
             _input.Held = new PlayerInputFrame { PrimaryHeld = true };
-            yield return Until(() => _root.GravityCount >= 3, 15f, "the gravity collector filling its container");
+            before = _root.BackpackCount;
+            yield return Until(() => _root.BackpackCount >= before + 3 || _root.PickupRoom == 0, 15f, "the gravity collector filling the backpack");
+            Assert.Greater(_root.BackpackCount, before);
+            Assert.AreEqual(0, _root.GravityCount, "no container of its own any more");
             _input.Held = default;
 
             // Graviton with the power upgrade: also large objects, whole, into its own container
@@ -289,7 +292,7 @@ namespace SpaceCleaner.Tests.PlayMode
             Assert.AreEqual(V2PieceState.Carried, g.Ledger.StateOf(piece));
 
             // through the hull: from inside the hall the furnace is never the target
-            Place(V2WorldBuilder.SpawnLocal + new Vector3(6f, 0.5f, 0f), _root.Furnace.IntakePoint);
+            Place(V2WorldBuilder.SpawnLocal + new Vector3(2f, 0.5f, 0f), _root.Furnace.IntakePoint);
             yield return null;
             yield return null;
             Assert.IsFalse(_root.FurnaceTargeted, "no interaction through walls");

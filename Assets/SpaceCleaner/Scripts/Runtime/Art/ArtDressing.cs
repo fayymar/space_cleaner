@@ -76,7 +76,10 @@ namespace SpaceCleaner.Gameplay
             if (HullHidesFromInside("ship:exterior"))
             {
                 // the ready-made hull has no docking tube: keep the prototype corridor visible and treat it as interior too
-                var volumes = new List<Bounds> { ExteriorCulling.LocalBounds(ship, hallArt.transform, 0.5f) };
+                // the compact V2 hall is smaller than the prototype hall art (which V24HallArt replaces): its own room counts
+                var layout = ShipLayout.Of(ship);
+                var room = new Bounds(layout.HallCenter, layout.HallSize + Vector3.one);
+                var volumes = new List<Bounds> { layout.Compact ? room : ExteriorCulling.LocalBounds(ship, hallArt.transform, 0.5f) };
                 var corridor = ship.Find("Corridor");
                 if (corridor != null)
                 {

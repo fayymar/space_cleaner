@@ -155,13 +155,13 @@ namespace SpaceCleaner.Gameplay.V2
 
             // V2.4: the ship's inside and the shop opened from the hall every two seconds; then the relay on the largest group it can send
             var hall = new List<float>();
-            yield return Phase(root, 1, "hall", 15f, hall, t => Pose(root, V2WorldBuilder.SpawnLocal + new Vector3(0f, 0.6f, 6f * Mathf.Sin(t * 0.4f)), t * 24f, 0f));
+            yield return Phase(root, 1, "hall", 15f, hall, t => Pose(root, V2WorldBuilder.SpawnLocal + new Vector3(0f, 0.6f, 2.5f * Mathf.Sin(t * 0.4f)), t * 24f, 0f));
             var shop = new List<float>();
             bool open = false;
             float toggle = 1f;
             yield return Phase(root, 1, "shop_entry", 20f, shop, t =>
             {
-                Pose(root, V2WorldBuilder.SpawnLocal + new Vector3(0f, 0.6f, 4f), 0f, 0f);
+                Pose(root, V2WorldBuilder.SpawnLocal + new Vector3(0f, 0.6f, 1.5f), 0f, 0f);
                 if (t >= toggle)
                 {
                     toggle += 1f;

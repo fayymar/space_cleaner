@@ -20,7 +20,10 @@ namespace SpaceCleaner.Gameplay.V2
         public static readonly Vector3 FurnaceLocal = new Vector3(11f, 1.8f, -5.8f);
 
         /// <summary>Ship-local spawn point in the hall, facing the corridor and the field.</summary>
-        public static readonly Vector3 SpawnLocal = new Vector3(0f, 1.0f, 9f);
+        public static readonly Vector3 SpawnLocal = new Vector3(0f, 1.0f, 5f);
+
+        /// <summary>The middle of the hall along the ship.</summary>
+        public const float HallMidZ = ShipLayout.CompactLength * 0.5f;
 
         public static V2Root Build(PrototypeAssets assets, bool applyRenderSettings = true)
         {
@@ -45,7 +48,7 @@ namespace SpaceCleaner.Gameplay.V2
 
             PrototypeWorldBuilder.BuildEnvironment(rootT, assets);
 
-            var ship = PrototypeWorldBuilder.BuildMotherShip(rootT, assets, withLegacyShop: false);
+            var ship = PrototypeWorldBuilder.BuildMotherShip(rootT, assets, withLegacyShop: false, compact: true);
             ship.transform.position = V2Space.ShipPosition;
             var shipT = ship.transform;
             var shopGo = shipT.Find("Hall/ShopTerminal");
@@ -65,7 +68,7 @@ namespace SpaceCleaner.Gameplay.V2
             V23ShipArt.AdaptInterior(shipT);
             V24HallArt.Apply(shipT, assets);
             BuildAirlockMarkers(shipT, assets);
-            V24AirlockDoor.Create(shipT);
+            V24AirlockDoor.Create(shipT, assets.HullDark);
             var furnace = BuildFurnace(shipT, assets);
             var hullEntry = ArtDressing.ExternalEntry("ship:exterior");
             bool v23Hull = hullEntry != null && hullEntry.label != null && hullEntry.label.StartsWith("Ship_Hull_V23", System.StringComparison.Ordinal);

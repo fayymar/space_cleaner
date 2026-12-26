@@ -14,8 +14,8 @@ namespace SpaceCleaner.Core.V2
         BackpackCap, OxygenSec, JetpackSpeedK,
         // Robo Hand (always owned): one click = one object, instant
         HandReachM, HandCooldownSec, HandMaxSize,
-        // Gravity collector (first device, V1 model): hold, continuous pull of a small sphere ahead into its own container
-        GravityUnlocked, GravityRadiusM, GravityRatePps, GravityCapacity, GravityMaxSize,
+        // Gravity collector (first device, V1 model): hold, pulls everything it can lift in a sphere ahead at once, into the backpack
+        GravityUnlocked, GravityRadiusM, GravityPullMps, GravityMaxPulled, GravityMaxSize,
         // Impulse net (V1 model): one press, captures a group around the impact point into the backpack
         NetUnlocked, NetRangeM, NetSpreadM, NetMaxPieces, NetMaxSize, NetCooldownSec,
         // Graviton: the big brother of the gravity collector, own container

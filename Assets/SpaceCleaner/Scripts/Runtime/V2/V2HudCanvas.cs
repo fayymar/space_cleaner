@@ -63,7 +63,7 @@ namespace SpaceCleaner.Gameplay.V2
         {
             public RectTransform Root;
             public FrameGraphic Frame;
-            public VectorIcon Icon, Lock;
+            public VectorIcon Icon;
             public Text Key, Name, Seconds;
             public CooldownRing Ring;
             public int ShownSeconds = -1;
@@ -283,13 +283,12 @@ namespace SpaceCleaner.Gameplay.V2
         {
             _toolbar = Group("Tools", new Vector2(0.5f, 0f), new Vector2(0f, 34f));
             const int slots = V2Root.ToolCount;
-            const float w = 88f, h = 70f, gap = 14f;
-            float total = slots * w + (slots - 1) * gap;
+            const float w = SlotWidth, h = 70f, gap = SlotGap;
             for (int i = 0; i < slots; i++)
             {
                 var v = new Slot();
                 v.Root = Rect("Slot" + (i + 1), _toolbar, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                    new Vector2(-total * 0.5f + i * (w + gap) + w * 0.5f, 26f), new Vector2(w, h));
+                    new Vector2(0f, 26f), new Vector2(w, h));
                 v.Root.pivot = new Vector2(0.5f, 0f);
                 v.Frame = Add<FrameGraphic>(v.Root);
                 v.Frame.FillAlpha = 0.28f;
@@ -299,8 +298,6 @@ namespace SpaceCleaner.Gameplay.V2
                 v.Seconds = Label("Seconds", v.Root, 20, HudPalette.OffWhite, TextAnchor.MiddleCenter, bold: true);
                 Place(v.Seconds.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 2f), new Vector2(60f, 26f));
                 v.Seconds.enabled = false;
-                v.Lock = Icon("Lock", v.Root, HudIcon.Lock, new Vector2(1f, 1f), new Vector2(-14f, -14f), 13f);
-                v.Lock.Stroke = 1.6f;
                 v.Key = Label("Key", v.Root, 14, HudPalette.Neutral, TextAnchor.MiddleLeft, bold: true);
                 Place(v.Key.rectTransform, new Vector2(0f, 1f), new Vector2(8f, -4f), new Vector2(30f, 18f), new Vector2(0f, 1f));
                 v.Name = Label("Name", v.Root, 15, HudPalette.OffWhite, TextAnchor.MiddleCenter);
@@ -683,26 +680,66 @@ namespace SpaceCleaner.Gameplay.V2
             }
         }
 
+        private const float SlotWidth = 88f, SlotGap = 14f;
+        private int _ownedMask = -1;
+
+        /// <summary>Tools not bought yet are not shown at all; the owned ones stay centred and keep their own number keys.</summary>
+        private void LayoutOwnedTools()
+        {
+            int mask = 0, owned = 0;
+            for (int i = 0; i < _slots.Count; i++)
+            {
+                if (_root.Owns((V2Tool)i))
+                {
+                    mask |= 1 << i;
+                    owned++;
+                }
+            }
+
+            if (mask == _ownedMask)
+            {
+                return;
+            }
+
+            _ownedMask = mask;
+            float x = -(owned * SlotWidth + (owned - 1) * SlotGap) * 0.5f + SlotWidth * 0.5f;
+            for (int i = 0; i < _slots.Count; i++)
+            {
+                bool show = (mask & (1 << i)) != 0;
+                _slots[i].Root.gameObject.SetActive(show);
+                if (show)
+                {
+                    _slots[i].Root.anchoredPosition = new Vector2(x, 26f);
+                    x += SlotWidth + SlotGap;
+                }
+            }
+        }
+
+        /// <summary>The tool's slot is on the screen (tests).</summary>
+        public bool SlotVisible(V2Tool tool) => _slots[(int)tool].Root.gameObject.activeSelf;
+
         private void UpdateTools(float dt, bool anim)
         {
+            LayoutOwnedTools();
             for (int i = 0; i < _slots.Count; i++)
             {
                 var v = _slots[i];
                 var tool = (V2Tool)i;
-                bool owned = _root.Owns(tool);
+                if (!v.Root.gameObject.activeSelf)
+                {
+                    continue;
+                }
+
                 bool selected = _root.SelectedTool == tool;
                 v.Selected = anim ? Mathf.MoveTowards(v.Selected, selected ? 1f : 0f, dt * 6f) : (selected ? 1f : 0f);
-                var neutral = owned ? HudPalette.Neutral : HudPalette.WithAlpha(HudPalette.OffWhite, 0.22f);
-                v.Frame.Tone = Color.Lerp(neutral, HudPalette.SafetyOrange, v.Selected);
+                v.Frame.Tone = Color.Lerp(HudPalette.Neutral, HudPalette.SafetyOrange, v.Selected);
                 v.Frame.Stroke = Mathf.Lerp(1.3f, 2.2f, v.Selected);
                 v.Frame.Accent = v.Selected;
-                v.Icon.Tone = selected ? HudPalette.OffWhite : owned ? HudPalette.WithAlpha(HudPalette.OffWhite, 0.75f) : HudPalette.WithAlpha(HudPalette.OffWhite, 0.28f);
-                v.Lock.enabled = !owned;
-                v.Lock.Tone = HudPalette.WithAlpha(HudPalette.OffWhite, 0.55f);
+                v.Icon.Tone = selected ? HudPalette.OffWhite : HudPalette.WithAlpha(HudPalette.OffWhite, 0.75f);
                 v.Key.text = (i + 1).ToString();
                 v.Key.color = selected ? HudPalette.SafetyOrange : HudPalette.Neutral;
                 v.Name.text = V2Text.ToolName(tool);
-                v.Name.color = selected ? HudPalette.OffWhite : owned ? HudPalette.Neutral : HudPalette.WithAlpha(HudPalette.OffWhite, 0.3f);
+                v.Name.color = selected ? HudPalette.OffWhite : HudPalette.Neutral;
                 // HUD-02 A: ring and seconds only in the selected slot and only for tools that recharge (not the gloves' short click gate)
                 float cd = selected && tool != V2Tool.Hands ? _root.CooldownLeft(tool) : 0f;
                 bool recharging = cd > 0.01f;
@@ -725,7 +762,7 @@ namespace SpaceCleaner.Gameplay.V2
                 }
             }
 
-            // one status line: the hold of the tool in hand (gravity collector, Graviton) or the load of one shot
+            // one status line: the Graviton's hold, or how much the tool in hand takes at once
             string status = null;
             float gauge = -1f;
             var held = _root.SelectedTool;
@@ -733,8 +770,7 @@ namespace SpaceCleaner.Gameplay.V2
             switch (held)
             {
                 case V2Tool.Gravity:
-                    status = V2Text.ToolFullName(held) + ": " + V2Text.Pieces(_root.GravityCount, _root.GravityCapacity);
-                    gauge = (float)_root.GravityCount / Mathf.Max(1, _root.GravityCapacity);
+                    status = V2Text.ToolFullName(held) + V2Text.PulledAtOnce(_root.GravityMaxPulled);
                     break;
                 case V2Tool.Graviton:
                     status = V2Text.ToolFullName(held) + ": " + V2Text.Pieces(_root.GravitonCount, _root.GravitonCapacity);
@@ -801,7 +837,7 @@ namespace SpaceCleaner.Gameplay.V2
                     string p = tool == V2Tool.Hands ? V2Text.HandPrompt : tool == V2Tool.Net || tool == V2Tool.Phase ? V2Text.NetPrompt
                         : tool == V2Tool.Relay ? V2Text.RelayPrompt : V2Text.GravityPrompt;
                     SplitPrompt(p, out key, out action);
-                    bool intoBackpack = tool == V2Tool.Hands || tool == V2Tool.Net || tool == V2Tool.Phase;
+                    bool intoBackpack = tool != V2Tool.Graviton && tool != V2Tool.Relay;
                     if (intoBackpack && _root.PickupRoom <= 0)
                     {
                         key = action = null;

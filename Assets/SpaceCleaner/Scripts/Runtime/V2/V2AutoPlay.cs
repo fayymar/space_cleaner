@@ -341,9 +341,8 @@ namespace SpaceCleaner.Gameplay.V2
                 return true;
             }
 
-            bool gravity = _root.Owns(V2Tool.Gravity) && _root.GravityCount < _root.GravityCapacity;
             bool graviton = _root.Owns(V2Tool.Graviton) && _root.GravitonCount < _root.GravitonCapacity;
-            return Room <= 0 && !gravity && !graviton;
+            return Room <= 0 && !graviton;
         }
 
         private V2Tool ChooseTool(out V2SizeClass min, out V2SizeClass max)
@@ -361,7 +360,7 @@ namespace SpaceCleaner.Gameplay.V2
                 return V2Tool.Graviton;
             }
 
-            if (_root.Owns(V2Tool.Gravity) && _root.GravityCount < _root.GravityCapacity)
+            if (_root.Owns(V2Tool.Gravity) && Room >= 1)
             {
                 max = _root.MaxSizeOf(V2Tool.Gravity);
                 return V2Tool.Gravity;
@@ -703,7 +702,7 @@ namespace SpaceCleaner.Gameplay.V2
             }
 
             // stand 1.8 m from the terminal towards the middle of the hall (whatever way the model faces)
-            var hallMid = new Vector3(0f, _terminal.position.y, 8f);
+            var hallMid = new Vector3(0f, _terminal.position.y, V2WorldBuilder.HallMidZ);
             var toMid = hallMid - _terminal.position;
             toMid.y = 0f;
             var stand = _terminal.position + (toMid.sqrMagnitude > 0.01f ? toMid.normalized : Vector3.forward) * 1.8f;

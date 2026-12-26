@@ -43,10 +43,10 @@ namespace SpaceCleaner.Core.V2
         public static V2TieredPrices V24() => new V2TieredPrices
         {
             Name = "v24",
-            TierBase = new double[] { 1200, 1500, 2700, 12000, 34000, 80000 },
+            TierBase = new double[] { 1200, 1500, 3000, 20000, 56000, 132000 },
             Growth = new[] { 2.3, 1.65, 2.5, 1.86, 1.8 },
             AutomationFactor = 0.9,
-            FirstCollectorPrice = 6000,
+            FirstCollectorPrice = 6600,
         };
 
         /// <summary>Comparison variant: everything after the first purchases a quarter cheaper.</summary>
@@ -54,8 +54,8 @@ namespace SpaceCleaner.Core.V2
         {
             var p = V24();
             p.Name = "v24_soft";
-            p.TierBase = new double[] { 1200, 1500, 2000, 9000, 25000, 60000 };
-            p.FirstCollectorPrice = 4500;
+            p.TierBase = new double[] { 1200, 1500, 2700, 15000, 42000, 100000 };
+            p.FirstCollectorPrice = 5000;
             return p;
         }
 
@@ -64,8 +64,8 @@ namespace SpaceCleaner.Core.V2
         {
             var p = V24();
             p.Name = "v24_hard";
-            p.TierBase = new double[] { 1200, 1500, 3400, 16000, 45000, 107000 };
-            p.FirstCollectorPrice = 8000;
+            p.TierBase = new double[] { 1200, 1500, 3800, 26000, 74000, 174000 };
+            p.FirstCollectorPrice = 8800;
             return p;
         }
 

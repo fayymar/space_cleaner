@@ -98,7 +98,7 @@ namespace SpaceCleaner.Tests.PlayMode
         public IEnumerator LineOfSight_IsBlockedByTheHullAndTheHall_AndClearFromTheAirlock()
         {
             yield return Build();
-            var hallCentre = V2Space.FieldOrigin + new Vector3(0f, -1f, 0f);
+            var hallCentre = V2Space.ShipPosition + new Vector3(0f, 2f, V2WorldBuilder.HallMidZ);
             var outside = V2Space.FieldOrigin + new Vector3(0f, 0f, 40f); // aft, beyond the hull
             Assert.IsFalse(_root.LineOfSight(hallCentre, outside), "no tool reaches through the ship");
             Assert.IsFalse(_root.LineOfSight(outside, hallCentre), "nor from outside into it");
@@ -135,12 +135,12 @@ namespace SpaceCleaner.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator RoboHand_RestingPose_IsRelaxed_WristsNotRolledEdgeUp()
+        public IEnumerator Gloves_RestingPose_ShowsTheBackOfTheHand_FingersNotHooked()
         {
             yield return Build();
-            // V2.3 owner decision: half-pronated forearms (~40-55 deg), not the 72-78 deg "thumb up" roll of V2.2
-            Assert.That(Mathf.Abs(ToolViewModel.RightIdleEuler.z), Is.InRange(30f, 60f));
-            Assert.That(Mathf.Abs(ToolViewModel.LeftIdleEuler.z), Is.InRange(30f, 60f));
+            // V2.4.3 owner feedback: the V1 suit gloves are seen from the back (~65-80 deg), not from the thumb side
+            Assert.That(Mathf.Abs(ToolViewModel.RightIdleEuler.z), Is.InRange(62f, 82f));
+            Assert.That(Mathf.Abs(ToolViewModel.LeftIdleEuler.z), Is.InRange(62f, 82f));
             Assert.That(ToolViewModel.IdleExtraCurl, Is.LessThanOrEqualTo(5f), "fingers rest, they do not hook");
             Place(V2Space.FieldOrigin + new Vector3(0f, 0f, -29f), V2Space.FieldOrigin + new Vector3(0f, 40f, -29f));
             var vm = Object.FindAnyObjectByType<ToolViewModel>();
@@ -221,7 +221,7 @@ namespace SpaceCleaner.Tests.PlayMode
             }
 
             Assert.Greater(culling.InteriorRendererCount, 0, "the hall is drawn only from inside");
-            Place(V2WorldBuilder.SpawnLocal + new Vector3(0f, 0.6f, 0f), V2WorldBuilder.SpawnLocal + new Vector3(0f, 0.6f, 5f));
+            Place(V2WorldBuilder.SpawnLocal + new Vector3(0f, 0.6f, 0f), V2WorldBuilder.SpawnLocal + new Vector3(0f, 0.6f, 3f));
             yield return null;
             yield return null;
             Assert.IsTrue(culling.CameraInside);

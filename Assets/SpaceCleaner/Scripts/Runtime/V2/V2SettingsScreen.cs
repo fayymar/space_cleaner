@@ -23,7 +23,7 @@ namespace SpaceCleaner.Gameplay.V2
         }
 
         /// <summary>V1 commands without a function in V2: not offered for rebinding.</summary>
-        private static readonly HashSet<string> Unused = new HashSet<string>(StringComparer.Ordinal) { "deploy", "pda", "mail", "track" };
+        private static readonly HashSet<string> Unused = new HashSet<string>(StringComparer.Ordinal) { "deploy", "mail", "track" };
 
         private readonly V2Root _root;
         private GUIStyle _label, _small, _title, _button, _tab, _center, _box;
@@ -265,7 +265,7 @@ namespace SpaceCleaner.Gameplay.V2
             }
         }
 
-        private static string CommandName(string id) => id == "inventory" ? V2Text.StatsTitle : UiText.RebindCommand(id);
+        private static string CommandName(string id) => id == "inventory" ? V2Text.PdaSecondKey : UiText.RebindCommand(id);
 
         private void OnRebindDone(RebindResult result, InputBindings.Entry owner)
         {

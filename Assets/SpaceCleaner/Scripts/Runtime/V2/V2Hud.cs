@@ -5,7 +5,7 @@ using UnityEngine;
 namespace SpaceCleaner.Gameplay.V2
 {
     /// <summary>
-    /// V2 scanner and the modal screens (title, pause, ship shop terminal, extended statistics on Tab, the result screen), drawn
+    /// V2 scanner and the modal screens (title, pause, ship shop terminal, the wrist PDA on Tab or Q, the result screen), drawn
     /// with the existing hologram theme (UiTheme) at a 1920x1080 reference scale. V2.2: the in-game HUD is the approved V1 HUD
     /// (<see cref="V2HudCanvas"/>); this class only draws modals and the scanner's world markers. Every purchase goes through
     /// V2Root.TryBuy (Core rules).
@@ -250,7 +250,11 @@ namespace SpaceCleaner.Gameplay.V2
 
             if (_root.StatsOpen)
             {
-                DrawStats(w);
+                DrawPda(w);
+            }
+            else
+            {
+                _pdaOpenedAt = -1f;
             }
 
             if (_root.Paused)
@@ -354,37 +358,6 @@ namespace SpaceCleaner.Gameplay.V2
             GUI.color = color;
             GUI.Label(new Rect(x - 120, y - 14, 240, 48), showDistance ? label + "\n" + dist.ToString("0") + (UiText.En ? " m" : " м") : label, _center);
             GUI.color = old;
-        }
-
-        // ------------------------------------------------------------------ extended statistics (Tab)
-
-        private void DrawStats(float w)
-        {
-            var g = _root.Game;
-            var r = new Rect(w * 0.5f - 480, 90, 960, 880);
-            GUI.Box(r, GUIContent.none, _box);
-            GUI.Label(new Rect(r.x, r.y + 18, r.width, 56), V2Text.StatsTitle, _title);
-            float y = r.y + 96;
-            Line(r, ref y, V2Text.PlayTime, V2Text.Duration(g.PlaySeconds));
-            Line(r, ref y, V2Text.ProgressLabel, V2Text.Progress(g.Ledger.BurnedOriginals, g.Ledger.OriginalCount));
-            Line(r, ref y, V2Text.CreditsLabel + V2Text.PerMinute, V2Text.N((long)g.Meter.CreditsPerMinute(g.PlaySeconds)));
-            Line(r, ref y, V2Text.IdsPerMinute, V2Text.N((long)g.Meter.IdsPerMinute(g.PlaySeconds)));
-            int all = Mathf.Max(1, g.ManualOriginalsBurned + g.AutomatedOriginalsBurned);
-            Line(r, ref y, V2Text.ManualShare, (g.ManualOriginalsBurned * 100 / all) + " % / " + (g.AutomatedOriginalsBurned * 100 / all) + " %");
-            int h = Mathf.Min(V2Game.HourBuckets - 1, (int)(g.PlaySeconds / 3600));
-            int hourAll = Mathf.Max(1, g.ManualByHour[h] + g.AutomatedByHour[h]);
-            Line(r, ref y, V2Text.Automation + " (" + (h + 1) + (UiText.En ? " h" : " ч") + ")", (g.AutomatedByHour[h] * 100 / hourAll) + " %");
-            Line(r, ref y, V2Text.Drones, _root.Fleet.CollectorCount.ToString());
-            Line(r, ref y, V2Text.FurnaceYield, "×" + (g.FurnaceStats.CreditYieldBp / 10000.0).ToString("0.00") + " / ×" + (g.FurnaceStats.FuelYieldBp / 10000.0).ToString("0.00"));
-            Line(r, ref y, V2Text.FuelLabel, V2Text.Fuel(g.Tank.ContentMilli) + " / " + V2Text.Fuel(g.Tank.CapacityMilli));
-            Line(r, ref y, V2Text.Earned, V2Text.Credits(g.Wallet.TotalEarnedCents));
-            Line(r, ref y, V2Text.Spent, V2Text.Credits(g.Wallet.TotalSpentCents));
-            Line(r, ref y, V2Text.RareIncome, V2Text.Credits(g.RareBonusPaidCents));
-            Line(r, ref y, V2Text.OverflowIncome, V2Text.Credits(g.OverflowCreditsCents));
-            if (GUI.Button(new Rect(r.xMax - 300, r.yMax - 84, 260, 60), V2Text.Close, _button))
-            {
-                _root.SetStatsOpen(false);
-            }
         }
 
         // ------------------------------------------------------------------ menus

@@ -426,11 +426,18 @@ namespace SpaceCleaner.Gameplay
         // ------------------------------------------------------------------ mother ship
 
         /// <param name="withLegacyShop">V2 installs its own shop terminal on the same console, so the legacy one is left out.</param>
-        internal static MotherShip BuildMotherShip(Transform rootT, PrototypeAssets assets, bool withLegacyShop = true)
+        /// <param name="compact">V2.4.3: the small hall that fits the approved hull (<see cref="ShipLayout"/>).</param>
+        internal static MotherShip BuildMotherShip(Transform rootT, PrototypeAssets assets, bool withLegacyShop = true, bool compact = false)
         {
             var shipGo = Child("MotherShip", rootT);
             var s = shipGo.transform;
             s.position = ShipPosition;
+            var layout = shipGo.AddComponent<ShipLayout>();
+            if (compact)
+            {
+                layout.SetCompact();
+            }
+
             float t = Wall;
 
             // Airlock corridor: |x| < 1.5, y in [0, 3], z in [-8, 0]. Its outer end is open; the capsule docks there.
@@ -447,8 +454,8 @@ namespace SpaceCleaner.Gameplay
             corridorVolume.AddComponent<OxygenZone>().Setup(new Vector3(0f, ch * 0.5f, cz), new Vector3(cw * 2f, ch, cl), UiText.ShipZoneLabel);
             corridorVolume.AddComponent<GravityZone>().SetBox(new Vector3(0f, ch * 0.5f, cz), new Vector3(cw * 2f, ch, cl));
 
-            // Hall: |x| < 8, y in [0, 6], z in [0, 16].
-            float hw = HallHalfWidth, hh = HallHeight, hl = HallLength, hz = hl * 0.5f;
+            // Hall: |x| < 8, y in [0, 6], z in [0, 16] (the compact one: 3.5, 5, 9).
+            float hw = layout.HalfWidth, hh = layout.Height, hl = layout.Length, hz = hl * 0.5f;
             var hall = Child("Hall", s).transform;
             Box("Floor", hall, assets.ShipFloor, new Vector3(0f, -t * 0.5f, hz), new Vector3(hw * 2f + t * 2f, t, hl + t * 2f));
             Box("Ceiling", hall, assets.ShipHull, new Vector3(0f, hh + t * 0.5f, hz), new Vector3(hw * 2f + t * 2f, t, hl + t * 2f));
@@ -459,7 +466,7 @@ namespace SpaceCleaner.Gameplay
             // Back wall faces the debris field and Earth: the corridor opening in the middle and two big windows.
             float bz = -t * 0.5f;
             const float winInner = 2.5f, winOuter = 7f, winBottom = 1.2f, winTop = 4.5f;
-            for (int side = -1; side <= 1; side += 2)
+            for (int side = -1; side <= 1 && !compact; side += 2)
             {
                 string n = side < 0 ? "Left" : "Right";
                 Box("BackEdge" + n, hall, assets.ShipHull, new Vector3(side * (winOuter + hw) * 0.5f, hh * 0.5f, bz), new Vector3(hw - winOuter, hh, t));
@@ -470,20 +477,30 @@ namespace SpaceCleaner.Gameplay
                 Decor("WindowSill" + n, hall, assets.Beacon, new Vector3(side * (winInner + winOuter) * 0.5f, winBottom + 0.03f, bz + 0.12f), new Vector3(winOuter - winInner, 0.05f, 0.05f));
             }
 
-            Box("BackAboveCorridor", hall, assets.ShipHull, new Vector3(0f, (ch + hh) * 0.5f, bz), new Vector3(cw * 2f, hh - ch, t));
+            if (compact)
+            {
+                CompactBackWall(hall, assets, hw, hh, bz);
+            }
+            else
+            {
+                Box("BackAboveCorridor", hall, assets.ShipHull, new Vector3(0f, (ch + hh) * 0.5f, bz), new Vector3(cw * 2f, hh - ch, t));
+            }
 
             for (int i = 0; i < 4; i++)
             {
-                float x = i % 2 == 0 ? -4f : 4f;
-                float z = i < 2 ? 4f : 12f;
-                Decor("CeilingPanel" + i, hall, assets.ShipLight, new Vector3(x, hh - 0.02f, z), new Vector3(2.4f, 0.03f, 2.4f));
+                float x = (i % 2 == 0 ? -0.5f : 0.5f) * hw;
+                float z = (i < 2 ? 0.25f : 0.75f) * hl;
+                Decor("CeilingPanel" + i, hall, assets.ShipLight, new Vector3(x, hh - 0.02f, z), new Vector3(0.3f * hw, 0.03f, 0.3f * hw));
                 PointLight("HallLight" + i, hall, new Vector3(x, hh - 0.6f, z), 12f, 1.8f);
             }
 
             // Crates to walk around and jump on.
-            Box("Crate1", hall, assets.HullDark, new Vector3(-6.2f, 0.5f, 13.5f), new Vector3(1.2f, 1f, 1.2f));
-            Box("Crate2", hall, assets.HullDark, new Vector3(-6.2f, 0.35f, 11.9f), new Vector3(1f, 0.7f, 1f));
-            Box("Crate3", hall, assets.HullDark, new Vector3(6f, 0.4f, 3f), new Vector3(1.4f, 0.8f, 1.4f));
+            if (!compact)
+            {
+                Box("Crate1", hall, assets.HullDark, new Vector3(-6.2f, 0.5f, 13.5f), new Vector3(1.2f, 1f, 1.2f));
+                Box("Crate2", hall, assets.HullDark, new Vector3(-6.2f, 0.35f, 11.9f), new Vector3(1f, 0.7f, 1f));
+                Box("Crate3", hall, assets.HullDark, new Vector3(6f, 0.4f, 3f), new Vector3(1.4f, 0.8f, 1.4f));
+            }
 
             // Upgrade shop at the far wall, facing the corridor.
             var shopGo = Box("ShopTerminal", hall, assets.HullDark, new Vector3(0f, 1.1f, hl - 0.35f), new Vector3(2.2f, 2.2f, 0.5f));
@@ -528,6 +545,23 @@ namespace SpaceCleaner.Gameplay
             var ship = shipGo.AddComponent<MotherShip>();
             ship.Setup(dock, hallCenter, shop);
             return ship;
+        }
+
+        /// <summary>The compact hall's airlock wall: solid beside and above the corridor, one window above it.</summary>
+        private static void CompactBackWall(Transform hall, PrototypeAssets assets, float hw, float hh, float bz)
+        {
+            const float cw = CorridorHalfWidth, ch = CorridorHeight, w = ShipLayout.WindowHalfWidth, y0 = ShipLayout.WindowBottom, y1 = ShipLayout.WindowTop;
+            for (int side = -1; side <= 1; side += 2)
+            {
+                string n = side < 0 ? "Left" : "Right";
+                Box("BackPillar" + n, hall, assets.ShipHull, new Vector3(side * (cw + hw) * 0.5f, y0 * 0.5f, bz), new Vector3(hw - cw, y0, Wall));
+                Box("BackEdge" + n, hall, assets.ShipHull, new Vector3(side * (w + hw) * 0.5f, (y0 + hh) * 0.5f, bz), new Vector3(hw - w, hh - y0, Wall));
+            }
+
+            Box("BackAboveCorridor", hall, assets.ShipHull, new Vector3(0f, (ch + y0) * 0.5f, bz), new Vector3(cw * 2f, y0 - ch, Wall));
+            Box("BackAboveWindow", hall, assets.ShipHull, new Vector3(0f, (y1 + hh) * 0.5f, bz), new Vector3(w * 2f, hh - y1, Wall));
+            InvisibleWall("Window", hall, new Vector3(0f, (y0 + y1) * 0.5f, bz), new Vector3(w * 2f, y1 - y0, Wall));
+            Decor("WindowSill", hall, assets.Beacon, new Vector3(0f, y0 + 0.03f, bz + 0.12f), new Vector3(w * 2f, 0.05f, 0.05f));
         }
 
         // ------------------------------------------------------------------ helpers

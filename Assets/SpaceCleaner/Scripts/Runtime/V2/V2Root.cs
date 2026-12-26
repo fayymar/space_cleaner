@@ -87,8 +87,10 @@ namespace SpaceCleaner.Gameplay.V2
         public int BackpackCount => _backpack.Count;
         public int BackpackCapacity => (int)Game.Stats[V2Stat.BackpackCap];
         public int BackpackFree => System.Math.Max(0, BackpackCapacity - _backpack.Count);
+        /// <summary>Load of the collector's own container in a run saved before v2.4.3 (it only gets emptied: the collector fills the backpack now).</summary>
         public int GravityCount => _gravity.Count;
-        public int GravityCapacity => (int)Game.Stats[V2Stat.GravityCapacity];
+        /// <summary>How many objects the gravity collector pulls at the same time.</summary>
+        public int GravityMaxPulled => (int)Game.Stats[V2Stat.GravityMaxPulled];
         public int GravitonCount => _graviton.Count;
         public int GravitonCapacity => (int)Game.Stats[V2Stat.GravitonCapacity];
 
@@ -118,6 +120,7 @@ namespace SpaceCleaner.Gameplay.V2
         public bool TitleOpen { get; private set; }
         public bool Paused { get; private set; }
         public bool ShopOpen { get; private set; }
+        /// <summary>The wrist computer (PDA) is raised and shows the state of the run and the statistics.</summary>
         public bool StatsOpen { get; private set; }
         public bool ResultOpen { get; private set; }
 
@@ -531,10 +534,9 @@ namespace SpaceCleaner.Gameplay.V2
                 return;
             }
 
-            if (frame.InventoryPressed && !ShopOpen && !Paused && !ResultOpen)
+            if ((frame.InventoryPressed || frame.PdaPressed) && !ShopOpen && !Paused && !ResultOpen)
             {
-                StatsOpen = !StatsOpen; // Tab: the extended statistics screen
-                ApplyTimeScale();
+                SetStatsOpen(!StatsOpen); // Tab, or Q as in V1: the PDA on the left wrist
                 return;
             }
 
@@ -549,8 +551,7 @@ namespace SpaceCleaner.Gameplay.V2
             }
             else if (StatsOpen)
             {
-                StatsOpen = false;
-                ApplyTimeScale();
+                SetStatsOpen(false);
             }
             else if (!ResultOpen)
             {
@@ -771,6 +772,11 @@ namespace SpaceCleaner.Gameplay.V2
 
         public void SetStatsOpen(bool open)
         {
+            if (StatsOpen != open)
+            {
+                Play(open ? SfxKind.PdaOpen : SfxKind.PdaClose, 0.6f); // the wrist projector
+            }
+
             StatsOpen = open;
             ApplyTimeScale();
         }

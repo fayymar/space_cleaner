@@ -93,7 +93,7 @@ namespace SpaceCleaner.Tests.Core.V2
             }
 
             var s = V2StatBlock.Start();
-            foreach (var stat in new[] { V2Stat.BackpackCap, V2Stat.GravityCapacity, V2Stat.GravitonCapacity, V2Stat.NetMaxPieces, V2Stat.PhaseMaxPieces,
+            foreach (var stat in new[] { V2Stat.BackpackCap, V2Stat.GravityMaxPulled, V2Stat.GravitonCapacity, V2Stat.NetMaxPieces, V2Stat.PhaseMaxPieces,
                          V2Stat.RelayMaxPieces, V2Stat.ContainerCapacity,
                          V2Stat.CollectorCapacity })
             {

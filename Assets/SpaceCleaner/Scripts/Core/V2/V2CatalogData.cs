@@ -10,7 +10,7 @@ namespace SpaceCleaner.Core.V2
     public static class V2CatalogData
     {
         /// <summary>Bump on every balance change (exported with the tables; the consistency test compares it).</summary>
-        public const string Version = "v2.4.2"; // no transporter drones, stronger collectors, later prices up to keep the 5.5 h run (docs/V24_ECONOMY.md)
+        public const string Version = "v2.4.3"; // gravity collector into the backpack; no transporter drones, stronger collectors, later prices up to keep the 5.5 h run (docs/V24_ECONOMY.md)
 
         private const double S = (double)V2SizeClass.Small;
         private const double M = (double)V2SizeClass.Medium;
@@ -26,9 +26,9 @@ namespace SpaceCleaner.Core.V2
             b[V2Stat.HandCooldownSec] = 0.18;
             b[V2Stat.HandMaxSize] = S;
             b[V2Stat.GravityRadiusM] = 5;
-            b[V2Stat.GravityRatePps] = 1.2;
-            b[V2Stat.GravityCapacity] = 25;
-            b[V2Stat.GravityMaxSize] = S;
+            b[V2Stat.GravityPullMps] = 3.0;
+            b[V2Stat.GravityMaxPulled] = 4;
+            b[V2Stat.GravityMaxSize] = M;
             b[V2Stat.NetRangeM] = 12;
             b[V2Stat.NetSpreadM] = 2.5;
             b[V2Stat.NetMaxPieces] = 6;
@@ -121,13 +121,13 @@ namespace SpaceCleaner.Core.V2
             c.Add(Line("oxygen", "Oxygen tank", "Баллон кислорода", G, 1, V2Stat.OxygenSec, 180, 240, 320));
             c.Add(Line("jetpack", "Jetpack thrust", "Тяга ранца", G, 1, V2Stat.JetpackSpeedK, 1.15, 1.3, 1.45, 1.6));
 
-            // ---- gravity collector (first device): hold, slow continuous collection into its own small container ----
+            // ---- gravity collector (first device, works like the V1 magnet): hold, everything ahead flies into the backpack ----
             c.Add(Unlock("gravity", "Gravity collector", "Гравитационный сборщик", 1, V2Stat.GravityUnlocked, V2Stat.GravityRadiusM, 5, 6, 7, 8, 9));
-            c.Add(Requires(Line("gravity_capacity", "Gravity container", "Контейнер сборщика", V2ShopCategory.Tools, 1, V2Stat.GravityCapacity,
-                35, 48, 64, 85), "gravity"));
-            c.Add(Requires(Line("gravity_rate", "Gravity collection speed", "Скорость сбора", V2ShopCategory.Tools, 1, V2Stat.GravityRatePps,
-                1.5, 1.8, 2.2, 2.6), "gravity"));
-            c.Add(Requires(Line("gravity_power", "Gravity power", "Мощность сборщика", V2ShopCategory.Tools, 2, V2Stat.GravityMaxSize, M), "gravity"));
+            c.Add(Requires(Line("gravity_capacity", "Objects pulled at once", "Объектов одновременно", V2ShopCategory.Tools, 1, V2Stat.GravityMaxPulled,
+                5, 6, 7, 8), "gravity"));
+            c.Add(Requires(Line("gravity_rate", "Gravity pull speed", "Скорость притяжения", V2ShopCategory.Tools, 1, V2Stat.GravityPullMps,
+                3.3, 3.7, 4.1, 4.6), "gravity"));
+            c.Add(Requires(Line("gravity_power", "Gravity power", "Мощность сборщика", V2ShopCategory.Tools, 2, V2Stat.GravityMaxSize, L), "gravity"));
 
             // ---- impulse net: one press, a group around the impact point ----
             c.Add(Unlock("net", "Impulse net", "Импульсная сеть", 2, V2Stat.NetUnlocked, V2Stat.NetRangeM, 12, 15, 19, 24, 30));

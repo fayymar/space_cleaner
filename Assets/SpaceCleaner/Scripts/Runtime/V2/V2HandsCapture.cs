@@ -132,7 +132,7 @@ namespace SpaceCleaner.Gameplay.V2
             if (terminal != null)
             {
                 var tp = terminal.transform.position;
-                var toMid = new Vector3(0f, tp.y, 8f) - tp;
+                var toMid = new Vector3(0f, tp.y, V2WorldBuilder.HallMidZ) - tp;
                 toMid.y = 0f;
                 var eye = tp + (toMid.sqrMagnitude > 0.01f ? toMid.normalized : Vector3.forward) * 1.4f;
                 eye.y = tp.y + 0.45f;

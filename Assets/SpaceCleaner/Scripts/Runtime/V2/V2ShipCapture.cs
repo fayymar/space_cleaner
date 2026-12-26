@@ -74,10 +74,10 @@ namespace SpaceCleaner.Gameplay.V2
             yield return Look("s06_airlock_approach", V2Space.AirlockPosition + new Vector3(3f, 1.2f, -11f), V2Space.AirlockPosition + new Vector3(0f, 0.3f, 2f));
             // 4. interior and the shop
             var spawn = V2WorldBuilder.SpawnLocal;
-            yield return Look("s07_interior_hall", spawn + new Vector3(-5f, 0.6f, -6f), spawn + new Vector3(4f, 0.2f, 6f));
-            yield return Look("s08_interior_corridor", spawn + new Vector3(0f, 0.6f, 4f), new Vector3(0f, 1.6f, -8f));
+            yield return Look("s07_interior_hall", spawn + new Vector3(-2.4f, 0.6f, -4f), spawn + new Vector3(1.5f, 0.2f, 4f));
+            yield return Look("s08_interior_corridor", spawn + new Vector3(0f, 0.6f, 2f), new Vector3(0f, 1.6f, -8f));
             root.SetShopOpen(true);
-            yield return Look("s09_shop", spawn + new Vector3(0f, 0.6f, 3f), spawn + new Vector3(0f, 0.4f, 8f));
+            yield return Look("s09_shop", spawn + new Vector3(0f, 0.6f, 1f), spawn + new Vector3(0f, 0.4f, 5f));
             root.SetShopOpen(false);
             // 5. the furnace idle
             var intake = root.Furnace.IntakePoint;

@@ -74,6 +74,14 @@ namespace SpaceCleaner.Core.V2
             }
         }
 
+        /// <summary>Gravity collector: seconds one object needs to reach the hands from <paramref name="distance"/> metres.</summary>
+        public static double GravityPullSeconds(double distance, V2StatBlock st) => 0.2 + distance / st[V2Stat.GravityPullMps];
+
+        /// <summary>
+        /// Gravity collector: objects per second in a dense field (the pulled objects come from about 0.9 of the radius on average).
+        /// </summary>
+        public static double GravityPiecesPerSecond(V2StatBlock st) => st[V2Stat.GravityMaxPulled] / GravityPullSeconds(st[V2Stat.GravityRadiusM] * 0.9, st);
+
         /// <summary>Seconds of recharge after a use; 0 for the continuous tools.</summary>
         public static double CooldownOf(V2Tool tool, V2StatBlock st)
         {

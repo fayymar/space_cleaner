@@ -34,7 +34,7 @@ namespace SpaceCleaner.Gameplay.V2
             var s = hall.gameObject.AddComponent<V24HallScreens>();
             s._root = root;
             s._culling = ship.GetComponent<ExteriorCulling>();
-            s._station = NewCanvas("StationScreen", hall, new Vector3(0f, 2.6f, PrototypeWorldBuilder.HallLength - 0.235f), Quaternion.identity, new Vector2(1200f, 500f), 0.005f);
+            s._station = NewCanvas("StationScreen", hall, new Vector3(0f, 2.15f, ShipLayout.CompactLength - 0.235f), Quaternion.identity, new Vector2(1200f, 500f), 0.0034f);
             var size = new Vector2(1200f, 500f);
             if (V24HallArt.StationScreen(out var centre, out var metres))
             {
@@ -54,7 +54,7 @@ namespace SpaceCleaner.Gameplay.V2
             s._title = NewText(s._station.transform, "Title", new Vector2(0f, size.y * 0.37f), new Vector2(size.x - 60f, 80f), 54, Warm);
             s._values = NewText(s._station.transform, "Values", new Vector2(0f, 10f), new Vector2(size.x - 60f, 280f), 58, Ink);
             s._hint = NewText(s._station.transform, "Hint", new Vector2(0f, -size.y * 0.39f), new Vector2(size.x - 60f, 90f), 34, new Color(0.5f, 0.68f, 0.8f));
-            s._oxygen = NewCanvas("OxygenGauge", hall, new Vector3(-2f, 2.16f, 0.11f), Quaternion.Euler(0f, 180f, 0f), new Vector2(400f, 120f), 0.002f);
+            s._oxygen = NewCanvas("OxygenGauge", hall, new Vector3(V24HallArt.OxygenX, 2.16f, 0.11f), Quaternion.Euler(0f, 180f, 0f), new Vector2(400f, 120f), 0.002f);
             s._o2 = NewText(s._oxygen.transform, "Value", Vector2.zero, new Vector2(400f, 120f), 76, Ink);
             return s;
         }

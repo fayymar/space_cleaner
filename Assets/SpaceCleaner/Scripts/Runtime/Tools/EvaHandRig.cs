@@ -33,7 +33,7 @@ namespace SpaceCleaner.Gameplay
             new[] { new[] { 30f, 10f, 4f }, new[] { 24f, 54f, 38f }, new[] { 68f, 47f, 34f }, new[] { 66f, 46f, 33f }, new[] { 57f, 40f, 28f } },   // MagnetGrip
             new[] { new[] { 26f, 8f, 4f }, new[] { 31f, 52f, 85f }, new[] { 69f, 48f, 34f }, new[] { 66f, 46f, 33f }, new[] { 57f, 40f, 28f } },    // CutterGrip
             new[] { new[] { 28f, 34f, 34f }, new[] { 86f, 100f, 58f }, new[] { 88f, 102f, 58f }, new[] { 88f, 102f, 58f }, new[] { 88f, 98f, 56f } }, // Fist
-            new[] { new[] { 18f, 8f, 10f }, new[] { 10f, 14f, 8f }, new[] { 14f, 18f, 10f }, new[] { 18f, 22f, 12f }, new[] { 22f, 26f, 14f } },  // Relaxed (V2.3: softer, fingers fan slightly from index to pinky)
+            new[] { new[] { 14f, 8f, 8f }, new[] { 12f, 18f, 10f }, new[] { 15f, 21f, 11f }, new[] { 18f, 24f, 12f }, new[] { 21f, 26f, 13f } },   // Relaxed (V2.4.3: one soft arc, each finger a little more bent than the previous one)
             new[] { new[] { 36f, 6f, 8f }, new[] { -6f, 2f, 2f }, new[] { -4f, 3f, 2f }, new[] { -2f, 4f, 3f }, new[] { 0f, 5f, 3f } },             // Reach
             new[] { new[] { 30f, 4f, 4f }, new[] { 32f, 22f, 45f }, new[] { 12f, 40f, 28f }, new[] { 4f, 38f, 27f }, new[] { 14f, 9f, 30f } },      // Hold
             new[] { new[] { 26f, 30f, 26f }, new[] { 2f, 4f, 2f }, new[] { 84f, 100f, 56f }, new[] { 86f, 100f, 56f }, new[] { 86f, 96f, 54f } },   // Point
@@ -43,7 +43,7 @@ namespace SpaceCleaner.Gameplay
         // Thumb opposition: extra twist of thumb_01 about its own bone axis (degrees, per pose, order = Pose enum),
         // applied before the flex in Apply(). Axis in RIGHT hand-root space; left hand = (x, -y, -z) like the flex axes.
         private static readonly Vector3 ThumbTwistAxisRight = new Vector3(0.358f, -0.518f, -0.777f);
-        private static readonly float[] ThumbTwist = { 0f, 10f, 6f, 26f, 14f, 30f, 34f, 24f, 22f };
+        private static readonly float[] ThumbTwist = { 0f, 10f, 6f, 26f, 12f, 30f, 34f, 24f, 22f };
 
         public Transform Root { get; private set; }
         public Transform Forearm { get; private set; }

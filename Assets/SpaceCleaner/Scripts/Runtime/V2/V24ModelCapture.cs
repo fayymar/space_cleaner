@@ -88,11 +88,11 @@ namespace SpaceCleaner.Gameplay.V2
             // the ship: general views, then every kind of placed scenery from the room's side
             var ship = _root.GetComponentInParent<Transform>().root.GetComponentInChildren<MotherShip>().transform;
             Vector3 At(float x, float y, float z) => ship.TransformPoint(new Vector3(x, y, z));
-            yield return Look("h_hall_from_airlock", At(0f, 1.7f, 0.6f), () => At(0f, 1.9f, 12f));
-            yield return Look("h_hall_from_station", At(0f, 1.7f, 13.4f), () => At(0f, 1.9f, 0f));
-            yield return Look("h_station", At(0f, 1.7f, 10.8f), () => At(0f, 2.1f, 16f));
-            yield return Look("h_left_wall", At(4f, 1.7f, 4.5f), () => At(-8f, 1.9f, 6f));
-            yield return Look("h_right_wall", At(-4f, 1.7f, 12.5f), () => At(8f, 1.9f, 10f));
+            yield return Look("h_hall_from_airlock", At(0f, 1.7f, 0.6f), () => At(0f, 1.9f, 8f));
+            yield return Look("h_hall_from_station", At(0f, 1.7f, 7.2f), () => At(0f, 1.9f, 0f));
+            yield return Look("h_station", At(0f, 1.7f, 5.2f), () => At(0f, 1.7f, 9f));
+            yield return Look("h_left_wall", At(2.4f, 1.7f, 2f), () => At(-3.5f, 1.9f, 4.5f));
+            yield return Look("h_right_wall", At(-2.4f, 1.7f, 7f), () => At(3.5f, 1.9f, 4.5f));
             foreach (string role in V24Props.SceneryRoles)
             {
                 var f = ArtLibrary.Active.Find(role);
@@ -104,10 +104,10 @@ namespace SpaceCleaner.Gameplay.V2
                 }
 
                 var p = ship.InverseTransformPoint(placed.position);
-                bool inside = p.z > 0f && Mathf.Abs(p.x) < 9.5f;
-                var middle = new Vector3(0f, 1.7f, Mathf.Clamp(p.z, 2f, 12.5f));
+                bool inside = p.z > 0f && Mathf.Abs(p.x) < 5f;
+                var middle = new Vector3(0f, 1.7f, Mathf.Clamp(p.z, 1.5f, 7f));
                 var eye = inside ? Vector3.MoveTowards(p, middle, 2.6f) : p + new Vector3(-1.5f, 0.6f, -6f);
-                if (p.z > 5f && !inside)
+                if (p.z > 0f && !inside)
                 {
                     eye = p + new Vector3(4f, 1.5f, 6f); // the rotor at the recycler's far end
                 }

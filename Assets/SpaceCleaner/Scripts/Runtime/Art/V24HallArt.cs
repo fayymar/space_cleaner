@@ -9,7 +9,7 @@ namespace SpaceCleaner.Gameplay
     /// the airlock, technical pipes along both sides, the oxygen station at the entrance, muted cold light at the airlock and warm
     /// light at the station. Surfaces use the four approved materials (<see cref="Surfaces"/>); the approved models come from the art
     /// library (<see cref="V24Props"/>), each with the earlier procedural shape as its fallback (docs/V24_ASSET_REGISTRY.md).
-    /// The play volume, its colliders, the windows and the way to the airlock stay as they were. Without the materials (they are
+    /// V2.4.3: laid out for the compact hall (<see cref="ShipLayout"/>), whose colliders come from the world builder. Without the materials (they are
     /// built in the Editor) nothing is changed and the earlier interior stays.
     /// </summary>
     public static class V24HallArt
@@ -17,26 +17,37 @@ namespace SpaceCleaner.Gameplay
         public const string RootName = "V24Hall";
         private const string CorridorName = "AirlockCorridor";
 
-        /// <summary>Visible ceiling: above the window tops (4.5 m); the play volume stays 6 m high.</summary>
+        /// <summary>Visible ceiling: above the window's top (4.45 m); the play volume is 5 m high.</summary>
         public const float Ceiling = 4.7f;
 
         public static readonly string[] Surfaces = { "Floor", "Wall", "Ceiling", "Grille" };
 
         private const float Gap = 0.012f; // in front of the prototype boxes that keep the colliders
-        private const float ScreenHalfWidth = 3f, ScreenBottom = 1.35f, ScreenTop = 3.85f;
-        private static readonly float[] RibZ = { 0.25f, 4f, 8f, 12f, 15.75f };
+        private const float HallHalfWidth = ShipLayout.CompactHalfWidth, HallLength = ShipLayout.CompactLength;
+        private const float ScreenHalfWidth = 2.1f, ScreenBottom = 1.25f, ScreenTop = 3.05f;
+        private const float ModuleZ0 = 2.5f, ModuleZ1 = 6.5f; // the middle bay of the long walls; the bays before and after it are plain
+        private static readonly float[] RibZ = { 0.25f, ModuleZ0, ModuleZ1, HallLength - 0.25f };
 
-        // INTERIOR-01 B stands in every second bay of the long walls, its back sunk behind the wall so that only 0.35 m stands out at
+        /// <summary>The oxygen station's place on the airlock wall (ship x).</summary>
+        public const float OxygenX = -2.45f;
+
+        // INTERIOR-01 B stands in the middle bay of the long walls, its back sunk behind the wall so that only 0.35 m stands out at
         // the floor; STATION-01 A is sunk into the station wall the same way. The room's colliders stay where they were.
-        private const float ModuleSink = 1.2f, StationHalfWidth = 3.32f, StationSink = 1.15f, StationZ = 15.9f, StationHeight = 4.18f;
+        private const float ModuleSink = 1.2f;
+
+        // V2.4.3 (owner: "the desk is at head height"): the console model is 4.18 m high with its desk at 1.8 m; at this scale and
+        // set a little into the floor the desk is at about 1.05 m and the middle of the screen at eye level.
+        private const float StationScale = 0.64f, StationFloor = -0.12f;
+        private const float StationHalfWidth = 3.32f * StationScale, StationSink = 1.15f * StationScale, StationZ = HallLength - 0.1f * StationScale;
+        private const float StationHeight = 4.18f * StationScale + StationFloor, StationMiddle = 4.18f * 0.5f * StationScale + StationFloor;
         private static bool WallModules => V24Props.Has(V24Props.CorridorWall);
         private static bool StationModel => V24Props.Has(V24Props.WallConsole);
 
         /// <summary>The middle screen of the console model, in ship space: centre, tilt and size in metres (V24HallScreens).</summary>
         public static bool StationScreen(out Vector3 centre, out Vector2 size)
         {
-            centre = new Vector3(0f, StationHeight * 0.5f + 1.025f, StationZ + 0.53f);
-            size = new Vector2(2.14f, 1.46f);
+            centre = new Vector3(0f, StationMiddle + 1.025f * StationScale, StationZ + 0.53f * StationScale);
+            size = new Vector2(2.14f, 1.46f) * StationScale;
             return StationModel;
         }
 
@@ -149,7 +160,7 @@ namespace SpaceCleaner.Gameplay
 
         private static void BuildSurfaces(Transform root)
         {
-            float hw = PrototypeWorldBuilder.HallHalfWidth, hl = PrototypeWorldBuilder.HallLength;
+            const float hw = HallHalfWidth, hl = HallLength;
             float cw = PrototypeWorldBuilder.CorridorHalfWidth, ch = PrototypeWorldBuilder.CorridorHeight, cl = PrototypeWorldBuilder.CorridorLength;
             Vector3 x = Vector3.right, y = Vector3.up, z = Vector3.forward;
 
@@ -160,19 +171,20 @@ namespace SpaceCleaner.Gameplay
                 floor.Quad(new Vector3(-StationHalfWidth, Gap, hl), x, StationHalfWidth * 2f, z, StationSink + 0.1f); // under the console
             }
 
-            for (int bay = 1; WallModules && bay < 4; bay += 2)
+            if (WallModules)
             {
-                floor.Quad(new Vector3(-hw - ModuleSink - 0.05f, Gap, bay * 4f), x, ModuleSink + 0.05f, z, 4f);
-                floor.Quad(new Vector3(hw, Gap, bay * 4f), x, ModuleSink + 0.05f, z, 4f);
+                floor.Quad(new Vector3(-hw - ModuleSink - 0.05f, Gap, ModuleZ0), x, ModuleSink + 0.05f, z, ModuleZ1 - ModuleZ0);
+                floor.Quad(new Vector3(hw, Gap, ModuleZ0), x, ModuleSink + 0.05f, z, ModuleZ1 - ModuleZ0);
             }
 
             floor.Build("Floor", root, Load("Floor"));
 
             var wall = new SurfaceMesh(2f);
-            for (int bay = 0; bay < 4; bay++)
+            var bays = new[] { 0f, ModuleZ0, ModuleZ1, hl };
+            for (int bay = 0; bay < 3; bay++)
             {
-                float z0 = bay * 4f, z1 = z0 + 4f;
-                if (WallModules && bay % 2 == 1)
+                float z0 = bays[bay], z1 = bays[bay + 1];
+                if (WallModules && bay == 1)
                 {
                     // the recess behind a module: two cheeks and a lid
                     float lo = hw - 0.3f, deep = ModuleSink + 0.3f + 0.05f;
@@ -187,8 +199,8 @@ namespace SpaceCleaner.Gameplay
                     continue;
                 }
 
-                wall.Quad(new Vector3(-hw + Gap, 0f, z0), z, 4f, y, Ceiling);
-                wall.Quad(new Vector3(hw - Gap, 0f, z1), -z, 4f, y, Ceiling);
+                wall.Quad(new Vector3(-hw + Gap, 0f, z0), z, z1 - z0, y, Ceiling);
+                wall.Quad(new Vector3(hw - Gap, 0f, z1), -z, z1 - z0, y, Ceiling);
             }
 
             if (StationModel)
@@ -207,13 +219,13 @@ namespace SpaceCleaner.Gameplay
                 wall.Quad(new Vector3(-hw, 0f, hl - Gap), x, hw * 2f, y, Ceiling);
             }
 
-            // the airlock wall around the corridor opening and the two windows (2.5..7 m, 1.2..4.5 m)
+            // the airlock wall around the corridor opening and the window above it
+            const float winX = ShipLayout.WindowHalfWidth, win0 = ShipLayout.WindowBottom, win1 = ShipLayout.WindowTop;
             for (int side = -1; side <= 1; side += 2)
             {
-                Back(wall, side, cw, 2.5f, 0f, Ceiling);
-                Back(wall, side, 2.5f, 7f, 0f, 1.2f);
-                Back(wall, side, 2.5f, 7f, 4.5f, Ceiling);
-                Back(wall, side, 7f, hw, 0f, Ceiling);
+                Back(wall, side, cw, hw, 0f, win0);
+                Back(wall, side, winX, hw, win0, Ceiling);
+                Back(wall, side, 0f, winX, win1, Ceiling);
                 foreach (float rz in RibZ)
                 {
                     float a = side * (hw - 0.3f), b = side * hw;
@@ -221,11 +233,11 @@ namespace SpaceCleaner.Gameplay
                 }
             }
 
-            wall.Quad(new Vector3(cw, ch, Gap), -x, cw * 2f, y, Ceiling - ch);
+            wall.Quad(new Vector3(cw, ch, Gap), -x, cw * 2f, y, win0 - ch);
             wall.Build("Walls", root, Load("Wall"));
 
             // main panels with two rows of vent grilles; opaque, because the grille set has no opacity map
-            const float g0 = 2.2f, g1 = 3.8f;
+            const float g0 = 1.5f, g1 = 2.5f;
             var ceiling = new SurfaceMesh(2f);
             Overhead(ceiling, -g0, g0, 0f, hl, Ceiling);
             Overhead(ceiling, -hw, -g1, 0f, hl, Ceiling);
@@ -267,7 +279,7 @@ namespace SpaceCleaner.Gameplay
         private static void BuildSides(Transform root, PrototypeAssets assets)
         {
             var g = PrototypeWorldBuilder.Child("Sides", root).transform;
-            float hw = PrototypeWorldBuilder.HallHalfWidth;
+            const float hw = HallHalfWidth, far = HallLength - 0.3f;
             for (int side = -1; side <= 1; side += 2)
             {
                 float wx = side * hw;
@@ -278,63 +290,53 @@ namespace SpaceCleaner.Gameplay
                 }
                 else
                 {
-                    Pipe(g, assets.ShipHull, new Vector3(wx - side * 0.42f, 3.7f, 0.3f), new Vector3(wx - side * 0.42f, 3.7f, 15.7f), 0.14f);
-                    Pipe(g, assets.HullDark, new Vector3(wx - side * 0.42f, 3.32f, 0.3f), new Vector3(wx - side * 0.42f, 3.32f, 15.7f), 0.09f);
-                    Pipe(g, assets.HullDark, new Vector3(wx - side * 0.36f, 3.08f, 0.3f), new Vector3(wx - side * 0.36f, 3.08f, 15.7f), 0.05f);
-                    foreach (float z in new[] { 3.2f, 11.2f })
+                    Pipe(g, assets.ShipHull, new Vector3(wx - side * 0.42f, 3.7f, 0.3f), new Vector3(wx - side * 0.42f, 3.7f, far), 0.14f);
+                    Pipe(g, assets.HullDark, new Vector3(wx - side * 0.42f, 3.32f, 0.3f), new Vector3(wx - side * 0.42f, 3.32f, far), 0.09f);
+                    Pipe(g, assets.HullDark, new Vector3(wx - side * 0.36f, 3.08f, 0.3f), new Vector3(wx - side * 0.36f, 3.08f, far), 0.05f);
+                    foreach (float z in new[] { 2.1f, 6.95f })
                     {
                         Pipe(g, assets.ShipHull, new Vector3(wx - side * 0.42f, 1f, z), new Vector3(wx - side * 0.42f, 3.7f, z), 0.1f);
                     }
                     }
 
-                    foreach (float z in new[] { 2.2f, 10.2f })
-                    {
-                        // solid: the player cannot walk through it
-                        PrototypeWorldBuilder.Box("Cabinet", g, assets.HullDark, new Vector3(wx - side * 0.35f, 0.5f, z), new Vector3(0.7f, 1f, 2.6f));
-                        PrototypeWorldBuilder.Decor("CabinetLamp", g, assets.TerminalScreen, new Vector3(wx - side * 0.71f, 0.82f, z), new Vector3(0.02f, 0.05f, 1.6f));
-                }
 
                 if (V24Props.Has(V24Props.CagedLight))
                 {
-                    foreach (float z in new[] { 2f, 6f, 10f, 14f }) // LIGHT-01 A; the light itself still comes from the hall's lamps
+                    foreach (float z in new[] { 1.4f, 4.5f, 7.6f }) // LIGHT-01 A; the light itself still comes from the hall's lamps
                     {
-                        V24Props.Place(g, V24Props.CagedLight, 0, new Vector3(side * 1.95f, Ceiling, z), Quaternion.identity);
+                        V24Props.Place(g, V24Props.CagedLight, 0, new Vector3(side * 1.1f, Ceiling, z), Quaternion.identity);
                     }
                 }
                 else
                 {
-                    PrototypeWorldBuilder.Decor("LightStrip", g, assets.ShipLight, new Vector3(side * 1.95f, Ceiling - 0.03f, 8f), new Vector3(0.12f, 0.04f, 14.5f));
+                    PrototypeWorldBuilder.Decor("LightStrip", g, assets.ShipLight, new Vector3(side * 1.1f, Ceiling - 0.03f, HallLength * 0.5f), new Vector3(0.12f, 0.04f, HallLength - 1.5f));
                 }
 
-                V24Props.Place(g, V24Props.SecurityLight, 0, new Vector3(side * 2f, 3.75f, Gap), Quaternion.Euler(0f, 180f, 0f)); // LIGHT-01 C beside the airlock
-                V24Props.Place(g, V24Props.SecurityLight, 0, new Vector3(side * 6.3f, 3.3f, PrototypeWorldBuilder.HallLength - Gap), Quaternion.identity);
+                V24Props.Place(g, V24Props.SecurityLight, 0, new Vector3(side * 2.45f, 2.9f, Gap), Quaternion.Euler(0f, 180f, 0f)); // LIGHT-01 C beside the airlock
+                V24Props.Place(g, V24Props.SecurityLight, 0, new Vector3(side * 2.75f, 3.1f, HallLength - Gap), Quaternion.identity);
             }
         }
 
-        /// <summary>INTERIOR-01 B in bays 2 and 4, INT-04 A pipes and INT-04 B cables on the plain bays 1 and 3 (mirrored).</summary>
+        /// <summary>INTERIOR-01 B in the middle bay, INT-04 A pipes and INT-04 B cables on the plain bays beside it (mirrored).</summary>
         private static void ModelSide(Transform g, int side, float wx)
         {
             var facing = Quaternion.LookRotation(new Vector3(-side, 0f, 0f));
             var toWall = Quaternion.LookRotation(new Vector3(side, 0f, 0f));
-            foreach (float z in new[] { 6f, 13.9f })
+            V24Props.Place(g, V24Props.CorridorWall, 0, new Vector3(wx + side * ModuleSink, 0f, (ModuleZ0 + ModuleZ1) * 0.5f), facing);
+            for (int bay = 0; bay < 2; bay++)
             {
-                V24Props.Place(g, V24Props.CorridorWall, 0, new Vector3(wx + side * ModuleSink, 0f, z), facing);
-            }
-
-            foreach (float z0 in new[] { 0.3f, 8f })
-            {
-                float z1 = z0 < 1f ? 4f : 12f, x = wx - side * 0.42f;
+                float z0 = bay == 0 ? 0.3f : ModuleZ1 + 0.1f, z1 = bay == 0 ? ModuleZ0 : HallLength - 0.3f, x = wx - side * 0.42f;
                 PipeRun(g, new Vector3(x, 3.95f, z0), new Vector3(x, 3.95f, z1), 1.35f);
                 PipeRun(g, new Vector3(x + side * 0.05f, 3.55f, z0), new Vector3(x + side * 0.05f, 3.55f, z1), 0.9f);
-                float zv = z0 + (z0 < 1f ? 2.9f : 3.2f);
+                float zv = bay == 0 ? 2.1f : 6.95f; // the vertical pipe stands beside the module
                 PipeRun(g, new Vector3(x, 0f, zv), new Vector3(x, 1.3f, zv), 0.95f);
                 V24Props.Place(g, V24Props.Pipes, 2, new Vector3(x, 1.48f, zv), Quaternion.LookRotation(new Vector3(side, 0f, 0f)), Vector3.one * 0.95f);
                 PipeRun(g, new Vector3(x, 1.66f, zv), new Vector3(x, 3.95f, zv), 0.95f);
-                float xw = wx - side * (Gap + 0.05f), zc = z0 + 1.1f;
+                float xw = wx - side * (Gap + 0.05f), zc = bay == 0 ? 0.75f : 7.55f;
                 V24Props.Place(g, V24Props.Cables, 1, new Vector3(xw, 1.55f, zc), toWall);
                 V24Props.Place(g, V24Props.Cables, 0, new Vector3(xw, 2.75f, zc), toWall);
-                V24Props.Place(g, V24Props.Cables, 3, new Vector3(xw, 1.55f, zc + 0.9f), toWall);
-                V24Props.Place(g, V24Props.Cables, 2, new Vector3(xw, 2.75f, zc + 0.9f), toWall);
+                V24Props.Place(g, V24Props.Cables, 3, new Vector3(xw, 1.55f, zc + 0.75f), toWall);
+                V24Props.Place(g, V24Props.Cables, 2, new Vector3(xw, 2.75f, zc + 0.75f), toWall);
             }
         }
 
@@ -356,16 +358,16 @@ namespace SpaceCleaner.Gameplay
         private static void BuildStation(Transform root, Transform hall, PrototypeAssets assets)
         {
             var g = PrototypeWorldBuilder.Child("Station", root).transform;
-            float hl = PrototypeWorldBuilder.HallLength;
+            const float hl = HallLength;
             float mid = (ScreenBottom + ScreenTop) * 0.5f, height = ScreenTop - ScreenBottom;
             bool model = StationModel;
             if (model)
             {
                 // STATION-01 A: the desk's front edge stands where the consoles stood; STATION-01 C at both sides of it
-                V24Props.Place(g, V24Props.WallConsole, 0, new Vector3(0f, StationHeight * 0.5f, StationZ), Quaternion.identity);
+                V24Props.Place(g, V24Props.WallConsole, 0, new Vector3(0f, StationMiddle, StationZ), Quaternion.identity, Vector3.one * StationScale);
                 for (int side = -1; side <= 1; side += 2)
                 {
-                    V24Props.Place(g, V24Props.Terminal, 0, new Vector3(side * 4.75f, 0.93f, hl - 0.24f), Quaternion.Euler(0f, side * 8f, 0f));
+                    V24Props.Place(g, V24Props.Terminal, 0, new Vector3(side * 2.7f, 0.93f * 0.8f, hl - 0.2f), Quaternion.identity, Vector3.one * 0.8f);
                 }
             }
             else
@@ -381,10 +383,10 @@ namespace SpaceCleaner.Gameplay
                     Pipe(g, assets.ShipHull, new Vector3(side * (ScreenHalfWidth + 0.6f), 0f, hl - 0.3f), new Vector3(side * (ScreenHalfWidth + 0.6f), Ceiling, hl - 0.3f), 0.12f);
                 }
 
-                Console(g, assets, new Vector3(side * 2.05f, 0f, hl - 1.02f), side * 14f, 1.5f, !model);
+                Console(g, assets, new Vector3(side * 1.3f, 0f, hl - 0.68f), side * 14f, 1f, !model);
             }
 
-            Console(g, assets, new Vector3(0f, 0f, hl - 0.95f), 0f, 2.2f, !model);
+            Console(g, assets, new Vector3(0f, 0f, hl - 0.64f), 0f, 1.6f, !model);
 
             var terminal = hall.Find("ShopTerminal");
             var box = terminal != null ? terminal.GetComponent<BoxCollider>() : null;
@@ -418,7 +420,7 @@ namespace SpaceCleaner.Gameplay
         private static void BuildOxygenStation(Transform root, PrototypeAssets assets)
         {
             var g = PrototypeWorldBuilder.Child("OxygenStation", root).transform;
-            g.localPosition = new Vector3(-2f, 0f, 0f); // the pillar between the airlock and the left window
+            g.localPosition = new Vector3(OxygenX, 0f, 0f); // beside the airlock
             PrototypeWorldBuilder.Decor("Plate", g, assets.HullDark, new Vector3(0f, 1.45f, 0.05f), new Vector3(0.86f, 1.7f, 0.08f));
             if (V24Props.Has(V24Props.OxygenTank))
             {
@@ -466,18 +468,18 @@ namespace SpaceCleaner.Gameplay
 
             foreach (var l in hall.GetComponentsInChildren<Light>(true))
             {
-                bool warm = l.transform.localPosition.z > 8f;
+                bool warm = l.transform.localPosition.z > HallLength * 0.5f;
                 if (l.name.StartsWith("HallLight"))
                 {
                     var p = l.transform.localPosition;
                     l.transform.localPosition = new Vector3(p.x, Ceiling - 0.6f, p.z);
                     l.color = warm ? new Color(1f, 0.8f, 0.58f) : new Color(0.66f, 0.82f, 1f);
-                    l.intensity = 1.7f;
-                    l.range = 10f;
+                    l.intensity = 1.4f; // four lamps in a much smaller room than before
+                    l.range = 7f;
                 }
                 else if (l.name.StartsWith("HallWash"))
                 {
-                    l.intensity = 0.7f;
+                    l.intensity = 0.5f;
                 }
                 else if (l.name == "HallAccent_Terminal")
                 {

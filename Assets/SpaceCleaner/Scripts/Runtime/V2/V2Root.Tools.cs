@@ -8,7 +8,7 @@ namespace SpaceCleaner.Gameplay.V2
     /// The V2.4 tools (every purchased tool stays selectable, keys 1–6 and the mouse wheel):
     /// - Hands: ONE CLICK = ONE small object, taken instantly into the backpack (the grab animation and sound play alongside,
     ///   never blocking the next click).
-    /// - Gravity collector: hold; slow continuous pull of a small sphere ahead into its own container.
+    /// - Gravity collector: hold; like the V1 magnet, everything it can lift in a sphere ahead flies into the backpack (then the towed container).
     /// - Impulse net: one press; captures a group around the point it hits, up to its load, into the backpack.
     /// - Graviton: the strong gravity collector (bigger sphere, own bigger container, large objects with power).
     /// - Phase net: the strong net (further, wider, large objects with power).
@@ -95,11 +95,7 @@ namespace SpaceCleaner.Gameplay.V2
                 var t = (V2Tool)(frame.ToolSlotPressed - 1);
                 if (Owns(t))
                 {
-                    SelectTool(t);
-                }
-                else
-                {
-                    Hint(V2Text.ToolNotOwned(t));
+                    SelectTool(t); // the key of a tool that is not bought yet does nothing: the HUD does not show it either
                 }
             }
 
@@ -201,8 +197,10 @@ namespace SpaceCleaner.Gameplay.V2
                     SetToolLoop(SfxLoop.None);
                     break;
                 case V2Tool.Gravity:
+                    TickCollector(frame.PrimaryHeld, dt);
+                    break;
                 case V2Tool.Graviton:
-                    TickGravity(SelectedTool, frame.PrimaryHeld, dt);
+                    TickGraviton(frame.PrimaryHeld, dt);
                     break;
                 case V2Tool.Net:
                 case V2Tool.Phase:
@@ -416,11 +414,66 @@ namespace SpaceCleaner.Gameplay.V2
 
         // ------------------------------------------------------------------ gravity collector and Graviton
 
-        private int HoldFree(V2Tool tool) => tool == V2Tool.Graviton ? GravitonCapacity - _graviton.Count : GravityCapacity - _gravity.Count;
-
-        private void TickGravity(V2Tool tool, bool held, float dt)
+        /// <summary>
+        /// Gravity collector: while the button is held, every object it can lift in the sphere ahead is pulled at once (up to the
+        /// tool's limit, nearest first) and goes into the backpack, then into the towed container.
+        /// </summary>
+        private void TickCollector(bool held, float dt)
         {
-            bool big = tool == V2Tool.Graviton;
+            SetToolLoop(held ? SfxLoop.Gravity : SfxLoop.None);
+            if (!held)
+            {
+                ReleaseUnfinished(V2Tool.Gravity);
+                return;
+            }
+
+            _scanTimer -= dt;
+            int slots = GravityMaxPulled - CountPulls(V2Tool.Gravity);
+            if (_scanTimer > 0f || slots <= 0)
+            {
+                return;
+            }
+
+            _scanTimer = 0.1f;
+            float radius = (float)Game.Stats[V2Stat.GravityRadiusM];
+            var head = player.Head;
+            FindCandidates(head.position + head.forward * radius * 0.8f, radius, MaxSizeOf(V2Tool.Gravity));
+            int room = PickupRoom - PendingPickups();
+            foreach (int piece in _candidates)
+            {
+                if (slots <= 0)
+                {
+                    break;
+                }
+
+                if (room <= 0)
+                {
+                    Hint(V2Text.BackpackFull);
+                    break;
+                }
+
+                var at = PositionOf(piece);
+                if (!LineOfSight(head.position, at))
+                {
+                    continue; // never through the hull, the recycler or a wall
+                }
+
+                StartPull(piece, V2Tool.Gravity, (float)V2ToolRules.GravityPullSeconds(Vector3.Distance(at, head.position), Game.Stats));
+                slots--;
+                room--;
+            }
+
+            if (_candidates.Count == 0 && AimPiece >= 0 && Game.Ledger.SizeOf(AimPiece) > MaxSizeOf(V2Tool.Gravity))
+            {
+                TooBig(AimPiece);
+            }
+        }
+
+        private int GravitonFree => GravitonCapacity - _graviton.Count;
+
+        private void TickGraviton(bool held, float dt)
+        {
+            const V2Tool tool = V2Tool.Graviton;
             SetToolLoop(held ? SfxLoop.Gravity : SfxLoop.None);
             if (!held)
             {
@@ -429,7 +482,7 @@ namespace SpaceCleaner.Gameplay.V2
                 return;
             }
 
-            _gravityCarry = Mathf.Min(_gravityCarry + (float)Game.Stats[big ? V2Stat.GravitonRatePps : V2Stat.GravityRatePps] * dt, 8f);
+            _gravityCarry = Mathf.Min(_gravityCarry + (float)Game.Stats[V2Stat.GravitonRatePps] * dt, 8f);
             _scanTimer -= dt;
             if (_scanTimer > 0f || _gravityCarry < 1f)
             {
@@ -437,7 +490,7 @@ namespace SpaceCleaner.Gameplay.V2
             }
 
             _scanTimer = 0.1f;
-            float radius = (float)Game.Stats[big ? V2Stat.GravitonRadiusM : V2Stat.GravityRadiusM];
+            float radius = (float)Game.Stats[V2Stat.GravitonRadiusM];
             var head = player.Head;
             // the field is projected ahead of the suit so the whole sphere is in front of the player
             FindCandidates(head.position + head.forward * radius * 0.8f, radius, MaxSizeOf(tool));
@@ -448,7 +501,7 @@ namespace SpaceCleaner.Gameplay.V2
                     break;
                 }
 
-                if (CountPulls(tool) >= HoldFree(tool))
+                if (CountPulls(tool) >= GravitonFree)
                 {
                     Hint(V2Text.GravityFull);
                     break;
@@ -485,13 +538,13 @@ namespace SpaceCleaner.Gameplay.V2
             return n;
         }
 
-        /// <summary>Pulls still in flight that will land in the backpack (nets).</summary>
+        /// <summary>Pulls still in flight that will land in the backpack (nets, gravity collector).</summary>
         private int PendingPickups()
         {
             int n = 0;
             foreach (var p in _pulls)
             {
-                if (p.Tool == V2Tool.Net || p.Tool == V2Tool.Phase)
+                if (p.Tool != V2Tool.Graviton)
                 {
                     n++;
                 }
@@ -596,12 +649,11 @@ namespace SpaceCleaner.Gameplay.V2
                     continue;
                 }
 
-                if (p.Tool == V2Tool.Gravity || p.Tool == V2Tool.Graviton)
+                if (p.Tool == V2Tool.Graviton)
                 {
-                    bool big = p.Tool == V2Tool.Graviton;
-                    if (HoldFree(p.Tool) > 0 && ledger.TryStoreInContainer(p.Piece, PlayerOwner, big ? GravitonContainerId : GravityContainerId))
+                    if (GravitonFree > 0 && ledger.TryStoreInContainer(p.Piece, PlayerOwner, GravitonContainerId))
                     {
-                        (big ? _graviton : _gravity).Add(p.Piece);
+                        _graviton.Add(p.Piece);
                         PickedThisFrame++;
                     }
                     else

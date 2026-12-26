@@ -174,6 +174,7 @@ namespace SpaceCleaner.Gameplay
             var hall = ship.Find("Hall");
             if (hall != null)
             {
+                float hl = ShipLayout.Of(ship).Length;
                 foreach (var l in hall.GetComponentsInChildren<Light>(true))
                 {
                     if (l.type == LightType.Point && l.name.StartsWith("HallLight", System.StringComparison.Ordinal))
@@ -182,11 +183,11 @@ namespace SpaceCleaner.Gameplay
                         l.transform.localPosition = new Vector3(p.x, KitCeiling - 0.45f, p.z);
                         l.range = 11f;
                         l.intensity = 2.2f;
-                        l.color = p.z > 8f ? new Color(1f, 0.86f, 0.68f) : new Color(0.82f, 0.9f, 1f);
+                        l.color = p.z > hl * 0.5f ? new Color(1f, 0.86f, 0.68f) : new Color(0.82f, 0.9f, 1f);
                     }
                 }
 
-                AddLamp(hall, "KitTerminalLight", new Vector3(0f, 3.4f, 13.5f), new Color(1f, 0.8f, 0.55f), 2.6f, 8f);
+                AddLamp(hall, "KitTerminalLight", new Vector3(0f, 3.4f, hl - 2.5f), new Color(1f, 0.8f, 0.55f), 2.6f, 8f);
                 AddLamp(hall, "KitWindowLight", new Vector3(0f, 3.4f, 2.0f), new Color(0.7f, 0.85f, 1f), 1.6f, 9f);
             }
 
