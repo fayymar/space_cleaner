@@ -522,11 +522,19 @@ namespace SpaceCleaner.Gameplay.V2
             }
         }
 
+        /// <summary>
+        /// In the hall (air) or in the airless airlock corridor. The field surrounds the ship, so z alone does not tell inside from outside:
+        /// the space beside, above and behind the hull has z greater than the airlock's too.
+        /// </summary>
+        private bool InsideShip(Vector3 head) =>
+            _root.PlayerInAir || (head.z > AirlockInside.z - 1f && head.z < V2WorldBuilder.HallMidZ
+                                  && Mathf.Abs(head.x) < 3f && Mathf.Abs(head.y - AirlockInside.y) < 3f);
+
         /// <summary>Inside the ship (after a respawn or the shop) every way out goes through the corridor and the airlock.</summary>
         private bool LeaveShipFirst(ref PlayerInputFrame f)
         {
             var head = _root.Player.Head.position;
-            if (!_root.PlayerInAir && head.z < AirlockInside.z - 1f)
+            if (!InsideShip(head))
             {
                 return false;
             }
@@ -543,7 +551,7 @@ namespace SpaceCleaner.Gameplay.V2
             if (!_root.PlayerInAir)
             {
                 var head = _root.Player.Head.position;
-                FlyTo(ref f, head.z < AirlockInside.z - 1f ? ((head - AirlockOutside).sqrMagnitude > 9f ? AirlockOutside : AirlockInside) : new Vector3(0f, 1.6f, 1.5f), 1.0f, (head - AirlockOutside).sqrMagnitude > 64f);
+                FlyTo(ref f, !InsideShip(head) ? ((head - AirlockOutside).sqrMagnitude > 9f ? AirlockOutside : AirlockInside) : new Vector3(0f, 1.6f, 1.5f), 1.0f, (head - AirlockOutside).sqrMagnitude > 64f);
                 return f;
             }
 
@@ -686,7 +694,7 @@ namespace SpaceCleaner.Gameplay.V2
             }
 
             var head = _root.Player.Head.position;
-            if (!_root.PlayerInAir && head.z < AirlockInside.z - 0.5f)
+            if (!InsideShip(head))
             {
                 // outside: the point in front of the airlock first, then straight in
                 if ((head - AirlockOutside).sqrMagnitude > 9f)
