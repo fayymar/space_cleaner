@@ -86,6 +86,12 @@ namespace SpaceCleaner.Gameplay.V2
                 }
                 else
                 {
+                    if (c.Mode == V2ContainerMode.Towed)
+                    {
+                        // the player is inside: the container is solid and waits beside the airlock, not in its mouth
+                        target = V2Space.ToWorld(V2ContainerField.WaitX, V2ContainerField.WaitY, V2ContainerField.WaitZ);
+                    }
+
                     v.Root.position = Vector3.SmoothDamp(v.Root.position, target, ref v.Velocity, 0.5f, 40f, Time.deltaTime);
                 }
 

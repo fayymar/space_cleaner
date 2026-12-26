@@ -192,7 +192,15 @@ namespace SpaceCleaner.Gameplay.V2
 
             if (c.Mode == V2ContainerMode.Towed)
             {
-                Containers.SetMode(c, PlayerInAir ? V2ContainerMode.Parked : V2ContainerMode.Anchored);
+                if (PlayerInAir)
+                {
+                    Containers.Park(c);
+                }
+                else
+                {
+                    Containers.SetMode(c, V2ContainerMode.Anchored);
+                }
+
                 Play(SfxKind.Click, 0.7f);
                 Hint(V2Text.ContainerAnchored(c.Index));
                 return V2ContainerAction.Anchored;

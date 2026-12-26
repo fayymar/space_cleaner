@@ -394,6 +394,33 @@ namespace SpaceCleaner.Tests.PlayMode
             Assert.AreEqual(V2ContainerMode.Anchored, c.Mode);
         }
 
+        [UnityTest]
+        public IEnumerator Container_OnTheTowLine_LeavesTheAirlockFree_WhileThePlayerIsInside()
+        {
+            yield return Build();
+            Assert.IsTrue(_root.Game.Wallet.TryAdd(1_000_000 * V2Units.CreditCentsPerCredit));
+            Assert.IsTrue(_root.TryBuy("container_count"));
+            yield return null;
+            yield return null;
+            Assert.IsTrue(_root.PlayerInAir, "the player starts inside the ship");
+            var c = _root.Containers.Find(1);
+            Assert.AreEqual(V2ContainerAction.Towed, _root.UseContainer(c));
+
+            // right behind the returning player: in the mouth of the airlock
+            var crate = GameObject.Find("V2Container_1");
+            Assert.IsNotNull(crate);
+            crate.transform.position = V2Space.AirlockPosition + new Vector3(0f, 0f, -1.7f);
+            yield return null;
+            Assert.IsTrue(V2ContainerField.InTheAirlockWay(c.X, c.Y, c.Z), "the container stands in the way");
+            for (float t = 0f; t < 4f; t += Time.deltaTime)
+            {
+                yield return null;
+            }
+
+            Assert.AreEqual(V2ContainerMode.Towed, c.Mode, "still on the tow line");
+            Assert.IsFalse(V2ContainerField.InTheAirlockWay(c.X, c.Y, c.Z), "the way out is free");
+        }
+
         // ------------------------------------------------------------------ 29–31: save with cargo, load, no duplicates
 
         [UnityTest]

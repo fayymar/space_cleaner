@@ -370,6 +370,31 @@ namespace SpaceCleaner.Tests.Core.V2
         }
 
         [Test]
+        public void Load_ATowedContainerInTheAirlockWay_IsParkedAtTheFurnace_OthersStay()
+        {
+            var g = new V2Game(V2WorldConfig.Default(46UL));
+            Fund(g);
+            Buy(g, "container_count");
+            Buy(g, "container_count");
+            var saved = new V2ContainerField(g);
+            float parkX = saved.Find(1).X, parkY = saved.Find(1).Y, parkZ = saved.Find(1).Z;
+            Assert.That(V2ContainerField.InTheAirlockWay(parkX, parkY, parkZ), Is.False, "the parking place itself is clear of the airlock");
+            saved.SetPosition(saved.Find(1), 17.5f, 0.3f, -1.9f); // from a real save: the crate hung in the airlock's mouth
+            saved.SetMode(saved.Find(1), V2ContainerMode.Towed);
+            saved.SetPosition(saved.Find(2), 37.2f, 31.5f, 5.1f);
+            saved.SetMode(saved.Find(2), V2ContainerMode.Anchored);
+
+            var loaded = new V2ContainerField(g);
+            loaded.ImportPlacements(saved.ExportPlacements());
+
+            var c = loaded.Find(1);
+            Assert.That(c.Mode, Is.EqualTo(V2ContainerMode.Parked));
+            Assert.That(new[] { c.X, c.Y, c.Z }, Is.EqualTo(new[] { parkX, parkY, parkZ }));
+            Assert.That(loaded.Find(2).Mode, Is.EqualTo(V2ContainerMode.Anchored));
+            Assert.That(loaded.Find(2).X, Is.EqualTo(37.2f));
+        }
+
+        [Test]
         public void Save_KeepsDroneCargoAndContainerHolds_NothingReturnsToTheField_NothingDuplicated()
         {
             // a full default world: a save always restores the default world of its seed

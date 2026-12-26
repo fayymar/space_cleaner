@@ -63,17 +63,29 @@ namespace SpaceCleaner.Core.V2
 
         private void Sync()
         {
-            var cfg = V2FieldConfig.Default();
             while (_items.Count < Owned)
             {
-                var c = new V2StorageContainer(_items.Count + 1) { Mode = V2ContainerMode.Parked };
-                // parked containers line up beside the furnace intake
-                c.X = cfg.FurnaceX + 3f + 3.5f * _items.Count;
-                c.Y = cfg.FurnaceY + 4f;
-                c.Z = cfg.FurnaceZ;
+                var c = new V2StorageContainer(_items.Count + 1);
+                Park(c);
                 _items.Add(c);
             }
         }
+
+        /// <summary>Puts a container on its own place in the line beside the furnace intake.</summary>
+        public void Park(V2StorageContainer c)
+        {
+            var cfg = V2FieldConfig.Default();
+            c.Mode = V2ContainerMode.Parked;
+            c.X = cfg.FurnaceX + 3f + 3.5f * (c.Index - 1);
+            c.Y = cfg.FurnaceY + 4f;
+            c.Z = cfg.FurnaceZ;
+        }
+
+        /// <summary>
+        /// Where the towed container waits while the player is inside the ship: beside the airlock, on the side away from the furnace.
+        /// Left where it was, it hung in the airlock's mouth and shut the player in.
+        /// </summary>
+        public const float WaitX = 22f, WaitY = -7f, WaitZ = -1.5f;
 
         public V2StorageContainer Find(int index)
         {
@@ -198,6 +210,12 @@ namespace SpaceCleaner.Core.V2
             return list;
         }
 
+        /// <summary>
+        /// The corridor and the space in front of the airlock (x = out of the airlock, field coordinates). A container is solid: saved
+        /// here on the tow line, right behind the returning player, it would close the only way in and out after a load.
+        /// </summary>
+        public static bool InTheAirlockWay(float x, float y, float z) => x > 0f && x < 24f && Math.Abs(y) < 5f && Math.Abs(z + 1.5f) < 5f;
+
         public void ImportPlacements(IEnumerable<float[]> placements)
         {
             Sync();
@@ -215,6 +233,12 @@ namespace SpaceCleaner.Core.V2
 
                 var c = Find((int)p[0]);
                 int mode = (int)p[1];
+                if (c != null && mode != (int)V2ContainerMode.Parked && InTheAirlockWay(p[2], p[3], p[4]))
+                {
+                    Park(c); // its place beside the furnace, with everything inside
+                    continue;
+                }
+
                 if (c != null && mode >= 0 && mode <= 2)
                 {
                     // a towed container is anchored where it was saved: the player starts in the ship after a load
