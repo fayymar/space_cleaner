@@ -202,17 +202,26 @@ namespace SpaceCleaner.Gameplay.V2
             yield return Phase(root, 1, "hall", 15f, hall, t => Pose(root, V2WorldBuilder.SpawnLocal + new Vector3(0f, 0.6f, 2.5f * Mathf.Sin(t * 0.4f)), t * 24f, 0f));
             var shop = new List<float>();
             bool open = false;
-            float toggle = 1f;
+            float toggle = 1f, setMs = 0f;
+            var hud = root.GetComponent<V2Hud>();
+            var trace = new StringBuilder("t,frame_ms,shop_open,draw_ms,set_open_ms,gc0\n"); // frame_ms belongs to the frame before the row
+            info.AppendLine("shop warmed=" + (hud != null && hud.WarmedUp) + " slowest rehearsal ms=" + (hud != null ? hud.RehearsalMs : -1f).ToString("0.0", CultureInfo.InvariantCulture));
             yield return Phase(root, 1, "shop_entry", 20f, shop, t =>
             {
                 Pose(root, V2WorldBuilder.SpawnLocal + new Vector3(0f, 0.6f, 1.5f), 0f, 0f);
+                trace.Append(string.Format(CultureInfo.InvariantCulture, "{0:0.000},{1:0.00},{2},{3:0.00},{4:0.00},{5}\n", t, Time.unscaledDeltaTime * 1000f,
+                    open ? 1 : 0, hud != null ? hud.ShopDrawMs : -1f, setMs, GC.CollectionCount(0)));
+                setMs = 0f;
                 if (t >= toggle)
                 {
                     toggle += 1f;
                     open = !open;
+                    double t0 = Time.realtimeSinceStartupAsDouble;
                     root.SetShopOpen(open);
+                    setMs = (float)((Time.realtimeSinceStartupAsDouble - t0) * 1000.0);
                 }
             });
+            File.WriteAllText(Path.Combine(_dir, "shop_trace.csv"), trace.ToString());
             root.SetShopOpen(false);
             root.SelectTool(Core.V2.V2Tool.Relay);
             var relay = new List<float>();
@@ -252,7 +261,7 @@ namespace SpaceCleaner.Gameplay.V2
             var scan = new List<float>();
             var scripted = new ScriptedInputSource();
             root.Input.SetSource(scripted);
-            var hud = root.GetComponent<V2Hud>();
+            hud = root.GetComponent<V2Hud>();
             float nextPulse = 0f;
             yield return Phase(root, 1, "scanner", 15f, scan, t =>
             {

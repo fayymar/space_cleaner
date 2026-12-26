@@ -48,6 +48,8 @@ namespace SpaceCleaner.Gameplay.V2
             }
 
             WarmUp();
+            ShopDrawMs = _shopMs; // of the frame that just ended
+            _shopMs = 0f;
             _scanCd -= Time.deltaTime;
             bool wasShowing = _scanLeft > 0f;
             _scanLeft -= Time.deltaTime;
@@ -246,7 +248,13 @@ namespace SpaceCleaner.Gameplay.V2
 
             if (_root.ShopOpen)
             {
+                double t0 = Time.realtimeSinceStartupAsDouble;
                 DrawShop(w);
+                _shopMs += (float)((Time.realtimeSinceStartupAsDouble - t0) * 1000.0);
+            }
+            else
+            {
+                RehearseShop(w);
             }
 
             if (_root.StatsOpen)

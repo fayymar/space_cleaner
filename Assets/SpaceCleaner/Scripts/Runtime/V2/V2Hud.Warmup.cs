@@ -14,6 +14,42 @@ namespace SpaceCleaner.Gameplay.V2
 
         private IEnumerator _warmUp;
 
+        private int _rehearsed;
+        private float _shopMs;
+
+        /// <summary>Time spent drawing the shop in the previous frame, ms (benchmark).</summary>
+        public float ShopDrawMs { get; private set; }
+
+        /// <summary>Slowest hidden rehearsal of a shop tab, ms (benchmark); 0 until the first one.</summary>
+        public float RehearsalMs { get; private set; }
+
+        /// <summary>
+        /// Draws each tab once beyond the right edge of the screen, one per frame, after the icons and letters are ready: the
+        /// first real opening then repeats work that was done before. Repaint only, so no control can react to the mouse.
+        /// </summary>
+        private void RehearseShop(float w)
+        {
+            if (!WarmedUp || _rehearsed >= Tabs.Length || Event.current.type != EventType.Repaint)
+            {
+                return;
+            }
+
+            var tab = _tab0;
+            string selected = _selectedItem;
+            var scroll = _scroll;
+            var matrix = GUI.matrix;
+            double t0 = Time.realtimeSinceStartupAsDouble;
+            _tab0 = Tabs[_rehearsed++];
+            _selectedItem = null;
+            GUI.matrix = Matrix4x4.Translate(new Vector3(Screen.width * 2f, 0f, 0f)) * matrix;
+            DrawShop(w);
+            GUI.matrix = matrix;
+            _tab0 = tab;
+            _selectedItem = selected;
+            _scroll = scroll;
+            RehearsalMs = Mathf.Max(RehearsalMs, (float)((Time.realtimeSinceStartupAsDouble - t0) * 1000.0));
+        }
+
         /// <summary>Everything the shop draws is ready (tests, benchmark).</summary>
         public bool WarmedUp { get; private set; }
 
