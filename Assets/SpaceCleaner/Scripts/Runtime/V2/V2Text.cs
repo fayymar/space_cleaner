@@ -30,7 +30,7 @@ namespace SpaceCleaner.Gameplay.V2
         public static string OxygenLabel => "O₂";
         public static string PerMinute => T("/мин", "/min");
         public static string IdsPerMinute => T("объектов/мин", "objects/min");
-        public static string FurnaceYield => T("Эффективность переработчика (кредиты / топливо)", "Recycler efficiency (credits / fuel)");
+        public static string FurnaceYield => T("Переработчик: кредиты / топливо", "Recycler: credits / fuel");
         public static string Drones => T("Дроны", "Drones");
         public static string Automation => T("автоматизация", "automation");
         public static string ToShip => T("Корабль", "Ship");

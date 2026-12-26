@@ -534,7 +534,7 @@ namespace SpaceCleaner.Gameplay.V2
                 return;
             }
 
-            if ((frame.InventoryPressed || frame.PdaPressed) && !ShopOpen && !Paused && !ResultOpen)
+            if ((frame.InventoryPressed || frame.PdaPressed || (StatsOpen && frame.InventoryPressedInMenu)) && !ShopOpen && !Paused && !ResultOpen)
             {
                 SetStatsOpen(!StatsOpen); // Tab, or Q as in V1: the PDA on the left wrist
                 return;

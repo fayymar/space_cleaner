@@ -111,23 +111,21 @@ namespace SpaceCleaner.Gameplay
         }
 
         private bool _wasPlayerEnabled;
+        private bool _gameplay = true;
 
         /// <summary>Rebinding: every action is off while the new key is awaited, then the previous state comes back.</summary>
         internal void SetAllEnabled(bool on)
         {
             if (!on)
             {
-                _wasPlayerEnabled = _player.enabled;
+                _wasPlayerEnabled = _gameplay;
                 _player.Disable();
                 _system.Disable();
                 return;
             }
 
             _system.Enable();
-            if (_wasPlayerEnabled)
-            {
-                _player.Enable();
-            }
+            SetPlayerMap(_wasPlayerEnabled);
         }
 
         [System.Serializable]
@@ -158,8 +156,9 @@ namespace SpaceCleaner.Gameplay
                 PdaPressed = _pda.WasPressedThisFrame(),
             };
 
-            if (!_player.enabled)
+            if (!_gameplay)
             {
+                f.InventoryPressedInMenu = _inventory.WasPressedThisFrame();
                 return f;
             }
 
@@ -198,14 +197,28 @@ namespace SpaceCleaner.Gameplay
                 return;
             }
 
-            if (enabled)
+            SetPlayerMap(enabled);
+        }
+
+        /// <summary>Gameplay keys on or off. The inventory key stays on: it also closes what it has opened.</summary>
+        private void SetPlayerMap(bool on)
+        {
+            _gameplay = on;
+            if (on)
             {
                 _player.Enable();
+                return;
             }
-            else
+
+            foreach (var action in _player.actions)
             {
-                _player.Disable();
+                if (action != _inventory)
+                {
+                    action.Disable();
+                }
             }
+
+            _inventory.Enable();
         }
 
         public void Dispose()

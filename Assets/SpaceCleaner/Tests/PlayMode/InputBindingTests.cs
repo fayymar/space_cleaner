@@ -84,6 +84,25 @@ namespace SpaceCleaner.Tests.PlayMode
         }
 
         [Test]
+        public void Tab_IsReportedSeparately_WhileAScreenIsOpen()
+        {
+            _reader.SetGameplayEnabled(false);
+            Press(_keyboard.tabKey);
+            var frame = _reader.ReadFrame();
+            Assert.That(frame.InventoryPressedInMenu, Is.True, "Tab closes the PDA it has opened");
+            Assert.That(frame.InventoryPressed, Is.False, "it opens nothing over another screen");
+            Release(_keyboard.tabKey);
+            Press(_keyboard.eKey);
+            Assert.That(_reader.ReadFrame().InteractPressed, Is.False);
+            Release(_keyboard.eKey);
+            _reader.SetGameplayEnabled(true);
+            Press(_keyboard.tabKey);
+            frame = _reader.ReadFrame();
+            Assert.That(frame.InventoryPressed, Is.True);
+            Assert.That(frame.InventoryPressedInMenu, Is.False);
+        }
+
+        [Test]
         public void HoldingAnActionKey_FiresOnlyOnce()
         {
             // M11: the test above only saw the first frame; a key that fired every frame while held would pass it.
