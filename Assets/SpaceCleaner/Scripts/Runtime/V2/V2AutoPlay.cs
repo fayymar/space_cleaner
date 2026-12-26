@@ -841,8 +841,30 @@ namespace SpaceCleaner.Gameplay.V2
             _trace.Append(string.Format(CultureInfo.InvariantCulture, "{0:0.00},{1:0.00},{2},{3},{4:0.000},{5},{6},{7},{8},{9},{10:0.0},{11:0.0},{12:0.0},{13:0.0},{14}\n",
                 GameMin, (Time.realtimeSinceStartup - _realStart) / 60f, _phase, g.Wallet.WholeCredits, Cleared(), _root.BackpackCount, _root.SelectedTool,
                 g.ManualOriginalsBurned, g.AutomatedOriginalsBurned, g.Shop.TotalPurchases, fps, at.x, at.y, at.z, _skips));
-            File.WriteAllText(Path.Combine(_dir, "trace.csv"), _trace.ToString());
-            File.WriteAllText(Path.Combine(_dir, "events.txt"), _events.ToString());
+            // not on the main thread: a busy hard disk held these writes for up to 4 s and froze the game
+            string trace = _trace.ToString(), events = _events.ToString(), dir = _dir;
+            if (_writing == null || _writing.IsCompleted)
+            {
+                _writing = System.Threading.Tasks.Task.Run(() =>
+                {
+                    File.WriteAllText(Path.Combine(dir, "trace.csv"), trace);
+                    File.WriteAllText(Path.Combine(dir, "events.txt"), events);
+                });
+            }
+        }
+
+        private System.Threading.Tasks.Task _writing;
+
+        private void FinishWriting()
+        {
+            try
+            {
+                _writing?.Wait(30000);
+            }
+            catch (AggregateException e)
+            {
+                Debug.LogWarning("[V2AutoPlay] trace not written: " + e.InnerException);
+            }
         }
 
         private bool Finished()
@@ -906,6 +928,7 @@ namespace SpaceCleaner.Gameplay.V2
             sb.AppendLine("drone_idle=" + idle.ToString("0.000", CultureInfo.InvariantCulture));
             sb.AppendLine("tank_full=" + g.Tank.IsFull + " overflow_credits=" + V2Units.CentsToCredits(g.OverflowCreditsCents));
             sb.AppendLine("no_cheats=true (input only: no teleport, no granted credits, no direct unload, the ending through the terminal)");
+            FinishWriting();
             File.WriteAllText(Path.Combine(_dir, "result.txt"), sb.ToString());
             File.WriteAllText(Path.Combine(_dir, "trace.csv"), _trace.ToString());
             File.WriteAllText(Path.Combine(_dir, "events.txt"), _events.ToString());
