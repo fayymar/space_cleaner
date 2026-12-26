@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Text;
+using Unity.Profiling;
 using UnityEngine;
 
 namespace SpaceCleaner.Gameplay.V2
@@ -65,7 +66,47 @@ namespace SpaceCleaner.Gameplay.V2
             go.AddComponent<V2Bench>();
         }
 
-        private readonly StringBuilder _csv = new StringBuilder("run,phase,frames,avg_fps,low1_fps,p95_ms,p99_ms,max_ms,over50,gc0\n");
+        private readonly StringBuilder _csv = new StringBuilder("run,phase,frames,avg_fps,low1_fps,p95_ms,p99_ms,max_ms,over50,gc0,main_ms,gpu_ms,gfx_mb\n");
+
+        // average CPU main thread, GPU time and graphics memory of a phase (-1 = the player does not report the counter)
+        private ProfilerRecorder _mainThread, _gpu, _gfxMemory;
+        private double _mainSum, _gpuSum;
+        private int _mainFrames, _gpuFrames;
+        private long _gfxPeak = -1;
+
+        private void OnDestroy()
+        {
+            _mainThread.Dispose();
+            _gpu.Dispose();
+            _gfxMemory.Dispose();
+        }
+
+        private void Sample()
+        {
+            if (_mainThread.Valid && _mainThread.LastValue > 0)
+            {
+                _mainSum += _mainThread.LastValue * 1e-6;
+                _mainFrames++;
+            }
+
+            if (_gpu.Valid && _gpu.LastValue > 0)
+            {
+                _gpuSum += _gpu.LastValue * 1e-6;
+                _gpuFrames++;
+            }
+
+            if (_gfxMemory.Valid && _gfxMemory.LastValue > 0)
+            {
+                _gfxPeak = Math.Max(_gfxPeak, _gfxMemory.LastValue);
+            }
+        }
+
+        private void ResetSamples()
+        {
+            _mainSum = _gpuSum = 0;
+            _mainFrames = _gpuFrames = 0;
+            _gfxPeak = -1;
+        }
 
         private IEnumerator Start()
         {
@@ -76,6 +117,9 @@ namespace SpaceCleaner.Gameplay.V2
             }
 
             _startupSeconds = Time.realtimeSinceStartup;
+            _mainThread = ProfilerRecorder.StartNew(ProfilerCategory.Render, "CPU Main Thread Frame Time");
+            _gpu = ProfilerRecorder.StartNew(ProfilerCategory.Render, "GPU Frame Time");
+            _gfxMemory = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "Gfx Used Memory");
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = -1;
             for (int i = 0; i < 60; i++)
@@ -313,6 +357,7 @@ namespace SpaceCleaner.Gameplay.V2
             }
 
             int gc = GC.CollectionCount(0);
+            ResetSamples();
             while (t < seconds)
             {
                 pose(t);
@@ -320,10 +365,12 @@ namespace SpaceCleaner.Gameplay.V2
                 float dt = Time.unscaledDeltaTime;
                 t += dt;
                 times.Add(dt * 1000f);
+                Sample();
             }
 
             all.AddRange(times);
             Summarize(run, name, times, GC.CollectionCount(0) - gc);
+            ResetSamples(); // the "all" rows cover several phases: no counters
         }
 
         private void Summarize(int run, string phase, List<float> ms, int gc = -1)
@@ -357,8 +404,9 @@ namespace SpaceCleaner.Gameplay.V2
             double lowFps = 1000.0 / (slow / k);
             float p95 = sorted[Mathf.Min(sorted.Count - 1, (int)(sorted.Count * 0.95f))];
             float p99 = sorted[Mathf.Min(sorted.Count - 1, (int)(sorted.Count * 0.99f))];
-            _csv.Append(string.Format(CultureInfo.InvariantCulture, "{0},{1},{2},{3:0.0},{4:0.0},{5:0.00},{6:0.00},{7:0.00},{8},{9}\n",
-                run, phase, ms.Count, avgFps, lowFps, p95, p99, sorted[sorted.Count - 1], over, gc));
+            _csv.Append(string.Format(CultureInfo.InvariantCulture, "{0},{1},{2},{3:0.0},{4:0.0},{5:0.00},{6:0.00},{7:0.00},{8},{9},{10:0.00},{11:0.00},{12}\n",
+                run, phase, ms.Count, avgFps, lowFps, p95, p99, sorted[sorted.Count - 1], over, gc,
+                _mainFrames > 0 ? _mainSum / _mainFrames : -1, _gpuFrames > 0 ? _gpuSum / _gpuFrames : -1, _gfxPeak >= 0 ? _gfxPeak / (1024 * 1024) : -1));
         }
     }
 }
