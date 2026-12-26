@@ -344,9 +344,11 @@ namespace SpaceCleaner.Gameplay
             _rigR.Root.localRotation = onTool ? Quaternion.Euler(GripHandEuler) : Quaternion.identity;
         }
 
+        public const string FillLightName = "HandFillLight";
+
         /// <summary>
-        /// A soft, shadowless fill from above-front that lights only the hands and the tool (own rendering layer): on the
-        /// night side of the Earth the gloves would otherwise be black silhouettes. The world is not affected.
+        /// A soft, shadowless fill from above-front for the hands and the tool: on the night side of the Earth the gloves would
+        /// otherwise be black silhouettes. ArtLighting also lets it light the exterior (the junk near the player), not the rooms.
         /// </summary>
         private void BuildFillLight()
         {
@@ -358,7 +360,7 @@ namespace SpaceCleaner.Gameplay
                 }
             }
 
-            var go = new GameObject("HandFillLight");
+            var go = new GameObject(FillLightName);
             go.transform.SetParent(_head, false);
             go.transform.localRotation = Quaternion.Euler(38f, -18f, 0f);
             var light = go.AddComponent<Light>();

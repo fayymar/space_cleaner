@@ -4,6 +4,7 @@ using SpaceCleaner.Core.V2;
 using SpaceCleaner.Gameplay;
 using SpaceCleaner.Gameplay.V2;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.TestTools;
 
 namespace SpaceCleaner.Tests.PlayMode
@@ -88,6 +89,62 @@ namespace SpaceCleaner.Tests.PlayMode
                 Assert.Less(layout.Length, hull.Value.max.z);
                 Assert.Less(layout.Height, hull.Value.max.y);
             }
+        }
+
+        [UnityTest]
+        public IEnumerator Hall_IsNotLitByTheLampsOfTheHull_ThroughItsWalls()
+        {
+            yield return Build();
+            yield return null;
+            var ship = _root.transform.root.GetComponentInChildren<MotherShip>().transform;
+            var hall = ship.Find(V24HallArt.RootName);
+            if (hall == null)
+            {
+                Assert.Ignore("the V2.4 hall is not built (no materials)");
+            }
+
+            foreach (var r in hall.GetComponentsInChildren<Renderer>(true))
+            {
+                Assert.AreEqual(ArtLighting.InteriorLayer, r.renderingLayerMask, r.name);
+            }
+
+            foreach (string lamp in new[] { "NavLight_Port", "NavLight_Starboard", "EngineGlow_L", "EngineGlow_R" })
+            {
+                var l = ship.Find(lamp);
+                Assert.IsNotNull(l, lamp);
+                Assert.AreEqual(ArtLighting.ExteriorLayer, (uint)l.GetComponent<UniversalAdditionalLightData>().renderingLayers, lamp);
+            }
+
+            var fill = _root.transform.root.GetComponentsInChildren<Light>(true);
+            foreach (var l in fill)
+            {
+                if (l.name == ToolViewModel.FillLightName)
+                {
+                    Assert.AreEqual(0u, (uint)l.GetComponent<UniversalAdditionalLightData>().renderingLayers & ArtLighting.InteriorLayer, "the gloves' light stays off the walls");
+                }
+            }
+
+            var room = ship.Find("Hall/HallLight0").GetComponent<UniversalAdditionalLightData>();
+            Assert.AreNotEqual(0u, (uint)room.renderingLayers & ArtLighting.InteriorLayer, "the hall's own lamp lights it");
+        }
+
+        [UnityTest]
+        public IEnumerator InnerDoor_IsClosedFromSpace_AndOpenInside()
+        {
+            yield return Build();
+            var ship = _root.transform.root.GetComponentInChildren<MotherShip>().transform;
+            var door = ship.GetComponentInChildren<V24InnerDoor>();
+            if (door == null)
+            {
+                Assert.Ignore("no airlock door model or no ready-made hull");
+            }
+
+            Assert.AreEqual(0, door.GetComponentsInChildren<Collider>(true).Length, "scenery only");
+            yield return new WaitForSeconds(1.2f);
+            Assert.AreEqual(1f, door.Opening, 1e-3f, "the player starts in the hall");
+            _root.Player.Teleport(ship.TransformPoint(new Vector3(0f, 1.5f, -20f)), ship.eulerAngles.y, 0f);
+            yield return new WaitForSeconds(0.3f);
+            Assert.AreEqual(0f, door.Opening, 1e-3f, "closed while the hall is not drawn");
         }
 
         [UnityTest]

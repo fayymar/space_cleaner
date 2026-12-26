@@ -474,8 +474,8 @@ namespace SpaceCleaner.Gameplay
                     var p = l.transform.localPosition;
                     l.transform.localPosition = new Vector3(p.x, Ceiling - 0.6f, p.z);
                     l.color = warm ? new Color(1f, 0.8f, 0.58f) : new Color(0.66f, 0.82f, 1f);
-                    l.intensity = 1.4f; // four lamps in a much smaller room than before
-                    l.range = 7f;
+                    l.intensity = 3.4f; // the hall's only main light: the gloves' fill light no longer reaches the walls
+                    l.range = 9f;
                 }
                 else if (l.name.StartsWith("HallWash"))
                 {
