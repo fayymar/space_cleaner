@@ -11,7 +11,7 @@
 | FLOOR-01-B | [Metal Plate](https://polyhaven.com/a/metal_plate) | Poly Haven | AO, BaseColor, Height, Metallic, NormalGL, Roughness | CC0 1.0 | 8.7 МБ | пол зала и коридора, `SC_V24_Floor` |
 | WALL-01-A | [Metal Plates 001](https://ambientcg.com/view?id=MetalPlates001) | ambientCG | BaseColor, Height, Metallic, NormalGL, Roughness | CC0 1.0 | 7.4 МБ | стены и рёбра, `SC_V24_Wall` |
 | CEILING-01-A | [Metal Plates 015 B](https://ambientcg.com/view?id=MetalPlates015B) | ambientCG | AO, BaseColor, Height, Metallic, NormalGL, Roughness | CC0 1.0 | 6.9 МБ | потолок и балки, `SC_V24_Ceiling` |
-| CEILING-01-C | [Hexagonal Black Perforated Metal Grille Mesh](https://www.texturecan.com/details/609/) | TextureCan | AO, BaseColor, Height, Metallic, NormalGL, Roughness | лицензия TextureCan по README пакета; в manifest.json общим полем стоит CC0-1.0. Страница лицензии из облака не открылась, **сверить** | 3.2 МБ | вентиляционные вставки потолка, `SC_V24_Grille` |
+| CEILING-01-C | [Hexagonal Black Perforated Metal Grille Mesh](https://www.texturecan.com/details/609/) | TextureCan | AO, BaseColor, Height, Metallic, NormalGL, Roughness | CC0 1.0, сверено 26.12.2026 на [странице условий TextureCan](https://www.texturecan.com/terms/) | 3.2 МБ | вентиляционные вставки потолка, `SC_V24_Grille` |
 
 Как подготовлено (`python3 Tools/V2/build_v24_textures.py`, повторяемо, проверка — `--check`):
 
