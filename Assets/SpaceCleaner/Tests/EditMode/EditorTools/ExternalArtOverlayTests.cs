@@ -148,66 +148,98 @@ namespace SpaceCleaner.Tests.EditorTools
             ArtLibrary.OverrideActive(lib);
             lib.InvalidateCache();
             Assert.GreaterOrEqual(real.entries.Length, 1);
+            var all = new List<string>();
+            int debris = 0;
             foreach (var e in real.entries)
             {
-                Assert.IsNotEmpty(e.role, e.registryId);
-                Assert.IsNotEmpty(e.sourceId, e.registryId + " keeps its source id for the credits");
-                Assert.GreaterOrEqual(e.variants.Length, 1, e.registryId);
-
                 ExternalArtOverlay.SetEnabled(false);
                 var oldMesh = lib.VariantMesh(e.role, 0, 0);
                 ExternalArtOverlay.SetEnabled(true);
-                Assert.IsNotNull(oldMesh, e.registryId + ": the role must exist in the current art (nothing is invented)");
-                float oldLongest = Mathf.Max(oldMesh.bounds.size.x, oldMesh.bounds.size.y, oldMesh.bounds.size.z);
-
-                int tris0 = -1;
-                for (int v = 0; v < e.variants.Length; v++)
-                {
-                    var vr = e.variants[v];
-                    Assert.GreaterOrEqual(vr.lods.Length, 1, e.registryId + " V" + v);
-                    int prev = int.MaxValue;
-                    foreach (var m in vr.lods)
-                    {
-                        Assert.IsNotNull(m, e.registryId + " V" + v + " LOD mesh");
-                        int t = 0;
-                        for (int s = 0; s < m.subMeshCount; s++)
-                        {
-                            t += (int)(m.GetIndexCount(s) / 3);
-                        }
-
-                        Assert.Less(t, prev, e.registryId + " V" + v + ": each LOD must be lighter than the previous");
-                        prev = t;
-                        Assert.AreEqual(vr.materials.Length, m.subMeshCount, e.registryId + " V" + v + " one material per sub-mesh");
-                        if (tris0 < 0)
-                        {
-                            tris0 = t;
-                        }
-                    }
-
-                    foreach (var mat in vr.materials)
-                    {
-                        Assert.IsNotNull(mat, e.registryId + " material");
-                        Assert.IsNotNull(mat.GetTexture("_BaseMap"), e.registryId + " " + mat.name + " base map");
-                        Assert.IsNotNull(mat.GetTexture("_BumpMap"), e.registryId + " " + mat.name + " normal");
-                        Assert.IsNotNull(mat.GetTexture("_MetallicGlossMap"), e.registryId + " " + mat.name + " metal/smooth");
-                    }
-
-                    int lod0 = 0;
-                    for (int s = 0; s < vr.lods[0].subMeshCount; s++)
-                    {
-                        lod0 += (int)(vr.lods[0].GetIndexCount(s) / 3);
-                    }
-
-                    Assert.LessOrEqual(lod0, 1500, e.registryId + " V" + v + ": mass-debris LOD0 budget");
-                }
-
-                var b = e.variants[0].lods[0].bounds.size;
-                float newLongest = Mathf.Max(b.x, b.y, b.z);
-                Assert.AreEqual(oldLongest, newLongest, oldLongest * 0.12f, e.registryId + ": same footprint as the model it replaces");
+                debris += SpaceCleaner.EditorTools.Art.OverlayContract.IsDebris(e.role) ? 1 : 0;
+                all.AddRange(SpaceCleaner.EditorTools.Art.OverlayContract.Violations(e, oldMesh));
             }
 
             ExternalArtOverlay.ResetActive();
             ArtLibrary.ResetActive();
+            Assert.Greater(debris, 0, "the payload replaces debris art");
+            Assert.IsEmpty(all, "overlay contract (debris / equipment, see OverlayContract):\n" + string.Join("\n", all));
+        }
+
+        // ---------------------------------------------------------------- the split contract on synthetic entries (always runs)
+
+        private static Material Mat(string name, bool baseMap, bool normal, bool metal, bool normalKeyword = false)
+        {
+            var m = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = name };
+            if (baseMap) m.SetTexture("_BaseMap", new Texture2D(2, 2) { name = name + "_base" });
+            if (normal) m.SetTexture("_BumpMap", new Texture2D(2, 2) { name = name + "_normal" });
+            if (metal) m.SetTexture("_MetallicGlossMap", new Texture2D(2, 2) { name = name + "_metal" });
+            if (normalKeyword) m.EnableKeyword("_NORMALMAP");
+            return m;
+        }
+
+        private static Mesh Tris(string name, int tris, float size = 1f)
+        {
+            var m = new Mesh { name = name, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+            var v = new Vector3[tris * 3];
+            var idx = new int[tris * 3];
+            for (int i = 0; i < v.Length; i++)
+            {
+                v[i] = new Vector3((i % 7) / 6f * size, (i % 5) / 4f * size, (i % 3) / 2f * size);
+                idx[i] = i;
+            }
+
+            m.vertices = v;
+            m.triangles = idx;
+            m.RecalculateBounds();
+            return m;
+        }
+
+        private static ExternalArtOverlay.Entry Entry(string role, Material mat, params Mesh[] lods) => new ExternalArtOverlay.Entry
+        {
+            registryId = "t", role = role, sourceId = "S00", label = "t",
+            variants = new[] { new ExternalArtOverlay.VariantRec { lods = lods, materials = new[] { mat } } },
+        };
+
+        private static List<string> Check(ExternalArtOverlay.Entry e, Mesh replaced) =>
+            SpaceCleaner.EditorTools.Art.OverlayContract.Violations(e, replaced, t => t != null && t.name.EndsWith("_normal"));
+
+        [Test]
+        public void Contract_Debris_KeepsTheStrictRules()
+        {
+            var replaced = Tris("old", 10);
+            Assert.IsEmpty(Check(Entry("debrisv:x:A", Mat("ok", true, true, true), Tris("l0", 1200), Tris("l1", 400)), replaced));
+            Assert.IsNotEmpty(Check(Entry("debrisv:x:A", Mat("nonormal", true, false, true), Tris("l0", 1200)), replaced), "debris without a normal map");
+            Assert.IsNotEmpty(Check(Entry("debrisv:x:A", Mat("nometal", true, true, false), Tris("l0", 1200)), replaced), "debris without metal/smooth");
+            Assert.IsNotEmpty(Check(Entry("debrisv:x:A", Mat("ok2", true, true, true), Tris("big", 1501)), replaced), "debris over 1 500 triangles");
+            Assert.IsNotEmpty(Check(Entry("debrisv:x:A", Mat("ok3", true, true, true), Tris("l0", 1000, 1.3f)), replaced), "debris footprint +30 %");
+            Assert.IsNotEmpty(Check(Entry("debrisv:x:New", Mat("ok4", true, true, true), Tris("l0", 1000)), null), "debris role that does not exist");
+        }
+
+        [Test]
+        public void Contract_Equipment_AllowsMissingNormals_ButNeverFakesThem_AndKeepsBudgetsChainAndFootprint()
+        {
+            var replaced = Tris("old", 10);
+            Assert.IsEmpty(Check(Entry("drone:collector", Mat("pack", true, false, false), Tris("l0", 8000), Tris("l1", 3000)), replaced),
+                "a pack model without original normal / metal maps is valid equipment");
+            Assert.IsEmpty(Check(Entry("equip:furnace", Mat("flat", false, false, false), Tris("l0", 4000)), null), "flat-colour trim material on a new equipment role");
+            Assert.IsNotEmpty(Check(Entry("drone:collector", Mat("nobase", false, true, false), Tris("l0", 4000)), replaced), "textured material without a base map");
+            Assert.IsNotEmpty(Check(Entry("drone:collector", Mat("kw", true, false, false, true), Tris("l0", 4000)), replaced), "_NORMALMAP on without a map");
+            var fake = Mat("fake", true, false, false);
+            fake.SetTexture("_BumpMap", new Texture2D(2, 2) { name = "fake_flat" });
+            Assert.IsNotEmpty(Check(Entry("drone:collector", fake, Tris("l0", 4000)), replaced), "a texture in the normal slot that is not a normal map");
+            Assert.IsNotEmpty(Check(Entry("drone:collector", Mat("heavy", true, false, false), Tris("l0", 10001)), replaced), "repeated equipment over 10 000");
+            // V2.3 contract change (measured, docs/V23_PERFORMANCE.md): one-instance hero models up to 200 000; the ship interior is one too
+            Assert.IsEmpty(Check(Entry("ship:exterior", Mat("hero", true, true, true), Tris("l0", 190000), Tris("l1", 60000)), replaced), "hero vessel within 200 000");
+            Assert.IsNotEmpty(Check(Entry("ship:exterior", Mat("hero2", true, true, true), Tris("l0", 200001)), replaced), "hero vessel over 200 000");
+            Assert.IsEmpty(Check(Entry("ship:interior", Mat("hall", true, true, true), Tris("l0", 42000)), replaced), "the ship interior is a hero model");
+            Assert.IsNotEmpty(Check(Entry("ship:interior", Mat("hall2", true, true, true), Tris("l0", 200001)), replaced), "hero interior over 200 000");
+            Assert.IsNotEmpty(Check(Entry("ship:terminal", Mat("term", true, true, true), Tris("l0", 10001)), replaced), "a terminal stays repeated equipment (10 000)");
+            Assert.IsNotEmpty(Check(Entry("gear:jetpack", Mat("gear", true, true, true), Tris("l0", 5001)), replaced), "gear over 5 000");
+            Assert.IsNotEmpty(Check(Entry("drone:collector", Mat("chain", true, true, true), Tris("l0", 3000), Tris("l1", 3000)), replaced), "LOD not lighter");
+            Assert.IsNotEmpty(Check(Entry("drone:collector", Mat("small", true, true, true), Tris("l0", 3000, 0.5f)), replaced), "equipment footprint 50 %");
+            var noSource = Entry("drone:collector", Mat("src", true, true, true), Tris("l0", 3000));
+            noSource.sourceId = null;
+            Assert.IsNotEmpty(Check(noSource, replaced), "no source id: the licence trail is still required");
         }
     }
 }

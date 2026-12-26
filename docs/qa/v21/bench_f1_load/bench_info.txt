@@ -1,0 +1,8 @@
+fleet=8/6/5 buoys=6
+mass_delivery pieces=5000 core_ms=1.33
+save ok=True ms=11.7 pieces=100055
+drone searches=2037 empty=70 delivered=4062
+gpu=NVIDIA GeForce GTX 1660 SUPER (Direct3D12)
+cpu=AMD Ryzen 7 2700 Eight-Core Processor 
+screen=1920x1080
+note=performance-only scenario with QA credits and fast-forwarded ledger; not economy evidence

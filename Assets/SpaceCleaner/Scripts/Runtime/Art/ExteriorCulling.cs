@@ -53,6 +53,30 @@ namespace SpaceCleaner.Gameplay
         /// <summary>Renderers currently switched by this component (tests).</summary>
         public int RendererCount => _hull.Length;
 
+        // V2.3: the reverse switch. The approved ready-made hull is smaller than the prototype hall it carries, so from outside the
+        // hall's walls would poke through the hull; they are drawn only while the camera is inside (and the outside-only parts,
+        // e.g. the closed inner door of the airlock corridor, only while it is outside).
+        private Renderer[] _interiorOnly = new Renderer[0];
+        private Renderer[] _outsideOnly = new Renderer[0];
+
+        public int InteriorRendererCount => _interiorOnly.Length;
+
+        public void SetInteriorOnly(IEnumerable<Renderer> interior, IEnumerable<Renderer> outsideOnly)
+        {
+            _interiorOnly = new List<Renderer>(interior).ToArray();
+            _outsideOnly = outsideOnly != null ? new List<Renderer>(outsideOnly).ToArray() : new Renderer[0];
+            _applied = false;
+        }
+
+        /// <summary>More renderers that are drawn only from inside (parts built after the hull was attached).</summary>
+        public void AddInteriorOnly(IEnumerable<Renderer> more)
+        {
+            var list = new List<Renderer>(_interiorOnly);
+            list.AddRange(more);
+            _interiorOnly = list.ToArray();
+            _applied = false;
+        }
+
         /// <summary>Local-space bounds of all renderers under <paramref name="t"/> (as seen from <paramref name="space"/>).</summary>
         public static Bounds LocalBounds(Transform space, Transform t, float pad)
         {
@@ -121,6 +145,22 @@ namespace SpaceCleaner.Gameplay
                 if (r != null)
                 {
                     r.shadowCastingMode = inside ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.On;
+                }
+            }
+
+            foreach (var r in _interiorOnly)
+            {
+                if (r != null)
+                {
+                    r.forceRenderingOff = !inside;
+                }
+            }
+
+            foreach (var r in _outsideOnly)
+            {
+                if (r != null)
+                {
+                    r.forceRenderingOff = inside;
                 }
             }
         }

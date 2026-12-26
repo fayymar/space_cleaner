@@ -33,6 +33,8 @@ HERO = {
     "Tool_GravityCollector": 2048,
     "Tool_NetLauncher": 2048,
     "Tool_Shredder": 2048,
+    "Tool_Graviton": 2048,          # V2.4
+    "Tool_PhaseNet": 2048,          # V2.4
     "Drone_Hauler": 1024,
     "Drone_Dismantler": 1024,
 }

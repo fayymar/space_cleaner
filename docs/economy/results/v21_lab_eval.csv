@@ -1,0 +1,10 @@
+strategy,finish_med,first_purchase_med,first_drone_med,auto_last_hour_med,last_buy_progress_med,finished_pct
+tools_first,288.7,3.3,32.5,0.886,98.0,100
+early_automation,282.8,3.3,30.8,0.886,97.9,100
+furnace_first,284.8,3.3,28.5,0.886,98.2,100
+container_first,285.5,3.3,31.9,0.886,97.9,100
+mixed,284.4,3.3,30.8,0.886,97.9,100
+novice,485.6,5.1,144.9,0.905,94.1,100
+normal,325.3,3.8,52.2,0.896,98.1,100
+efficient,225.6,2.8,17.3,0.870,97.8,100
+wasteful,416.8,3.8,126.4,0.876,94.3,100

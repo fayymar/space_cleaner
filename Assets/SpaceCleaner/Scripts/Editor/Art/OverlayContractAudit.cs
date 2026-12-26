@@ -130,7 +130,31 @@ namespace SpaceCleaner.EditorTools.Art
             }
 
             sb.AppendLine();
-            sb.AppendLine("Totals: " + pass + " of " + all + " entries meet every rule; debris entries: " + debrisPass + " of " + debris + ".");
+            sb.AppendLine("Totals: " + pass + " of " + all + " entries meet every rule of the OLD single contract; debris entries: " + debrisPass + " of " + debris + ".");
+            sb.AppendLine();
+            sb.AppendLine("## V2.1 split contract (`OverlayContract`: debris strict / equipment by role)");
+            sb.AppendLine();
+            sb.AppendLine("| Entry | Role | Kind | LOD0 budget | Violations |");
+            sb.AppendLine("|---|---|---|---:|---|");
+            int ok21 = 0;
+            foreach (var e in ov.entries)
+            {
+                if (e == null)
+                {
+                    continue;
+                }
+
+                ExternalArtOverlay.SetEnabled(false);
+                var replaced = lib.VariantMesh(e.role, 0, 0);
+                ExternalArtOverlay.SetEnabled(true);
+                var viol = OverlayContract.Violations(e, replaced);
+                ok21 += viol.Count == 0 ? 1 : 0;
+                sb.AppendLine("| " + (e.label ?? e.registryId) + " | `" + e.role + "` | " + (OverlayContract.IsDebris(e.role) ? "debris" : "equipment") + " | "
+                              + OverlayContract.Lod0Budget(e.role) + " | " + (viol.Count == 0 ? "ok" : string.Join("<br>", viol)) + " |");
+            }
+
+            sb.AppendLine();
+            sb.AppendLine("V2.1 contract: " + ok21 + " of " + ov.entries.Length + " entries pass.");
             ExternalArtOverlay.ResetActive();
             ArtLibrary.ResetActive();
             Write(sb);

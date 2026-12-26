@@ -418,7 +418,7 @@ namespace SpaceCleaner.Gameplay
         }
 
         /// <summary>Ring sector from <paramref name="from"/> to <paramref name="to"/> (fractions of a turn, clockwise from the top).</summary>
-        private static void Arc(VertexHelper vh, float radius, float thickness, float from, float to, Color32 c, int steps)
+        internal static void Arc(VertexHelper vh, float radius, float thickness, float from, float to, Color32 c, int steps)
         {
             if (to <= from)
             {
@@ -434,6 +434,29 @@ namespace SpaceCleaner.Gameplay
                 float rin = radius - thickness * 0.5f, rout = radius + thickness * 0.5f;
                 SolidQuad(vh, d0 * rin, d0 * rout, d1 * rout, d1 * rin, c);
             }
+        }
+    }
+
+    /// <summary>
+    /// V2.4 HUD-02 A: the ring around the icon of the selected tool slot. It fills clockwise from the top while the tool
+    /// recharges; an empty track shows the part still missing. Hidden when the tool is ready.
+    /// </summary>
+    public sealed class CooldownRing : HudGraphic
+    {
+        private float _fill;
+        private float _radius = 25f;
+        private Color _tone = HudPalette.EmissiveCyan;
+
+        /// <summary>0..1 share recharged.</summary>
+        public float Fill { get => _fill; set => SetDirty(ref _fill, Mathf.Round(Mathf.Clamp01(value) * 120f) / 120f); }
+        public float Radius { get => _radius; set => SetDirty(ref _radius, value); }
+        public Color Tone { get => _tone; set => SetDirty(ref _tone, value); }
+
+        protected override void OnPopulateMesh(VertexHelper vh)
+        {
+            vh.Clear();
+            CrosshairGraphic.Arc(vh, _radius, 3f, _fill, 1f, Tint(HudPalette.Track), 48);
+            CrosshairGraphic.Arc(vh, _radius, 3f, 0f, _fill, Tint(_tone), 48);
         }
     }
 
@@ -469,6 +492,11 @@ namespace SpaceCleaner.Gameplay
         Container,
         Beacon,
 
+        // V2.4 tools
+        Graviton,
+        PhaseNet,
+        Relay,
+
         // M14.1 Orbital Compass markers (shape carries the meaning; colour only helps)
         Capsule,
         MotherShip,
@@ -492,6 +520,9 @@ namespace SpaceCleaner.Gameplay
         public HudIcon Icon { get => _icon; set => SetDirty(ref _icon, value); }
         public float Stroke { get => _stroke; set => SetDirty(ref _stroke, value); }
         public Color Tone { get => _tone; set => SetDirty(ref _tone, value); }
+
+        /// <summary>The strokes of an icon in the -1..1 square (null when it has none).</summary>
+        internal static Vector2[][] ShapeOf(HudIcon icon) => Shapes.TryGetValue(icon, out var s) ? s : null;
 
         private static readonly Dictionary<HudIcon, Vector2[][]> Shapes = new Dictionary<HudIcon, Vector2[][]>
         {
@@ -623,6 +654,29 @@ namespace SpaceCleaner.Gameplay
                 P(-0.65f, -0.65f, 0.65f, -0.65f, 0.65f, 0.65f, -0.65f, 0.65f, -0.65f, -0.65f),
                 P(-0.65f, 0f, 0.65f, 0f), P(0f, -0.65f, 0f, 0.65f), P(-0.65f, -0.65f, 0.65f, 0.65f), P(-0.65f, 0.65f, 0.65f, -0.65f),
                 Arc(-0.72f, -0.72f, 0.14f, 0f, 360f, 6), Arc(0.72f, -0.72f, 0.14f, 0f, 360f, 6), Arc(0.72f, 0.72f, 0.14f, 0f, 360f, 6), Arc(-0.72f, 0.72f, 0.14f, 0f, 360f, 6),
+            },
+
+            // V2.4 Graviton: a heavy core with two crossed orbits
+            [HudIcon.Graviton] = new[]
+            {
+                Arc(0f, 0f, 0.26f, 0f, 360f, 12), Arc(0f, 0f, 0.86f, 20f, 160f, 14), Arc(0f, 0f, 0.86f, 200f, 340f, 14),
+                P(-0.95f, 0f, -0.45f, 0f), P(0.45f, 0f, 0.95f, 0f), P(-0.6f, 0.15f, -0.45f, 0f, -0.6f, -0.15f), P(0.6f, 0.15f, 0.45f, 0f, 0.6f, -0.15f),
+            },
+
+            // V2.4 Phase net: a hexagon net with a shifted second outline
+            [HudIcon.PhaseNet] = new[]
+            {
+                P(-0.8f, 0f, -0.4f, 0.7f, 0.4f, 0.7f, 0.8f, 0f, 0.4f, -0.7f, -0.4f, -0.7f, -0.8f, 0f),
+                P(-0.4f, 0.7f, 0.4f, -0.7f), P(0.4f, 0.7f, -0.4f, -0.7f), P(-0.8f, 0f, 0.8f, 0f),
+                P(-0.52f, 0.92f, 0.52f, 0.92f, 1f, 0.1f),
+            },
+
+            // V2.4 quantum relay: two rings joined by the transfer beam
+            [HudIcon.Relay] = new[]
+            {
+                Arc(-0.55f, -0.55f, 0.34f, 0f, 360f, 12), Arc(0.55f, 0.55f, 0.34f, 0f, 360f, 12),
+                P(-0.28f, -0.28f, 0.28f, 0.28f), P(0.02f, 0.28f, 0.28f, 0.28f, 0.28f, 0.02f),
+                P(-0.75f, 0.2f, -0.75f, 0.75f, -0.2f, 0.75f), P(0.75f, -0.2f, 0.75f, -0.75f, 0.2f, -0.75f),
             },
 
             // M13: two toothed rollers

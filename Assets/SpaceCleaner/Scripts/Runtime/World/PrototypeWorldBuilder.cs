@@ -211,9 +211,30 @@ namespace SpaceCleaner.Gameplay
             var streamer = streamerGo.AddComponent<SectorStreamer>();
 
             // ---- player
+            var controller = BuildPlayerRig(rootT, inputHub, sfx, assets.Config, capsule.SpawnPoint.position, out var head, out var flashlight);
+            var playerGo = controller.gameObject;
+            var interactor = playerGo.AddComponent<PlayerInteractor>();
+            interactor.Setup(head.transform, inputHub, gameRoot);
+            var tools = playerGo.AddComponent<ToolController>();
+            tools.Setup(head.transform, inputHub, gameRoot, assets.CutterBeam, assets.MagnetBeam, assets.Sparks);
+
+            streamer.Setup(field, head.transform);
+            gameRoot.Setup(assets.Config, controller, inputHub, interactor, flashlight, field, capsule, ship, fieldDock, sfx, wrecks, tools, streamer);
+
+            root.SetActive(true);
+            return gameRoot;
+        }
+
+        /// <summary>
+        /// The player body (rigidbody, capsule collider), head camera, audio listener and flashlight with the
+        /// movement controller. Shared by the legacy world and the V2 world so both use the same proven rig.
+        /// </summary>
+        internal static PlayerController BuildPlayerRig(Transform rootT, PlayerInputHub inputHub, ProceduralSfx sfx, SpaceCleanerConfig config,
+            Vector3 position, out GameObject head, out Flashlight flashlight)
+        {
             var playerGo = Child("Player", rootT);
             playerGo.layer = IgnoreRaycastLayer;
-            playerGo.transform.position = capsule.SpawnPoint.position;
+            playerGo.transform.position = position;
             var rb = playerGo.AddComponent<Rigidbody>();
             rb.useGravity = false;
             rb.mass = 80f;
@@ -222,7 +243,7 @@ namespace SpaceCleaner.Gameplay
             body.height = PlayerController.BodyHeight;
             body.radius = PlayerController.BodyRadius;
 
-            var head = Child("Head", playerGo.transform);
+            head = Child("Head", playerGo.transform);
             head.layer = IgnoreRaycastLayer;
             head.transform.localPosition = new Vector3(0f, PlayerController.EyeOffset, 0f);
             var cam = head.AddComponent<Camera>();
@@ -245,21 +266,12 @@ namespace SpaceCleaner.Gameplay
             lamp.color = new Color(1f, 0.97f, 0.88f);
             lamp.shadows = LightShadows.None;
             lamp.enabled = false;
-            var flashlight = lampGo.AddComponent<Flashlight>();
+            flashlight = lampGo.AddComponent<Flashlight>();
             flashlight.Setup(inputHub, sfx);
 
             var controller = playerGo.AddComponent<PlayerController>();
-            controller.Setup(head.transform, inputHub, assets.Config);
-            var interactor = playerGo.AddComponent<PlayerInteractor>();
-            interactor.Setup(head.transform, inputHub, gameRoot);
-            var tools = playerGo.AddComponent<ToolController>();
-            tools.Setup(head.transform, inputHub, gameRoot, assets.CutterBeam, assets.MagnetBeam, assets.Sparks);
-
-            streamer.Setup(field, head.transform);
-            gameRoot.Setup(assets.Config, controller, inputHub, interactor, flashlight, field, capsule, ship, fieldDock, sfx, wrecks, tools, streamer);
-
-            root.SetActive(true);
-            return gameRoot;
+            controller.Setup(head.transform, inputHub, config);
+            return controller;
         }
 
         /// <summary>Space look: no skybox, dim blue ambient light, no fog.</summary>
@@ -273,7 +285,7 @@ namespace SpaceCleaner.Gameplay
 
         // ------------------------------------------------------------------ environment
 
-        private static void BuildEnvironment(Transform rootT, PrototypeAssets assets)
+        internal static void BuildEnvironment(Transform rootT, PrototypeAssets assets)
         {
             var env = Child("Environment", rootT).transform;
             var sunGo = Child("Sun", env);
@@ -413,11 +425,19 @@ namespace SpaceCleaner.Gameplay
 
         // ------------------------------------------------------------------ mother ship
 
-        private static MotherShip BuildMotherShip(Transform rootT, PrototypeAssets assets)
+        /// <param name="withLegacyShop">V2 installs its own shop terminal on the same console, so the legacy one is left out.</param>
+        /// <param name="compact">V2.4.3: the small hall that fits the approved hull (<see cref="ShipLayout"/>).</param>
+        internal static MotherShip BuildMotherShip(Transform rootT, PrototypeAssets assets, bool withLegacyShop = true, bool compact = false)
         {
             var shipGo = Child("MotherShip", rootT);
             var s = shipGo.transform;
             s.position = ShipPosition;
+            var layout = shipGo.AddComponent<ShipLayout>();
+            if (compact)
+            {
+                layout.SetCompact();
+            }
+
             float t = Wall;
 
             // Airlock corridor: |x| < 1.5, y in [0, 3], z in [-8, 0]. Its outer end is open; the capsule docks there.
@@ -434,8 +454,8 @@ namespace SpaceCleaner.Gameplay
             corridorVolume.AddComponent<OxygenZone>().Setup(new Vector3(0f, ch * 0.5f, cz), new Vector3(cw * 2f, ch, cl), UiText.ShipZoneLabel);
             corridorVolume.AddComponent<GravityZone>().SetBox(new Vector3(0f, ch * 0.5f, cz), new Vector3(cw * 2f, ch, cl));
 
-            // Hall: |x| < 8, y in [0, 6], z in [0, 16].
-            float hw = HallHalfWidth, hh = HallHeight, hl = HallLength, hz = hl * 0.5f;
+            // Hall: |x| < 8, y in [0, 6], z in [0, 16] (the compact one: 3.5, 5, 9).
+            float hw = layout.HalfWidth, hh = layout.Height, hl = layout.Length, hz = hl * 0.5f;
             var hall = Child("Hall", s).transform;
             Box("Floor", hall, assets.ShipFloor, new Vector3(0f, -t * 0.5f, hz), new Vector3(hw * 2f + t * 2f, t, hl + t * 2f));
             Box("Ceiling", hall, assets.ShipHull, new Vector3(0f, hh + t * 0.5f, hz), new Vector3(hw * 2f + t * 2f, t, hl + t * 2f));
@@ -446,7 +466,7 @@ namespace SpaceCleaner.Gameplay
             // Back wall faces the debris field and Earth: the corridor opening in the middle and two big windows.
             float bz = -t * 0.5f;
             const float winInner = 2.5f, winOuter = 7f, winBottom = 1.2f, winTop = 4.5f;
-            for (int side = -1; side <= 1; side += 2)
+            for (int side = -1; side <= 1 && !compact; side += 2)
             {
                 string n = side < 0 ? "Left" : "Right";
                 Box("BackEdge" + n, hall, assets.ShipHull, new Vector3(side * (winOuter + hw) * 0.5f, hh * 0.5f, bz), new Vector3(hw - winOuter, hh, t));
@@ -457,24 +477,34 @@ namespace SpaceCleaner.Gameplay
                 Decor("WindowSill" + n, hall, assets.Beacon, new Vector3(side * (winInner + winOuter) * 0.5f, winBottom + 0.03f, bz + 0.12f), new Vector3(winOuter - winInner, 0.05f, 0.05f));
             }
 
-            Box("BackAboveCorridor", hall, assets.ShipHull, new Vector3(0f, (ch + hh) * 0.5f, bz), new Vector3(cw * 2f, hh - ch, t));
+            if (compact)
+            {
+                CompactBackWall(hall, assets, hw, hh, bz);
+            }
+            else
+            {
+                Box("BackAboveCorridor", hall, assets.ShipHull, new Vector3(0f, (ch + hh) * 0.5f, bz), new Vector3(cw * 2f, hh - ch, t));
+            }
 
             for (int i = 0; i < 4; i++)
             {
-                float x = i % 2 == 0 ? -4f : 4f;
-                float z = i < 2 ? 4f : 12f;
-                Decor("CeilingPanel" + i, hall, assets.ShipLight, new Vector3(x, hh - 0.02f, z), new Vector3(2.4f, 0.03f, 2.4f));
+                float x = (i % 2 == 0 ? -0.5f : 0.5f) * hw;
+                float z = (i < 2 ? 0.25f : 0.75f) * hl;
+                Decor("CeilingPanel" + i, hall, assets.ShipLight, new Vector3(x, hh - 0.02f, z), new Vector3(0.3f * hw, 0.03f, 0.3f * hw));
                 PointLight("HallLight" + i, hall, new Vector3(x, hh - 0.6f, z), 12f, 1.8f);
             }
 
             // Crates to walk around and jump on.
-            Box("Crate1", hall, assets.HullDark, new Vector3(-6.2f, 0.5f, 13.5f), new Vector3(1.2f, 1f, 1.2f));
-            Box("Crate2", hall, assets.HullDark, new Vector3(-6.2f, 0.35f, 11.9f), new Vector3(1f, 0.7f, 1f));
-            Box("Crate3", hall, assets.HullDark, new Vector3(6f, 0.4f, 3f), new Vector3(1.4f, 0.8f, 1.4f));
+            if (!compact)
+            {
+                Box("Crate1", hall, assets.HullDark, new Vector3(-6.2f, 0.5f, 13.5f), new Vector3(1.2f, 1f, 1.2f));
+                Box("Crate2", hall, assets.HullDark, new Vector3(-6.2f, 0.35f, 11.9f), new Vector3(1f, 0.7f, 1f));
+                Box("Crate3", hall, assets.HullDark, new Vector3(6f, 0.4f, 3f), new Vector3(1.4f, 0.8f, 1.4f));
+            }
 
             // Upgrade shop at the far wall, facing the corridor.
             var shopGo = Box("ShopTerminal", hall, assets.HullDark, new Vector3(0f, 1.1f, hl - 0.35f), new Vector3(2.2f, 2.2f, 0.5f));
-            var shop = shopGo.AddComponent<ShopTerminal>();
+            var shop = withLegacyShop ? shopGo.AddComponent<ShopTerminal>() : null;
             Decor("ShopScreen", hall, assets.TerminalScreen, new Vector3(0f, 1.45f, hl - 0.62f), new Vector3(1.7f, 1f, 0.04f));
             Decor("ShopSign", hall, assets.ShipLight, new Vector3(0f, 2.6f, hl - 0.05f), new Vector3(3.2f, 0.25f, 0.04f));
 
@@ -517,16 +547,33 @@ namespace SpaceCleaner.Gameplay
             return ship;
         }
 
+        /// <summary>The compact hall's airlock wall: solid beside and above the corridor, one window above it.</summary>
+        private static void CompactBackWall(Transform hall, PrototypeAssets assets, float hw, float hh, float bz)
+        {
+            const float cw = CorridorHalfWidth, ch = CorridorHeight, w = ShipLayout.WindowHalfWidth, y0 = ShipLayout.WindowBottom, y1 = ShipLayout.WindowTop;
+            for (int side = -1; side <= 1; side += 2)
+            {
+                string n = side < 0 ? "Left" : "Right";
+                Box("BackPillar" + n, hall, assets.ShipHull, new Vector3(side * (cw + hw) * 0.5f, y0 * 0.5f, bz), new Vector3(hw - cw, y0, Wall));
+                Box("BackEdge" + n, hall, assets.ShipHull, new Vector3(side * (w + hw) * 0.5f, (y0 + hh) * 0.5f, bz), new Vector3(hw - w, hh - y0, Wall));
+            }
+
+            Box("BackAboveCorridor", hall, assets.ShipHull, new Vector3(0f, (ch + y0) * 0.5f, bz), new Vector3(cw * 2f, y0 - ch, Wall));
+            Box("BackAboveWindow", hall, assets.ShipHull, new Vector3(0f, (y1 + hh) * 0.5f, bz), new Vector3(w * 2f, hh - y1, Wall));
+            InvisibleWall("Window", hall, new Vector3(0f, (y0 + y1) * 0.5f, bz), new Vector3(w * 2f, y1 - y0, Wall));
+            Decor("WindowSill", hall, assets.Beacon, new Vector3(0f, y0 + 0.03f, bz + 0.12f), new Vector3(w * 2f, 0.05f, 0.05f));
+        }
+
         // ------------------------------------------------------------------ helpers
 
-        private static GameObject Child(string name, Transform parent)
+        internal static GameObject Child(string name, Transform parent)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
             return go;
         }
 
-        private static GameObject MeshObject(string name, Transform parent, Mesh mesh, Material material)
+        internal static GameObject MeshObject(string name, Transform parent, Mesh mesh, Material material)
         {
             var go = Child(name, parent);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
@@ -539,7 +586,7 @@ namespace SpaceCleaner.Gameplay
             return go;
         }
 
-        private static GameObject Primitive(PrimitiveType type, string name, Transform parent, Material material)
+        internal static GameObject Primitive(PrimitiveType type, string name, Transform parent, Material material)
         {
             var go = GameObject.CreatePrimitive(type);
             go.name = name;
@@ -548,7 +595,7 @@ namespace SpaceCleaner.Gameplay
             return go;
         }
 
-        private static GameObject Primitive(PrimitiveType type, string name, Transform parent, Material material, Vector3 localPos, Vector3 localScale)
+        internal static GameObject Primitive(PrimitiveType type, string name, Transform parent, Material material, Vector3 localPos, Vector3 localScale)
         {
             var go = Primitive(type, name, parent, material);
             go.transform.localPosition = localPos;
@@ -557,11 +604,11 @@ namespace SpaceCleaner.Gameplay
         }
 
         /// <summary>Solid cube: renderer and box collider.</summary>
-        private static GameObject Box(string name, Transform parent, Material material, Vector3 localPos, Vector3 size)
+        internal static GameObject Box(string name, Transform parent, Material material, Vector3 localPos, Vector3 size)
             => Primitive(PrimitiveType.Cube, name, parent, material, localPos, size);
 
         /// <summary>Visual-only cube (no collider).</summary>
-        private static GameObject Decor(string name, Transform parent, Material material, Vector3 localPos, Vector3 size)
+        internal static GameObject Decor(string name, Transform parent, Material material, Vector3 localPos, Vector3 size)
         {
             var go = Box(name, parent, material, localPos, size);
             RemoveCollider(go);
@@ -570,7 +617,7 @@ namespace SpaceCleaner.Gameplay
         }
 
         /// <summary>Collider without a renderer: window glass.</summary>
-        private static GameObject InvisibleWall(string name, Transform parent, Vector3 localPos, Vector3 size)
+        internal static GameObject InvisibleWall(string name, Transform parent, Vector3 localPos, Vector3 size)
         {
             var go = Child(name, parent);
             go.transform.localPosition = localPos;
@@ -578,7 +625,7 @@ namespace SpaceCleaner.Gameplay
             return go;
         }
 
-        private static void PointLight(string name, Transform parent, Vector3 localPos, float range, float intensity)
+        internal static void PointLight(string name, Transform parent, Vector3 localPos, float range, float intensity)
         {
             var go = Child(name, parent);
             go.transform.localPosition = localPos;
@@ -590,7 +637,7 @@ namespace SpaceCleaner.Gameplay
             light.shadows = LightShadows.None;
         }
 
-        private static void RemoveCollider(GameObject go)
+        internal static void RemoveCollider(GameObject go)
         {
             var col = go.GetComponent<Collider>();
             if (col != null)
@@ -599,7 +646,7 @@ namespace SpaceCleaner.Gameplay
             }
         }
 
-        private static void DisableShadows(GameObject go)
+        internal static void DisableShadows(GameObject go)
         {
             var r = go.GetComponent<MeshRenderer>();
             r.shadowCastingMode = ShadowCastingMode.Off;

@@ -55,6 +55,15 @@ namespace SpaceCleaner.EditorTools.Art
                 m.importAnimation = false;
                 m.skinWeights = ModelImporterSkinWeights.Standard;
             }
+
+            if (assetPath == ArtLibraryBuilder.DroneRigPath)
+            {
+                // V2.4: the ready-made drone brings its own looping hover clip, played by a plain Animation component
+                m.animationType = ModelImporterAnimationType.Legacy;
+                m.generateAnimations = ModelImporterGenerateAnimations.GenerateAnimations;
+                m.importAnimation = true;
+                m.animationWrapMode = WrapMode.Loop;
+            }
         }
 
         /// <summary>Models whose meshes are used by runtime MeshColliders (ShipFacilities lab, IndustryView station and

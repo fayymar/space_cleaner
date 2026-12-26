@@ -49,6 +49,7 @@ namespace SpaceCleaner.Gameplay
             new Entry("tool3", "3", ("Tool3", null)),
             new Entry("tool4", "4", ("Tool4", null)),
             new Entry("tool5", "5", ("Tool5", null)),
+            new Entry("tool6", "6", ("Tool6", null)),
             new Entry("pda", "Q", ("Pda", null)),
             new Entry("mail", "J", ("Journal", null)),
             new Entry("hidehud", "F2", ("HideHud", null)),
@@ -88,6 +89,7 @@ namespace SpaceCleaner.Gameplay
                 try
                 {
                     input.LoadOverrides(json);
+                    ReadChosen(); // V2.4: hints and the settings show the stored keys right after a restart
                 }
                 catch (Exception e)
                 {
@@ -97,6 +99,21 @@ namespace SpaceCleaner.Gameplay
             }
 
             Refresh();
+        }
+
+        /// <summary>Rebuilds the list of keys the player chose from the overrides loaded into the live input.</summary>
+        private static void ReadChosen()
+        {
+            Chosen.Clear();
+            foreach (var e in Rebindable)
+            {
+                var (action, index) = Resolve(e.Targets[0]);
+                string path = action != null && index >= 0 ? action.bindings[index].overridePath : null;
+                if (!string.IsNullOrEmpty(path))
+                {
+                    Chosen[e.Id] = path;
+                }
+            }
         }
 
         internal static void Detach(InputSystemPlayerInput input)

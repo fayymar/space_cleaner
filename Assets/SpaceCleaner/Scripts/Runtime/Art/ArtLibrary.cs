@@ -68,6 +68,11 @@ namespace SpaceCleaner.Gameplay
         [Tooltip("Per-sector grading blended by distance (index = sector index).")]
         public UnityEngine.Rendering.VolumeProfile[] SectorProfiles = new UnityEngine.Rendering.VolumeProfile[0];
 
+        [Header("Rigged collector drone (V2.4)")]
+        [Tooltip("Mech Drone (Art/Models/Rigged/Drone_Mech.fbx) with its looping hover clip.")]
+        public GameObject DroneRig;
+        public Material DroneMaterial;
+
         [Header("Rigged gloves (A11)")]
         [Tooltip("Skinned right EVA glove (Art/Models/Rigged/Gear_HandRight.fbx), bones driven by ToolViewModel.")]
         public GameObject HandRightRig;

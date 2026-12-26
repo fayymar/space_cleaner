@@ -54,7 +54,7 @@ namespace SpaceCleaner.Tests.PlayMode
         public IEnumerator BuildScene_UsesTheCommittedConfig_AndTheCoreLoopWorks()
         {
             Assert.That(SceneManager.sceneCountInBuildSettings, Is.GreaterThan(0), "The build list has a scene.");
-            SceneManager.LoadScene(0, LoadSceneMode.Single);
+            SceneManager.LoadScene("M4_Prototype", LoadSceneMode.Single); // V2: the V2 scene is first in the build, the legacy prototype follows
             yield return null;
             yield return null;
             _loaded = SceneManager.GetActiveScene();

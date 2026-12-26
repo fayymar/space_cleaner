@@ -17393,6 +17393,98 @@
     }
    ]
   },
+  "Tool_Graviton": {
+   "category": "Tools",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Tools/Tool_Graviton.fbx",
+   "hero": [
+    {
+     "density_px_per_m": 1453.2,
+     "files": {
+      "BaseColor": "Assets/SpaceCleaner/Art/Textures/Hero/Tool_Graviton_BaseColor.png",
+      "Emission": "Assets/SpaceCleaner/Art/Textures/Hero/Tool_Graviton_Emission.png",
+      "MetallicSmoothness": "Assets/SpaceCleaner/Art/Textures/Hero/Tool_Graviton_MetallicSmoothness.png",
+      "Normal": "Assets/SpaceCleaner/Art/Textures/Hero/Tool_Graviton_Normal.png",
+      "Occlusion": "Assets/SpaceCleaner/Art/Textures/Hero/Tool_Graviton_Occlusion.png"
+     },
+     "prefix": "Tool_Graviton",
+     "seconds": 344.2,
+     "size": 2048,
+     "uv_coverage": 0.435,
+     "warning": null
+    }
+   ],
+   "name": "Tool_Graviton",
+   "notes": "V2.4 Graviton on the enlarged V1 shredder body, tool convention. Emitter at Unity (0.000, 0.112, 0.330).",
+   "role": "tool:graviton",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "chrome",
+        "dark_metal",
+        "emissive_cyan",
+        "emissive_red",
+        "emissive_white",
+        "paint_blue",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "plastic_dark",
+        "rubber",
+        "rubber_grip",
+        "screen_cyan",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Tool_Graviton_V0_LOD0",
+       "size_unity": [
+        0.309,
+        0.59,
+        0.658
+       ],
+       "tris": 18856,
+       "verts": 9702,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "aluminum",
+        "chrome",
+        "dark_metal",
+        "emissive_cyan",
+        "emissive_red",
+        "emissive_white",
+        "paint_blue",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "plastic_dark",
+        "rubber",
+        "rubber_grip",
+        "screen_cyan",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Tool_Graviton_V0_LOD1",
+       "size_unity": [
+        0.309,
+        0.589,
+        0.658
+       ],
+       "tris": 9428,
+       "verts": 4968,
+       "warnings": []
+      }
+     ],
+     "name": "Tool_Graviton_V0"
+    }
+   ]
+  },
   "Tool_GravityCollector": {
    "category": "Tools",
    "errors": [],
@@ -18180,6 +18272,98 @@
       }
      ],
      "name": "Tool_NetLauncher_V2"
+    }
+   ]
+  },
+  "Tool_PhaseNet": {
+   "category": "Tools",
+   "errors": [],
+   "fbx": "Assets/SpaceCleaner/Art/Models/Tools/Tool_PhaseNet.fbx",
+   "hero": [
+    {
+     "density_px_per_m": 2142.9,
+     "files": {
+      "BaseColor": "Assets/SpaceCleaner/Art/Textures/Hero/Tool_PhaseNet_BaseColor.png",
+      "Emission": "Assets/SpaceCleaner/Art/Textures/Hero/Tool_PhaseNet_Emission.png",
+      "MetallicSmoothness": "Assets/SpaceCleaner/Art/Textures/Hero/Tool_PhaseNet_MetallicSmoothness.png",
+      "Normal": "Assets/SpaceCleaner/Art/Textures/Hero/Tool_PhaseNet_Normal.png",
+      "Occlusion": "Assets/SpaceCleaner/Art/Textures/Hero/Tool_PhaseNet_Occlusion.png"
+     },
+     "prefix": "Tool_PhaseNet",
+     "seconds": 373.8,
+     "size": 2048,
+     "uv_coverage": 0.444,
+     "warning": null
+    }
+   ],
+   "name": "Tool_PhaseNet",
+   "notes": "V2.4 phase net on the V1 winch body, tool convention. Emitter at Unity (0.000, 0.080, 0.300).",
+   "role": "tool:phase_net",
+   "variants": [
+    {
+     "lods": [
+      {
+       "errors": [],
+       "materials": [
+        "chrome",
+        "copper",
+        "dark_metal",
+        "emissive_cyan",
+        "emissive_red",
+        "emissive_white",
+        "paint_blue",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "plastic_dark",
+        "rubber",
+        "rubber_grip",
+        "screen_cyan",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Tool_PhaseNet_V0_LOD0",
+       "size_unity": [
+        0.19,
+        0.516,
+        0.581
+       ],
+       "tris": 19368,
+       "verts": 9933,
+       "warnings": []
+      },
+      {
+       "errors": [],
+       "materials": [
+        "chrome",
+        "copper",
+        "dark_metal",
+        "emissive_cyan",
+        "emissive_red",
+        "emissive_white",
+        "paint_blue",
+        "paint_charcoal",
+        "paint_orange",
+        "paint_white",
+        "plastic_dark",
+        "rubber",
+        "rubber_grip",
+        "screen_cyan",
+        "steel",
+        "vent_grille"
+       ],
+       "name": "Tool_PhaseNet_V0_LOD1",
+       "size_unity": [
+        0.189,
+        0.515,
+        0.581
+       ],
+       "tris": 9684,
+       "verts": 5084,
+       "warnings": []
+      }
+     ],
+     "name": "Tool_PhaseNet_V0"
     }
    ]
   },
