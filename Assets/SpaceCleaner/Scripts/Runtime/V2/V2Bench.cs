@@ -129,6 +129,7 @@ namespace SpaceCleaner.Gameplay.V2
 
             if (_load)
             {
+                yield return RehearsalShots(root);
                 yield return Load(root);
                 yield break;
             }
@@ -155,6 +156,25 @@ namespace SpaceCleaner.Gameplay.V2
                 + "\nmemory_mb=" + (UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() / (1024 * 1024))
                 + "\nlast_frame near=" + f.ActiveNearCount + " far_drawn=" + f.DrawnInstances + " calls=" + f.DrawCalls + "\n");
             Application.Quit(0);
+        }
+
+        /// <summary>The very frames in which the shop is prepared off screen: nothing of it may show. Before the phases, so no number is touched.</summary>
+        private IEnumerator RehearsalShots(V2Root root)
+        {
+            var hud = root.GetComponent<V2Hud>();
+            string seen = hud != null ? hud.RehearsalLog : "";
+            int shot = 0;
+            for (float t = 0f; hud != null && t < 20f && !hud.Rehearsed; t += Time.unscaledDeltaTime)
+            {
+                yield return new WaitForEndOfFrame(); // after OnGUI
+                if (hud.RehearsalLog != seen)
+                {
+                    seen = hud.RehearsalLog;
+                    var tex = ScreenCapture.CaptureScreenshotAsTexture();
+                    File.WriteAllBytes(Path.Combine(_dir, "rehearsal_" + shot++ + ".png"), tex.EncodeToPNG());
+                    Destroy(tex);
+                }
+            }
         }
 
         // ------------------------------------------------------------------ load scenarios (V2.1, M8)
@@ -205,7 +225,8 @@ namespace SpaceCleaner.Gameplay.V2
             float toggle = 1f, setMs = 0f;
             var hud = root.GetComponent<V2Hud>();
             var trace = new StringBuilder("t,frame_ms,shop_open,draw_ms,set_open_ms,gc0\n"); // frame_ms belongs to the frame before the row
-            info.AppendLine("shop warmed=" + (hud != null && hud.WarmedUp) + " slowest rehearsal ms=" + (hud != null ? hud.RehearsalMs : -1f).ToString("0.0", CultureInfo.InvariantCulture));
+            info.AppendLine("shop warmed=" + (hud != null && hud.WarmedUp) + " slowest rehearsal ms=" + (hud != null ? hud.RehearsalMs : -1f).ToString("0.0", CultureInfo.InvariantCulture)
+                + " " + (hud != null ? hud.RehearsalLog : ""));
             yield return Phase(root, 1, "shop_entry", 20f, shop, t =>
             {
                 Pose(root, V2WorldBuilder.SpawnLocal + new Vector3(0f, 0.6f, 1.5f), 0f, 0f);
