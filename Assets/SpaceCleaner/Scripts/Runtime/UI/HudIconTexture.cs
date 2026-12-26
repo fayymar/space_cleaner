@@ -11,6 +11,18 @@ namespace SpaceCleaner.Gameplay
     {
         private static readonly Dictionary<(HudIcon, int), Texture2D> Cache = new Dictionary<(HudIcon, int), Texture2D>();
 
+        /// <summary>Draws the icon ahead of its first use. False when it was ready already.</summary>
+        public static bool Prepare(HudIcon icon, int size)
+        {
+            if (Cache.TryGetValue((icon, size), out var tex) && tex != null)
+            {
+                return false;
+            }
+
+            Get(icon, size);
+            return true;
+        }
+
         public static Texture2D Get(HudIcon icon, int size)
         {
             if (Cache.TryGetValue((icon, size), out var tex) && tex != null)

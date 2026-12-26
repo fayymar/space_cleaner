@@ -161,6 +161,11 @@ namespace SpaceCleaner.Gameplay.V2
                 Enabled = true;
                 V2Root.SaveDirectoryOverride = profile;
                 V2Root.SkipTitle = true;
+
+                // Unity stops the player while its window has no focus: an unattended benchmark then recorded the whole pause as one
+                // frame. QA keeps running (this process only) and logs every focus change; the normal game still pauses.
+                Application.runInBackground = true;
+                Application.focusChanged += focus => Debug.Log("[V2QA] window focus=" + focus + " at " + Time.realtimeSinceStartup.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " s");
                 if (ulong.TryParse(Value("-sc-v2-seed"), out ulong seed))
                 {
                     V2Root.SeedOverride = seed;

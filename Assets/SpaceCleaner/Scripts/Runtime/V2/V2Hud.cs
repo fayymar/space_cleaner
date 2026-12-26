@@ -47,6 +47,7 @@ namespace SpaceCleaner.Gameplay.V2
                 return;
             }
 
+            WarmUp();
             _scanCd -= Time.deltaTime;
             bool wasShowing = _scanLeft > 0f;
             _scanLeft -= Time.deltaTime;

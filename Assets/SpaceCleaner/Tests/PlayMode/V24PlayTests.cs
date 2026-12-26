@@ -173,6 +173,28 @@ namespace SpaceCleaner.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Shop_IsPreparedInSmallSteps_BeforeItIsOpened()
+        {
+            yield return Build();
+            var hud = _root.GetComponent<V2Hud>();
+            for (int i = 0; i < 300 && !hud.WarmedUp; i++)
+            {
+                yield return null;
+            }
+
+            if (Application.isBatchMode && !hud.WarmedUp)
+            {
+                Assert.Ignore("no OnGUI without a screen: the styles are never made");
+            }
+
+            Assert.IsTrue(hud.WarmedUp);
+            foreach (var it in _root.Game.Catalog.Items)
+            {
+                Assert.IsFalse(HudIconTexture.Prepare(V2Hud.IconOf(it), 256), it.Id + " is ready");
+            }
+        }
+
+        [UnityTest]
         public IEnumerator Pda_RaisesTheLeftWrist_OnTabAndOnQ()
         {
             yield return Build();
