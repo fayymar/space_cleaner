@@ -80,7 +80,7 @@ namespace SpaceCleaner.Gameplay.V2
         private float _unstickLeft;
         private Vector3 _unstickDir;
         private float _actionCooldown;
-        private readonly StringBuilder _trace = new StringBuilder("game_min,real_min,phase,credits,cleared,backpack,tool,manual,automated,purchases,fps\n");
+        private readonly StringBuilder _trace = new StringBuilder("game_min,real_min,phase,credits,cleared,backpack,tool,manual,automated,purchases,fps,x,y,z,skips\n");
         private readonly StringBuilder _events = new StringBuilder();
         private float _traceTimer;
         private float _realStart;
@@ -90,6 +90,7 @@ namespace SpaceCleaner.Gameplay.V2
         private double _firstPurchase = -1;
         private bool _wantShop;
         private int _shopFailures;
+        private int _skips;
 
         // geometry of the ship (world): the hall, the corridor, the airlock and the point in front of it
         private static readonly Vector3 AirlockInside = new Vector3(0f, 1.6f, -6.5f); // eye height: the body just clears the corridor floor
@@ -384,6 +385,21 @@ namespace SpaceCleaner.Gameplay.V2
 
         private int NearestOf(V2SizeClass min, V2SizeClass max, float radius)
         {
+            // near first: one search over the whole field looks at far chunks before the near ones and took half a second
+            for (float r = 25f; r < radius; r *= 2f)
+            {
+                int near = NearestWithin(min, max, r);
+                if (near >= 0)
+                {
+                    return near;
+                }
+            }
+
+            return NearestWithin(min, max, radius);
+        }
+
+        private int NearestWithin(V2SizeClass min, V2SizeClass max, float radius)
+        {
             var head = _root.Player.Head.position;
             V2Space.ToField(head, out float fx, out float fy, out float fz);
             var l = _root.Game.Ledger;
@@ -420,6 +436,7 @@ namespace SpaceCleaner.Gameplay.V2
             {
                 if (_flightTime > 60f)
                 {
+                    _skips++;
                     Log("skip target=" + _target + " (not reached in 60 s, dist=" + Vector3.Distance(_root.Player.Head.position, _root.PositionOf(_target)).ToString("0", CultureInfo.InvariantCulture) + " m)");
                 }
 
@@ -820,9 +837,10 @@ namespace SpaceCleaner.Gameplay.V2
             float fps = _fpsAcc > 0f ? _frames / _fpsAcc : 0f;
             _frames = 0;
             _fpsAcc = 0f;
-            _trace.Append(string.Format(CultureInfo.InvariantCulture, "{0:0.00},{1:0.00},{2},{3},{4:0.000},{5},{6},{7},{8},{9},{10:0.0}\n",
+            var at = _root.Player.Head.position - V2Space.FieldOrigin; // from the ship's centre: shows which sides were worked
+            _trace.Append(string.Format(CultureInfo.InvariantCulture, "{0:0.00},{1:0.00},{2},{3},{4:0.000},{5},{6},{7},{8},{9},{10:0.0},{11:0.0},{12:0.0},{13:0.0},{14}\n",
                 GameMin, (Time.realtimeSinceStartup - _realStart) / 60f, _phase, g.Wallet.WholeCredits, Cleared(), _root.BackpackCount, _root.SelectedTool,
-                g.ManualOriginalsBurned, g.AutomatedOriginalsBurned, g.Shop.TotalPurchases, fps));
+                g.ManualOriginalsBurned, g.AutomatedOriginalsBurned, g.Shop.TotalPurchases, fps, at.x, at.y, at.z, _skips));
             File.WriteAllText(Path.Combine(_dir, "trace.csv"), _trace.ToString());
             File.WriteAllText(Path.Combine(_dir, "events.txt"), _events.ToString());
         }
