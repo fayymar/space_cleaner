@@ -104,9 +104,11 @@ Ship_Terminal|ship:terminal|Assets/SpaceCleaner/Art/Models/Vessels/Ship_Terminal
 Station_Recycler|station:recycler|Assets/SpaceCleaner/Art/Models/Stations/Station_Recycler.fbx
 Station_RecyclerRing|station:recycler_ring|Assets/SpaceCleaner/Art/Models/Stations/Station_RecyclerRing.fbx
 Tool_Cutter|tool:cutter|Assets/SpaceCleaner/Art/Models/Tools/Tool_Cutter.fbx
+Tool_Graviton|tool:graviton|Assets/SpaceCleaner/Art/Models/Tools/Tool_Graviton.fbx
 Tool_GravityCollector|tool:gravity|Assets/SpaceCleaner/Art/Models/Tools/Tool_GravityCollector.fbx
 Tool_Magnet|tool:magnet|Assets/SpaceCleaner/Art/Models/Tools/Tool_Magnet.fbx
 Tool_NetLauncher|tool:net|Assets/SpaceCleaner/Art/Models/Tools/Tool_NetLauncher.fbx
+Tool_PhaseNet|tool:phase_net|Assets/SpaceCleaner/Art/Models/Tools/Tool_PhaseNet.fbx
 Tool_Shredder|tool:shredder|Assets/SpaceCleaner/Art/Models/Tools/Tool_Shredder.fbx
 Tool_Winch|tool:winch|Assets/SpaceCleaner/Art/Models/Tools/Tool_Winch.fbx
 Tool_WinchHead|tool:winch_head|Assets/SpaceCleaner/Art/Models/Tools/Tool_WinchHead.fbx

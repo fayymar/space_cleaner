@@ -137,6 +137,8 @@
   },
   {
    "id": "af_gear_jetpack",
+   "_size_note": "V2.3: the longest side matches the replaced model (overlay contract +/-12 %); the box fit alone left it at 46 %",
+   "size_factor": 2.163,
    "family": "Gear_Jetpack",
    "role": "gear:jetpack",
    "source_id": "S63",
@@ -159,6 +161,8 @@
   },
   {
    "id": "af_gear_cargo",
+   "_size_note": "V2.3: the longest side matches the replaced model (overlay contract +/-12 %); the box fit alone left it at 77 %",
+   "size_factor": 1.305,
    "family": "Gear_CargoContainer",
    "role": "gear:cargo",
    "source_id": "S16",
@@ -214,6 +218,8 @@
   },
   {
    "id": "af_ship_crate",
+   "_size_note": "V2.3: the longest side matches the replaced model (overlay contract +/-12 %); the box fit alone left it at 91 %",
+   "size_factor": 1.102,
    "family": "Ship_Crate",
    "role": "ship:crate",
    "source_id": "S16,S17",
@@ -248,6 +254,8 @@
   },
   {
    "id": "af_ship_terminal",
+   "_size_note": "V2.3: the longest side matches the replaced model (overlay contract +/-12 %); the box fit alone left it at 47 %",
+   "size_factor": 2.144,
    "family": "Ship_Terminal",
    "role": "ship:terminal",
    "source_id": "S16",
@@ -317,6 +325,8 @@
   },
   {
    "id": "af_drone_collector",
+   "_size_note": "V2.3: the longest side matches the replaced model (overlay contract +/-12 %); the box fit alone left it at 47 %",
+   "size_factor": 2.143,
    "family": "Drone_Collector",
    "role": "drone:collector",
    "source_id": "S24",

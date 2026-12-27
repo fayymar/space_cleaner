@@ -38,6 +38,9 @@ namespace SpaceCleaner.Gameplay
         /// <summary>M12: T pressed this frame: track the scanner find under the crosshair (Mk VI).</summary>
         public bool TrackPressed;
         public bool InventoryPressed;
+
+        /// <summary>The same key while gameplay input is off (a screen is open): it closes the V2 PDA it has opened.</summary>
+        public bool InventoryPressedInMenu;
         public bool PausePressed;
         public bool DebugPressed;
 
@@ -125,12 +128,14 @@ namespace SpaceCleaner.Gameplay
                 bool journal = f.JournalPressed;
                 bool hud = f.HideHudPressed;
                 bool pda = f.PdaPressed;
+                bool inventory = f.InventoryPressed;
                 f = default;
                 f.PausePressed = pause;
                 f.DebugPressed = debug;
                 f.JournalPressed = journal;
                 f.HideHudPressed = hud;
                 f.PdaPressed = pda;
+                f.InventoryPressedInMenu = inventory;
             }
 
             return f;

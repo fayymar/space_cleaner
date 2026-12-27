@@ -89,8 +89,12 @@ namespace SpaceCleaner.Gameplay
         private static readonly string[] InteriorArt =
         {
             "capsule_interior", "capsule_console", "capsule_seat", "capsule_incinerator", "gear_jetpack", "gear_cargo",
-            "ship_interior", "ship_terminal",
+            "ship_interior", "ship_terminal", V24HallArt.RootName, V24InnerDoor.ObjectName,
         };
+
+        /// <summary>Parts of the ship whose lamps light its rooms. The lamps of the hull (navigation, beacon, engines, furnace) have no
+        /// shadows and would shine through the walls, so they light only the exterior.</summary>
+        private static readonly string[] ShipRooms = { "Hall", "Corridor", "V2Airlock", V24HallArt.RootName };
 
         private void ApplyLightLayers()
         {
@@ -106,7 +110,7 @@ namespace SpaceCleaner.Gameplay
 
                 foreach (var l in vessel.GetComponentsInChildren<Light>(true))
                 {
-                    SetLayers(l, ExteriorLayer | InteriorLayer);
+                    SetLayers(l, vessel == _ship && !IsRoomLamp(l.transform, vessel) ? ExteriorLayer : ExteriorLayer | InteriorLayer);
                 }
 
                 foreach (var r in vessel.GetComponentsInChildren<Renderer>(true))
@@ -122,9 +126,20 @@ namespace SpaceCleaner.Gameplay
             {
                 foreach (var l in _camera.GetComponentsInChildren<Light>(true))
                 {
-                    SetLayers(l, ExteriorLayer | InteriorLayer);
+                    // the gloves' fill light is directional and has no shadows: inside it would burn out the walls it points at
+                    SetLayers(l, l.name == ToolViewModel.FillLightName ? ExteriorLayer : ExteriorLayer | InteriorLayer);
                 }
             }
+        }
+
+        private static bool IsRoomLamp(Transform t, Transform ship)
+        {
+            while (t.parent != null && t.parent != ship)
+            {
+                t = t.parent;
+            }
+
+            return System.Array.IndexOf(ShipRooms, t.name) >= 0;
         }
 
         private static bool IsInteriorArt(Transform t, Transform vessel)
@@ -219,7 +234,10 @@ namespace SpaceCleaner.Gameplay
 
         private void LightShip(Transform ship)
         {
-            float hh = PrototypeWorldBuilder.HallHeight, hl = PrototypeWorldBuilder.HallLength, hw = PrototypeWorldBuilder.HallHalfWidth;
+            var layout = ShipLayout.Of(ship);
+            float hh = layout.Height, hl = layout.Length, hw = layout.HalfWidth;
+            _hallCenter = layout.HallCenter;
+            _hallSize = layout.HallSize;
             var hall = ship.Find("Hall");
             if (hall != null)
             {
@@ -246,6 +264,13 @@ namespace SpaceCleaner.Gameplay
                 Point("HallWash_R", hall, new Vector3(hw - 0.6f, 1.2f, hl * 0.5f), new Color(1f, 0.62f, 0.32f), 1.2f, 7f);
                 Point("HallAccent_Terminal", hall, new Vector3(0f, 2.2f, hl - 1.4f), Cyan, 1.4f, 5f);
                 Point("HallAccent_Windows", hall, new Vector3(0f, 3f, 1.2f), new Color(0.45f, 0.65f, 1f), 0.8f, 8f);
+                if (V24HallArt.IsBuilt(ship))
+                {
+                    // both long walls are lit from the middle of the room, far enough away not to leave bright spots
+                    Point("HallFill", hall, new Vector3(0f, 2.6f, hl * 0.5f), new Color(0.95f, 0.93f, 0.9f), 3f, 9f);
+                }
+
+                V24HallArt.Light(ship);
             }
 
             var corridor = ship.Find("Corridor");
@@ -352,8 +377,8 @@ namespace SpaceCleaner.Gameplay
                 // The cabin's and the hall's key lights only matter in and around their rooms: shadows on when the
                 // camera is within ShadowNearMetres of the room box, off out in the debris field.
                 GateShadows(_cabinKey, _capsule, CabinCenter, CabinSize);
-                GateShadows(_hallKey, _ship, HallCenter, HallSize);
-                float target = Mathf.Max(Inside(_capsule, CabinCenter, CabinSize), Mathf.Max(Inside(_ship, HallCenter, HallSize), Inside(_ship, CorridorCenter, CorridorSize)));
+                GateShadows(_hallKey, _ship, _hallCenter, _hallSize);
+                float target = Mathf.Max(Inside(_capsule, CabinCenter, CabinSize), Mathf.Max(Inside(_ship, _hallCenter, _hallSize), Inside(_ship, CorridorCenter, CorridorSize)));
                 InteriorWeight = Mathf.MoveTowards(InteriorWeight, target, Time.deltaTime * 2.5f);
                 if (_interiorVolume != null)
                 {
@@ -364,8 +389,7 @@ namespace SpaceCleaner.Gameplay
 
         private static Vector3 CabinCenter => new Vector3(0f, (PrototypeWorldBuilder.CabinFloorY + PrototypeWorldBuilder.CabinCeilingY) * 0.5f, 0f);
         private static Vector3 CabinSize => new Vector3(PrototypeWorldBuilder.CabinHalfWidth * 2f, PrototypeWorldBuilder.CabinCeilingY - PrototypeWorldBuilder.CabinFloorY, PrototypeWorldBuilder.CabinHalfLength * 2f);
-        private static Vector3 HallCenter => new Vector3(0f, PrototypeWorldBuilder.HallHeight * 0.5f, PrototypeWorldBuilder.HallLength * 0.5f);
-        private static Vector3 HallSize => new Vector3(PrototypeWorldBuilder.HallHalfWidth * 2f, PrototypeWorldBuilder.HallHeight, PrototypeWorldBuilder.HallLength);
+        private Vector3 _hallCenter, _hallSize; // from the ship's own layout (LightShip)
         private static Vector3 CorridorCenter => new Vector3(0f, PrototypeWorldBuilder.CorridorHeight * 0.5f, -PrototypeWorldBuilder.CorridorLength * 0.5f);
         private static Vector3 CorridorSize => new Vector3(PrototypeWorldBuilder.CorridorHalfWidth * 2f, PrototypeWorldBuilder.CorridorHeight, PrototypeWorldBuilder.CorridorLength);
 
@@ -403,7 +427,7 @@ namespace SpaceCleaner.Gameplay
         /// Full pass D: local-space bounds of the hull model the art overlay supplies for a role (null = the Asset
         /// Factory hull, whose practical-light positions are authored for it).
         /// </summary>
-        private static Bounds? ExternalHullBounds(string role)
+        public static Bounds? ExternalHullBounds(string role)
         {
             var e = ArtDressing.ExternalEntry(role);
             if (e == null || e.variants.Length == 0 || e.variants[0].lods.Length == 0 || e.variants[0].lods[0] == null)

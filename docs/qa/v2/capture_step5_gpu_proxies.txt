@@ -1,0 +1,17 @@
+ship_part Corridor min=(-1.8, -0.2, -8.0) max=(1.8, 3.3, 0.0)
+ship_part Hall min=(-8.2, -0.2, -0.2) max=(8.2, 6.2, 16.2)
+ship_part Exterior min=(-16.1, -2.8, -4.0) max=(16.1, 9.5, 25.3)
+ship_part Art min=(-12.1, -3.1, -8.0) max=(12.1, 8.1, 16.5)
+00_ship_side: avg_ms=6.16 worst_ms=8.29 near=5 drawn=24975 calls=448 far_tris=2.7M field_cpu_ms=1.05 main_ms=3.45 gpu_ms=4.78
+01_hall: avg_ms=10.34 worst_ms=10.64 near=0 drawn=100000 calls=483 far_tris=7.3M field_cpu_ms=1.65 main_ms=4.17 gpu_ms=10.29
+02_airlock_out: avg_ms=9.46 worst_ms=10.58 near=122 drawn=96541 calls=674 far_tris=7.7M field_cpu_ms=1.67 main_ms=4.46 gpu_ms=9.20
+03_outside_furnace: avg_ms=3.72 worst_ms=6.08 near=315 drawn=0 calls=0 far_tris=0.0M field_cpu_ms=0.06 main_ms=1.86 gpu_ms=3.41
+04_ship_from_field: avg_ms=4.31 worst_ms=9.69 near=1202 drawn=2993 calls=392 far_tris=2.0M field_cpu_ms=0.60 main_ms=3.07 gpu_ms=3.33
+05_ship_far: avg_ms=7.73 worst_ms=11.50 near=1374 drawn=23836 calls=655 far_tris=5.4M field_cpu_ms=1.43 main_ms=4.09 gpu_ms=6.64
+06_inside_field: avg_ms=11.01 worst_ms=14.27 near=1480 drawn=58502 calls=697 far_tris=10.7M field_cpu_ms=2.01 main_ms=4.97 gpu_ms=10.86
+07_field_edge_overview: avg_ms=5.29 worst_ms=7.37 near=0 drawn=100000 calls=220 far_tris=2.2M field_cpu_ms=0.74 main_ms=2.67 gpu_ms=4.46
+08_field_deep: avg_ms=10.49 worst_ms=11.62 near=1476 drawn=72004 calls=677 far_tris=10.9M field_cpu_ms=1.76 main_ms=4.61 gpu_ms=10.42
+09_hud_aim_piece: avg_ms=10.01 worst_ms=11.79 near=1307 drawn=86231 calls=686 far_tris=9.6M field_cpu_ms=1.79 main_ms=4.64 gpu_ms=9.87
+aim_target=16499 aim_piece=16499 aim_dist=2.04 near=True head_fwd=(0.00, -0.20, -0.98) to_target=(0.00, -0.20, -0.98)
+10_shop: avg_ms=3.91 worst_ms=4.71 near=0 drawn=0 calls=0 far_tris=0.0M field_cpu_ms=0.04 main_ms=2.42 gpu_ms=3.87
+near_active=0 drawn=0 calls=0

@@ -1,0 +1,8 @@
+ids=10000
+rare=50
+screen=1920x1080
+startup_to_first_frame_s=4.73
+gpu=NVIDIA GeForce GTX 1660 SUPER (Direct3D12)
+cpu=AMD Ryzen 7 2700 Eight-Core Processor 
+memory_mb=210
+last_frame near=143 far_drawn=4557 calls=524

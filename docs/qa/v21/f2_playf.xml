@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="10" result="Passed" total="10" passed="10" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-21 14:26:51Z" end-time="2026-12-21 14:27:47Z" duration="55.8425531">
+  <test-suite type="TestSuite" id="1165" name="SPACE CLEANER" fullname="SPACE CLEANER" runstate="Runnable" testcasecount="132" result="Passed" start-time="2026-12-21 14:26:51Z" end-time="2026-12-21 14:27:47Z" duration="55.842553" total="10" passed="10" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1158" name="SpaceCleaner.Tests.PlayMode.dll" fullname="D:/games/space cleaner/space_cleaner/Library/ScriptAssemblies/SpaceCleaner.Tests.PlayMode.dll" runstate="Runnable" testcasecount="132" result="Passed" start-time="2026-12-21 14:26:51Z" end-time="2026-12-21 14:27:47Z" duration="55.828510" total="10" passed="10" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="25808" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestSuite" id="1159" name="SpaceCleaner" fullname="SpaceCleaner" runstate="Runnable" testcasecount="132" result="Passed" start-time="2026-12-21 14:26:51Z" end-time="2026-12-21 14:27:47Z" duration="55.825088" total="10" passed="10" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1160" name="Tests" fullname="SpaceCleaner.Tests" runstate="Runnable" testcasecount="132" result="Passed" start-time="2026-12-21 14:26:51Z" end-time="2026-12-21 14:27:47Z" duration="55.822267" total="10" passed="10" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1161" name="PlayMode" fullname="SpaceCleaner.Tests.PlayMode" runstate="Runnable" testcasecount="132" result="Passed" start-time="2026-12-21 14:26:51Z" end-time="2026-12-21 14:27:47Z" duration="55.819457" total="10" passed="10" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestFixture" id="1147" name="V2PlayTests" fullname="SpaceCleaner.Tests.PlayMode.V2PlayTests" classname="SpaceCleaner.Tests.PlayMode.V2PlayTests" runstate="Runnable" testcasecount="10" result="Passed" start-time="2026-12-21 14:26:51Z" end-time="2026-12-21 14:27:47Z" duration="55.815218" total="10" passed="10" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1156" name="Buoys_PlaceWithTheTool_PullDebris_AndEmptyWithTheInteractKey" fullname="SpaceCleaner.Tests.PlayMode.V2PlayTests.Buoys_PlaceWithTheTool_PullDebris_AndEmptyWithTheInteractKey" methodname="Buoys_PlaceWithTheTool_PullDebris_AndEmptyWithTheInteractKey" classname="SpaceCleaner.Tests.PlayMode.V2PlayTests" runstate="Runnable" seed="1402857640" result="Passed" start-time="2026-12-21 14:26:51Z" end-time="2026-12-21 14:27:00Z" duration="8.991388" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1149" name="CoreLoop_HandToFurnace_PaysCreditsAndFuelOnce_ThenShopPurchaseApplies" fullname="SpaceCleaner.Tests.PlayMode.V2PlayTests.CoreLoop_HandToFurnace_PaysCreditsAndFuelOnce_ThenShopPurchaseApplies" methodname="CoreLoop_HandToFurnace_PaysCreditsAndFuelOnce_ThenShopPurchaseApplies" classname="SpaceCleaner.Tests.PlayMode.V2PlayTests" runstate="Runnable" seed="605219121" result="Passed" start-time="2026-12-21 14:27:00Z" end-time="2026-12-21 14:27:05Z" duration="4.629063" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1155" name="Drones_AllThreeTypes_RunTheFullCycle_InTheRealRuntime" fullname="SpaceCleaner.Tests.PlayMode.V2PlayTests.Drones_AllThreeTypes_RunTheFullCycle_InTheRealRuntime" methodname="Drones_AllThreeTypes_RunTheFullCycle_InTheRealRuntime" classname="SpaceCleaner.Tests.PlayMode.V2PlayTests" runstate="Runnable" seed="964709476" result="Passed" start-time="2026-12-21 14:27:05Z" end-time="2026-12-21 14:27:12Z" duration="7.682758" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1153" name="Ending_NeedsEveryIdAndAFullTank_PlaysOnce_ThenANewRunUsesANewSeed" fullname="SpaceCleaner.Tests.PlayMode.V2PlayTests.Ending_NeedsEveryIdAndAFullTank_PlaysOnce_ThenANewRunUsesANewSeed" methodname="Ending_NeedsEveryIdAndAFullTank_PlaysOnce_ThenANewRunUsesANewSeed" classname="SpaceCleaner.Tests.PlayMode.V2PlayTests" runstate="Runnable" seed="186862842" result="Passed" start-time="2026-12-21 14:27:12Z" end-time="2026-12-21 14:27:28Z" duration="15.641212" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1150" name="HandSlowPath_BreaksASuitSizedLoadOffBigJunk_AndLeavesTheRestInTheField" fullname="SpaceCleaner.Tests.PlayMode.V2PlayTests.HandSlowPath_BreaksASuitSizedLoadOffBigJunk_AndLeavesTheRestInTheField" methodname="HandSlowPath_BreaksASuitSizedLoadOffBigJunk_AndLeavesTheRestInTheField" classname="SpaceCleaner.Tests.PlayMode.V2PlayTests" runstate="Runnable" seed="2048401590" result="Passed" start-time="2026-12-21 14:27:28Z" end-time="2026-12-21 14:27:33Z" duration="5.163855" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1157" name="OldV20Save_IsRefused_KeptAsACopy_AndANewRunStarts" fullname="SpaceCleaner.Tests.PlayMode.V2PlayTests.OldV20Save_IsRefused_KeptAsACopy_AndANewRunStarts" methodname="OldV20Save_IsRefused_KeptAsACopy_AndANewRunStarts" classname="SpaceCleaner.Tests.PlayMode.V2PlayTests" runstate="Runnable" seed="1789999740" result="Passed" start-time="2026-12-21 14:27:33Z" end-time="2026-12-21 14:27:34Z" duration="1.068756" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[[V2] save unreadable: unsupported schema 2001 (an exact copy is kept as space_cleaner_v2_refused_unreadable_20261221142734.sav)
+]]></output>
+              </test-case>
+              <test-case id="1151" name="OxygenLoss_DropsTheCargoBackIntoTheField_AndWakesThePlayerInTheShip" fullname="SpaceCleaner.Tests.PlayMode.V2PlayTests.OxygenLoss_DropsTheCargoBackIntoTheField_AndWakesThePlayerInTheShip" methodname="OxygenLoss_DropsTheCargoBackIntoTheField_AndWakesThePlayerInTheShip" classname="SpaceCleaner.Tests.PlayMode.V2PlayTests" runstate="Runnable" seed="1724420987" result="Passed" start-time="2026-12-21 14:27:34Z" end-time="2026-12-21 14:27:39Z" duration="4.798744" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1152" name="Save_UsesTheV2ProfileOnly_AndRestoresTheRun" fullname="SpaceCleaner.Tests.PlayMode.V2PlayTests.Save_UsesTheV2ProfileOnly_AndRestoresTheRun" methodname="Save_UsesTheV2ProfileOnly_AndRestoresTheRun" classname="SpaceCleaner.Tests.PlayMode.V2PlayTests" runstate="Runnable" seed="1402179913" result="Passed" start-time="2026-12-21 14:27:39Z" end-time="2026-12-21 14:27:41Z" duration="1.983503" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1154" name="Unload_IsProcessedInTheSameFrame_AndTheBurstIsPresentedOnce" fullname="SpaceCleaner.Tests.PlayMode.V2PlayTests.Unload_IsProcessedInTheSameFrame_AndTheBurstIsPresentedOnce" methodname="Unload_IsProcessedInTheSameFrame_AndTheBurstIsPresentedOnce" classname="SpaceCleaner.Tests.PlayMode.V2PlayTests" runstate="Runnable" seed="1917615587" result="Passed" start-time="2026-12-21 14:27:41Z" end-time="2026-12-21 14:27:46Z" duration="4.633231" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1148" name="World_IsOneField_OfExactly100000Ids_WithoutCapsuleOrLegacyRoot" fullname="SpaceCleaner.Tests.PlayMode.V2PlayTests.World_IsOneField_OfExactly100000Ids_WithoutCapsuleOrLegacyRoot" methodname="World_IsOneField_OfExactly100000Ids_WithoutCapsuleOrLegacyRoot" classname="SpaceCleaner.Tests.PlayMode.V2PlayTests" runstate="Runnable" seed="1765580567" result="Passed" start-time="2026-12-21 14:27:46Z" end-time="2026-12-21 14:27:47Z" duration="1.199105" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[Saving results to: C:/Users/pirne/AppData/LocalLow/SpaceCleanerTeam/SPACE CLEANER\TestResults.xml
+]]></output>
+              </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

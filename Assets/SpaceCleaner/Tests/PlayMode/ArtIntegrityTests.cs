@@ -59,7 +59,7 @@ namespace SpaceCleaner.Tests.PlayMode
                 Assert.That(art.Atlas.GetTexture(prop), Is.Not.Null, "atlas texture " + prop);
             }
 
-            SceneManager.LoadScene(0, LoadSceneMode.Single);
+            SceneManager.LoadScene("M4_Prototype", LoadSceneMode.Single); // V2: the V2 scene is first in the build, the legacy prototype follows
             yield return null;
             yield return null;
             _loaded = SceneManager.GetActiveScene();

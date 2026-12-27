@@ -38,6 +38,7 @@ namespace SpaceCleaner.Gameplay
                 case "tool3": return T("Ячейка инструмента 3", "Tool slot 3");
                 case "tool4": return T("Ячейка инструмента 4", "Tool slot 4");
                 case "tool5": return T("Ячейка инструмента 5", "Tool slot 5");
+                case "tool6": return T("Ячейка инструмента 6", "Tool slot 6");
                 case "pda": return T("КПК", "PDA");
                 case "mail": return T("Почта (КПК)", "Mail (PDA)");
                 case "hidehud": return T("Скрыть интерфейс", "Hide the HUD");

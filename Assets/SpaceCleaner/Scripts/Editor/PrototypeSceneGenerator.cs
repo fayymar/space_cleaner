@@ -351,24 +351,22 @@ namespace SpaceCleaner.EditorTools
                 EditorBuildSettings.scenes = scenes.ToArray();
             }
 
+            // V2: the V2 scene is the game's first scene; the legacy prototype goes right after it.
+            int target = scenes.Count > 0 && scenes[0].path == V2SceneGenerator.ScenePath ? 1 : 0;
             int index = scenes.FindIndex(s => s.path == scenePath);
-            if (index == 0 && scenes[0].enabled)
+            if (index == target && scenes[target].enabled)
             {
                 return;
             }
 
-            if (index > 0)
+            if (index >= 0)
             {
                 scenes.RemoveAt(index);
             }
-            else if (index == 0)
-            {
-                scenes.RemoveAt(0);
-            }
 
-            scenes.Insert(0, new EditorBuildSettingsScene(scenePath, true));
+            scenes.Insert(target, new EditorBuildSettingsScene(scenePath, true));
             EditorBuildSettings.scenes = scenes.ToArray();
-            report.Updated.Add("Build scene list: " + scenePath + " is first");
+            report.Updated.Add("Build scene list: " + scenePath + " is at index " + target);
         }
 
         public static void EnsureFolder(string path)

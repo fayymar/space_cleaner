@@ -22,7 +22,9 @@ namespace SpaceCleaner.Gameplay
             if (ship != null)
             {
                 Zone(ship, "Corridor", new Vector3(0f, 1.5f, -4f), 2.5f, 4.5f, AudioReverbPreset.StoneCorridor, -600);
-                Zone(ship, "Hall", new Vector3(0f, 3f, 8f), 7f, 11f, AudioReverbPreset.Hangar, -1100);
+                var hall = ShipLayout.Of(ship);
+                float k = hall.Length / PrototypeWorldBuilder.HallLength;
+                Zone(ship, "Hall", hall.HallCenter, 7f * k, 11f * k, AudioReverbPreset.Hangar, -1100);
             }
         }
 

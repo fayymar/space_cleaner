@@ -58,3 +58,6 @@ __pycache__/
 # External Assets First: third-party payload is reproduced by Tools/ExternalAssets (downloader + Blender prepare), not committed
 /Assets/SpaceCleaner/Art/External/
 /Assets/SpaceCleaner/Art/External.meta
+
+# 4.7 MB purchase log, reproduced by: dotnet run --project Tools/DotNet/EconomySim -c Release -- study 12
+/docs/economy/v24_purchases.csv

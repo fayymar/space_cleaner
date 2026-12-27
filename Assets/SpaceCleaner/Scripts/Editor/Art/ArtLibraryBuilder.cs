@@ -24,6 +24,9 @@ namespace SpaceCleaner.EditorTools.Art
     {
         public const string ArtRoot = "Assets/SpaceCleaner/Art";
         public const string RolesFile = ArtRoot + "/art_roles.txt";
+        /// <summary>V2.4: approved ready-made models (Tools/V2/build_v24_models.py); the factory rewrites art_roles.txt, not this list.</summary>
+        public const string ReadyMadeRolesFile = ArtRoot + "/art_roles_v24.txt";
+        public const string DroneRigPath = ArtRoot + "/Models/Rigged/Drone_Mech.fbx";
         public const string MaterialsFolder = ArtRoot + "/Materials";
         public const string LibraryPath = "Assets/SpaceCleaner/Resources/SpaceCleanerArt.asset";
         public const string AtlasMaterialPath = MaterialsFolder + "/SC_Atlas.mat";
@@ -60,6 +63,23 @@ namespace SpaceCleaner.EditorTools.Art
             }
         }
 
+        /// <summary>
+        /// V2.4: adds newly committed families (the V2.4 tools and ready-made models) to the library. Does nothing when the library already has
+        /// them, so a normal scene generation or build never rewrites it.
+        /// </summary>
+        public static void EnsureRoles(params string[] roles)
+        {
+            var lib = AssetDatabase.LoadAssetAtPath<ArtLibrary>(LibraryPath);
+            if (lib == null || roles.Concat(ReadyMadeRoles()).Any(r => lib.Find(r) == null) || (lib.DroneRig == null && File.Exists(DroneRigPath)))
+            {
+                Debug.Log(Build(false));
+            }
+        }
+
+        /// <summary>Roles of the committed ready-made models (art_roles_v24.txt; a 4th column names a texture set shared by several families).</summary>
+        public static string[] ReadyMadeRoles() => !File.Exists(ReadyMadeRolesFile) ? new string[0] : File.ReadAllLines(ReadyMadeRolesFile)
+            .Select(l => l.Trim()).Where(l => l.Length > 0 && !l.StartsWith("#")).Select(l => l.Split('|')[1]).ToArray();
+
         private static string Short(string report)
         {
             var lines = report.Split('\n');
@@ -93,7 +113,7 @@ namespace SpaceCleaner.EditorTools.Art
             }
             else
             {
-                foreach (string raw in File.ReadAllLines(RolesFile))
+                foreach (string raw in File.ReadAllLines(RolesFile).Concat(File.Exists(ReadyMadeRolesFile) ? File.ReadAllLines(ReadyMadeRolesFile) : new string[0]))
                 {
                     string line = raw.Trim();
                     if (line.Length == 0 || line.StartsWith("#"))
@@ -107,7 +127,7 @@ namespace SpaceCleaner.EditorTools.Art
                         continue;
                     }
 
-                    var family = LoadFamily(parts[0], parts[1], parts[2], sb);
+                    var family = LoadFamily(parts[0], parts[1], parts[2], parts.Length > 3 ? parts[3] : null, sb);
                     if (family != null)
                     {
                         lib.Families.Add(family);
@@ -126,6 +146,9 @@ namespace SpaceCleaner.EditorTools.Art
             sb.AppendLine("  rigged gloves: " + (lib.HandRightRig != null ? "right " : "") + (lib.HandLeftRig != null ? "left" : ""));
             // A12: the gloves get their own baked PBR set (Textures/Hero/Gear_Hand_*), shared by both hands
             lib.HandMaterial = ArtHeroMaterials.For("Gear_Hand", 0, sb);
+            // V2.4: the approved collector drone keeps its skeleton and its hover clip
+            lib.DroneRig = AssetDatabase.LoadAssetAtPath<GameObject>(DroneRigPath);
+            lib.DroneMaterial = lib.DroneRig != null ? ArtHeroMaterials.For("Drone_Mech", 0, sb) : null;
             ArtEnvironmentBuilder.Build(lib, forceMaterials, sb);
             EditorUtility.SetDirty(lib);
 
@@ -135,7 +158,7 @@ namespace SpaceCleaner.EditorTools.Art
             return sb.ToString();
         }
 
-        private static ArtLibrary.Family LoadFamily(string name, string role, string fbxPath, StringBuilder sb)
+        private static ArtLibrary.Family LoadFamily(string name, string role, string fbxPath, string textures, StringBuilder sb)
         {
             if (string.IsNullOrEmpty(fbxPath) || !File.Exists(fbxPath))
             {
@@ -174,7 +197,7 @@ namespace SpaceCleaner.EditorTools.Art
             {
                 Name = name,
                 Role = role,
-                Variants = variants.Select(kv => new ArtLibrary.Variant { Lods = kv.Value.Values.ToArray(), Hero = ArtHeroMaterials.For(name, kv.Key, sb) }).ToArray(),
+                Variants = variants.Select(kv => new ArtLibrary.Variant { Lods = kv.Value.Values.ToArray(), Hero = textures != null ? ArtHeroMaterials.For(textures, 0, sb) : ArtHeroMaterials.For(name, kv.Key, sb) }).ToArray(),
             };
             sb.AppendLine("  + " + name + " (" + role + "): " + family.Variants.Length + " variant(s), " + family.Variants[0].Lods.Length + " LOD(s), LOD0 tris " + TriCount(family.Variants[0].Lods[0]));
             return family;

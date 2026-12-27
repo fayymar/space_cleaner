@@ -42,15 +42,21 @@ namespace SpaceCleaner.Gameplay
         public static readonly Vector3 RestEuler = new Vector3(-4f, -10f, -10f);
 
         /// <summary>Wrist (hand root) placements in head space, view FOV 60°, 16:9 (x is widened on wider screens).</summary>
-        public static readonly Vector3 RightIdlePosition = new Vector3(0.190f, -0.150f, 0.300f);
-        public static readonly Vector3 RightIdleEuler = new Vector3(-34f, -14f, 78f);
-        public static readonly Vector3 LeftIdlePosition = new Vector3(-0.205f, -0.160f, 0.315f);
-        public static readonly Vector3 LeftIdleEuler = new Vector3(-30f, 16f, -72f);
-        public static readonly Vector3 RightReachPosition = new Vector3(0.120f, -0.072f, 0.40f);
-        public static readonly Vector3 RightReachEuler = new Vector3(-26f, -12f, 34f);
-        public static readonly Vector3 LeftReachPosition = new Vector3(-0.125f, -0.078f, 0.40f);
-        public static readonly Vector3 LeftReachEuler = new Vector3(-26f, 14f, -32f);
+        // V2.4.3 (owner: "crooked hand, especially the fingers"): the half-rolled wrists of V2.3 showed the suit glove from its
+        // thumb side, with the fingers folded behind each other. The backs of the hands now face the eyes, the fingers point
+        // forward and up in one row and the wrist computer on the left cuff can be read at rest.
+        public static readonly Vector3 RightIdlePosition = new Vector3(0.175f, -0.140f, 0.330f);
+        public static readonly Vector3 RightIdleEuler = new Vector3(-38f, 8f, 70f);
+        public static readonly Vector3 LeftIdlePosition = new Vector3(-0.178f, -0.144f, 0.336f);
+        public static readonly Vector3 LeftIdleEuler = new Vector3(-37f, -8f, -71f);
+        public static readonly Vector3 RightReachPosition = new Vector3(0.122f, -0.088f, 0.42f);
+        public static readonly Vector3 RightReachEuler = new Vector3(-26f, 4f, 66f);
+        public static readonly Vector3 LeftReachPosition = new Vector3(-0.126f, -0.092f, 0.42f);
+        public static readonly Vector3 LeftReachEuler = new Vector3(-26f, -4f, -66f);
         /// <summary>Left wrist lifted to read the wrist computer (the rotation is solved so the screen faces the eyes).</summary>
+        /// <summary>Extra finger curl at rest, degrees (the relaxed pose already has all of it).</summary>
+        public const float IdleExtraCurl = 0f;
+
         public static readonly Vector3 LeftScanPosition = new Vector3(-0.105f, -0.110f, 0.270f);
 
         /// <summary>Shoulder points the sleeves aim at (head space).</summary>
@@ -95,8 +101,7 @@ namespace SpaceCleaner.Gameplay
         public enum HandAction { None, Idle, Prepare, Grab, Point, Handle, Scan, Lowered, Recycle, Support, Pda }
 
         /// <summary>M13: the tool in hand is held with both hands (winch, gravity collector, net, shredder).</summary>
-        public bool TwoHanded => _shown != ToolKind.Hands && _root != null && _root.Session != null
-                                 && _root.Session.ToolDef(_shown) != null && _root.Session.ToolDef(_shown).Grip == ToolGrip.TwoHands;
+        public bool TwoHanded => _shown != ToolKind.Hands && _host != null && _host.TwoHanded(_shown);
 
         /// <summary>What the right hand does (tests and screenshots read it).</summary>
         public HandAction CurrentAction { get; private set; } = HandAction.None;
@@ -134,8 +139,7 @@ namespace SpaceCleaner.Gameplay
         private Camera _vmCamera;
         private UniversalAdditionalCameraData _mainData, _vmData;
         private bool _basePost;
-        private GameRoot _root;
-        private ToolController _tools;
+        private IViewModelHost _host;
 
         private ToolKind _shown = ToolKind.Hands;
         private float _raise;
@@ -195,15 +199,17 @@ namespace SpaceCleaner.Gameplay
             Vector3 vp = _vmCamera.WorldToViewportPoint(viewModelWorld);
             return _camera.ViewportToWorldPoint(vp);
         }
-        public static ToolViewModel Create(Transform head, GameRoot root, ToolController tools)
+        public static ToolViewModel Create(Transform head, GameRoot root, ToolController tools) => Create(head, new GameRootViewModelHost(root, tools));
+
+        /// <summary>V2.2: the same gloves, tools and animations for any game that implements the host (V1 and V2).</summary>
+        public static ToolViewModel Create(Transform head, IViewModelHost host)
         {
             var go = new GameObject("ToolViewModel");
             go.layer = ViewModelLayer;
             go.transform.SetParent(head, false);
             var vm = go.AddComponent<ToolViewModel>();
             vm._head = head;
-            vm._root = root;
-            vm._tools = tools;
+            vm._host = host;
             vm.Build();
             return vm;
         }
@@ -338,9 +344,11 @@ namespace SpaceCleaner.Gameplay
             _rigR.Root.localRotation = onTool ? Quaternion.Euler(GripHandEuler) : Quaternion.identity;
         }
 
+        public const string FillLightName = "HandFillLight";
+
         /// <summary>
-        /// A soft, shadowless fill from above-front that lights only the hands and the tool (own rendering layer): on the
-        /// night side of the Earth the gloves would otherwise be black silhouettes. The world is not affected.
+        /// A soft, shadowless fill from above-front for the hands and the tool: on the night side of the Earth the gloves would
+        /// otherwise be black silhouettes. ArtLighting also lets it light the exterior (the junk near the player), not the rooms.
         /// </summary>
         private void BuildFillLight()
         {
@@ -352,7 +360,7 @@ namespace SpaceCleaner.Gameplay
                 }
             }
 
-            var go = new GameObject("HandFillLight");
+            var go = new GameObject(FillLightName);
             go.transform.SetParent(_head, false);
             go.transform.localRotation = Quaternion.Euler(38f, -18f, 0f);
             var light = go.AddComponent<Light>();
@@ -471,12 +479,21 @@ namespace SpaceCleaner.Gameplay
             }
 
             var art = ArtLibrary.Active;
-            var session = _root != null ? _root.Session : null;
-            bool hidden = session == null || _root.IsTraveling || (_root.Player != null && _root.Player.IsSeated);
-            var wanted = hidden ? ToolKind.Hands : session.SelectedTool;
-            int tier = session == null ? 0 : session.ToolTier(wanted) - 1;
+            bool hidden = _host == null || _host.Hidden;
+            var wanted = hidden ? ToolKind.Hands : _host.SelectedTool;
+            int tier = hidden ? 0 : _host.ToolTier(wanted) - 1;
             string role = wanted == ToolKind.Hands ? null : "tool:" + ToolIds.Of(wanted); // M13: every tool by its stable id
             Mesh mesh = role != null && art != null ? art.VariantMesh(role, Mathf.Clamp(tier, 0, 2), 0) : null;
+            Vector3 emitter = EmitterFor(wanted);
+            if (mesh != null && _host.OwnModel(out string ownRole, out Vector3 ownEmitter))
+            {
+                var own = art.VariantMesh(ownRole, 0, 0);
+                if (own != null)
+                {
+                    mesh = own;
+                    emitter = ownEmitter;
+                }
+            }
 
             // lower the old tool, swap at the bottom, raise the new one
             bool swapPending = mesh != _filter.sharedMesh || wanted != _shown;
@@ -489,7 +506,7 @@ namespace SpaceCleaner.Gameplay
                 if (mesh != null)
                 {
                     _renderer.sharedMaterials = art.MaterialsFor(mesh);
-                    _muzzle.localPosition = EmitterFor(wanted);
+                    _muzzle.localPosition = emitter;
                 }
 
                 _renderer.enabled = mesh != null;
@@ -501,12 +518,12 @@ namespace SpaceCleaner.Gameplay
             SetActive(_left, show && _rigL != null);
 
             bool bare = _shown == ToolKind.Hands;
-            TrackEvents(session, bare, hidden);
+            TrackEvents(bare, hidden);
 
-            bool working = _tools != null && _tools.IsWorking;
-            bool trying = _tools != null && _tools.IsTrying;
+            bool working = _host != null && _host.ToolWorking;
+            bool trying = _host != null && _host.ToolTrying;
             _work = Mathf.MoveTowards(_work, working ? 1f : trying ? 0.4f : 0f, Time.deltaTime * 5f);
-            if (_tools != null && _tools.CapturedThisFrame > 0)
+            if (_host != null && _host.CapturedThisFrame > 0)
             {
                 _kick = Mathf.Min(1f, _kick + 0.6f); // the magnet "bites": a small, quick nudge of the tool
             }
@@ -518,9 +535,9 @@ namespace SpaceCleaner.Gameplay
             UpdateSwayAndInertia(dt, motion);
 
             // inside the ship / capsule the hands drop while walking and come up for buttons and grabs
-            bool inside = _root != null && _root.PlayerInOxygenZone;
+            bool inside = _host != null && _host.InsideShip;
             // M16: the PDA raises the left wrist (real clock: the world runs slowed while it is open)
-            bool pdaWanted = _root != null && _root.PdaOpen && !hidden;
+            bool pdaWanted = _host != null && _host.PdaOpen && !hidden;
             _pda = Mathf.MoveTowards(_pda, pdaWanted ? 1f : 0f, Mathf.Max(1e-4f, Time.unscaledDeltaTime) / PdaRaiseSeconds);
             bool needed = _grab >= 0f || _press >= 0f || _scan >= 0f || _recycle >= 0f || _contextBlend > 0.05f || !bare || _pda > 0f;
             _lower = Mathf.MoveTowards(_lower, inside && !needed ? 1f : 0f, dt * 3f);
@@ -540,7 +557,7 @@ namespace SpaceCleaner.Gameplay
 
             PoseLeft(ease, aspectK, time, motion, bare);
             ApplyFingersAndSleeves(bare, dt);
-            UpdateWrist(session, dt);
+            UpdateWrist(dt);
         }
 
         private static void SetActive(Transform t, bool on)
@@ -560,7 +577,7 @@ namespace SpaceCleaner.Gameplay
             Vector3 turn = new Vector3(Mathf.DeltaAngle(0f, e.x), Mathf.DeltaAngle(0f, e.y), 0f) * motion;
             _sway = Vector3.Lerp(_sway, Vector3.ClampMagnitude(turn * 0.6f, 4f), 1f - Mathf.Exp(-dt * 10f));
 
-            Vector3 vel = _tools != null ? _tools.HeadVelocity : Vector3.zero;
+            Vector3 vel = _host != null ? _host.HeadVelocity : Vector3.zero;
             Vector3 velLocal = _head.InverseTransformDirection(vel);
             Vector3 accel = (velLocal - _lastVelLocal) / dt;
             _lastVelLocal = velLocal;
@@ -568,21 +585,20 @@ namespace SpaceCleaner.Gameplay
             _inertia = Vector3.Lerp(_inertia, wantInertia, 1f - Mathf.Exp(-dt * 4f));
         }
 
-        private void TrackEvents(GameSession session, bool bare, bool hidden)
+        private void TrackEvents(bool bare, bool hidden)
         {
             float dt = Time.deltaTime;
-            long units = session != null ? session.Inventory.UsedUnits : 0;
-            var it = _root != null ? _root.Interactor : null;
+            long units = _host != null ? _host.HeldUnits : 0;
 
             // a real pickup with bare hands (the hold grew): grab towards the piece; never on a failed pickup
-            if (_lastUnits >= 0 && units > _lastUnits && bare && !hidden && (_tools == null || !_tools.IsMagnetActive))
+            if (_lastUnits >= 0 && units > _lastUnits && bare && !hidden && (_host == null || !_host.MagnetActive))
             {
                 _grab = 0f;
                 GrabCount++;
                 Vector3 dir = Vector3.forward;
-                if (it != null && it.Target is DebrisPiece p && p != null)
+                if (_host != null && _host.HasTarget && _host.TargetIsPiece)
                 {
-                    dir = _head.InverseTransformPoint(p.transform.position).normalized;
+                    dir = _head.InverseTransformPoint(_host.TargetPosition).normalized;
                 }
 
                 _grabDir = dir;
@@ -592,7 +608,7 @@ namespace SpaceCleaner.Gameplay
             }
 
             // the hold was emptied at the recycler: both hands push the load in
-            if (_lastUnits > 0 && units < _lastUnits && _root != null && _root.PlayerInOxygenZone)
+            if (_lastUnits > 0 && units < _lastUnits && _host != null && (_host.InsideShip || _host.HasTarget))
             {
                 _recycle = 0f;
             }
@@ -602,7 +618,7 @@ namespace SpaceCleaner.Gameplay
             Advance(ref _recycle, 0.65f);
 
             // scanner pulse (F tap): the left wrist comes up to the eyes
-            int pulses = _root != null && _root.Scanner != null ? _root.Scanner.Pulses : 0;
+            int pulses = _host != null ? _host.ScannerPulses : 0;
             if (_lastPulses >= 0 && pulses > _lastPulses && !hidden)
             {
                 _scan = 0f;
@@ -612,17 +628,17 @@ namespace SpaceCleaner.Gameplay
             Advance(ref _scan, 1.5f);
 
             // context: a piece in reach (prepare), a terminal / button / table (point), the hatch (handle)
-            var targetObj = !hidden && it != null ? it.Target : null;
-            bool piece = targetObj is DebrisPiece;
+            bool hasTarget = !hidden && _host != null && _host.HasTarget;
+            bool piece = hasTarget && _host.TargetIsPiece;
             _prepare = Mathf.MoveTowards(_prepare, bare && piece && _grab < 0f ? 1f : 0f, dt * 4f);
-            var ctx = targetObj is CapsuleHatch ? EvaHandRig.Pose.Handle : targetObj != null && !piece ? EvaHandRig.Pose.Point : EvaHandRig.Pose.Relaxed;
+            var ctx = hasTarget && _host.TargetIsHandle ? EvaHandRig.Pose.Handle : hasTarget && !piece ? EvaHandRig.Pose.Point : EvaHandRig.Pose.Relaxed;
             if (ctx != EvaHandRig.Pose.Relaxed)
             {
                 _context = ctx;
             }
 
             _contextBlend = Mathf.MoveTowards(_contextBlend, ctx != EvaHandRig.Pose.Relaxed && bare ? 1f : 0f, dt * 4f);
-            if (bare && targetObj != null && !piece && _root.Input != null && _root.Input.Frame.InteractPressed)
+            if (bare && hasTarget && !piece && _host.InteractPressed)
             {
                 _press = 0f;
             }
@@ -868,15 +884,16 @@ namespace SpaceCleaner.Gameplay
             }
 
             // idle: the relaxed pose plus a soft, slowly breathing curl (a glove at rest is never splayed)
-            float breathe = (Mathf.PerlinNoise(t * 0.35f, seed) - 0.5f) * 10f * motion;
-            rig.Apply(EvaHandRig.Pose.Relaxed, EvaHandRig.Pose.Reach, prepare, 0f, 12f * (1f - prepare) + breathe, sharp);
+            // V2.3: the constant extra curl was 12° (plus ±5° breathing): with the relaxed pose it read as hooked fingers
+            float breathe = (Mathf.PerlinNoise(t * 0.35f, seed) - 0.5f) * 4f * motion;
+            rig.Apply(EvaHandRig.Pose.Relaxed, EvaHandRig.Pose.Reach, prepare, 0f, IdleExtraCurl * (1f - prepare) + breathe, sharp);
         }
 
         // ------------------------------------------------------------------ wrist computer
 
-        private void UpdateWrist(GameSession session, float dt)
+        private void UpdateWrist(float dt)
         {
-            if (_wristCanvas == null || session == null)
+            if (_wristCanvas == null || _host == null)
             {
                 return;
             }
@@ -893,31 +910,14 @@ namespace SpaceCleaner.Gameplay
             }
 
             _wristRefresh = 0.2f;
-            var scanner = _root != null ? _root.Scanner : null;
-            int tier = session.ScannerTier;
-            string l2;
-            float bar;
-            if (scanner != null && scanner.Scanning && scanner.Pulses > 0)
+            if (!_host.Wrist(out string l1, out string l2, out string l3, out float bar))
             {
-                l2 = UiText.WristScanning;
-                bar = 1f;
-            }
-            else if (session.ScannerReady)
-            {
-                l2 = UiText.WristReady;
-                bar = 1f;
-            }
-            else
-            {
-                l2 = UiText.WristCooldown(session.ScannerCooldown);
-                float total = Mathf.Max(0.01f, session.ScannerCooldownSeconds);
-                bar = 1f - Mathf.Clamp01((float)session.ScannerCooldown / total);
+                return;
             }
 
-            int signals = scanner != null ? scanner.ValuableCount : 0;
-            SetWristLine(_wristLine1, UiText.WristScanner(tier), 42);
+            SetWristLine(_wristLine1, l1, 42);
             SetWristLine(_wristLine2, l2, 40);
-            SetWristLine(_wristLine3, UiText.WristSignals(signals), 34);
+            SetWristLine(_wristLine3, l3, 34);
             _wristBar.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(bar), 1f);
             WristText = _wristLine1.text + " | " + l2 + " | " + _wristLine3.text;
         }
