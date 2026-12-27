@@ -304,7 +304,7 @@ namespace SpaceCleaner.Gameplay
             m.SetFloat("_Field", surface == LookSurface.Junk || surface == LookSurface.LargeJunk ? 1f : 0f);
 
             bool wear = LookSettings.IsOn(LookEffects.Wear);
-            float amount = !wear ? 0f : surface == LookSurface.Hull ? 0.85f : surface == LookSurface.Container ? 0.9f : surface == LookSurface.LargeJunk ? 1f : 0f;
+            float amount = !wear ? 0f : surface == LookSurface.Hull || surface == LookSurface.Container || surface == LookSurface.LargeJunk ? 1f : 0f;
             m.SetFloat("_Wear", amount);
             m.SetVector("_WearFade", surface == LookSurface.Hull ? new Vector4(20f, 70f, 5.3f, 1.1f) : new Vector4(10f, 36f, 1.7f, 0.6f));
             for (int i = 0; i < Soot.Length; i++)

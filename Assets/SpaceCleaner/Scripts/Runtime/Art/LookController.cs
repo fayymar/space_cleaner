@@ -24,8 +24,12 @@ namespace SpaceCleaner.Gameplay
         private static readonly Color VacuumSky = new Color(0.034f, 0.044f, 0.074f), VacuumEquator = new Color(0.02f, 0.027f, 0.046f),
             VacuumGround = new Color(0.07f, 0.125f, 0.23f); // the Earth below still sends blue light up
 
+        /// <summary>Warm light bounced between the hall's walls at the middle level (the approved ambient there is nearly black).</summary>
+        private static readonly Color RoomSky = new Color(0.36f, 0.33f, 0.3f), RoomEquator = new Color(0.3f, 0.265f, 0.23f), RoomGround = new Color(0.27f, 0.225f, 0.18f);
+
         private struct Lamp
         {
+            public bool Fill;
             public Light Light;
             public float Intensity;
         }
@@ -98,7 +102,7 @@ namespace SpaceCleaner.Gameplay
                 if (l.name.StartsWith("HallLight", System.StringComparison.Ordinal) || l.name.StartsWith("HallFill", System.StringComparison.Ordinal)
                     || l.name.StartsWith("HallWash", System.StringComparison.Ordinal))
                 {
-                    _hall.Add(new Lamp { Light = l, Intensity = l.intensity });
+                    _hall.Add(new Lamp { Light = l, Intensity = l.intensity, Fill = l.name.StartsWith("HallFill", System.StringComparison.Ordinal) });
                 }
             }
 
@@ -181,7 +185,7 @@ namespace SpaceCleaner.Gameplay
             {
                 if (l.Light != null)
                 {
-                    l.Light.intensity = l.Intensity * (hall ? 1f + LookSettings.HallBoost : 1f);
+                    l.Light.intensity = l.Intensity * (hall ? 1f + LookSettings.HallBoost * (l.Fill ? 2f : 1f) : 1f);
                 }
             }
 
@@ -208,17 +212,21 @@ namespace SpaceCleaner.Gameplay
         {
             float inside = _env != null && _env.Lighting != null ? _env.Lighting.InteriorWeight : 0f;
             bool vacuum = LookSettings.IsOn(LookEffects.Vacuum), hall = LookSettings.IsOn(LookEffects.Hall);
-            float room = hall ? 1.55f + LookSettings.HallBoost : 1f; // no black holes on walls and ceiling
-            SetAmbient(Color.Lerp(vacuum ? VacuumSky : _sky, _sky * room, inside), Color.Lerp(vacuum ? VacuumEquator : _equator, _equator * room, inside),
-                Color.Lerp(vacuum ? VacuumGround : _ground, _ground * room, inside));
+            // the lamps alone barely change the picture after tone mapping: the shadows are lifted by the bounced light (level 0 = as before)
+            float room = hall ? LookSettings.HallBoost / 0.25f : 0f;
+            SetAmbient(Color.Lerp(vacuum ? VacuumSky : _sky, Room(_sky, RoomSky, room), inside), Color.Lerp(vacuum ? VacuumEquator : _equator, Room(_equator, RoomEquator, room), inside),
+                Color.Lerp(vacuum ? VacuumGround : _ground, Room(_ground, RoomGround, room), inside));
             if (_ssao != null)
             {
                 float k = hall ? inside : 0f;
-                _ssaoIntensity.SetValue(_ssao, Mathf.Lerp(_ssaoBase.x, _ssaoBase.x * 2.1f, k));
+                _ssaoIntensity.SetValue(_ssao, Mathf.Lerp(_ssaoBase.x, _ssaoBase.x * 1.7f, k));
                 _ssaoRadius.SetValue(_ssao, Mathf.Lerp(_ssaoBase.y, _ssaoBase.y * 1.35f, k)); // small enough to leave no dirty halos
                 _ssaoDirect.SetValue(_ssao, Mathf.Lerp(_ssaoBase.z, Mathf.Min(1f, _ssaoBase.z + 0.15f), k));
             }
         }
+
+        private static Color Room(Color before, Color middle, float level) =>
+            level <= 1f ? Color.Lerp(before, middle, level) : middle * (1f + 0.6f * (level - 1f));
 
         private static void SetAmbient(Color sky, Color equator, Color ground)
         {

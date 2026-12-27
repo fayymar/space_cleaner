@@ -97,11 +97,11 @@ Shader "SpaceCleaner/Earth"
                 {
                     // narrow red-orange band exactly at the day/night line, on the ground and on the clouds
                     float band = exp(-pow((ndl - 0.035) / 0.045, 2));
-                    col += half3(1.0, 0.26, 0.07) * sunCol * band * (0.10 + 0.16 * cloud);
+                    col += half3(1.0, 0.26, 0.07) * sunCol * band * (0.17 + 0.05 * cloud);
                     // thin air only at the very edge, no wide milky rim
                     float edge = pow(1 - saturate(dot(n, v)), 7.0);
                     col = col * (1 - edge * 0.35) + _AtmoColor.rgb * sunCol * edge * 0.55 * smoothstep(-0.05, 0.3, ndl);
-                    col += night * (1 - dayMask) * (1 - cloud * 0.8) * _NightIntensity * 0.6;
+                    col += night * (1 - dayMask) * (1 - cloud * 0.8) * _NightIntensity * 2.0;
                     // the planet never outshines the ship: white clouds stop at a calm grey
                     float m = max(col.r, max(col.g, col.b));
                     col *= m > 0.32 ? (0.32 + 0.26 * (m - 0.32) / (m - 0.32 + 0.26)) / m : 1.0;

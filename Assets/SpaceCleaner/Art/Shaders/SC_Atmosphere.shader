@@ -57,7 +57,7 @@ Shader "SpaceCleaner/Atmosphere"
                 float curtain = exp(-pow((abs(d.y) - oval) / 0.022, 2));
                 float rays = 0.55 + 0.45 * sin(lon * 90.0 + 6.0 * sin(lon * 11.0 + t * 2.0));
                 half3 c = lerp(half3(0.10, 0.85, 0.35), half3(0.75, 0.08, 0.14), smoothstep(0.15, 0.7, altitude));
-                return c * (curtain * rays * exp(-altitude * 2.2) * lerp(0.22, 0.03, day));
+                return c * (curtain * rays * exp(-altitude * 2.2) * lerp(0.6, 0.16, day));
             }
 
             half4 frag(Varyings i) : SV_Target

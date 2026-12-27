@@ -105,6 +105,9 @@ namespace SpaceCleaner.Gameplay.V2
             };
             // the hull from close by: wear, lacquer and soot
             list.Add(Towards("hull_close", o + new Vector3(-13f, 4f, -9f), o + new Vector3(-5.6f, 3f, 0f), LookEffects.Wear | LookEffects.Lacquer | LookEffects.Vacuum));
+            // the bow around the ignition glows: soot
+            list.Add(Towards("nozzles", new Vector3(-9.5f, 3.2f, -8f), new Vector3(-5.6f, 3f, -0.7f), LookEffects.Wear | LookEffects.Lacquer));
+            AddShadow(list);
             // the planet's edge, 25 degrees off its centre
             var limb = Towards("earth_limb", o + new Vector3(0f, 10f, -90f), PrototypeWorldBuilder.EarthPosition, LookEffects.Earth);
             limb.Pitch -= 24f;
@@ -113,6 +116,51 @@ namespace SpaceCleaner.Gameplay.V2
             AddPiece(list, "rare_70m", 70f, LookEffects.Bloom | LookEffects.Depth, id => _root.Game.Specs[id].Rare != V2Rare.None);
             AddPiece(list, "rare_130m", 130f, LookEffects.Bloom | LookEffects.Depth, id => _root.Game.Specs[id].Rare != V2Rare.None);
             return list;
+        }
+
+        /// <summary>A large piece whose sun shadow falls on another large piece within 14 m, seen from the sunny side.</summary>
+        private void AddShadow(List<View> list)
+        {
+            var sun = RenderSettings.sun != null ? RenderSettings.sun.transform.forward : Vector3.down;
+            var big = new List<int>();
+            for (int id = 0; id < _root.Field.Count; id++)
+            {
+                if (_root.RadiusOf(id) >= V2FieldView.ShadowRadius && _root.IsVisible(id) && (_root.PositionOf(id) - V2Space.FieldOrigin).sqrMagnitude < 110f * 110f)
+                {
+                    big.Add(id);
+                }
+            }
+
+            float best = float.MaxValue;
+            int from = -1, to = -1;
+            foreach (int a in big)
+            {
+                foreach (int b in big)
+                {
+                    var d = _root.PositionOf(b) - _root.PositionOf(a);
+                    float along = Vector3.Dot(d, sun);
+                    if (a == b || along < 1f || along > 14f)
+                    {
+                        continue;
+                    }
+
+                    float miss = (d - sun * along).magnitude / (_root.RadiusOf(a) + _root.RadiusOf(b)) + along * 0.01f;
+                    if (miss < best)
+                    {
+                        best = miss;
+                        from = a;
+                        to = b;
+                    }
+                }
+            }
+
+            _log.AppendLine("shadow pair: " + from + " on " + to + " miss=" + best.ToString("0.00", CultureInfo.InvariantCulture));
+            if (to >= 0)
+            {
+                var p = _root.PositionOf(to);
+                var side = Vector3.Cross(sun, Vector3.up).normalized;
+                list.Add(Towards("shadow", p + (side * 0.8f - sun * 0.6f).normalized * 6f, p, LookEffects.Vacuum));
+            }
         }
 
         private static View Towards(string name, Vector3 eye, Vector3 target, LookEffects effects)

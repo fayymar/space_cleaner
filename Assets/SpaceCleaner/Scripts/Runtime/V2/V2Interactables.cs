@@ -42,8 +42,8 @@ namespace SpaceCleaner.Gameplay.V2
         /// <summary>Seconds in which the flash dies away after the last delivery.</summary>
         public const float FadeSeconds = 0.5f;
         /// <summary>Ceiling of the light: bright enough to reach nearby junk and the hull, never blinding.</summary>
-        public const float MaxFlashLight = 14f;
-        private const float HoldSeconds = 0.12f, FlashRange = 16f, BurstGap = 0.3f;
+        public const float MaxFlashLight = 36f;
+        private const float HoldSeconds = 0.12f, FlashRange = 22f, BurstGap = 0.3f;
         private float _peak, _hold, _fade, _burstWait, _baseRange;
         private int _burstPieces;
         private Vector3 _basePosition;
