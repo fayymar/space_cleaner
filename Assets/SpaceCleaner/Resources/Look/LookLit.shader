@@ -257,7 +257,7 @@ Shader "SpaceCleaner/LookLit"
                 s.clearCoatSmoothness = _CoatSmoothness;
 
                 half3 c = UniversalFragmentPBR(input, s).rgb;
-                c += ScContour(input.normalWS, input.viewDirectionWS, GetMainLight().direction) * ((0.35h + ScLuma(albedo)) * _Contour);
+                c += ScContour(albedo, input.normalWS, input.viewDirectionWS, GetMainLight().direction) * _Contour;
                 c += albedo * (_Lift * occlusion);
                 // the scanner and hover tints raise the base colour above 1: those pieces keep their full strength
                 half lit = step(1.05h, max(_BaseColor.r, max(_BaseColor.g, _BaseColor.b)));

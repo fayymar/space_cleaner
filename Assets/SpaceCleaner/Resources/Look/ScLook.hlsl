@@ -16,7 +16,7 @@ half3 ScFlashLight(half3 albedo, half3 n, float3 p)
     if (_ScFlash.w <= 0.0) { return half3(0, 0, 0); }
     float3 d = _ScFlash.xyz - p;
     float q = dot(d, d);
-    half fall = saturate(1.0 - q / 900.0) / (1.0 + q / 49.0);
+    half fall = saturate(1.0 - q / 3600.0) / (1.0 + q / 110.0);
     return (albedo + 0.06h) * half3(0.22h, 0.62h, 1.0h) * (fall * _ScFlash.w * saturate(0.25h + 0.75h * dot(n, normalize(d))));
 }
 
@@ -51,9 +51,10 @@ half3 ScDepthGrade(half3 c, float dist)
     return lerp(c, g, w);
 }
 
-half3 ScContour(half3 n, half3 v, half3 l)
+// Tinted by the surface: a plain blue contour washed the red and white stripes out to pink.
+half3 ScContour(half3 albedo, half3 n, half3 v, half3 l)
 {
     half rim = pow(1.0h - saturate(dot(n, v)), 4.0h);
-    return half3(0.30h, 0.46h, 0.78h) * (rim * saturate(1.0h - 2.0h * dot(n, l)) * _ScVacuum.x);
+    return half3(0.30h, 0.46h, 0.78h) * (0.12h + 1.2h * albedo) * (rim * saturate(1.0h - 2.0h * dot(n, l)) * _ScVacuum.x);
 }
 #endif

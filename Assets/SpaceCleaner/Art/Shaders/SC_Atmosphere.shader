@@ -66,6 +66,12 @@ Shader "SpaceCleaner/Atmosphere"
                 float3 ro = TransformWorldToObject(_WorldSpaceCameraPos);
                 float3 rd = normalize(i.positionOS - ro);
                 float3 l = normalize(TransformWorldToObjectDir(GetMainLight().direction));
+                if (_ScEarth.y > 0.5)
+                {
+                    float3 w = normalize(ro); // the same mirrored sun as in SC_Earth
+                    l -= 2.0 * dot(l, w) * w;
+                }
+
                 float rp = _PlanetRadius;
                 float thick = 1.0 - rp;
 

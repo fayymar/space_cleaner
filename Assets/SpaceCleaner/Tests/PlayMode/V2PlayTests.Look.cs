@@ -69,6 +69,22 @@ namespace SpaceCleaner.Tests.PlayMode
             return string.Join("|", parts);
         }
 
+        [Test]
+        public void Look_PlanetFacesOutwardOnlyWithEffectSix()
+        {
+            foreach (bool outward in new[] { false, true })
+            {
+                var mesh = EnvironmentArt.SphereMesh(16, 8, outward);
+                var v = mesh.vertices;
+                var t = mesh.triangles;
+                int middle = 16 * 4 * 6; // a triangle at the equator, not a degenerate one at a pole
+                var a = v[t[middle]];
+                var face = Vector3.Cross(v[t[middle + 1]] - a, v[t[middle + 2]] - a);
+                Assert.AreEqual(outward, Vector3.Dot(face, a) > 0f);
+                Object.DestroyImmediate(mesh);
+            }
+        }
+
         [UnityTest]
         public IEnumerator Look_OffRestoresEverythingAndOnUsesCopies()
         {

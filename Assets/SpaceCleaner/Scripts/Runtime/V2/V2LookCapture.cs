@@ -264,20 +264,33 @@ namespace SpaceCleaner.Gameplay.V2
             yield return Shot("atlas_glow_on");
             LookSettings.AtlasGlow = false;
 
-            // the planet turned so that Europe and Africa are on the night side: city lights and the aurora
+            // the planet from four sides, both kinds of its light (the spin is stopped, so every pair shows the same side)
             var earth = GameObject.Find(PrototypeWorldBuilder.RootName + "/Environment/Earth");
             if (earth != null)
             {
                 var turned = earth.transform.localRotation;
-                earth.transform.localRotation = Quaternion.Euler(18f, 0f, -12f) * Quaternion.Euler(0f, 20f, 0f);
-                foreach (bool on in new[] { false, true })
+                var spin = earth.GetComponent<Spinner>();
+                spin.enabled = false;
+                var earthView = views.Find(x => x.Name == "earth");
+                foreach (int side in new[] { -20, -110, -200, -290 })
                 {
-                    LookSettings.Effects = on ? LookEffects.Earth : LookEffects.None;
-                    yield return Hold(views.Find(x => x.Name == "earth"), 0.4f);
-                    yield return Shot("earth_cities_" + (on ? "6_earth" : "0_before"));
+                    earth.transform.localRotation = Quaternion.Euler(18f, 0f, -12f) * Quaternion.Euler(0f, side, 0f);
+                    LookSettings.Effects = LookEffects.None;
+                    yield return Hold(earthView, 0.4f);
+                    yield return Shot("earth_side" + -side + "_0_before");
+                    LookSettings.Effects = LookEffects.Earth;
+                    foreach (bool night in new[] { false, true })
+                    {
+                        LookSettings.NightEarth = night;
+                        yield return Hold(earthView, 0.4f);
+                        yield return Shot("earth_side" + -side + (night ? "_6_night" : "_6_day"));
+                    }
+
+                    LookSettings.NightEarth = false;
                 }
 
                 earth.transform.localRotation = turned;
+                spin.enabled = true;
             }
 
             yield return FlashSequence(views.Find(x => x.Name == "recycler"));
