@@ -244,6 +244,22 @@ namespace SpaceCleaner.Gameplay.V2
         public static string MaxLevel => T("Максимум", "Maxed");
         public static string NeedsItem(string name) => T("Сначала: " + name, "Requires: " + name);
         public static string Level(int l, int max) => T("ур. " + l + "/" + max, "lvl " + l + "/" + max);
+        public static string TakeApart => T("Разобрать", "Take apart");
+        public static string PutTogether => T("Собрать", "Put together");
+
+        /// <summary>Name of a part of a tool that was taken apart (keys of V2ShopHologram.Section).</summary>
+        public static string ToolPart(string key)
+        {
+            switch (key)
+            {
+                case "body": return T("Корпус", "Body");
+                case "emitter": return T("Излучатель", "Emitter");
+                case "coils": return T("Катушки", "Coils");
+                case "battery": return T("Батарея", "Battery");
+                default: return T("Рукоять", "Grips");
+            }
+        }
+
         public static string Upgrade => T("Улучшить", "Upgrade");
         public static string UpgradeChosen => T("Выбрано улучшение", "Chosen upgrade");
         public static string NewToolChosen => T("Новый инструмент", "New tool");

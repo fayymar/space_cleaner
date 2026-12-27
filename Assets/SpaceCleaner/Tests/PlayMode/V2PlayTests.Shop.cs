@@ -109,5 +109,34 @@ namespace SpaceCleaner.Tests.PlayMode
                 }
             }
         }
+
+        /// <summary>"Take apart": the Graviton has five parts, every upgrade belongs to exactly one of them, the other tools stay whole.</summary>
+        [Test]
+        public void Graviton_CanBeTakenApart_OtherToolsStayWhole()
+        {
+            var hologram = new V2ShopHologram();
+            var catalog = V2ShopCatalog.CreateDefault();
+            foreach (var it in catalog.Items)
+            {
+                bool graviton = V2Hud.StageItem(it) == "graviton";
+                Assert.AreEqual(graviton, hologram.CanOpen(it.Id), it.Id);
+                if (graviton)
+                {
+                    int owners = 0;
+                    foreach (var section in hologram.SectionsOf(it.Id))
+                    {
+                        owners += section.Item == it.Id ? 1 : 0;
+                    }
+
+                    Assert.AreEqual(1, owners, it.Id);
+                }
+            }
+
+            Assert.AreEqual(5, hologram.SectionsOf("graviton").Length);
+            Assert.IsFalse(hologram.IsOpen(0));
+            hologram.Toggle(0);
+            Assert.IsTrue(hologram.IsOpen(0));
+            hologram.Dispose();
+        }
     }
 }

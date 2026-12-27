@@ -223,7 +223,7 @@ namespace SpaceCleaner.Gameplay.V2
             }
 
             var picture = new Rect(790, 176, 600, 600);
-            DrawHologram(0, picture, stage);
+            bool clicked = DrawHologram(0, picture, stage);
             foreach (var it in _around)
             {
                 var card = PlaceOf(it);
@@ -236,12 +236,58 @@ namespace SpaceCleaner.Gameplay.V2
                 DrawCard(card, it, selected);
             }
 
+            if (_hologram.CanOpen(stage))
+            {
+                DrawParts(picture, stage, chosen, clicked);
+            }
+
             DrawBuyBar(768, chosen);
             switch (_tab0)
             {
                 case V2ShopCategory.Tools: DrawToolRow(stage); break;
                 case V2ShopCategory.Equipment: DrawContainerRow(thing, chosen); break;
                 default: DrawFleetRow(thing); break;
+            }
+        }
+
+        /// <summary>
+        /// The "take apart" button and, when the parts lie apart, a name on each. A click on a part or its name chooses the
+        /// upgrade that changes it; the grips have none.
+        /// </summary>
+        private void DrawParts(Rect picture, string stage, V2ShopItem chosen, bool clicked)
+        {
+            var sections = _hologram.SectionsOf(stage);
+            int hit = -1;
+            var m = Event.current.mousePosition;
+            clicked &= _hologram.IsOpen(0);
+            if (clicked)
+            {
+                hit = _hologram.SectionAt(0, stage, new Vector2((m.x - picture.x) / picture.width, (m.y - picture.y) / picture.height));
+            }
+
+            for (int i = 0; _hologram.LabelsVisible(0) && i < sections.Length; i++)
+            {
+                var part = _hologram.SectionRect(0, stage, i);
+                string name = V2Text.ToolPart(sections[i].Key);
+                float w = _s20C.CalcSize(new GUIContent(name)).x + 24f, x = picture.x + part.center.x * picture.width;
+                bool above = sections[i].Slide.y >= 0f;
+                float y = picture.y + (above ? part.yMin : part.yMax) * picture.height;
+                var plate = new Rect(x - w * 0.5f, Mathf.Clamp(above ? y - 32f : y + 4f, 216f, 734f), w, 28f);
+                hit = clicked && plate.Contains(m) ? i : hit;
+                bool selected = sections[i].Item == chosen.Id;
+                Fill(plate, selected ? UiTheme.Orange : Graphite3);
+                Txt(plate, name, _s20C, selected ? InkOnOrange : sections[i].Item != null ? Bright : Muted);
+            }
+
+            if (hit >= 0 && sections[hit].Item != null && sections[hit].Item != chosen.Id)
+            {
+                Choose(sections[hit].Item);
+            }
+
+            if (GUI.Button(new Rect(1484, 676, 340, 52), _hologram.IsOpen(0) ? V2Text.PutTogether : V2Text.TakeApart, _closeFlat))
+            {
+                _hologram.Toggle(0);
+                _root.Play(SfxKind.Click, 0.4f);
             }
         }
 

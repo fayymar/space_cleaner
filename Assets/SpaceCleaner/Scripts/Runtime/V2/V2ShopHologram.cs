@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -41,10 +42,36 @@ namespace SpaceCleaner.Gameplay.V2
             public Matrix4x4 Local;
         }
 
+        /// <summary>A real part of a model that can be taken apart: which upgrade changes it and where it slides to (metres).</summary>
+        public readonly struct Section
+        {
+            public readonly string Key, Item;
+            public readonly Vector3 Slide;
+
+            public Section(string key, string item, float up, float forward)
+            {
+                Key = key;
+                Item = item;
+                Slide = new Vector3(0f, up, forward);
+            }
+        }
+
+        /// <summary>The Graviton's parts, in the order of GravitonParts.bytes (Tools/AssetFactory/export_tool_parts.py).</summary>
+        private static readonly Section[] GravitonSections =
+        {
+            new Section("body", "graviton_capacity", 0f, 0f),
+            new Section("emitter", "graviton", 0f, 0.17f),
+            new Section("coils", "graviton_rate", 0.13f, 0f),
+            new Section("battery", "graviton_power", 0f, -0.15f),
+            new Section("grips", null, -0.13f, 0f),
+        };
+
         private sealed class Model
         {
             public readonly List<Piece> Pieces = new List<Piece>();
             public Bounds Bounds;
+            /// <summary>One per piece when the model can be taken apart, otherwise null.</summary>
+            public Section[] Sections;
         }
 
         /// <summary>One large picture: its texture, its turn and the pose of the last drawing.</summary>
@@ -52,21 +79,22 @@ namespace SpaceCleaner.Gameplay.V2
         {
             public RenderTexture Texture;
             public string Role;
-            public float UserYaw, Pitch, Rest;
+            public float UserYaw, Pitch, Rest, Apart;
+            public bool Open;
             public Matrix4x4 Pose = Matrix4x4.identity;
         }
 
         /// <summary>Large pictures at once (the gear tab shows three items side by side).</summary>
         public const int Views = 3;
         public const int Size = 768, SmallSize = 192;
-        private const float SwayDegrees = 28f, SwaySpeed = 0.45f, RestAfterDrag = 1.5f, Fov = 24f;
+        private const float SwayDegrees = 28f, SwaySpeed = 0.45f, RestAfterDrag = 1.5f, ApartSeconds = 0.45f, Fov = 24f;
         private const float StandY = -0.95f;
         private static readonly Color Unowned = new Color(0.4f, 0.47f, 0.53f);
 
         private readonly Dictionary<string, Model> _models = new Dictionary<string, Model>();
         private readonly Dictionary<string, RenderTexture> _small = new Dictionary<string, RenderTexture>();
         private readonly View[] _views = { new View(), new View(), new View() };
-        private Material _body, _grey, _stand;
+        private Material _body, _hot, _grey, _stand;
         private Mesh _ring;
         private CommandBuffer _cmd;
         private float _time;
@@ -163,8 +191,11 @@ namespace SpaceCleaner.Gameplay.V2
             if (v.Role != role)
             {
                 v.Role = role;
-                v.UserYaw = v.Pitch = v.Rest = 0f;
+                v.UserYaw = v.Pitch = v.Rest = v.Apart = 0f;
+                v.Open = false;
             }
+
+            v.Apart = Mathf.MoveTowards(v.Apart, v.Open ? 1f : 0f, dt / ApartSeconds);
 
             if (view == 0)
             {
@@ -179,13 +210,15 @@ namespace SpaceCleaner.Gameplay.V2
             }
 
             Prepare(ref v.Texture, Size, "ShopHologram" + view);
-            v.Pose = Pose(model, BaseYaw(role) + v.UserYaw + SwayDegrees * Mathf.Sin(_time * SwaySpeed), v.Pitch);
+            float apart = Mathf.SmoothStep(0f, 1f, v.Apart);
+            v.Pose = Pose(model, BaseYaw(role) + v.UserYaw + SwayDegrees * (1f - 0.7f * apart) * Mathf.Sin(_time * SwaySpeed), v.Pitch, apart);
             Part part = default;
-            bool hot = marked && PartOf(itemId, out part);
+            bool hot = marked && model.Sections == null && PartOf(itemId, out part);
             SetPart(_body, model, v.Pose, hot, part);
             _body.SetFloat(FlashId, flash);
+            _hot.SetFloat(FlashId, flash);
             _stand.SetFloat(FlashId, flash * 0.6f);
-            Render(v.Texture, model, v.Pose, _body, true);
+            Render(v.Texture, model, v.Pose, _body, true, marked ? itemId : null, apart);
             return true;
         }
 
@@ -216,11 +249,20 @@ namespace SpaceCleaner.Gameplay.V2
         /// <summary>The small picture made by <see cref="PrepareSmall"/>, or null.</summary>
         public Texture Small(string itemId, bool owned) => _small.TryGetValue(RoleOf(itemId) + (owned ? "+" : "-"), out var t) ? t : null;
 
-        private static Matrix4x4 Pose(Model model, float yaw, float pitch)
+        private static Matrix4x4 Pose(Model model, float yaw, float pitch, float apart = 0f)
         {
             // as large as the picture allows: the turning circle in width, the model's own height
             var b = model.Bounds;
             float round = new Vector2(b.extents.x, b.extents.z).magnitude;
+            if (model.Sections != null)
+            {
+                foreach (var s in model.Sections)
+                {
+                    round = Mathf.Max(round, b.extents.z + apart * Mathf.Abs(s.Slide.z));
+                    b.extents = new Vector3(b.extents.x, Mathf.Max(b.extents.y, model.Bounds.extents.y + apart * Mathf.Abs(s.Slide.y)), b.extents.z);
+                }
+            }
+
             float scale = Mathf.Min(1.08f / Mathf.Max(1e-4f, round), 0.86f / Mathf.Max(1e-4f, b.extents.y));
             return Matrix4x4.Rotate(Quaternion.Euler(pitch, 0f, 0f) * Quaternion.Euler(0f, yaw, 0f)) * Matrix4x4.Scale(Vector3.one * scale) * Matrix4x4.Translate(-b.center);
         }
@@ -240,7 +282,7 @@ namespace SpaceCleaner.Gameplay.V2
         private static readonly Matrix4x4 ViewMatrix = Matrix4x4.Scale(new Vector3(1f, 1f, -1f)) * Matrix4x4.TRS(Eye, Quaternion.Euler(14f, 0f, 0f), Vector3.one).inverse;
         private static readonly Matrix4x4 Projection = Matrix4x4.Perspective(Fov, 1f, 1f, 12f);
 
-        private void Render(RenderTexture target, Model model, Matrix4x4 pose, Material material, bool stand)
+        private void Render(RenderTexture target, Model model, Matrix4x4 pose, Material material, bool stand, string marked = null, float apart = 0f)
         {
             var clear = material == _grey ? Unowned : UiTheme.Cyan;
             _cmd.Clear();
@@ -255,11 +297,20 @@ namespace SpaceCleaner.Gameplay.V2
 
             for (int pass = 0; pass <= BodyPass; pass++)
             {
-                foreach (var p in model.Pieces)
+                for (int i = 0; i < model.Pieces.Count; i++)
                 {
+                    var p = model.Pieces[i];
+                    var at = pose * p.Local;
+                    var look = material;
+                    if (model.Sections != null)
+                    {
+                        at *= Matrix4x4.Translate(model.Sections[i].Slide * apart);
+                        look = marked != null && model.Sections[i].Item == marked ? _hot : material;
+                    }
+
                     for (int s = 0; s < p.Mesh.subMeshCount; s++)
                     {
-                        _cmd.DrawMesh(p.Mesh, pose * p.Local, material, s, pass);
+                        _cmd.DrawMesh(p.Mesh, at, look, s, pass);
                     }
                 }
             }
@@ -282,6 +333,12 @@ namespace SpaceCleaner.Gameplay.V2
                 return new Vector2(0.5f, 0.5f);
             }
 
+            if (model.Sections != null)
+            {
+                int n = SectionOf(model, itemId);
+                return n < 0 ? new Vector2(0.5f, 0.5f) : ToPicture(SectionPoint(view, model, n, model.Pieces[n].Mesh.bounds.center));
+            }
+
             bool has = PartOf(itemId, out var part);
             var c = has ? Vector3.Min(Vector3.one * 0.95f, Vector3.Max(Vector3.one * -0.95f, part.Centre)) : Vector3.zero;
             var at = Place(view, model, c);
@@ -291,8 +348,113 @@ namespace SpaceCleaner.Gameplay.V2
                 at = (other - Eye).sqrMagnitude < (at - Eye).sqrMagnitude ? other : at;
             }
 
+            return ToPicture(at);
+        }
+
+        private static Vector2 ToPicture(Vector3 at)
+        {
             var p = Projection * ViewMatrix * new Vector4(at.x, at.y, at.z, 1f);
             return p.w <= 0f ? new Vector2(0.5f, 0.5f) : new Vector2(0.5f + 0.5f * p.x / p.w, 0.5f - 0.5f * p.y / p.w);
+        }
+
+        // ------------------------------------------------------------------ taking apart
+
+        /// <summary>The item's model is stored in separate parts, so it can be taken apart (today: the Graviton).</summary>
+        public bool CanOpen(string itemId) => !_missing && Find(RoleOf(itemId))?.Sections != null;
+
+        public bool IsOpen(int view) => _views[view].Open;
+
+        /// <summary>The parts have moved away far enough for their labels.</summary>
+        public bool LabelsVisible(int view) => _views[view].Apart > 0.85f;
+
+        /// <summary>Takes the model apart along its axis, or puts it together again.</summary>
+        public void Toggle(int view) => _views[view].Open = !_views[view].Open;
+
+        public Section[] SectionsOf(string itemId) => Find(RoleOf(itemId))?.Sections;
+
+        private static int SectionOf(Model model, string itemId) => Array.FindIndex(model.Sections, s => s.Item == itemId);
+
+        private Vector3 SectionPoint(int view, Model model, int n, Vector3 local) =>
+            _views[view].Pose.MultiplyPoint3x4(local + model.Sections[n].Slide * Mathf.SmoothStep(0f, 1f, _views[view].Apart));
+
+        /// <summary>Where a part is in a view's picture: 0..1, y down.</summary>
+        public Rect SectionRect(int view, string itemId, int n)
+        {
+            var model = Find(RoleOf(itemId));
+            var b = model.Pieces[n].Mesh.bounds;
+            Vector2 min = Vector2.one * 9f, max = Vector2.one * -9f;
+            for (int i = 0; i < 8; i++)
+            {
+                var p = ToPicture(SectionPoint(view, model, n, b.center + Vector3.Scale(b.extents, new Vector3((i & 1) * 2 - 1, (i & 2) - 1, (i & 4) / 2 - 1))));
+                min = Vector2.Min(min, p);
+                max = Vector2.Max(max, p);
+            }
+
+            return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+        }
+
+        /// <summary>The part under a point of the picture (0..1, y down): the one whose middle is nearest. -1 when none.</summary>
+        public int SectionAt(int view, string itemId, Vector2 point)
+        {
+            var sections = SectionsOf(itemId);
+            int best = -1;
+            float least = float.MaxValue;
+            for (int i = 0; sections != null && i < sections.Length; i++)
+            {
+                var r = SectionRect(view, itemId, i);
+                float d = (r.center - point).sqrMagnitude;
+                if (r.Contains(point) && d < least)
+                {
+                    least = d;
+                    best = i;
+                }
+            }
+
+            return best;
+        }
+
+        /// <summary>Reads the parts file: see Tools/AssetFactory/export_tool_parts.py for its layout.</summary>
+        private static bool AddSections(Model m, string resource, Section[] sections)
+        {
+            var file = Resources.Load<TextAsset>(resource);
+            if (file == null)
+            {
+                return false;
+            }
+
+            using (var r = new BinaryReader(new MemoryStream(file.bytes)))
+            {
+                if (r.ReadInt32() != sections.Length)
+                {
+                    return false;
+                }
+
+                foreach (var section in sections)
+                {
+                    var at = new Vector3[r.ReadInt32()];
+                    var normals = new Vector3[at.Length];
+                    var triangles = new int[r.ReadInt32()];
+                    for (int i = 0; i < at.Length; i++)
+                    {
+                        at[i] = new Vector3(r.ReadInt16(), r.ReadInt16(), r.ReadInt16()) * (0.5f / 32767f);
+                        normals[i] = new Vector3(r.ReadSByte(), r.ReadSByte(), r.ReadSByte()) / 127f;
+                        r.ReadSByte();
+                    }
+
+                    for (int i = 0; i < triangles.Length; i++)
+                    {
+                        triangles[i] = r.ReadUInt16();
+                    }
+
+                    var mesh = new Mesh { name = "ShopPart " + section.Key, hideFlags = HideFlags.DontSave, vertices = at, normals = normals, triangles = triangles };
+                    mesh.RecalculateBounds();
+                    mesh.UploadMeshData(true);
+                    Add(m, mesh, Matrix4x4.identity);
+                }
+            }
+
+            m.Sections = sections;
+            return true;
         }
 
         private Vector3 Place(int view, Model model, Vector3 inBox) =>
@@ -315,6 +477,10 @@ namespace SpaceCleaner.Gameplay.V2
                 }
 
                 _body = new Material(shader) { name = "ShopHologram", hideFlags = HideFlags.DontSave };
+                _hot = new Material(shader) { name = "ShopHologramPart", hideFlags = HideFlags.DontSave };
+                _hot.SetMatrix(ToModelId, Matrix4x4.identity); // everything is inside: the whole part is orange
+                _hot.SetVector(HotMinId, Vector4.one * -99f);
+                _hot.SetVector(HotMaxId, Vector4.one * 99f);
                 _grey = new Material(shader) { name = "ShopHologramUnowned", hideFlags = HideFlags.DontSave };
                 _grey.SetColor("_Color", Unowned);
                 _stand = new Material(shader) { name = "ShopHologramStand", hideFlags = HideFlags.DontSave };
@@ -375,6 +541,10 @@ namespace SpaceCleaner.Gameplay.V2
                 var furnace = ExternalArtOverlay.ActiveExtra(role);
                 var lods = furnace?.variants[0].lods;
                 Add(m, lods != null && lods.Length > 0 ? lods[Mathf.Min(1, lods.Length - 1)] : art != null ? art.VariantMesh("station:recycler", 0, 0) : null, Matrix4x4.identity);
+            }
+            else if (role == V2ViewModelHost.GravitonRole && AddSections(m, "V2/GravitonParts", GravitonSections))
+            {
+                // the same shape, stored in its parts
             }
             else if (art != null)
             {
@@ -448,11 +618,19 @@ namespace SpaceCleaner.Gameplay.V2
         public void Dispose()
         {
             _cmd?.Release();
-            var all = new List<UnityEngine.Object> { _body, _grey, _stand, _ring };
+            var all = new List<UnityEngine.Object> { _body, _hot, _grey, _stand, _ring };
             all.AddRange(_small.Values);
             foreach (var v in _views)
             {
                 all.Add(v.Texture);
+            }
+
+            foreach (var model in _models.Values)
+            {
+                if (model?.Sections != null)
+                {
+                    model.Pieces.ForEach(p => all.Add(p.Mesh)); // made here, unlike the game's own meshes
+                }
             }
 
             foreach (var o in all)
@@ -464,6 +642,7 @@ namespace SpaceCleaner.Gameplay.V2
             }
 
             _small.Clear();
+            _models.Clear();
         }
     }
 }
