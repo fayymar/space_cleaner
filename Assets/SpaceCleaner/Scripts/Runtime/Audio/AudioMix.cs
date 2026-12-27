@@ -86,6 +86,7 @@ namespace SpaceCleaner.Gameplay
                 case SfxKind.PdaOpen:
                 case SfxKind.PdaClose:
                 case SfxKind.MailChime:
+                case SfxKind.BackpackFull:
                     return AudioBus.Ui;
                 case SfxKind.Radio:
                     return AudioBus.Radio;
@@ -98,6 +99,11 @@ namespace SpaceCleaner.Gameplay
                 case SfxKind.CutDone:
                 case SfxKind.ToolStart:
                 case SfxKind.ToolStop:
+                case SfxKind.ToolMiss:
+                case SfxKind.PhaseShot:
+                case SfxKind.RelayShot:
+                case SfxKind.GravitonStart:
+                case SfxKind.GravitonStop:
                     return AudioBus.Tools;
                 default:
                     return AudioBus.Sfx;

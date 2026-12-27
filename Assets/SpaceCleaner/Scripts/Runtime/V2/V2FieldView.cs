@@ -84,6 +84,7 @@ namespace SpaceCleaner.Gameplay.V2
             public MeshRenderer Renderer;
             public V2PieceTag Tag;
             public float Radius;
+            public Vector3 BaseScale;
             public bool Lit;
         }
 
@@ -824,12 +825,13 @@ namespace SpaceCleaner.Gameplay.V2
             }
         }
 
-        /// <summary>Moves the near GameObject of a piece being pulled by a tool (presentation only).</summary>
-        public void SetNearPosition(int piece, Vector3 position)
+        /// <summary>Moves and scales the near GameObject of a piece being pulled by a tool (presentation only; 1 = its own size).</summary>
+        public void SetNearPose(int piece, Vector3 position, float scale)
         {
             if (_active.TryGetValue(piece, out var item))
             {
                 item.Go.transform.position = position;
+                item.Go.transform.localScale = item.BaseScale * scale;
             }
         }
 
@@ -860,7 +862,7 @@ namespace SpaceCleaner.Gameplay.V2
 
             var t = item.Go.transform;
             t.SetPositionAndRotation(m.GetPosition(), m.rotation);
-            t.localScale = m.lossyScale;
+            t.localScale = item.BaseScale = m.lossyScale;
             item.Filter.sharedMesh = grp.Lod[0];
             item.Radius = Mathf.Max(radius, 0.2f);
             Dress(item, grp);

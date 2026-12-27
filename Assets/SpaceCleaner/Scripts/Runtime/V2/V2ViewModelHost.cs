@@ -127,6 +127,10 @@ namespace SpaceCleaner.Gameplay.V2
 
         public bool MagnetActive => false;
 
+        public int Shots => _root.ShotCount;
+
+        public float ShotStrength => _root.ShotStrength;
+
         public int CapturedThisFrame => _root.SelectedTool != V2Tool.Hands ? _root.PickedThisFrame : 0;
 
         public Vector3 HeadVelocity

@@ -163,6 +163,25 @@ namespace SpaceCleaner.Gameplay.V2
         public static string OldProfileKept => T("Сохранение V2.1 оставлено без изменений. Начат новый профиль.", "The V2.1 save is kept unchanged. A new profile starts.");
         public static string OxygenLow => T("Кислород на исходе — возвращайтесь в корабль", "Oxygen low — return to the ship");
         public static string Died => T("Кислород кончился. Содержимое рюкзака осталось в свалке.", "Out of oxygen. The backpack's contents drifted back into the junkyard.");
+        public static string SettingsPickupNumbers => T("Числа при подборе (+1)", "Pickup numbers (+1)");
+
+        /// <summary>PDA advice in one line: what slowed the cleaning most in the last five minutes, the purchase that helps, its price.</summary>
+        public static string Advice(V2SlowdownAdvice a, V2ShopItem item)
+        {
+            string cause;
+            switch (a.Cause)
+            {
+                case V2SlowdownCause.SmallBackpack: cause = T("маленький рюкзак", "small backpack"); break;
+                case V2SlowdownCause.LongRoad: cause = T("долгая дорога к кораблю", "long way to the ship"); break;
+                case V2SlowdownCause.LowPower: cause = T("не хватает мощности", "not enough power"); break;
+                case V2SlowdownCause.FewDrones: cause = T("мало дронов", "few drones"); break;
+                case V2SlowdownCause.LowOxygen: cause = T("кончается кислород", "oxygen runs out"); break;
+                default: return string.Empty;
+            }
+
+            return T("Тормозит: ", "Slows you: ") + cause + T(". Поможет: ", ". Helps: ") + (UiText.En ? item.NameEn : item.NameRu) + (a.Level > 1 ? T(", ур. ", ", lvl ") + a.Level : string.Empty) + " · " + Credits(a.PriceCents) + T(" кр", " cr");
+        }
+
         public static string BackpackFull => T("Рюкзак полон — отнесите груз в переработчик", "Backpack full — take the load to the recycler");
         public static string GravityFull => T("Контейнер инструмента полон — отнесите груз в переработчик", "Tool container full — take the load to the recycler");
         public static string RelayRecharging(double seconds) => T("Ретранслятор перезаряжается: " + N((long)System.Math.Ceiling(seconds)) + " с", "The relay is recharging: " + N((long)System.Math.Ceiling(seconds)) + " s");

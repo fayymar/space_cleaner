@@ -293,6 +293,7 @@ namespace SpaceCleaner.Gameplay.V2
             GameSettings.HudGlow = Percent(b, ref y, UiText.SettingsHudGlow, GameSettings.HudGlow);
             GameSettings.HudAnimations = Check(b, ref y, UiText.SettingsHudAnimations, GameSettings.HudAnimations);
             GameSettings.HudHints = Check(b, ref y, UiText.SettingsHudHints, GameSettings.HudHints);
+            GameSettings.PickupNumbers = Check(b, ref y, V2Text.SettingsPickupNumbers, GameSettings.PickupNumbers);
             GameSettings.ReducedFlashes = Check(b, ref y, UiText.SettingsReducedFlashes, GameSettings.ReducedFlashes);
             int hand = Choice(b, ref y, UiText.SettingsHandMotion, GameSettings.HandMotion, 4, UiText.HandMotionName);
             if (hand >= 0)

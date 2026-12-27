@@ -83,6 +83,7 @@ namespace SpaceCleaner.Gameplay.V2
             UiTheme.DrawHolo(right, UiTheme.HoloInset, Color.white);
             DrawPdaState(left);
             DrawPdaStatistics(right);
+            DrawPdaAdvice(new Rect(plate.x + 32, plate.yMax - 70, plate.width - 32 - 324, 36));
             if (GUI.Button(new Rect(plate.xMax - 292, plate.yMax - 78, 260, 52), V2Text.PdaClose, _pdaButton))
             {
                 _root.SetStatsOpen(false);
@@ -90,6 +91,22 @@ namespace SpaceCleaner.Gameplay.V2
 
             GUI.matrix = savedMatrix;
             GUI.color = Color.white;
+        }
+
+        /// <summary>One line of advice from the last five minutes of play; nothing is drawn when nothing stands out.</summary>
+        private void DrawPdaAdvice(Rect r)
+        {
+            var a = _root.Advice;
+            var item = a.Cause == V2SlowdownCause.None ? null : _root.Game.Catalog.Find(a.ItemId);
+            if (item == null)
+            {
+                return;
+            }
+
+            var saved = GUI.color;
+            GUI.color = new Color(UiTheme.Cyan.r, UiTheme.Cyan.g, UiTheme.Cyan.b, saved.a);
+            GUI.Label(r, V2Text.Advice(a, item), _label);
+            GUI.color = saved;
         }
 
         private void DrawPdaState(Rect r)

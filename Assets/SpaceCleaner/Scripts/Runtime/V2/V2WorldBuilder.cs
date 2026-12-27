@@ -99,7 +99,7 @@ namespace SpaceCleaner.Gameplay.V2
             hud.Setup(v2);
             V2HudCanvas.Create(v2, systems.transform);
             // the V1 first-person suit gloves and tool models of V1 (same rig, materials, poses and camera placement)
-            ToolViewModel.Create(head.transform, new V2ViewModelHost(v2));
+            var hands = ToolViewModel.Create(head.transform, new V2ViewModelHost(v2));
 
             root.SetActive(true);
 
@@ -109,6 +109,7 @@ namespace SpaceCleaner.Gameplay.V2
             env.Bind(null);
             env.gameObject.AddComponent<V2ProbeRefresh>().Setup(env);
             ArtFx.Create(systems.transform, null); // V1 pooled particle effects (pickup motes, rings, flashes, incineration)
+            V2ToolFx.Create(systems.transform, v2, hands); // the five tool effects
             var graphics = PrototypeWorldBuilder.Child("GraphicsPresets", systems.transform).AddComponent<GraphicsPresets>();
             graphics.Bind(null);
             var music = PrototypeWorldBuilder.Child("AmbientMusic", systems.transform).AddComponent<AmbientMusic>();

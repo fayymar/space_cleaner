@@ -296,6 +296,8 @@ namespace SpaceCleaner.Gameplay.V2
             }
 
             Game = game;
+            Slowdown.Reset();
+            _later.Clear();
             Field = V2FieldLayout.Build(game.World, game.Specs, FieldConfigFor(game)); // an old save keeps its layout
             Field.BindLedger(game.Ledger);
             Containers = new V2ContainerField(game);
@@ -484,6 +486,7 @@ namespace SpaceCleaner.Gameplay.V2
                 TickOxygen(dt);
                 Fleet.Tick(dt);
                 SyncTowedContainer();
+                TickFeel(dt);
                 var before = Game.Endgame.State;
                 Game.Advance(dt);
                 if (before != V2EndState.Ready && Game.Endgame.State == V2EndState.Ready)
@@ -688,7 +691,7 @@ namespace SpaceCleaner.Gameplay.V2
             TickerAge = 0f;
             if (furnace != null)
             {
-                furnace.Flash(receipts.Count);
+                furnace.Flash(LastBurstPieces); // the receipts are already cleared here, so their count would be 0
             }
 
             if (_recycleSoundGate <= 0f)
@@ -705,6 +708,7 @@ namespace SpaceCleaner.Gameplay.V2
             {
                 _backpack.Add(piece);
                 PickedThisFrame++;
+                _stowed = true;
                 return true;
             }
 
@@ -712,6 +716,7 @@ namespace SpaceCleaner.Gameplay.V2
             if (tow != null && Containers.TryStore(tow, piece, PlayerOwner))
             {
                 PickedThisFrame++;
+                _stowed = true;
                 return true;
             }
 

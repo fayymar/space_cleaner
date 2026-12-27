@@ -53,7 +53,8 @@ namespace SpaceCleaner.Gameplay.V2
         private readonly List<Text> _statusLines = new List<Text>();
         private float _progressShown;
         // economy
-        private Text _creditsLabel, _creditsValue, _creditsRate, _ticker;
+        private Text _creditsLabel, _creditsValue, _creditsRate, _ticker, _pickupNumber;
+        private double _tickerShown, _tickerFuelShown;
         private VectorIcon _creditsIcon;
         private double _creditsShown = -1;
         private long _creditsTarget;
@@ -336,6 +337,9 @@ namespace SpaceCleaner.Gameplay.V2
             Stretch(_promptKey.rectTransform);
             _promptAction = Label("Text", _promptRow, 16, HudPalette.EmissiveCyan, TextAnchor.MiddleLeft);
             Place(_promptAction.rectTransform, new Vector2(0f, 0.5f), Vector2.zero, new Vector2(700f, 24f), new Vector2(0f, 0.5f));
+            _pickupNumber = Label("PickupNumber", c, 18, HudPalette.OffWhite, TextAnchor.MiddleLeft, bold: true);
+            Place(_pickupNumber.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(46f, 30f), new Vector2(120f, 24f), new Vector2(0f, 0.5f));
+            _pickupNumber.enabled = false;
             _promptReason = Label("Reason", c, 15, HudPalette.WithAlpha(HudPalette.OffWhite, 0.72f), TextAnchor.MiddleCenter);
             Place(_promptReason.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, -94f), new Vector2(900f, 22f));
         }
@@ -675,9 +679,45 @@ namespace SpaceCleaner.Gameplay.V2
             _ticker.enabled = tick;
             if (tick)
             {
-                _ticker.text = "+" + V2Text.Credits(_root.TickerCreditsCents) + (UiText.En ? " cr  +" : " кр  +") + V2Text.Fuel(_root.TickerFuelMilli) + (UiText.En ? " fuel" : " топл.");
+                // the sum runs up to its value (about 0.4 s) instead of jumping
+                float run = anim ? 1f - Mathf.Exp(-dt * 9f) : 1f;
+                _tickerShown = Run(_tickerShown, _root.TickerCreditsCents, run, 100);
+                _tickerFuelShown = Run(_tickerFuelShown, _root.TickerFuelMilli, run, 100);
+                _ticker.text = "+" + V2Text.Credits((long)_tickerShown) + (UiText.En ? " cr  +" : " кр  +") + V2Text.Fuel((long)_tickerFuelShown) + (UiText.En ? " fuel" : " топл.");
                 _ticker.color = HudPalette.WithAlpha(new Color(0.45f, 0.86f, 0.5f), Mathf.Clamp01(2.5f - _root.TickerAge));
             }
+            else
+            {
+                _tickerShown = _tickerFuelShown = 0;
+            }
+
+            // the "+N" beside the crosshair: one number for everything that arrives together
+            var feel = _root.Feel;
+            bool number = GameSettings.PickupNumbers && feel.LabelVisible && !_root.PlayerInAir;
+            _pickupNumber.enabled = number;
+            if (number)
+            {
+                float age = (float)(feel.LabelAge / V2PickupFeel.LabelSeconds);
+                if (feel.LabelCount != _pickupShown)
+                {
+                    _pickupShown = feel.LabelCount;
+                    _pickupNumber.text = "+" + V2Text.N(_pickupShown);
+                }
+
+                _pickupNumber.color = HudPalette.WithAlpha(HudPalette.OffWhite, 0.9f * (1f - age * age));
+                _pickupNumber.rectTransform.anchoredPosition = new Vector2(46f, 30f + (anim ? 14f * age : 0f));
+            }
+        }
+
+        private int _pickupShown = -1;
+
+        /// <summary>The "+N" on screen (tests), or null.</summary>
+        public string PickupNumber => _pickupNumber.enabled ? _pickupNumber.text : null;
+
+        private static double Run(double shown, double target, float share, double snap)
+        {
+            shown = target < shown ? target : shown + (target - shown) * share; // a new batch starts lower: no counting backwards
+            return target - shown < snap ? target : shown;
         }
 
         private const float SlotWidth = 88f, SlotGap = 14f;

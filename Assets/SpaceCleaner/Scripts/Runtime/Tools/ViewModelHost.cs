@@ -46,6 +46,11 @@ namespace SpaceCleaner.Gameplay
         bool ToolTrying { get; }
         bool MagnetActive { get; }
         int CapturedThisFrame { get; }
+
+        /// <summary>Counts shots; every new one gives the held model one recoil of <see cref="ShotStrength"/> (0..1).</summary>
+        int Shots { get; }
+        float ShotStrength { get; }
+
         Vector3 HeadVelocity { get; }
 
         /// <summary>The wrist computer's three lines and bar (false = nothing to show).</summary>
@@ -92,6 +97,8 @@ namespace SpaceCleaner.Gameplay
         public bool ToolTrying => _tools != null && _tools.IsTrying;
         public bool MagnetActive => _tools != null && _tools.IsMagnetActive;
         public int CapturedThisFrame => _tools != null ? _tools.CapturedThisFrame : 0;
+        public int Shots => 0; // the V1 tools keep their own feedback
+        public float ShotStrength => 0f;
         public Vector3 HeadVelocity => _tools != null ? _tools.HeadVelocity : Vector3.zero;
 
         public bool Wrist(out string line1, out string line2, out string line3, out float bar)

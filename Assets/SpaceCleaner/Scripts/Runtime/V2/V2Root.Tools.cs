@@ -24,6 +24,9 @@ namespace SpaceCleaner.Gameplay.V2
             public float T;
             public float Duration;
             public V2Tool Tool;
+            /// <summary>Where it is drawn now, and how far it was from the centre of the shot (0..1 of the zone).</summary>
+            public Vector3 At;
+            public float Share;
         }
 
         private readonly List<Pull> _pulls = new List<Pull>();
@@ -131,7 +134,7 @@ namespace SpaceCleaner.Gameplay.V2
         {
             if (Game.Ledger.TryRelease(p.Piece, PlayerOwner) && fieldView != null)
             {
-                fieldView.SetNearPosition(p.Piece, PositionOf(p.Piece));
+                fieldView.SetNearPose(p.Piece, PositionOf(p.Piece), 1f);
                 fieldView.OnPieceChanged(p.Piece);
             }
         }
@@ -229,8 +232,26 @@ namespace SpaceCleaner.Gameplay.V2
         {
             var size = Game.Ledger.SizeOf(piece);
             Play(SfxKind.Denied, 0.4f);
+            if (!OwnedToolTakes(size))
+            {
+                Slowdown.Refused(); // switching tools would not help: power is what is missing
+            }
+
             Hint(V2Text.TooBig(size, BestToolFor(size)));
             Tutorial.Trigger(V2Tutorial.Step.TooBig, 8f);
+        }
+
+        private bool OwnedToolTakes(V2SizeClass size)
+        {
+            for (int i = 0; i < ToolCount; i++)
+            {
+                if (Owns((V2Tool)i) && MaxSizeOf((V2Tool)i) >= size)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>The owned tool that can take a size class, or the one to buy next (for the hint).</summary>
@@ -274,8 +295,7 @@ namespace SpaceCleaner.Gameplay.V2
 
             if (PickupRoom <= 0)
             {
-                Play(SfxKind.Denied, 0.4f);
-                Hint(V2Text.BackpackFull);
+                Play(SfxKind.Denied, 0.4f); // the message came once, when the backpack filled up
                 return false;
             }
 
@@ -289,7 +309,7 @@ namespace SpaceCleaner.Gameplay.V2
             if (Stow(piece))
             {
                 ArtFx.Instance?.Collected(at, ToolTarget()); // V1 pickup motes, alongside the grab animation (never blocking)
-                Play(SfxKind.Pickup, 0.8f);
+                OnPicked(1, 0.8f);
                 Tutorial.Mark(V2Tutorial.Step.FirstPickup);
                 return true;
             }
@@ -316,16 +336,12 @@ namespace SpaceCleaner.Gameplay.V2
             if (room <= 0)
             {
                 Play(SfxKind.Denied, 0.4f);
-                Hint(V2Text.BackpackFull);
                 return 0;
             }
 
             StartCooldown(tool);
             LastNetPoint = point;
             LastNetAge = 0f;
-            Play(SfxKind.Click, 0.9f);
-            ArtFx.Instance?.Ring(point, ArtFx.Cyan, spread * 0.8f);
-            ArtFx.Instance?.Sparks(point, (head.position - point).normalized, 10, ArtFx.Cyan, 4f);
             FindCandidates(point, spread, MaxSizeOf(tool));
             int max = Mathf.Min((int)Game.Stats[phase ? V2Stat.PhaseMaxPieces : V2Stat.NetMaxPieces], room);
             int n = 0;
@@ -342,13 +358,35 @@ namespace SpaceCleaner.Gameplay.V2
                     continue;
                 }
 
-                StartPull(piece, tool, flight * 2f + 0.25f);
+                StartPull(piece, tool, flight * 2f + 0.25f, Vector3.Distance(PositionOf(piece), point) / Mathf.Max(0.1f, spread));
                 n++;
             }
 
-            if (n == 0 && AimPiece >= 0 && Game.Ledger.SizeOf(AimPiece) > MaxSizeOf(tool))
+            NetShots++;
+            LastNetTool = tool;
+            LastNetSpread = spread;
+            LastNetHits = n;
+            if (n > 0)
             {
-                TooBig(AimPiece);
+                // the shot and the catch are two sounds; the phase net gathers its charge first
+                Play(phase ? SfxKind.PhaseShot : SfxKind.NetFire, 0.9f);
+                Recoil(phase ? 1f : 0.6f, phase ? PhaseChargeSeconds : 0f);
+                if (!phase)
+                {
+                    PlayLater(SfxKind.NetCatch, 0.8f, 0.1f + flight);
+                }
+            }
+            else
+            {
+                Recoil(0.3f);
+                if (AimPiece >= 0 && Game.Ledger.SizeOf(AimPiece) > MaxSizeOf(tool))
+                {
+                    TooBig(AimPiece);
+                }
+                else
+                {
+                    Play(SfxKind.ToolMiss, 0.8f);
+                }
             }
 
             return n;
@@ -388,7 +426,7 @@ namespace SpaceCleaner.Gameplay.V2
             var result = Relay.TryFire(px, py, pz, ax, ay, az, _relayGroup);
             if (result != V2RelayResult.Sent)
             {
-                Play(SfxKind.Denied, 0.4f);
+                Play(result == V2RelayResult.NothingInBeam ? SfxKind.ToolMiss : SfxKind.Denied, result == V2RelayResult.NothingInBeam ? 0.8f : 0.4f);
                 if (result == V2RelayResult.Recharging)
                 {
                     Hint(V2Text.RelayRecharging(Relay.SecondsLeft));
@@ -404,10 +442,17 @@ namespace SpaceCleaner.Gameplay.V2
             LastRelayPoint = point;
             LastRelayAge = 0f;
             LastRelayCount = _relayGroup.Count;
-            // one effect for the whole group, however many objects it had (FX-01 A: cheap, capped)
-            ArtFx.Instance?.Ring(point, ArtFx.Cyan, (float)Game.Stats[V2Stat.RelayRadiusM] * 0.8f);
-            ArtFx.Instance?.Flash(point, ArtFx.Cyan, 2.2f, 0.25f);
-            Play(SfxKind.ScanPing, 0.9f);
+            // one effect for the whole group, however many objects it had (V2ToolFx)
+            RelayShots++;
+            _relayMarks.Clear();
+            foreach (int sent in _relayGroup)
+            {
+                var at = PositionOf(sent);
+                _relayMarks.Add(new Vector4(at.x, at.y, at.z, RadiusOf(sent)));
+            }
+
+            Play(SfxKind.RelayShot, 0.95f);
+            Recoil(0.85f, RelayChargeSeconds);
             Tutorial.Mark(V2Tutorial.Step.RelayUsed);
             return _relayGroup.Count;
         }
@@ -420,6 +465,7 @@ namespace SpaceCleaner.Gameplay.V2
         /// </summary>
         private void TickCollector(bool held, float dt)
         {
+            HumPitch(SfxLoop.Gravity, 1.2f, 0.45f, (float)CountPulls(V2Tool.Gravity) / Mathf.Max(1, GravityMaxPulled), dt);
             SetToolLoop(held ? SfxLoop.Gravity : SfxLoop.None);
             if (!held)
             {
@@ -448,7 +494,6 @@ namespace SpaceCleaner.Gameplay.V2
 
                 if (room <= 0)
                 {
-                    Hint(V2Text.BackpackFull);
                     break;
                 }
 
@@ -474,7 +519,8 @@ namespace SpaceCleaner.Gameplay.V2
         private void TickGraviton(bool held, float dt)
         {
             const V2Tool tool = V2Tool.Graviton;
-            SetToolLoop(held ? SfxLoop.Gravity : SfxLoop.None);
+            HumPitch(SfxLoop.Graviton, 0.62f, 0.16f, CountPulls(tool) / 12f, dt);
+            SetToolLoop(held ? SfxLoop.Graviton : SfxLoop.None);
             if (!held)
             {
                 ReleaseUnfinished(tool);
@@ -601,14 +647,15 @@ namespace SpaceCleaner.Gameplay.V2
             return true;
         }
 
-        private void StartPull(int piece, V2Tool tool, float duration)
+        private void StartPull(int piece, V2Tool tool, float duration, float share = 0f)
         {
             if (!Game.Ledger.TryReserve(piece, PlayerOwner))
             {
                 return;
             }
 
-            var p = new Pull { Piece = piece, From = PositionOf(piece), Duration = Mathf.Max(0.15f, duration), Tool = tool };
+            var p = new Pull { Piece = piece, From = PositionOf(piece), Duration = Mathf.Max(0.15f, duration), Tool = tool, Share = share };
+            p.At = p.From;
             _pulls.Add(p);
             _pulling.Add(piece);
             fieldView?.EnsureNear(piece);
@@ -635,7 +682,7 @@ namespace SpaceCleaner.Gameplay.V2
                 var p = _pulls[i];
                 p.T += dt;
                 float k = Mathf.Clamp01(p.T / p.Duration);
-                fieldView?.SetNearPosition(p.Piece, Vector3.Lerp(p.From, target, k * k));
+                PosePull(p, k, target);
                 if (k < 1f)
                 {
                     continue;
@@ -655,24 +702,24 @@ namespace SpaceCleaner.Gameplay.V2
                     {
                         _graviton.Add(p.Piece);
                         PickedThisFrame++;
+                        OnPicked(1, 0.5f);
                     }
                     else
                     {
                         ledger.TryDrop(p.Piece, PlayerOwner);
+                        fieldView?.SetNearPose(p.Piece, PositionOf(p.Piece), 1f);
                         fieldView?.OnPieceChanged(p.Piece);
                     }
                 }
                 else if (!Stow(p.Piece))
                 {
+                    fieldView?.SetNearPose(p.Piece, PositionOf(p.Piece), 1f);
                     fieldView?.OnPieceChanged(p.Piece);
                 }
-
-                if (_pulls.Count % 3 == 0)
+                else
                 {
-                    ArtFx.Instance?.Collected(target + player.Head.forward * 0.6f, target); // a small burst, not one per piece in a stream
+                    OnPicked(1, 0.5f);
                 }
-
-                Play(SfxKind.Pickup, 0.5f);
             }
         }
     }

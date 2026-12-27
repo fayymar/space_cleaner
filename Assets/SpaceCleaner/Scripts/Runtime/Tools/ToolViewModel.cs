@@ -150,6 +150,25 @@ namespace SpaceCleaner.Gameplay
         private Vector3 _lastVelLocal;
         private Quaternion _lastHeadRotation;
         private float _kick;
+        private int _shots = -1;       // shots seen so far
+        private float _recoilTime = 99f, _recoilStrength;
+
+        /// <summary>A shot throws the tool back in this time and lets it glide home in the second one. The camera never moves.</summary>
+        public const float RecoilAttackSeconds = 0.045f, RecoilReturnSeconds = 0.34f;
+
+        /// <summary>Recoil now, 0..1, already scaled by the hand motion setting (0 when it is off).</summary>
+        public float Recoil { get; private set; }
+
+        /// <summary>Shape of one recoil over time: a hard push, then an eased return.</summary>
+        public static float RecoilCurve(float seconds)
+        {
+            if (seconds < 0f || seconds >= RecoilAttackSeconds + RecoilReturnSeconds)
+            {
+                return 0f;
+            }
+
+            return seconds < RecoilAttackSeconds ? seconds / RecoilAttackSeconds : 1f - Smooth((seconds - RecoilAttackSeconds) / RecoilReturnSeconds);
+        }
 
         private float _grab = -1f;     // grab timeline 0..1 (-1 none)
         private Vector3 _grabDir;
@@ -529,6 +548,16 @@ namespace SpaceCleaner.Gameplay
             }
 
             _kick = Mathf.MoveTowards(_kick, 0f, Time.deltaTime * 5f);
+            _recoilTime += Time.deltaTime;
+            int shots = _host != null ? _host.Shots : 0;
+            if (_shots >= 0 && shots > _shots)
+            {
+                _recoilTime = 0f;
+                _recoilStrength = Mathf.Clamp01(_host.ShotStrength);
+            }
+
+            _shots = shots;
+            Recoil = RecoilCurve(_recoilTime) * _recoilStrength * GameSettings.HandMotionScale;
 
             float dt = Mathf.Max(1e-4f, Time.deltaTime);
             float motion = GameSettings.HandMotionScale;
@@ -718,8 +747,8 @@ namespace SpaceCleaner.Gameplay
         private void PoseRightTool(float ease, float aspectK, float time, float motion)
         {
             Vector3 hum = _work > 0f ? Random.insideUnitSphere * 0.0010f * _work : Vector3.zero;
-            Vector3 pos = RestPosition + Idle(time, 1.3f, motion) * 0.6f + hum + new Vector3(0f, 0.004f * _kick, -0.04f * _work - 0.012f * _kick);
-            Place(_right, pos, RestEuler + new Vector3(-2.5f * _work - 3f * _kick, 0f, 0f), ease, aspectK);
+            Vector3 pos = RestPosition + Idle(time, 1.3f, motion) * 0.6f + hum + new Vector3(0f, 0.004f * _kick + 0.008f * Recoil, -0.04f * _work - 0.012f * _kick - 0.055f * Recoil);
+            Place(_right, pos, RestEuler + new Vector3(-2.5f * _work - 3f * _kick - 6f * Recoil, 0f, 0f), ease, aspectK);
             CurrentAction = HandAction.None;
         }
 
@@ -761,8 +790,8 @@ namespace SpaceCleaner.Gameplay
             {
                 // M13: two-handed tools: the left glove holds the foregrip and follows the tool's recoil
                 Vector3 hum = _work > 0f ? Random.insideUnitSphere * 0.0010f * _work : Vector3.zero;
-                basePos = LeftSupportPosition + Idle(time, 1.3f, motion) * 0.6f + hum + new Vector3(0f, 0.004f * _kick, -0.04f * _work - 0.012f * _kick);
-                baseEuler = LeftSupportEuler + new Vector3(-2.5f * _work - 3f * _kick, 0f, 0f);
+                basePos = LeftSupportPosition + Idle(time, 1.3f, motion) * 0.6f + hum + new Vector3(0f, 0.004f * _kick + 0.008f * Recoil, -0.04f * _work - 0.012f * _kick - 0.055f * Recoil);
+                baseEuler = LeftSupportEuler + new Vector3(-2.5f * _work - 3f * _kick - 6f * Recoil, 0f, 0f);
             }
 
             Place(_left, basePos, baseEuler, ease, aspectK);
