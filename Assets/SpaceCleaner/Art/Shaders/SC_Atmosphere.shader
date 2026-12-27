@@ -98,10 +98,10 @@ Shader "SpaceCleaner/Atmosphere"
                 {
                     float altitude = saturate((h - rp) / thick);
                     // one thin bright blue line that drops into black, instead of the wide soft halo
-                    float limb = h > rp ? exp(-altitude * 16.0) * 1.5 : smoothstep(rp * 0.965, rp, h) * 0.55;
+                    float limb = h > rp ? exp(-altitude * 13.0) * 2.4 : smoothstep(rp * 0.965, rp, h) * 0.55;
                     float lit = smoothstep(-0.06, 0.22, ndl);
                     float dusk = exp(-ndl * ndl * 400.0);
-                    half3 air = _Color.rgb * lit + _Sunset.rgb * dusk * 0.5;
+                    half3 air = _Color.rgb * (lit * (1.0 - dusk)) + half3(1.0, 0.32, 0.05) * (dusk * 0.3); // never both at once: their sum is pink
                     return half4((air * limb + Aurora(sample, h > rp ? altitude : 0.1, lit)) * _Intensity, 0);
                 }
 

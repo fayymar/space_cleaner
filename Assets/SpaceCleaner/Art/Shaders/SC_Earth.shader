@@ -98,7 +98,7 @@ Shader "SpaceCleaner/Earth"
                     // narrow red-orange band exactly at the day/night line, on the ground and on the clouds
                     float x = (ndl - 0.02) / 0.022; // x * x, not pow: pow of a negative number is NaN and blackened the whole night side
                     float band = exp(-x * x);
-                    col += half3(1.0, 0.26, 0.07) * sunCol * band * 0.13;
+                    col = lerp(col, half3(0.30, 0.085, 0.012), band * 0.6); // replaces, not adds: red over blue ground turned pink
                     // thin air only at the very edge, no wide milky rim
                     float edge = pow(1 - saturate(dot(n, v)), 7.0);
                     col = col * (1 - edge * 0.35) + _AtmoColor.rgb * sunCol * edge * 0.55 * smoothstep(-0.05, 0.3, ndl);

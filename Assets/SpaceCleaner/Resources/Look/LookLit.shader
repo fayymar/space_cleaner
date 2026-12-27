@@ -28,6 +28,7 @@ Shader "SpaceCleaner/LookLit"
         _CoatMask ("Clear coat", Float) = 0
         _CoatSmoothness ("Clear coat smoothness", Float) = 0.85
         _Field ("Part of the junk field", Float) = 0
+        _Lift ("Least light in shadow", Float) = 0
         _Contour ("Cold contour on shadow sides", Float) = 1
         [HDR] _RimGlow ("Glow of the outline (rare finds)", Color) = (0, 0, 0, 0)
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
@@ -68,6 +69,7 @@ Shader "SpaceCleaner/LookLit"
             half _CoatSmoothness;
             half _Field;
             half _Contour;
+            half _Lift;
         CBUFFER_END
         ENDHLSL
 
@@ -191,9 +193,9 @@ Shader "SpaceCleaner/LookLit"
                     half paint = 1.0h - smoothstep(0.35h, 0.7h, metallic);
 
                     // 1. sun-bleached paint in large soft patches
-                    half3 faded = lerp(albedo, ScLuma(albedo).xxx, 0.22h) * 1.12h + 0.01h; // the paint keeps its hue
+                    half3 faded = lerp(albedo, ScLuma(albedo).xxx, 0.12h) * 1.06h + 0.01h; // the paint keeps its hue
                     // sunlit white paint is at its ceiling already, so the patches must also read as darker, dirtier paint between them
-                    half3 dirty = albedo * half3(0.80h, 0.79h, 0.77h);
+                    half3 dirty = albedo * half3(0.84h, 0.83h, 0.82h);
                     albedo = lerp(albedo, lerp(dirty, faded, patch), paint * wearK * (0.55h + 0.45h * abs(2.0h * patch - 1.0h)));
                     smoothness = lerp(smoothness, smoothness * 0.65h, paint * wearK);
 
@@ -256,11 +258,14 @@ Shader "SpaceCleaner/LookLit"
 
                 half3 c = UniversalFragmentPBR(input, s).rgb;
                 c += ScContour(input.normalWS, input.viewDirectionWS, GetMainLight().direction) * ((0.35h + ScLuma(albedo)) * _Contour);
+                c += albedo * (_Lift * occlusion);
                 // the scanner and hover tints raise the base colour above 1: those pieces keep their full strength
                 half lit = step(1.05h, max(_BaseColor.r, max(_BaseColor.g, _BaseColor.b)));
                 c = lerp(ScSunCap(c), c, lit);
                 c = lerp(c, ScDepthGrade(c, dist), _Field * (1.0h - lit));
-                emission += _RimGlow.rgb * pow(1.0h - saturate(dot(input.normalWS, input.viewDirectionWS)), 3.0h);
+                // from afar an outline is thinner than a pixel, so a rare find then glows with its whole shape
+                emission += _RimGlow.rgb * lerp(pow(1.0h - saturate(dot(input.normalWS, input.viewDirectionWS)), 3.0h), 0.55h, smoothstep(25.0, 75.0, dist));
+                emission += ScFlashLight(albedo, input.normalWS, i.positionWS) * _Contour;
                 return half4(c + emission, 1.0h);
             }
             ENDHLSL

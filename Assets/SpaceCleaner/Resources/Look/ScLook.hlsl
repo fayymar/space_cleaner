@@ -8,6 +8,18 @@ float4 _ScSunCap;     // x = 1 when on, y = knee start, z = ceiling (linear, bel
 float4 _ScVacuum;     // x = strength of the thin cold contour on shadow sides
 float4 _ScRare;       // x = multiplier of the rare finds' far glow (0 = leave as is)
 
+float4 _ScFlash;      // xyz = the recycler's mouth, w = strength of its flash (0 = none)
+
+// Blue light of the delivery flash on hull and junk. Added after the sun cap, which would otherwise swallow it on sunlit faces.
+half3 ScFlashLight(half3 albedo, half3 n, float3 p)
+{
+    if (_ScFlash.w <= 0.0) { return half3(0, 0, 0); }
+    float3 d = _ScFlash.xyz - p;
+    float q = dot(d, d);
+    half fall = saturate(1.0 - q / 900.0) / (1.0 + q / 49.0);
+    return (albedo + 0.06h) * half3(0.22h, 0.62h, 1.0h) * (fall * _ScFlash.w * saturate(0.25h + 0.75h * dot(n, normalize(d))));
+}
+
 half ScLuma(half3 c) { return dot(c, half3(0.2126h, 0.7152h, 0.0722h)); }
 
 // Brings a value above the knee down towards a ceiling; hue is kept.

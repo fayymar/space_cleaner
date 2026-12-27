@@ -84,6 +84,8 @@ namespace SpaceCleaner.Gameplay
             _exposure = _roomProfile.Add<ColorAdjustments>();
             var interior = ArtLibrary.Active != null ? ArtLibrary.Active.InteriorProfile : null;
             _roomExposure = interior != null && interior.TryGet(out ColorAdjustments grading) ? grading.postExposure.value : 0f;
+            _white = _roomProfile.Add<WhiteBalance>();
+            _roomTemperature = interior != null && interior.TryGet(out WhiteBalance balance) ? balance.temperature.value : 0f;
             _room = new GameObject("PostProcess_LookRoom").AddComponent<Volume>();
             _room.transform.SetParent(transform, false);
             _room.isGlobal = true;
@@ -120,7 +122,7 @@ namespace SpaceCleaner.Gameplay
 
             BuildCones(hall);
             // light bounced from the floor and the walls: reaches under the console and behind the pipes
-            foreach (var at in new[] { new Vector3(0f, 1.1f, 2.2f), new Vector3(0f, 1.1f, 6.2f), new Vector3(0f, 0.45f, 7.6f) })
+            foreach (var at in new[] { new Vector3(0f, 1.1f, 2.2f), new Vector3(0f, 1.1f, 6.2f), new Vector3(0f, 0.4f, 6.5f) })
             {
                 var go = new GameObject("LookBounce");
                 go.transform.SetParent(hall, false);
@@ -142,7 +144,8 @@ namespace SpaceCleaner.Gameplay
         private Volume _room;
         private VolumeProfile _roomProfile;
         private ColorAdjustments _exposure;
-        private float _roomExposure;
+        private float _roomExposure, _roomTemperature;
+        private WhiteBalance _white;
 
         private void RegisterShip()
         {
@@ -233,10 +236,7 @@ namespace SpaceCleaner.Gameplay
 
             // the level itself: the picture of the hall is brighter by about the chosen part, a quarter of it from the bounce lights
             _exposure.postExposure.Override(_roomExposure + 0.75f * Mathf.Log(1f + LookSettings.HallBoost, 2f));
-            if (_cones != null)
-            {
-                _cones.SetActive(hall);
-            }
+            _white.temperature.Override(_roomTemperature + 14f * Mathf.Min(1f, LookSettings.HallBoost / 0.25f));
 
             LookMaterials.Refresh();
             var lighting = _env != null ? _env.Lighting : null;
@@ -262,9 +262,13 @@ namespace SpaceCleaner.Gameplay
                 Color.Lerp(vacuum ? VacuumGround : _ground, Room(_ground, RoomGround, room), inside));
             _room.enabled = hall && inside > 0f && LookSettings.HallBoost > 0f;
             _room.weight = inside;
+            if (_cones != null && _cones.activeSelf != (hall && inside > 0f))
+            {
+                _cones.SetActive(hall && inside > 0f); // never seen through the hull from space
+            }
             if (_ssao != null)
             {
-                float k = hall ? inside : 0f;
+                float k = hall ? inside * Mathf.Min(1f, LookSettings.HallBoost / 0.25f) : 0f; // level 0 is the hall as it was
                 _ssaoIntensity.SetValue(_ssao, Mathf.Lerp(_ssaoBase.x, _ssaoBase.x * 1.35f, k));
                 _ssaoRadius.SetValue(_ssao, Mathf.Lerp(_ssaoBase.y, _ssaoBase.y * 1.35f, k)); // small enough to leave no dirty halos
                 _ssaoDirect.SetValue(_ssao, Mathf.Lerp(_ssaoBase.z, Mathf.Min(1f, _ssaoBase.z + 0.15f), k));

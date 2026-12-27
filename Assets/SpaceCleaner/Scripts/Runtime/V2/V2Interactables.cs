@@ -42,10 +42,12 @@ namespace SpaceCleaner.Gameplay.V2
         /// <summary>Seconds in which the flash dies away after the last delivery.</summary>
         public const float FadeSeconds = 0.5f;
         /// <summary>Ceiling of the light: bright enough to reach nearby junk and the hull, never blinding.</summary>
-        public const float MaxFlashLight = 60f;
+        public const float MaxFlashLight = 30f;
         private const float HoldSeconds = 0.12f, FlashRange = 28f, BurstGap = 0.3f;
         private float _peak, _hold, _fade, _burstWait, _baseRange;
         private int _burstPieces;
+        private ParticleSystem.MinMaxCurve _baseSize;
+        private static readonly int FlashId = Shader.PropertyToID("_ScFlash");
         private Vector3 _basePosition;
         private ParticleSystem _dust;
 
@@ -143,6 +145,8 @@ namespace SpaceCleaner.Gameplay.V2
 
         private bool _lookOn;
 
+        private void OnDisable() => Shader.SetGlobalVector(FlashId, Vector4.zero);
+
         private void SwitchLight(bool on)
         {
             _lookOn = on;
@@ -157,11 +161,19 @@ namespace SpaceCleaner.Gameplay.V2
             glow.transform.localPosition = on ? _basePosition + new Vector3(0f, 3f, -2f) : _basePosition;
             _peak = _fade = _hold = _flash = 0f;
             _burstPieces = 0;
+            Shader.SetGlobalVector(FlashId, Vector4.zero);
             if (sparks != null)
             {
                 var r = sparks.GetComponent<ParticleSystemRenderer>();
                 r.renderMode = on ? ParticleSystemRenderMode.Stretch : ParticleSystemRenderMode.Billboard; // short straight streaks
-                r.lengthScale = on ? 3f : 2f;
+                r.lengthScale = on ? 7f : 2f;
+                var main = sparks.main;
+                if (on)
+                {
+                    _baseSize = main.startSize;
+                }
+
+                main.startSize = on ? new ParticleSystem.MinMaxCurve(0.012f, 0.03f) : _baseSize; // thin streaks, not slabs
             }
         }
 
@@ -187,6 +199,8 @@ namespace SpaceCleaner.Gameplay.V2
             }
 
             float level = FlashLevel;
+            var at = IntakePoint;
+            Shader.SetGlobalVector(FlashId, new Vector4(at.x, at.y, at.z, 1.8f * level));
             float aim = _highlighted ? 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 5f) : 0f;
             if (glow != null)
             {
