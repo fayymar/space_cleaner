@@ -98,7 +98,7 @@ namespace SpaceCleaner.Gameplay.V2
             {
                 new View { Name = "field", Eye = o + new Vector3(0f, 2f, -50f), Yaw = 180f, Effects = open },
                 new View { Name = "ship", Eye = ship, Yaw = 45f, Pitch = 18f, Effects = open | LookEffects.Wear | LookEffects.Lacquer },
-                Towards("recycler", intake + new Vector3(-4f, 0.6f, -7f), intake + new Vector3(0f, 0f, 2f), LookEffects.Bloom | LookEffects.Vacuum | LookEffects.Recycler),
+                Towards("recycler", intake + new Vector3(-4f, 0.6f, -7f), intake + new Vector3(0f, 0f, 2f), LookEffects.Bloom | LookEffects.Vacuum | LookEffects.Wear | LookEffects.Lacquer | LookEffects.Recycler),
                 new View { Name = "hall", Eye = V2WorldBuilder.SpawnLocal + new Vector3(2f, PlayerController.EyeOffset, 2f), Yaw = 210f, Pitch = -5f, Effects = LookEffects.Bloom | LookEffects.Hall | LookEffects.Lacquer },
                 new View { Name = "hall_console", Eye = V2WorldBuilder.SpawnLocal + new Vector3(0f, PlayerController.EyeOffset, -2f), Yaw = 0f, Pitch = -3f, Effects = LookEffects.Hall | LookEffects.Lacquer },
                 Towards("earth", o + new Vector3(0f, 10f, -90f), PrototypeWorldBuilder.EarthPosition, LookEffects.Earth | LookEffects.Depth),
@@ -263,6 +263,22 @@ namespace SpaceCleaner.Gameplay.V2
             yield return Hold(atlasView, 0.5f);
             yield return Shot("atlas_glow_on");
             LookSettings.AtlasGlow = false;
+
+            // the planet turned so that Europe and Africa are on the night side: city lights and the aurora
+            var earth = GameObject.Find(PrototypeWorldBuilder.RootName + "/Environment/Earth");
+            if (earth != null)
+            {
+                var turned = earth.transform.localRotation;
+                earth.transform.localRotation = Quaternion.Euler(18f, 0f, -12f) * Quaternion.Euler(0f, 20f, 0f);
+                foreach (bool on in new[] { false, true })
+                {
+                    LookSettings.Effects = on ? LookEffects.Earth : LookEffects.None;
+                    yield return Hold(views.Find(x => x.Name == "earth"), 0.4f);
+                    yield return Shot("earth_cities_" + (on ? "6_earth" : "0_before"));
+                }
+
+                earth.transform.localRotation = turned;
+            }
 
             yield return FlashSequence(views.Find(x => x.Name == "recycler"));
             yield return Container();

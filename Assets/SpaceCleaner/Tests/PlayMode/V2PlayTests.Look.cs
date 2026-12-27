@@ -53,7 +53,7 @@ namespace SpaceCleaner.Tests.PlayMode
                 sun.shadows.ToString(), sun.shadowStrength.ToString("0.000"), RenderSettings.ambientSkyColor.ToString("0.0000"),
                 RenderSettings.ambientEquatorColor.ToString("0.0000"), RenderSettings.ambientGroundColor.ToString("0.0000"),
             };
-            foreach (string global in new[] { "_ScDepth", "_ScSunCap", "_ScVacuum", "_ScRare", "_ScEarth" })
+            foreach (string global in new[] { "_ScDepth", "_ScSunCap", "_ScFlash", "_ScVacuum", "_ScRare", "_ScEarth" })
             {
                 parts.Add(global + Shader.GetGlobalVector(global));
             }

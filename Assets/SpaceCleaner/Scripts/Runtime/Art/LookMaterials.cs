@@ -300,6 +300,8 @@ namespace SpaceCleaner.Gameplay
             }
 
             bool outside = surface != LookSurface.Pipes && surface != LookSurface.Bottle;
+            // shadow sides are nearly black, yet the player must still find the pieces there
+            m.SetFloat("_Lift", !LookSettings.IsOn(LookEffects.Vacuum) ? 0f : surface == LookSurface.Rare ? 0.12f : surface == LookSurface.Junk || surface == LookSurface.LargeJunk ? 0.045f : 0f);
             m.SetFloat("_Contour", outside ? 1f : 0f);
             m.SetFloat("_Field", surface == LookSurface.Junk || surface == LookSurface.LargeJunk ? 1f : 0f);
 

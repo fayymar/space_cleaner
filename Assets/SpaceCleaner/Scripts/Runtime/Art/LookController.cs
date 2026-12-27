@@ -29,7 +29,7 @@ namespace SpaceCleaner.Gameplay
 
         private struct Lamp
         {
-            public bool Fill;
+            public Color Color;
             public Light Light;
             public float Intensity;
         }
@@ -79,6 +79,20 @@ namespace SpaceCleaner.Gameplay
             _bloom.priority = 100f; // above the sector and interior volumes: only the threshold is overridden
             _bloom.sharedProfile = _bloomProfile;
 
+            _roomProfile = ScriptableObject.CreateInstance<VolumeProfile>();
+            _roomProfile.hideFlags = HideFlags.DontSave;
+            _exposure = _roomProfile.Add<ColorAdjustments>();
+            var interior = ArtLibrary.Active != null ? ArtLibrary.Active.InteriorProfile : null;
+            _roomExposure = interior != null && interior.TryGet(out ColorAdjustments grading) ? grading.postExposure.value : 0f;
+            _white = _roomProfile.Add<WhiteBalance>();
+            _roomTemperature = interior != null && interior.TryGet(out WhiteBalance balance) ? balance.temperature.value : 0f;
+            _room = new GameObject("PostProcess_LookRoom").AddComponent<Volume>();
+            _room.transform.SetParent(transform, false);
+            _room.isGlobal = true;
+            _room.priority = 101f;
+            _room.sharedProfile = _roomProfile;
+            _room.enabled = false;
+
             FindHall();
             FindSsao();
             RegisterShip();
@@ -100,14 +114,38 @@ namespace SpaceCleaner.Gameplay
             foreach (var l in hall.GetComponentsInChildren<Light>(true))
             {
                 if (l.name.StartsWith("HallLight", System.StringComparison.Ordinal) || l.name.StartsWith("HallFill", System.StringComparison.Ordinal)
-                    || l.name.StartsWith("HallWash", System.StringComparison.Ordinal))
+                    || l.name.StartsWith("HallWash", System.StringComparison.Ordinal) || l.name == "HallAccent_Windows")
                 {
-                    _hall.Add(new Lamp { Light = l, Intensity = l.intensity, Fill = l.name.StartsWith("HallFill", System.StringComparison.Ordinal) });
+                    _hall.Add(new Lamp { Light = l, Intensity = l.intensity, Color = l.color });
                 }
             }
 
             BuildCones(hall);
+            // light bounced from the floor and the walls: reaches under the console and behind the pipes
+            foreach (var at in new[] { new Vector3(0f, 1.1f, 2.2f), new Vector3(0f, 1.1f, 6.2f), new Vector3(0f, 0.4f, 6.5f) })
+            {
+                var go = new GameObject("LookBounce");
+                go.transform.SetParent(hall, false);
+                go.transform.localPosition = at;
+                var l = go.AddComponent<Light>();
+                l.type = LightType.Point;
+                l.color = HallWarm;
+                l.range = 7f;
+                l.shadows = LightShadows.None;
+                l.GetUniversalAdditionalLightData().renderingLayers = ArtLighting.InteriorLayer;
+                l.enabled = false;
+                _fill.Add(l);
+            }
         }
+
+        private static readonly Color HallWarm = new Color(1f, 0.84f, 0.66f);
+        private const float FillIntensity = 1.3f;
+        private readonly List<Light> _fill = new List<Light>();
+        private Volume _room;
+        private VolumeProfile _roomProfile;
+        private ColorAdjustments _exposure;
+        private float _roomExposure, _roomTemperature;
+        private WhiteBalance _white;
 
         private void RegisterShip()
         {
@@ -185,14 +223,20 @@ namespace SpaceCleaner.Gameplay
             {
                 if (l.Light != null)
                 {
-                    l.Light.intensity = l.Intensity * (hall ? 1f + LookSettings.HallBoost * (l.Fill ? 2f : 1f) : 1f);
+                    // the lamps by the airlock were blue, which made the brighter room colder instead of cosier
+                    l.Light.color = hall && LookSettings.HallBoost > 0f ? Color.Lerp(l.Color, HallWarm, 0.75f) : l.Color;
                 }
             }
 
-            if (_cones != null)
+            foreach (var l in _fill)
             {
-                _cones.SetActive(hall);
+                l.enabled = hall && LookSettings.HallBoost > 0f;
+                l.intensity = FillIntensity * LookSettings.HallBoost / 0.25f;
             }
+
+            // the level itself: the picture of the hall is brighter by about the chosen part, a quarter of it from the bounce lights
+            _exposure.postExposure.Override(_roomExposure + 0.75f * Mathf.Log(1f + LookSettings.HallBoost, 2f));
+            _white.temperature.Override(_roomTemperature + 14f * Mathf.Min(1f, LookSettings.HallBoost / 0.25f));
 
             LookMaterials.Refresh();
             var lighting = _env != null ? _env.Lighting : null;
@@ -216,10 +260,16 @@ namespace SpaceCleaner.Gameplay
             float room = hall ? LookSettings.HallBoost / 0.25f : 0f;
             SetAmbient(Color.Lerp(vacuum ? VacuumSky : _sky, Room(_sky, RoomSky, room), inside), Color.Lerp(vacuum ? VacuumEquator : _equator, Room(_equator, RoomEquator, room), inside),
                 Color.Lerp(vacuum ? VacuumGround : _ground, Room(_ground, RoomGround, room), inside));
+            _room.enabled = hall && inside > 0f && LookSettings.HallBoost > 0f;
+            _room.weight = inside;
+            if (_cones != null && _cones.activeSelf != (hall && inside > 0f))
+            {
+                _cones.SetActive(hall && inside > 0f); // never seen through the hull from space
+            }
             if (_ssao != null)
             {
-                float k = hall ? inside : 0f;
-                _ssaoIntensity.SetValue(_ssao, Mathf.Lerp(_ssaoBase.x, _ssaoBase.x * 1.7f, k));
+                float k = hall ? inside * Mathf.Min(1f, LookSettings.HallBoost / 0.25f) : 0f; // level 0 is the hall as it was
+                _ssaoIntensity.SetValue(_ssao, Mathf.Lerp(_ssaoBase.x, _ssaoBase.x * 1.35f, k));
                 _ssaoRadius.SetValue(_ssao, Mathf.Lerp(_ssaoBase.y, _ssaoBase.y * 1.35f, k)); // small enough to leave no dirty halos
                 _ssaoDirect.SetValue(_ssao, Mathf.Lerp(_ssaoBase.z, Mathf.Min(1f, _ssaoBase.z + 0.15f), k));
             }
@@ -323,6 +373,7 @@ namespace SpaceCleaner.Gameplay
             SetAmbient(_sky, _equator, _ground);
             LookMaterials.Clear();
             Destroy(_bloomProfile);
+            Destroy(_roomProfile);
             Destroy(_coneMesh);
             foreach (var m in _coneMaterials)
             {
