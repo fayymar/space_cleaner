@@ -77,7 +77,7 @@ Shader "SpaceCleaner/Earth"
                 // terminator (long path through air), oceans get a broad + tight glint, clouds are lit with a
                 // soft wrap and cast offset shadows, atmosphere haze thickens towards the limb.
                 half3 sunCol = sun.color * _SunScale;
-                float term = saturate(ndl * 3.5);
+                float term = saturate(ndl * (_ScEarth.x > 0.5 ? 14.0 : 3.5)); // the wide reddening gave red patches of cloud
                 half3 sunTint = lerp(half3(1.0, 0.55, 0.32), half3(1, 1, 1), term);
                 half3 light = sunCol * sunTint;
                 float wrapLit = saturate((ndl + 0.08) / 1.08);
@@ -96,8 +96,8 @@ Shader "SpaceCleaner/Earth"
                 if (_ScEarth.x > 0.5)
                 {
                     // narrow red-orange band exactly at the day/night line, on the ground and on the clouds
-                    float band = exp(-pow((ndl - 0.035) / 0.045, 2));
-                    col += half3(1.0, 0.26, 0.07) * sunCol * band * (0.17 + 0.05 * cloud);
+                    float band = exp(-pow((ndl - 0.02) / 0.03, 2));
+                    col += half3(1.0, 0.26, 0.07) * sunCol * band * 0.2;
                     // thin air only at the very edge, no wide milky rim
                     float edge = pow(1 - saturate(dot(n, v)), 7.0);
                     col = col * (1 - edge * 0.35) + _AtmoColor.rgb * sunCol * edge * 0.55 * smoothstep(-0.05, 0.3, ndl);
