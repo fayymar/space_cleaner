@@ -47,23 +47,58 @@ namespace SpaceCleaner.Gameplay.V2
         {
             public readonly string Key, Item;
             public readonly Vector3 Slide;
+            /// <summary>The name stands under the part, not above it.</summary>
+            public readonly bool NameBelow;
 
-            public Section(string key, string item, float up, float forward)
+            public Section(string key, string item, float up, float forward, bool below = false)
             {
+                NameBelow = below;
                 Key = key;
                 Item = item;
                 Slide = new Vector3(0f, up, forward);
             }
         }
 
-        /// <summary>The Graviton's parts, in the order of GravitonParts.bytes (Tools/AssetFactory/export_tool_parts.py).</summary>
-        private static readonly Section[] GravitonSections =
+        /// <summary>
+        /// The parts of the tools that can be taken apart, in the order of their files Resources/V2/*Parts.bytes
+        /// (Tools/AssetFactory/export_tool_parts.py). The relay is one closed mesh and stays whole.
+        /// </summary>
+        private static readonly Dictionary<string, (string File, Section[] Sections)> Apart = new Dictionary<string, (string, Section[])>
         {
-            new Section("body", "graviton_capacity", 0f, 0f),
-            new Section("emitter", "graviton", 0f, 0.17f),
-            new Section("coils", "graviton_rate", 0.13f, 0f),
-            new Section("battery", "graviton_power", 0f, -0.15f),
-            new Section("grips", null, -0.13f, 0f),
+            ["tool:gravity"] = ("V2/GravityParts", new[]
+            {
+                new Section("body", null, 0f, -0.09f, true),
+                new Section("emitter", "gravity", 0f, 0.15f),
+                new Section("chamber", "gravity_capacity", 0f, 0.03f, true),
+                new Section("coils", "gravity_rate", 0.17f, 0.04f),
+                new Section("battery", "gravity_power", 0.11f, -0.09f),
+                new Section("grips", null, -0.12f, 0f, true),
+            }),
+            ["tool:net"] = ("V2/NetParts", new[]
+            {
+                new Section("body", null, 0f, -0.08f, true),
+                new Section("barrel", "net", 0f, 0f),
+                new Section("canister", "net_capacity", 0f, 0.10f, true),
+                new Section("pods", "net_spread", 0f, 0.20f),
+                new Section("bottle", "net_power", 0.13f, -0.08f),
+                new Section("grips", null, -0.12f, 0f, true),
+            }),
+            [V2ViewModelHost.GravitonRole] = ("V2/GravitonParts", new[]
+            {
+                new Section("body", "graviton_capacity", 0f, 0f),
+                new Section("emitter", "graviton", 0f, 0.17f),
+                new Section("coils", "graviton_rate", 0.13f, 0f),
+                new Section("battery", "graviton_power", 0f, -0.15f),
+                new Section("grips", null, -0.13f, 0f, true),
+            }),
+            [V2ViewModelHost.PhaseRole] = ("V2/PhaseParts", new[]
+            {
+                new Section("body", "phase_capacity", 0f, -0.06f, true),
+                new Section("emitter", "phase", 0f, 0.05f),
+                new Section("petals", "phase_spread", 0f, 0.18f),
+                new Section("reactor", "phase_power", 0.12f, -0.06f),
+                new Section("grips", null, -0.12f, 0f, true),
+            }),
         };
 
         private sealed class Model
@@ -72,6 +107,8 @@ namespace SpaceCleaner.Gameplay.V2
             public Bounds Bounds;
             /// <summary>One per piece when the model can be taken apart, otherwise null.</summary>
             public Section[] Sections;
+            /// <summary>Bounds with the parts moved away.</summary>
+            public Bounds Spread;
         }
 
         /// <summary>One large picture: its texture, its turn and the pose of the last drawing.</summary>
@@ -79,7 +116,7 @@ namespace SpaceCleaner.Gameplay.V2
         {
             public RenderTexture Texture;
             public string Role;
-            public float UserYaw, Pitch, Rest, Apart;
+            public float UserYaw, Pitch, Rest, Slide;
             public bool Open;
             public Matrix4x4 Pose = Matrix4x4.identity;
         }
@@ -191,11 +228,11 @@ namespace SpaceCleaner.Gameplay.V2
             if (v.Role != role)
             {
                 v.Role = role;
-                v.UserYaw = v.Pitch = v.Rest = v.Apart = 0f;
+                v.UserYaw = v.Pitch = v.Rest = v.Slide = 0f;
                 v.Open = false;
             }
 
-            v.Apart = Mathf.MoveTowards(v.Apart, v.Open ? 1f : 0f, dt / ApartSeconds);
+            v.Slide = Mathf.MoveTowards(v.Slide, v.Open ? 1f : 0f, dt / ApartSeconds);
 
             if (view == 0)
             {
@@ -210,7 +247,7 @@ namespace SpaceCleaner.Gameplay.V2
             }
 
             Prepare(ref v.Texture, Size, "ShopHologram" + view);
-            float apart = Mathf.SmoothStep(0f, 1f, v.Apart);
+            float apart = Mathf.SmoothStep(0f, 1f, v.Slide);
             v.Pose = Pose(model, BaseYaw(role) + v.UserYaw + SwayDegrees * (1f - 0.7f * apart) * Mathf.Sin(_time * SwaySpeed), v.Pitch, apart);
             Part part = default;
             bool hot = marked && model.Sections == null && PartOf(itemId, out part);
@@ -253,17 +290,14 @@ namespace SpaceCleaner.Gameplay.V2
         {
             // as large as the picture allows: the turning circle in width, the model's own height
             var b = model.Bounds;
-            float round = new Vector2(b.extents.x, b.extents.z).magnitude;
             if (model.Sections != null)
             {
-                foreach (var s in model.Sections)
-                {
-                    round = Mathf.Max(round, b.extents.z + apart * Mathf.Abs(s.Slide.z));
-                    b.extents = new Vector3(b.extents.x, Mathf.Max(b.extents.y, model.Bounds.extents.y + apart * Mathf.Abs(s.Slide.y)), b.extents.z);
-                }
+                b.SetMinMax(Vector3.Lerp(b.min, model.Spread.min, apart), Vector3.Lerp(b.max, model.Spread.max, apart));
             }
 
-            float scale = Mathf.Min(1.08f / Mathf.Max(1e-4f, round), 0.86f / Mathf.Max(1e-4f, b.extents.y));
+            // taken apart it hardly turns, so it may be wider than the turning circle
+            float round = new Vector2(b.extents.x, b.extents.z).magnitude;
+            float scale = Mathf.Min(Mathf.Lerp(1.08f, 1.2f, apart) / Mathf.Max(1e-4f, round), 0.86f / Mathf.Max(1e-4f, b.extents.y));
             return Matrix4x4.Rotate(Quaternion.Euler(pitch, 0f, 0f) * Quaternion.Euler(0f, yaw, 0f)) * Matrix4x4.Scale(Vector3.one * scale) * Matrix4x4.Translate(-b.center);
         }
 
@@ -359,13 +393,13 @@ namespace SpaceCleaner.Gameplay.V2
 
         // ------------------------------------------------------------------ taking apart
 
-        /// <summary>The item's model is stored in separate parts, so it can be taken apart (today: the Graviton).</summary>
+        /// <summary>The item's model is stored in separate parts, so it can be taken apart (all tools but the relay).</summary>
         public bool CanOpen(string itemId) => !_missing && Find(RoleOf(itemId))?.Sections != null;
 
         public bool IsOpen(int view) => _views[view].Open;
 
         /// <summary>The parts have moved away far enough for their labels.</summary>
-        public bool LabelsVisible(int view) => _views[view].Apart > 0.85f;
+        public bool LabelsVisible(int view) => _views[view].Slide > 0.85f;
 
         /// <summary>Takes the model apart along its axis, or puts it together again.</summary>
         public void Toggle(int view) => _views[view].Open = !_views[view].Open;
@@ -375,7 +409,7 @@ namespace SpaceCleaner.Gameplay.V2
         private static int SectionOf(Model model, string itemId) => Array.FindIndex(model.Sections, s => s.Item == itemId);
 
         private Vector3 SectionPoint(int view, Model model, int n, Vector3 local) =>
-            _views[view].Pose.MultiplyPoint3x4(local + model.Sections[n].Slide * Mathf.SmoothStep(0f, 1f, _views[view].Apart));
+            _views[view].Pose.MultiplyPoint3x4(local + model.Sections[n].Slide * Mathf.SmoothStep(0f, 1f, _views[view].Slide));
 
         /// <summary>Where a part is in a view's picture: 0..1, y down.</summary>
         public Rect SectionRect(int view, string itemId, int n)
@@ -451,6 +485,14 @@ namespace SpaceCleaner.Gameplay.V2
                     mesh.UploadMeshData(true);
                     Add(m, mesh, Matrix4x4.identity);
                 }
+            }
+
+            m.Spread = m.Bounds;
+            for (int i = 0; i < sections.Length; i++)
+            {
+                var b = m.Pieces[i].Mesh.bounds;
+                b.center += sections[i].Slide;
+                m.Spread.Encapsulate(b);
             }
 
             m.Sections = sections;
@@ -542,7 +584,7 @@ namespace SpaceCleaner.Gameplay.V2
                 var lods = furnace?.variants[0].lods;
                 Add(m, lods != null && lods.Length > 0 ? lods[Mathf.Min(1, lods.Length - 1)] : art != null ? art.VariantMesh("station:recycler", 0, 0) : null, Matrix4x4.identity);
             }
-            else if (role == V2ViewModelHost.GravitonRole && AddSections(m, "V2/GravitonParts", GravitonSections))
+            else if (Apart.TryGetValue(role, out var parts) && AddSections(m, parts.File, parts.Sections))
             {
                 // the same shape, stored in its parts
             }

@@ -270,7 +270,7 @@ namespace SpaceCleaner.Gameplay.V2
                 var part = _hologram.SectionRect(0, stage, i);
                 string name = V2Text.ToolPart(sections[i].Key);
                 float w = _s20C.CalcSize(new GUIContent(name)).x + 24f, x = picture.x + part.center.x * picture.width;
-                bool above = sections[i].Slide.y >= 0f;
+                bool above = !sections[i].NameBelow;
                 float y = picture.y + (above ? part.yMin : part.yMax) * picture.height;
                 var plate = new Rect(x - w * 0.5f, Mathf.Clamp(above ? y - 32f : y + 4f, 216f, 734f), w, 28f);
                 hit = clicked && plate.Contains(m) ? i : hit;

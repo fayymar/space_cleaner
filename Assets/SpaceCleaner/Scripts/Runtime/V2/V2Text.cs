@@ -256,6 +256,13 @@ namespace SpaceCleaner.Gameplay.V2
                 case "emitter": return T("Излучатель", "Emitter");
                 case "coils": return T("Катушки", "Coils");
                 case "battery": return T("Батарея", "Battery");
+                case "chamber": return T("Приёмник", "Receiver");
+                case "barrel": return T("Ствол", "Barrel");
+                case "canister": return T("Сеть", "Net");
+                case "pods": return T("Грузы сети", "Net weights");
+                case "bottle": return T("Баллон", "Gas bottle");
+                case "reactor": return T("Реактор", "Reactor");
+                case "petals": return T("Лепестки", "Petals");
                 default: return T("Рукоять", "Grips");
             }
         }

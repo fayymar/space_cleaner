@@ -110,17 +110,17 @@ namespace SpaceCleaner.Tests.PlayMode
             }
         }
 
-        /// <summary>"Take apart": the Graviton has five parts, every upgrade belongs to exactly one of them, the other tools stay whole.</summary>
+        /// <summary>"Take apart": every upgrade of the four own tools belongs to exactly one part; the relay stays whole.</summary>
         [Test]
-        public void Graviton_CanBeTakenApart_OtherToolsStayWhole()
+        public void ToolsCanBeTakenApart_ExceptTheRelay()
         {
             var hologram = new V2ShopHologram();
             var catalog = V2ShopCatalog.CreateDefault();
             foreach (var it in catalog.Items)
             {
-                bool graviton = V2Hud.StageItem(it) == "graviton";
-                Assert.AreEqual(graviton, hologram.CanOpen(it.Id), it.Id);
-                if (graviton)
+                bool apart = it.Category == V2ShopCategory.Tools && V2Hud.StageItem(it) != "relay";
+                Assert.AreEqual(apart, hologram.CanOpen(it.Id), it.Id);
+                if (apart)
                 {
                     int owners = 0;
                     foreach (var section in hologram.SectionsOf(it.Id))
@@ -132,7 +132,6 @@ namespace SpaceCleaner.Tests.PlayMode
                 }
             }
 
-            Assert.AreEqual(5, hologram.SectionsOf("graviton").Length);
             Assert.IsFalse(hologram.IsOpen(0));
             hologram.Toggle(0);
             Assert.IsTrue(hologram.IsOpen(0));
