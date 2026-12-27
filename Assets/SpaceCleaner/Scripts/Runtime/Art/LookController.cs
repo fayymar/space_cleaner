@@ -10,7 +10,7 @@ namespace SpaceCleaner.Gameplay
     /// Runs the switchable graphics pass in the V2 world: shader globals, the bloom threshold, the sun and the ambient light, the
     /// hall lamps with their cones, corner shading. Everything it touches is remembered and put back when an effect is switched
     /// off or the world is destroyed.
-    /// Keys: F7 all effects on or off; Shift+F7 one effect at a time (1 to 8, then all); F8 the next hall brightness.
+    /// Keys: F7 all effects on or off; Shift+F7 one effect at a time (1 to 8, then all); F8 the next hall brightness; Shift+F8 the planet mostly in daylight or mostly at night (effect 6).
     /// </summary>
     public sealed class LookController : MonoBehaviour
     {
@@ -357,7 +357,13 @@ namespace SpaceCleaner.Gameplay
                 Notify?.Invoke(Describe(_single));
             }
 
-            if (kb.f8Key.wasPressedThisFrame)
+            if (kb.f8Key.wasPressedThisFrame && kb.shiftKey.isPressed)
+            {
+                LookSettings.NightEarth = !LookSettings.NightEarth;
+                bool en = GameSettings.Language == GameLanguage.English;
+                Notify?.Invoke(LookSettings.NightEarth ? (en ? "Earth: night side" : "Земля: ночная") : (en ? "Earth: day side" : "Земля: дневная"));
+            }
+            else if (kb.f8Key.wasPressedThisFrame)
             {
                 LookSettings.HallBoost = LookSettings.NextHallLevel(LookSettings.HallBoost);
                 int percent = Mathf.RoundToInt(LookSettings.HallBoost * 100f);
