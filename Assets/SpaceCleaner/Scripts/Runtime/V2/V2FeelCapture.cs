@@ -127,7 +127,7 @@ namespace SpaceCleaner.Gameplay.V2
                 yield return Shot("6_shop_" + id + (bought ? "_bought" : "_refused"));
                 yield return Frames(40);
                 _log.AppendLine("shop " + id + ": bought=" + bought + " worst_ms=" + (worst * 1000f).ToString("0.0", CultureInfo.InvariantCulture)
-                    + " draw_ms=" + hud.ShopDrawMs.ToString("0.00", CultureInfo.InvariantCulture) + " hologram=" + (hud.Hologram.Picture != null));
+                    + " draw_ms=" + hud.ShopDrawMs.ToString("0.00", CultureInfo.InvariantCulture) + " hologram=" + (hud.Hologram.Picture(0) != null));
             }
 
             _root.SetShopOpen(false);

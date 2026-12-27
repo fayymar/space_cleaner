@@ -244,6 +244,51 @@ namespace SpaceCleaner.Gameplay.V2
         public static string MaxLevel => T("Максимум", "Maxed");
         public static string NeedsItem(string name) => T("Сначала: " + name, "Requires: " + name);
         public static string Level(int l, int max) => T("ур. " + l + "/" + max, "lvl " + l + "/" + max);
+        public static string Upgrade => T("Улучшить", "Upgrade");
+        public static string UpgradeChosen => T("Выбрано улучшение", "Chosen upgrade");
+        public static string NewToolChosen => T("Новый инструмент", "New tool");
+        /// <summary>Title of an upgrade card: the size limit is called power there, as in the upgrades' names.</summary>
+        public static string CardName(V2Stat s)
+        {
+            switch (s)
+            {
+                case V2Stat.GravityMaxSize:
+                case V2Stat.NetMaxSize:
+                case V2Stat.GravitonMaxSize:
+                case V2Stat.PhaseMaxSize:
+                case V2Stat.RelayMaxSize:
+                case V2Stat.CollectorMaxSize: return T("Мощность", "Power");
+                default: return StatName(s);
+            }
+        }
+
+        public static string LevelOf(int l, int max) => T("ур. " + l + " из " + max, "lvl " + l + " of " + max);
+        public static string RecyclerLevel(int l, int max, long restCents) =>
+            T("Сейчас уровень " + l + " из " + max, "Level " + l + " of " + max + " now") + (restCents > 0 ? T(". Все уровни до конца: ", ". All levels to the end: ") + Credits(restCents) : string.Empty);
+        public static string RecyclerCredits => T("Кредиты за тот же мусор", "Credits for the same junk");
+        public static string RecyclerFuel => T("Топливо за тот же мусор", "Fuel for the same junk");
+        public static string StartLevel => T("старт", "start");
+        public static string AllTogether => T("Все вместе", "All together");
+        public static string FleetTitle => T("Флот", "Fleet");
+        public static string OutOf(int n, int max) => T(n + " из " + max, n + " of " + max);
+
+        /// <summary>What the item on the stage is for, one phrase under its name (shop).</summary>
+        public static string ShopPhrase(string id)
+        {
+            switch (id)
+            {
+                case "gravity": return T("Держишь кнопку: всё впереди летит в рюкзак", "Hold the button: everything ahead flies into the backpack");
+                case "net": return T("Один выстрел ловит группу обломков", "One shot catches a group of debris");
+                case "graviton": return T("Широкое поле и свой большой контейнер", "A wide field and a large container of its own");
+                case "phase": return T("Большая группа на дальней дистанции", "A large group at long range");
+                case "relay": return T("Группа сразу уходит в переработчик, минуя рюкзак", "The group goes straight into the recycler, past the backpack");
+                case "furnace_yield": return T("Каждый уровень даёт больше и кредитов, и топлива", "Every level gives more credits and more fuel");
+                case "container_count": return T("Берёт всё, что не влезло в рюкзак. Можно взять на буксир", "Takes what does not fit into the backpack. Can be towed");
+                case "collector_count": return T("Сами собирают мусор вокруг корабля и везут в переработчик", "They gather junk around the ship and take it to the recycler");
+                default: return T("Рюкзак, кислород и ранец всегда на тебе", "The backpack, the oxygen and the jetpack are always on you");
+            }
+        }
+
         public static string ReturnHome => T("ВЕРНУТЬСЯ ДОМОЙ", "RETURN HOME");
         public static string NotReady(int left, double tank) => T("Возвращение домой: осталось " + N(left) + " объектов, бак " + (tank * 100).ToString("0.0") + " %",
             "Return home: " + N(left) + " objects left, tank " + (tank * 100).ToString("0.0") + " %");

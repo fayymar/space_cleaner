@@ -76,9 +76,9 @@ namespace SpaceCleaner.Gameplay.V2
         {
             const int n = 4;
             var r = new Rect(0f, 0f, 600f, 80f);
-            foreach (var style in new[] { _label, _small, _right, _big, _button, _tab })
+            foreach (var style in new[] { _label, _small, _big, _button, _tab, _s20, _s20B, _s22, _s22B, _s28B })
             {
-                for (int bold = 0; bold < (style == _label || style == _small || style == _right ? 2 : 1); bold++)
+                for (int bold = 0; bold < (style == _label || style == _small || style == _s20 ? 2 : 1); bold++)
                 {
                     for (int i = 0; i < Letters.Length; i += n)
                     {
@@ -129,7 +129,6 @@ namespace SpaceCleaner.Gameplay.V2
 
             var tab = _tab0;
             string selected = _selectedItem;
-            var scroll = _scroll;
             double t0 = Time.realtimeSinceStartupAsDouble;
             _tab0 = Tabs[_rehearsed++];
             _selectedItem = null;
@@ -137,7 +136,6 @@ namespace SpaceCleaner.Gameplay.V2
             GUI.matrix = matrix;
             _tab0 = tab;
             _selectedItem = selected;
-            _scroll = scroll;
             float ms = (float)((Time.realtimeSinceStartupAsDouble - t0) * 1000.0);
             RehearsalMs = Mathf.Max(RehearsalMs, ms);
             RehearsalLog += ms.ToString("0.0", CultureInfo.InvariantCulture) + " ";
@@ -177,12 +175,17 @@ namespace SpaceCleaner.Gameplay.V2
             foreach (var it in _root.Game.Catalog.Items)
             {
                 string role = V2ShopHologram.RoleOf(it.Id);
-                if (role != last && _hologram.Draw(it.Id, 0f, 0f))
+                if (role != last && _hologram.Draw(0, it.Id, 0f, 0f))
                 {
                     yield return null;
                 }
 
                 last = role;
+            }
+
+            while (PrepareSmallPicture())
+            {
+                yield return null; // the row of tools, containers and drones
             }
         }
     }

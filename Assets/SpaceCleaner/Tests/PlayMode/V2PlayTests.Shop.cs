@@ -77,12 +77,37 @@ namespace SpaceCleaner.Tests.PlayMode
                 yield return null;
                 yield return null;
                 Assert.Greater(hud.Hologram.Drawn, before, it.Id);
-                var p = hud.Hologram.PartPoint(it.Id);
+                var p = hud.Hologram.PartPoint(0, it.Id);
                 Assert.That(p.x, Is.InRange(0f, 1f), it.Id);
                 Assert.That(p.y, Is.InRange(0f, 1f), it.Id);
             }
 
             _root.SetShopOpen(false);
+        }
+
+        /// <summary>Layout A: the upgrade cards of one item stand apart and leave the middle free for the hologram.</summary>
+        [Test]
+        public void ShopCards_NeverOverlap()
+        {
+            var catalog = V2ShopCatalog.CreateDefault();
+            var middle = new Rect(790f, 176f, 600f, 600f);
+            foreach (var a in catalog.Items)
+            {
+                if (a.Category == V2ShopCategory.Gear || a.Category == V2ShopCategory.Furnace)
+                {
+                    continue; // their screens have no cards around a hologram
+                }
+
+                var ra = V2Hud.PlaceOf(a);
+                Assert.IsFalse(ra.Overlaps(middle), a.Id);
+                foreach (var b in catalog.Items)
+                {
+                    if (a != b && V2Hud.StageItem(a) == V2Hud.StageItem(b))
+                    {
+                        Assert.IsFalse(ra.Overlaps(V2Hud.PlaceOf(b)), a.Id + " / " + b.Id);
+                    }
+                }
+            }
         }
     }
 }

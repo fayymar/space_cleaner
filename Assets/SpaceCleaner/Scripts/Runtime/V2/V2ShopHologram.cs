@@ -6,10 +6,11 @@ using UnityEngine.Rendering;
 namespace SpaceCleaner.Gameplay.V2
 {
     /// <summary>
-    /// The hologram of the selected item on the shop screen: the item's own model from the game, see-through blue with thin
-    /// outlines, turning slowly above a round stand; the mouse can turn it. The part the upgrade changes is tinted orange.
-    /// It has its own view and its own texture and is drawn with a command buffer, only on request, so it costs nothing while
-    /// the shop is closed and never appears in the world. Visual only.
+    /// Holograms on the shop screen: the item's own model from the game, see-through blue with thin outlines, slowly turning to
+    /// and fro above a round stand (never away from its callouts); the mouse turns it freely. The part an upgrade changes is
+    /// tinted orange. Up to <see cref="Views"/> large pictures and small still ones for the rows below. Everything has its own
+    /// view and texture and is drawn with a command buffer, only on request: nothing is drawn while the shop is closed and
+    /// nothing appears in the world. Visual only.
     /// </summary>
     public sealed class V2ShopHologram : IDisposable
     {
@@ -20,14 +21,18 @@ namespace SpaceCleaner.Gameplay.V2
             /// <summary>The same part on both sides of the model.</summary>
             public readonly bool Mirror;
 
-            public Part(float x0, float x1, float y0, float y1, float z0, float z1, bool mirror = false)
+            private readonly float _lift;
+
+            /// <param name="lift">Moves the callout point up from the middle: a tool's grip makes its box taller than the emitter.</param>
+            public Part(float x0, float x1, float y0, float y1, float z0, float z1, bool mirror = false, float lift = 0f)
             {
                 Min = new Vector3(x0, y0, z0);
                 Max = new Vector3(x1, y1, z1);
                 Mirror = mirror;
+                _lift = lift;
             }
 
-            public Vector3 Centre => (Min + Max) * 0.5f;
+            public Vector3 Centre => (Min + Max) * 0.5f + new Vector3(0f, _lift, 0f);
         }
 
         private struct Piece
@@ -42,24 +47,36 @@ namespace SpaceCleaner.Gameplay.V2
             public Bounds Bounds;
         }
 
-        public const int Size = 512;
-        private const float SpinDegrees = 18f, RestAfterDrag = 1.5f, Fov = 24f, Radius = 1f;
-        /// <summary>A new item starts turned so that its changed part is in view: from the front right, or from the left side.</summary>
-        private const float FrontYaw = 145f, LeftYaw = 235f;
-        private const float StandY = -0.92f;
+        /// <summary>One large picture: its texture, its turn and the pose of the last drawing.</summary>
+        private sealed class View
+        {
+            public RenderTexture Texture;
+            public string Role;
+            public float UserYaw, Pitch, Rest;
+            public Matrix4x4 Pose = Matrix4x4.identity;
+        }
+
+        /// <summary>Large pictures at once (the gear tab shows three items side by side).</summary>
+        public const int Views = 3;
+        public const int Size = 768, SmallSize = 192;
+        private const float SwayDegrees = 28f, SwaySpeed = 0.45f, RestAfterDrag = 1.5f, Fov = 24f;
+        private const float StandY = -0.95f;
+        private static readonly Color Unowned = new Color(0.4f, 0.47f, 0.53f);
 
         private readonly Dictionary<string, Model> _models = new Dictionary<string, Model>();
-        private Material _body, _stand;
+        private readonly Dictionary<string, RenderTexture> _small = new Dictionary<string, RenderTexture>();
+        private readonly View[] _views = { new View(), new View(), new View() };
+        private Material _body, _grey, _stand;
         private Mesh _ring;
-        private RenderTexture _texture;
         private CommandBuffer _cmd;
-        private float _yaw = FrontYaw, _pitch, _rest;
-        private string _shown;
+        private float _time;
         private bool _missing;
-        private Matrix4x4 _pose = Matrix4x4.identity, _viewProjection = Matrix4x4.identity;
 
-        /// <summary>The picture, transparent around the item; null before the first drawing.</summary>
-        public Texture Picture => _texture;
+        /// <summary>The large picture of a view, transparent around the item; null before the first drawing.</summary>
+        public Texture Picture(int view) => _views[view].Texture;
+
+        /// <summary>The view shows this item's model (its picture belongs to the item).</summary>
+        public bool Shows(int view, string itemId) => _views[view].Texture != null && _views[view].Role != null && _views[view].Role == RoleOf(itemId);
 
         /// <summary>Drawings made so far (tests: none while the shop is closed).</summary>
         public int Drawn { get; private set; }
@@ -107,82 +124,142 @@ namespace SpaceCleaner.Gameplay.V2
                 case "collector_radius": part = new Part(-0.45f, 0.45f, -0.5f, 0.6f, 0.4f, 1.1f); return true;
                 case "collector_capacity": part = new Part(-0.45f, 0.45f, -0.7f, 0.7f, -1.1f, 0.1f); return true;
                 case "collector_speed": part = new Part(-0.6f, 0.6f, -1.1f, -0.45f, -1.1f, 1.1f); return true;
-                case "collector_power": part = new Part(0.55f, 1.1f, -1.1f, 1.1f, -1.1f, 1.1f, mirror: true); return true;
+                case "collector_power": part = new Part(0.55f, 1.1f, -1.1f, 0.1f, -1.1f, 1.1f, mirror: true); return true;
             }
 
-            // tools: the emitter, the left side, the top, the rear. The upgrade tiers sit in the same places.
-            if (itemId.EndsWith("_capacity", StringComparison.Ordinal)) part = new Part(-1.1f, -0.04f, 0.1f, 0.85f, -0.6f, 0.25f);
+            // tools: the emitter, the sides, the top, the rear. The upgrade tiers sit in the same places.
+            if (itemId.EndsWith("_capacity", StringComparison.Ordinal)) part = new Part(0.04f, 1.1f, 0.1f, 0.85f, -0.6f, 0.25f, mirror: true);
             else if (itemId.EndsWith("_rate", StringComparison.Ordinal) || itemId.EndsWith("_cooldown", StringComparison.Ordinal)) part = new Part(-1.1f, 1.1f, 0.45f, 1.1f, -0.5f, 0.5f);
             else if (itemId.EndsWith("_power", StringComparison.Ordinal)) part = new Part(-1.1f, 1.1f, 0f, 1.1f, -1.1f, -0.45f);
-            else part = new Part(-1.1f, 1.1f, -1.1f, 1.1f, 0.62f, 1.1f);
+            else part = new Part(-1.1f, 1.1f, -1.1f, 1.1f, 0.62f, 1.1f, lift: 0.4f);
             return true;
         }
 
         public bool Has(string itemId) => !_missing && Find(RoleOf(itemId)) != null;
 
-        /// <summary>Turns the model with the mouse (GUI pixels); it goes on turning by itself a moment later.</summary>
-        public void Drag(Vector2 delta)
+        /// <summary>Turns a view with the mouse (GUI pixels); it glides back a moment later.</summary>
+        public void Drag(int view, Vector2 delta)
         {
-            _yaw -= delta.x * 0.5f;
-            _pitch = Mathf.Clamp(_pitch + delta.y * 0.35f, -40f, 40f);
-            _rest = RestAfterDrag;
+            var v = _views[view];
+            v.UserYaw = Mathf.Repeat(v.UserYaw - delta.x * 0.5f + 180f, 360f) - 180f;
+            v.Pitch = Mathf.Clamp(v.Pitch + delta.y * 0.35f, -40f, 40f);
+            v.Rest = RestAfterDrag;
         }
 
-        /// <summary>Draws the item into <see cref="Picture"/>. False when there is no model for it.</summary>
-        public bool Draw(string itemId, float dt, float flash)
+        /// <summary>The turn that shows every callout: tools with the emitter to the right, the recycler's intake towards the player.</summary>
+        private static float BaseYaw(string role) => role.StartsWith("tool:", StringComparison.Ordinal) ? 122f : role == V23ShipArt.FurnaceRole ? 28f : 145f;
+
+        /// <summary>Draws an item into a view; <paramref name="marked"/> tints the part it changes. False when there is no model for it.</summary>
+        public bool Draw(int view, string itemId, float dt, float flash, bool marked = true)
         {
-            var model = _missing ? null : Find(RoleOf(itemId));
+            string role = RoleOf(itemId);
+            var model = _missing ? null : Find(role);
             if (model == null || !Ready())
             {
                 return false;
             }
 
-            if (itemId != _shown)
+            var v = _views[view];
+            if (v.Role != role)
             {
-                _shown = itemId;
-                _yaw = PartOf(itemId, out var side) && !side.Mirror && side.Max.x <= 0f ? LeftYaw : FrontYaw;
-                _pitch = _rest = 0f;
+                v.Role = role;
+                v.UserYaw = v.Pitch = v.Rest = 0f;
             }
 
-            _rest -= dt;
-            if (_rest <= 0f)
+            if (view == 0)
             {
-                _yaw += SpinDegrees * dt;
-                _pitch = Mathf.MoveTowards(_pitch, 0f, 20f * dt);
+                _time += dt;
             }
 
-            var b = model.Bounds;
-            float scale = Radius / Mathf.Max(1e-4f, b.extents.magnitude);
-            _pose = Matrix4x4.Rotate(Quaternion.Euler(_pitch, 0f, 0f) * Quaternion.Euler(0f, _yaw, 0f)) * Matrix4x4.Scale(Vector3.one * scale) * Matrix4x4.Translate(-b.center);
-            var toBox = Matrix4x4.Scale(new Vector3(1f / Mathf.Max(1e-4f, b.extents.x), 1f / Mathf.Max(1e-4f, b.extents.y), 1f / Mathf.Max(1e-4f, b.extents.z)))
-                * Matrix4x4.Translate(-b.center) * _pose.inverse;
-            bool hot = PartOf(itemId, out var part);
-            _body.SetMatrix(ToModelId, toBox);
-            _body.SetVector(HotMinId, hot ? (Vector4)part.Min : Vector4.one * 2f);
-            _body.SetVector(HotMaxId, hot ? (Vector4)part.Max : Vector4.one * 3f);
-            _body.SetFloat(MirrorId, part.Mirror ? 1f : 0f);
+            v.Rest -= dt;
+            if (v.Rest <= 0f)
+            {
+                v.UserYaw = Mathf.MoveTowards(v.UserYaw, 0f, 60f * dt);
+                v.Pitch = Mathf.MoveTowards(v.Pitch, 0f, 20f * dt);
+            }
+
+            Prepare(ref v.Texture, Size, "ShopHologram" + view);
+            v.Pose = Pose(model, BaseYaw(role) + v.UserYaw + SwayDegrees * Mathf.Sin(_time * SwaySpeed), v.Pitch);
+            Part part = default;
+            bool hot = marked && PartOf(itemId, out part);
+            SetPart(_body, model, v.Pose, hot, part);
             _body.SetFloat(FlashId, flash);
             _stand.SetFloat(FlashId, flash * 0.6f);
+            Render(v.Texture, model, v.Pose, _body, true);
+            return true;
+        }
 
-            // a view of its own: slightly from above, the whole turning circle of the model fits
-            var eye = Quaternion.Euler(14f, 0f, 0f) * new Vector3(0f, 0f, -5.6f) + new Vector3(0f, -0.06f, 0f);
-            var view = Matrix4x4.Scale(new Vector3(1f, 1f, -1f)) * Matrix4x4.TRS(eye, Quaternion.Euler(14f, 0f, 0f), Vector3.one).inverse;
-            var projection = Matrix4x4.Perspective(Fov, 1f, 1f, 12f);
-            _viewProjection = projection * view;
+        /// <summary>
+        /// Makes the small still picture of an item, blue when owned, grey when not. True when it was made now (the caller spreads
+        /// them over frames).
+        /// </summary>
+        public bool PrepareSmall(string itemId, bool owned)
+        {
+            string role = RoleOf(itemId);
+            var model = _missing ? null : Find(role);
+            string key = role + (owned ? "+" : "-");
+            if (model == null || !Ready() || (_small.TryGetValue(key, out var t) && t != null && t.IsCreated()))
+            {
+                return false;
+            }
 
+            Prepare(ref t, SmallSize, "ShopSmall " + key);
+            _small[key] = t;
+            var pose = Pose(model, BaseYaw(role), 0f);
+            var material = owned ? _body : _grey;
+            SetPart(material, model, pose, false, default);
+            material.SetFloat(FlashId, 0f);
+            Render(t, model, pose, material, false);
+            return true;
+        }
+
+        /// <summary>The small picture made by <see cref="PrepareSmall"/>, or null.</summary>
+        public Texture Small(string itemId, bool owned) => _small.TryGetValue(RoleOf(itemId) + (owned ? "+" : "-"), out var t) ? t : null;
+
+        private static Matrix4x4 Pose(Model model, float yaw, float pitch)
+        {
+            // as large as the picture allows: the turning circle in width, the model's own height
+            var b = model.Bounds;
+            float round = new Vector2(b.extents.x, b.extents.z).magnitude;
+            float scale = Mathf.Min(1.08f / Mathf.Max(1e-4f, round), 0.86f / Mathf.Max(1e-4f, b.extents.y));
+            return Matrix4x4.Rotate(Quaternion.Euler(pitch, 0f, 0f) * Quaternion.Euler(0f, yaw, 0f)) * Matrix4x4.Scale(Vector3.one * scale) * Matrix4x4.Translate(-b.center);
+        }
+
+        private static void SetPart(Material m, Model model, Matrix4x4 pose, bool hot, Part part)
+        {
+            var b = model.Bounds;
+            m.SetMatrix(ToModelId, Matrix4x4.Scale(new Vector3(1f / Mathf.Max(1e-4f, b.extents.x), 1f / Mathf.Max(1e-4f, b.extents.y), 1f / Mathf.Max(1e-4f, b.extents.z)))
+                * Matrix4x4.Translate(-b.center) * pose.inverse);
+            m.SetVector(HotMinId, hot ? (Vector4)part.Min : Vector4.one * 2f);
+            m.SetVector(HotMaxId, hot ? (Vector4)part.Max : Vector4.one * 3f);
+            m.SetFloat(MirrorId, part.Mirror ? 1f : 0f);
+        }
+
+        // one view for all pictures: slightly from above
+        private static readonly Vector3 Eye = Quaternion.Euler(14f, 0f, 0f) * new Vector3(0f, 0f, -5.6f) + new Vector3(0f, -0.06f, 0f);
+        private static readonly Matrix4x4 ViewMatrix = Matrix4x4.Scale(new Vector3(1f, 1f, -1f)) * Matrix4x4.TRS(Eye, Quaternion.Euler(14f, 0f, 0f), Vector3.one).inverse;
+        private static readonly Matrix4x4 Projection = Matrix4x4.Perspective(Fov, 1f, 1f, 12f);
+
+        private void Render(RenderTexture target, Model model, Matrix4x4 pose, Material material, bool stand)
+        {
+            var clear = material == _grey ? Unowned : UiTheme.Cyan;
             _cmd.Clear();
-            _cmd.SetRenderTarget(_texture);
-            _cmd.ClearRenderTarget(true, true, new Color(UiTheme.Cyan.r, UiTheme.Cyan.g, UiTheme.Cyan.b, 0f));
-            _cmd.SetViewProjectionMatrices(view, projection);
-            _cmd.SetGlobalVector(CameraPosId, eye); // each camera of the frame sets its own again
-            _cmd.DrawMesh(_ring, Matrix4x4.Translate(new Vector3(0f, StandY, 0f)), _stand, 0, BodyPass);
+            _cmd.SetRenderTarget(target);
+            _cmd.ClearRenderTarget(true, true, new Color(clear.r, clear.g, clear.b, 0f));
+            _cmd.SetViewProjectionMatrices(ViewMatrix, Projection);
+            _cmd.SetGlobalVector(CameraPosId, Eye); // each camera of the frame sets its own again
+            if (stand)
+            {
+                _cmd.DrawMesh(_ring, Matrix4x4.Translate(new Vector3(0f, StandY, 0f)), _stand, 0, BodyPass);
+            }
+
             for (int pass = 0; pass <= BodyPass; pass++)
             {
                 foreach (var p in model.Pieces)
                 {
                     for (int s = 0; s < p.Mesh.subMeshCount; s++)
                     {
-                        _cmd.DrawMesh(p.Mesh, _pose * p.Local, _body, s, pass);
+                        _cmd.DrawMesh(p.Mesh, pose * p.Local, material, s, pass);
                     }
                 }
             }
@@ -191,11 +268,13 @@ namespace SpaceCleaner.Gameplay.V2
             Graphics.ExecuteCommandBuffer(_cmd);
             RenderTexture.active = active;
             Drawn++;
-            return true;
         }
 
-        /// <summary>Where the changed part (or the middle of the model) is in the picture: 0..1, y down.</summary>
-        public Vector2 PartPoint(string itemId)
+        /// <summary>
+        /// Where the part an item changes (or the middle of the model) is in a view's picture: 0..1, y down. A part on both
+        /// sides is marked on the side towards the player.
+        /// </summary>
+        public Vector2 PartPoint(int view, string itemId)
         {
             var model = Find(RoleOf(itemId));
             if (model == null)
@@ -203,11 +282,21 @@ namespace SpaceCleaner.Gameplay.V2
                 return new Vector2(0.5f, 0.5f);
             }
 
-            var c = PartOf(itemId, out var part) ? Vector3.Min(Vector3.one * 0.95f, Vector3.Max(Vector3.one * -0.95f, part.Centre)) : Vector3.zero;
-            var at = _pose.MultiplyPoint3x4(model.Bounds.center + Vector3.Scale(c, model.Bounds.extents));
-            var p = _viewProjection * new Vector4(at.x, at.y, at.z, 1f);
+            bool has = PartOf(itemId, out var part);
+            var c = has ? Vector3.Min(Vector3.one * 0.95f, Vector3.Max(Vector3.one * -0.95f, part.Centre)) : Vector3.zero;
+            var at = Place(view, model, c);
+            if (has && part.Mirror)
+            {
+                var other = Place(view, model, new Vector3(-c.x, c.y, c.z));
+                at = (other - Eye).sqrMagnitude < (at - Eye).sqrMagnitude ? other : at;
+            }
+
+            var p = Projection * ViewMatrix * new Vector4(at.x, at.y, at.z, 1f);
             return p.w <= 0f ? new Vector2(0.5f, 0.5f) : new Vector2(0.5f + 0.5f * p.x / p.w, 0.5f - 0.5f * p.y / p.w);
         }
+
+        private Vector3 Place(int view, Model model, Vector3 inBox) =>
+            _views[view].Pose.MultiplyPoint3x4(model.Bounds.center + Vector3.Scale(inBox, model.Bounds.extents));
 
         private static readonly int ToModelId = Shader.PropertyToID("_ToModel"), HotMinId = Shader.PropertyToID("_HotMin"), HotMaxId = Shader.PropertyToID("_HotMax"),
             MirrorId = Shader.PropertyToID("_Mirror"), FlashId = Shader.PropertyToID("_Flash"), CameraPosId = Shader.PropertyToID("_WorldSpaceCameraPos");
@@ -216,7 +305,7 @@ namespace SpaceCleaner.Gameplay.V2
 
         private bool Ready()
         {
-            if (_texture == null && !_missing)
+            if (_body == null && !_missing)
             {
                 var shader = Resources.Load<Shader>("V2/ShopHologram");
                 if (shader == null || !shader.isSupported || SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
@@ -226,19 +315,28 @@ namespace SpaceCleaner.Gameplay.V2
                 }
 
                 _body = new Material(shader) { name = "ShopHologram", hideFlags = HideFlags.DontSave };
+                _grey = new Material(shader) { name = "ShopHologramUnowned", hideFlags = HideFlags.DontSave };
+                _grey.SetColor("_Color", Unowned);
                 _stand = new Material(shader) { name = "ShopHologramStand", hideFlags = HideFlags.DontSave };
                 _stand.SetFloat("_Fill", 0.12f);
                 _ring = Stand();
                 _cmd = new CommandBuffer { name = "SC.ShopHologram" };
-                _texture = new RenderTexture(Size, Size, 24, RenderTextureFormat.ARGB32) { name = "ShopHologram", antiAliasing = 4, hideFlags = HideFlags.DontSave };
-            }
-
-            if (_texture != null && !_texture.IsCreated())
-            {
-                _texture.Create(); // also after the graphics device was lost
             }
 
             return !_missing;
+        }
+
+        private static void Prepare(ref RenderTexture t, int size, string name)
+        {
+            if (t == null)
+            {
+                t = new RenderTexture(size, size, 24, RenderTextureFormat.ARGB32) { name = name, antiAliasing = 4, hideFlags = HideFlags.DontSave };
+            }
+
+            if (!t.IsCreated())
+            {
+                t.Create(); // also after the graphics device was lost
+            }
         }
 
         private Model Find(string role)
@@ -350,7 +448,14 @@ namespace SpaceCleaner.Gameplay.V2
         public void Dispose()
         {
             _cmd?.Release();
-            foreach (var o in new UnityEngine.Object[] { _texture, _body, _stand, _ring })
+            var all = new List<UnityEngine.Object> { _body, _grey, _stand, _ring };
+            all.AddRange(_small.Values);
+            foreach (var v in _views)
+            {
+                all.Add(v.Texture);
+            }
+
+            foreach (var o in all)
             {
                 if (o != null)
                 {
@@ -358,7 +463,7 @@ namespace SpaceCleaner.Gameplay.V2
                 }
             }
 
-            _texture = null;
+            _small.Clear();
         }
     }
 }
