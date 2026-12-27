@@ -27,6 +27,9 @@ namespace SpaceCleaner.Gameplay
         /// </summary>
         bool OwnModel(out string role, out Vector3 emitter);
 
+        /// <summary>How far the selected tool is upgraded (1..3) and the name of its details in <see cref="ToolTierKit"/>; 0 = no details.</summary>
+        int UpgradeStage(out string kit);
+
         /// <summary>Objects the player holds; a rise with bare hands plays the grab.</summary>
         long HeldUnits { get; }
 
@@ -81,6 +84,12 @@ namespace SpaceCleaner.Gameplay
             role = null;
             emitter = Vector3.zero;
             return false;
+        }
+
+        public int UpgradeStage(out string kit)
+        {
+            kit = null;
+            return 0;
         }
 
         public long HeldUnits => S != null ? S.Inventory.UsedUnits : 0;

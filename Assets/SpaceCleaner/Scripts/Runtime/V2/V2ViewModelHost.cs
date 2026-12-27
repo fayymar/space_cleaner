@@ -42,14 +42,8 @@ namespace SpaceCleaner.Gameplay.V2
 
         public int ToolTier(ToolKind tool)
         {
-            // the art has three variants per tool: the V1 devices use the first two, the relay stand-in the third
-            var shop = _root.Game.Shop;
-            switch (tool)
-            {
-                case ToolKind.CaptureNet: return shop.LevelOf("net_capacity") >= 2 ? 2 : 1;
-                case ToolKind.GravityCollector: return _root.SelectedTool == V2Tool.Relay ? 3 : shop.LevelOf("gravity_rate") >= 2 ? 2 : 1;
-                default: return 1;
-            }
+            // the first of the three art variants: upgrades show as added details (UpgradeStage); the relay stand-in is the third
+            return tool == ToolKind.GravityCollector && _root.SelectedTool == V2Tool.Relay ? 3 : 1;
         }
 
         public bool TwoHanded(ToolKind tool) => tool == ToolKind.GravityCollector || tool == ToolKind.CaptureNet || tool == ToolKind.Shredder || tool == ToolKind.Winch;
@@ -90,6 +84,15 @@ namespace SpaceCleaner.Gameplay.V2
         }
 
         public bool OwnModel(out string role, out Vector3 emitter) => OwnModelOf(_root.SelectedTool, out role, out emitter);
+
+        /// <summary>Visual QA only (V2FeelCapture): shows this stage whatever is bought; 0 = the real one.</summary>
+        internal static int QaStage;
+
+        public int UpgradeStage(out string kit)
+        {
+            kit = V2ToolStage.IdOf(_root.SelectedTool);
+            return kit == null ? 0 : QaStage > 0 ? QaStage : V2ToolStage.Of(_root.Game.Catalog, _root.Game.Shop, _root.SelectedTool);
+        }
 
         public long HeldUnits => _root.BackpackCount + _root.GravityCount + _root.GravitonCount;
 

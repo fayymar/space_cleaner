@@ -114,6 +114,9 @@ namespace SpaceCleaner.Gameplay
 
         public bool LastGrabTwoHanded { get; private set; }
 
+        /// <summary>The details that upgrades add to the held tool (tests and screenshots read it).</summary>
+        public ToolTierKit Upgrades => _kit;
+
         /// <summary>The view-model overlay camera.</summary>
         public Camera ViewCamera => _vmCamera;
 
@@ -133,6 +136,7 @@ namespace SpaceCleaner.Gameplay
         private Transform _muzzle;
         private MeshFilter _filter;
         private MeshRenderer _renderer;
+        private ToolTierKit _kit;   // details added by upgrades
 
         private Transform _head;
         private Camera _camera;
@@ -142,6 +146,8 @@ namespace SpaceCleaner.Gameplay
         private IViewModelHost _host;
 
         private ToolKind _shown = ToolKind.Hands;
+        private string _shownKit;
+        private int _shownStage;
         private float _raise;
         private float _work;
         private float _lower;          // 0 = in view, 1 = dropped out of view (walking inside)
@@ -257,6 +263,7 @@ namespace SpaceCleaner.Gameplay
                 _renderer.sharedMaterial = ArtLibrary.Active.Atlas;
             }
 
+            _kit = new ToolTierKit(_model, _renderer, ArtLibrary.Active != null ? ArtLibrary.Active.Atlas : null, ArtLibrary.Active != null ? ArtLibrary.Active.Glass : null);
             _muzzle = NewChild("Emitter", _model);
             _leftModel = NewChild("LeftModel", _left);
             _leftModel.localScale = Vector3.one * ViewScale;
@@ -344,6 +351,7 @@ namespace SpaceCleaner.Gameplay
 
         private void OnDestroy()
         {
+            _kit?.Dispose();
             if (_mainData != null && _vmCamera != null)
             {
                 _mainData.cameraStack.Remove(_vmCamera);
@@ -504,6 +512,8 @@ namespace SpaceCleaner.Gameplay
             string role = wanted == ToolKind.Hands ? null : "tool:" + ToolIds.Of(wanted); // M13: every tool by its stable id
             Mesh mesh = role != null && art != null ? art.VariantMesh(role, Mathf.Clamp(tier, 0, 2), 0) : null;
             Vector3 emitter = EmitterFor(wanted);
+            string kit = null;
+            int stage = mesh != null ? _host.UpgradeStage(out kit) : 0;
             if (mesh != null && _host.OwnModel(out string ownRole, out Vector3 ownEmitter))
             {
                 var own = art.VariantMesh(ownRole, 0, 0);
@@ -512,10 +522,19 @@ namespace SpaceCleaner.Gameplay
                     mesh = own;
                     emitter = ownEmitter;
                 }
+                else
+                {
+                    stage = 0; // the details fit the tool's own model only
+                }
+            }
+
+            if (stage == 0)
+            {
+                kit = null;
             }
 
             // lower the old tool, swap at the bottom, raise the new one
-            bool swapPending = mesh != _filter.sharedMesh || wanted != _shown;
+            bool swapPending = mesh != _filter.sharedMesh || wanted != _shown || kit != _shownKit || stage != _shownStage;
             float target = !hidden && (mesh != null || _rigR != null) && !swapPending ? 1f : 0f;
             _raise = Mathf.MoveTowards(_raise, target, Time.deltaTime * 4.5f);
             if (swapPending && _raise <= 0.001f)
@@ -529,6 +548,9 @@ namespace SpaceCleaner.Gameplay
                 }
 
                 _renderer.enabled = mesh != null;
+                _shownKit = kit;
+                _shownStage = stage;
+                _kit.Show(kit, stage);
                 PlaceRightRig(mesh != null);
             }
 
@@ -857,12 +879,13 @@ namespace SpaceCleaner.Gameplay
             }
 
             // glow: tool emitters brighten while working; the gloves' indicators pulse gently
-            float glow = 3.2f * (1f + 1.4f * _work + 0.15f * Mathf.Sin(t * 3f));
+            float glow = 3.2f * _kit.Glow * (1f + 1.4f * _work + 0.15f * Mathf.Sin(t * 3f));
             if (_renderer.enabled)
             {
                 _block.Clear();
                 _block.SetColor(EmissionColorId, new Color(glow, glow, glow, 1f));
                 _renderer.SetPropertyBlock(_block);
+                _kit.Animate(glow, _work, Time.deltaTime);
             }
 
             float handGlow = 2.4f + 0.4f * Mathf.Sin(t * 1.7f) + (_scan >= 0f ? 1.2f : 0f) + 1.6f * _pda; // M16: the projector lights up

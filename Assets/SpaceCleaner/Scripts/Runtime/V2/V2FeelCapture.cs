@@ -88,6 +88,7 @@ namespace SpaceCleaner.Gameplay.V2
                 }
             }
 
+            yield return Stages();
             yield return Held(V2Tool.Gravity, "1_gravity", 6f, 5, 14, 24, 40);
             yield return Fired(V2Tool.Net, "2_net", 9f, 2, 6, 12, 18, 30);
             yield return Held(V2Tool.Graviton, "3_graviton", 9f, 6, 20, 36, 60);
@@ -131,6 +132,22 @@ namespace SpaceCleaner.Gameplay.V2
             }
 
             _root.SetShopOpen(false);
+        }
+
+        /// <summary>Every tool in the hands at its three upgrade stages.</summary>
+        private IEnumerator Stages()
+        {
+            foreach (var tool in new[] { V2Tool.Gravity, V2Tool.Net, V2Tool.Graviton, V2Tool.Phase, V2Tool.Relay })
+            {
+                for (int stage = 1; stage <= ToolTierKit.Stages; stage++)
+                {
+                    V2ViewModelHost.QaStage = stage;
+                    yield return Ready(tool, 9f);
+                    yield return Shot("7_stage_" + V2ToolStage.IdOf(tool) + "_" + stage);
+                }
+            }
+
+            V2ViewModelHost.QaStage = 0;
         }
 
         private IEnumerator Held(V2Tool tool, string name, float distance, params int[] moments)

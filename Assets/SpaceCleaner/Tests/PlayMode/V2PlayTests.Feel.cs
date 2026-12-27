@@ -60,6 +60,50 @@ namespace SpaceCleaner.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Feel_UpgradesShowOnTheTool_InThreeSteps_OnTheHandLayerOnly()
+        {
+            yield return Build();
+            BuyAll("net");
+            var hands = _root.transform.root.GetComponentInChildren<ToolViewModel>();
+            Assert.AreEqual(0, hands.Upgrades.Stage, "bare hands");
+            _root.SelectTool(V2Tool.Net);
+            yield return AimAt(Small(), 6f);
+            if (ArtLibrary.Active == null)
+            {
+                Assert.Ignore("no art library: the tools have no models to add details to");
+            }
+
+            yield return Until(() => hands.Upgrades.Tool == "net", 5f, "the net in the hands");
+            Assert.AreEqual(V2ToolStage.Bought, hands.Upgrades.Stage);
+            float dim = hands.Upgrades.Glow;
+
+            foreach (string id in new[] { "net", "net_spread", "net_capacity", "net_power" })
+            {
+                while (_root.Game.Shop.LevelOf(id) < _root.Game.Catalog.Find(id).MaxLevel)
+                {
+                    Assert.IsTrue(_root.TryBuy(id), id);
+                }
+            }
+
+            yield return Until(() => hands.Upgrades.Stage == V2ToolStage.Full, 5f, "the finished net");
+            Assert.Greater(hands.Upgrades.Glow, dim);
+            int shown = 0;
+            foreach (var r in hands.GetComponentsInChildren<MeshRenderer>())
+            {
+                if (r.name.StartsWith("Upgrade") && r.enabled)
+                {
+                    Assert.AreEqual(ToolViewModel.ViewModelLayer, r.gameObject.layer);
+                    Assert.AreEqual(UnityEngine.Rendering.ShadowCastingMode.Off, r.shadowCastingMode);
+                    shown++;
+                }
+            }
+
+            Assert.AreEqual(5, shown, "details, lenses and three groups of lights");
+            _root.SelectTool(V2Tool.Hands);
+            yield return Until(() => hands.Upgrades.Stage == 0, 5f, "bare hands again");
+        }
+
+        [UnityTest]
         public IEnumerator Feel_ThePickupNumber_CountsAndCanBeSwitchedOff()
         {
             yield return Build();
