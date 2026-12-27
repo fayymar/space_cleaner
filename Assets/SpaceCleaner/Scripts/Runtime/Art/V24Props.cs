@@ -46,7 +46,7 @@ namespace SpaceCleaner.Gameplay
             go.transform.localScale = scale;
             if (lods.Length < 2)
             {
-                Level(go, lods[0], art);
+                Follow(role, Level(go, lods[0], art));
                 return go;
             }
 
@@ -55,6 +55,7 @@ namespace SpaceCleaner.Gameplay
             for (int i = 0; i < lods.Length; i++)
             {
                 var r = Level(PrototypeWorldBuilder.Child("LOD" + i, go.transform), lods[i], art);
+                Follow(role, r);
                 levels[i] = new LOD(i == lods.Length - 1 ? 0.004f : 0.25f / (i + 1), new Renderer[] { r });
             }
 
@@ -65,6 +66,15 @@ namespace SpaceCleaner.Gameplay
 
         public static GameObject Place(Transform parent, string role, int variant, Vector3 position, Quaternion rotation) =>
             Place(parent, role, variant, position, rotation, Vector3.one);
+
+        /// <summary>Frost of the switchable graphics pass lies on the pipes and the oxygen bottles only.</summary>
+        private static void Follow(string role, Renderer r)
+        {
+            if (role == Pipes || role == OxygenTank)
+            {
+                LookMaterials.Register(r, role == Pipes ? LookSurface.Pipes : LookSurface.Bottle);
+            }
+        }
 
         private static MeshRenderer Level(GameObject go, Mesh mesh, ArtLibrary art)
         {

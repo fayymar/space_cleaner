@@ -35,6 +35,20 @@ namespace SpaceCleaner.Gameplay
 
         public Light Rim => _rim;
 
+        /// <summary>Switchable graphics pass (<see cref="LookController"/>): factors of the cold rim light and the Earth's bounce, 1 = as approved.</summary>
+        public float RimScale { get; set; } = 1f;
+
+        public float BounceScale { get; set; } = 1f;
+
+        /// <summary>The hall's reflection cubemap; the caller refreshes the probes afterwards.</summary>
+        public void SetHallProbeResolution(int size)
+        {
+            if (_shipProbe != null && _shipProbe.resolution != size)
+            {
+                _shipProbe.resolution = size;
+            }
+        }
+
         /// <summary>0 in open space, 1 inside the capsule cabin, ship hall or corridor.</summary>
         public float InteriorWeight { get; private set; }
 
@@ -362,12 +376,12 @@ namespace SpaceCleaner.Gameplay
                 float k = Mathf.Clamp01(_sun.intensity / _sunBaseIntensity);
                 if (_rim != null)
                 {
-                    _rim.intensity = RimIntensity * Mathf.Lerp(0.6f, 1f, k);
+                    _rim.intensity = RimIntensity * RimScale * Mathf.Lerp(0.6f, 1f, k);
                 }
 
                 if (_bounce != null)
                 {
-                    _bounce.intensity = BounceIntensity * k;
+                    _bounce.intensity = BounceIntensity * BounceScale * k;
                 }
             }
 

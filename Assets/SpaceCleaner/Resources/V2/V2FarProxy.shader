@@ -20,6 +20,7 @@ Shader "SpaceCleaner/V2FarProxy"
             #pragma target 4.5
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "Assets/SpaceCleaner/Resources/Look/ScLook.hlsl"
 
             StructuredBuffer<float4x4> _V2Matrices;
             StructuredBuffer<float4> _V2Albedo;
@@ -39,6 +40,7 @@ Shader "SpaceCleaner/V2FarProxy"
                 float3 normalWS : TEXCOORD0;
                 float4 albedo : TEXCOORD1;
                 float4 glow : TEXCOORD2;
+                float dist : TEXCOORD3;
             };
 
             Varyings vert(Attributes i)
@@ -51,6 +53,7 @@ Shader "SpaceCleaner/V2FarProxy"
                 o.normalWS = normalize(mul((float3x3)m, i.normalOS));
                 o.albedo = _V2Albedo[slot];
                 o.glow = _V2Glow[slot];
+                o.dist = distance(_WorldSpaceCameraPos, posWS);
                 return o;
             }
 
@@ -60,8 +63,11 @@ Shader "SpaceCleaner/V2FarProxy"
                 half3 n = normalize(i.normalWS);
                 half nd = saturate(dot(n, l.direction));
                 half3 ambient = SampleSH(n);
-                half3 c = i.albedo.rgb * (l.color * nd + ambient) + i.glow.rgb;
-                return half4(c, 1.0h);
+                half3 c = i.albedo.rgb * (l.color * nd + ambient);
+                // switchable graphics pass (LookSettings): zero globals leave the colour as it was; a rare find never darkens
+                half rare = step(0.001h, i.glow.r + i.glow.g + i.glow.b);
+                c = lerp(ScDepthGrade(ScSunCap(c), i.dist), c, rare);
+                return half4(c + i.glow.rgb * (_ScRare.x > 0.0 ? _ScRare.x : 1.0), 1.0h);
             }
             ENDHLSL
         }

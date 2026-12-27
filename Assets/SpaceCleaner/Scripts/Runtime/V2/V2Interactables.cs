@@ -37,6 +37,20 @@ namespace SpaceCleaner.Gameplay.V2
         /// </summary>
         public static Material CreateMouthMaterial() => RuntimeMaterials.CreateUnlit("V2_RecyclerMouth", (MouthBlue * RestLevel).gamma);
         private float _flash;
+
+        // Switchable graphics pass, effect 8: one light envelope however many deliveries arrive.
+        /// <summary>Seconds in which the flash dies away after the last delivery.</summary>
+        public const float FadeSeconds = 0.5f;
+        /// <summary>Ceiling of the light: bright enough to reach nearby junk and the hull, never blinding.</summary>
+        public const float MaxFlashLight = 14f;
+        private const float HoldSeconds = 0.12f, FlashRange = 16f, BurstGap = 0.3f;
+        private float _peak, _hold, _fade, _burstWait, _baseRange;
+        private int _burstPieces;
+        private Vector3 _basePosition;
+        private ParticleSystem _dust;
+
+        /// <summary>0 at rest, up to 1 in the flash (tests).</summary>
+        public float FlashLevel => _peak * _fade * _fade;
         private bool _highlighted;
 
         /// <summary>The point in front of the mouth the player and the drones deliver to (world space).</summary>
@@ -54,6 +68,7 @@ namespace SpaceCleaner.Gameplay.V2
             glow = glowLight;
             mouth = mouthRenderer;
             sparks = sparkSystem;
+            _dust = null;
         }
 
         public bool CanInteract(V2Root root) => root != null && root.Game != null && root.FurnaceInReach(out _);
@@ -76,6 +91,16 @@ namespace SpaceCleaner.Gameplay.V2
 
         public void Flash(int pieces = 1)
         {
+            if (LookSettings.IsOn(LookEffects.Recycler))
+            {
+                // deliveries that arrive while it burns only keep it burning; a bigger one may raise it, nothing makes it blink
+                _peak = Mathf.Max(FlashLevel, Mathf.Min(1f, 0.45f + 0.09f * Mathf.Log(1f + pieces, 2f)));
+                _fade = 1f;
+                _hold = HoldSeconds;
+                _burstPieces += pieces;
+                return;
+            }
+
             _flash = Mathf.Min(2.5f, Mathf.Max(_flash, 0.6f + 0.25f * Mathf.Log(1f + pieces, 2f)));
             if (sparks != null)
             {
@@ -85,7 +110,18 @@ namespace SpaceCleaner.Gameplay.V2
 
         private void Update()
         {
-            var root = V2Root.Active;
+            bool look = LookSettings.IsOn(LookEffects.Recycler);
+            if (glow != null && look != _lookOn)
+            {
+                SwitchLight(look);
+            }
+
+            if (look)
+            {
+                UpdateFlash();
+                return;
+            }
+
             bool busy = _flash > 0.05f;
             _flash = Mathf.MoveTowards(_flash, 0f, Time.deltaTime * 2.5f);
             float target = (busy ? 2.2f : 0.35f) + _flash * 3f + (_highlighted ? 1.4f + 0.5f * Mathf.Sin(Time.unscaledTime * 5f) : 0f);
@@ -103,6 +139,96 @@ namespace SpaceCleaner.Gameplay.V2
                 _mpb.SetVector(MouthColorId, MouthBlue * k); // a vector: linear HDR values, no sRGB conversion
                 mouth.SetPropertyBlock(_mpb);
             }
+        }
+
+        private bool _lookOn;
+
+        private void SwitchLight(bool on)
+        {
+            _lookOn = on;
+            if (on)
+            {
+                _baseRange = glow.range;
+                _basePosition = glow.transform.localPosition;
+            }
+
+            // further out, so that the light spreads over the junk and the hull instead of burning a spot beside the mouth
+            glow.range = on ? FlashRange : _baseRange;
+            glow.transform.localPosition = on ? _basePosition + new Vector3(0f, 0f, -1.4f) : _basePosition;
+            _peak = _fade = _hold = _flash = 0f;
+            _burstPieces = 0;
+            if (sparks != null)
+            {
+                var r = sparks.GetComponent<ParticleSystemRenderer>();
+                r.renderMode = on ? ParticleSystemRenderMode.Stretch : ParticleSystemRenderMode.Billboard; // short straight streaks
+                r.lengthScale = on ? 3f : 2f;
+            }
+        }
+
+        private void UpdateFlash()
+        {
+            _hold -= Time.deltaTime;
+            if (_hold <= 0f)
+            {
+                _fade = Mathf.MoveTowards(_fade, 0f, Time.deltaTime / FadeSeconds);
+            }
+
+            _burstWait -= Time.deltaTime;
+            if (_burstPieces > 0 && _burstWait <= 0f)
+            {
+                if (sparks != null)
+                {
+                    sparks.Emit(Mathf.Clamp(6 + _burstPieces * 2, 6, MaxBurst));
+                    Dust().Emit(Mathf.Clamp(4 + _burstPieces, 4, 18));
+                }
+
+                _burstPieces = 0;
+                _burstWait = BurstGap;
+            }
+
+            float level = FlashLevel;
+            float aim = _highlighted ? 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 5f) : 0f;
+            if (glow != null)
+            {
+                // the light rises in 0.06 s and then follows the fade
+                float target = 0.35f + 1.2f * aim + MaxFlashLight * level;
+                glow.intensity = target > glow.intensity ? Mathf.MoveTowards(glow.intensity, target, Time.deltaTime * MaxFlashLight / 0.06f) : target;
+            }
+
+            if (mouth != null)
+            {
+                _mpb ??= new MaterialPropertyBlock();
+                mouth.GetPropertyBlock(_mpb);
+                _mpb.SetVector(MouthColorId, MouthBlue * Mathf.Min(0.8f, RestLevel + 0.14f * aim + 0.6f * level));
+                mouth.SetPropertyBlock(_mpb);
+            }
+        }
+
+        /// <summary>Slow dust from the mouth: straight lines at a constant speed, no weight and no swirl, because there is no air.</summary>
+        private ParticleSystem Dust()
+        {
+            if (_dust != null)
+            {
+                return _dust;
+            }
+
+            var go = Instantiate(sparks.gameObject, sparks.transform.parent);
+            go.name = "Dust";
+            _dust = go.GetComponent<ParticleSystem>();
+            _dust.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = _dust.main;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(1.6f, 3f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.5f, 1.6f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.015f, 0.045f);
+            main.gravityModifier = 0f;
+            main.maxParticles = 150;
+            var size = _dust.sizeOverLifetime;
+            size.enabled = true;
+            size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 0f));
+            var r = go.GetComponent<ParticleSystemRenderer>();
+            r.renderMode = ParticleSystemRenderMode.Billboard;
+            r.sharedMaterial = RuntimeMaterials.CreateLit("V2Dust_Mat", new Color(0.5f, 0.52f, 0.56f), Color.black, 0.1f);
+            return _dust;
         }
     }
 

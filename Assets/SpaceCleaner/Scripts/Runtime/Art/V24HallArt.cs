@@ -20,6 +20,10 @@ namespace SpaceCleaner.Gameplay
         /// <summary>Visible ceiling: above the window's top (4.45 m); the play volume is 5 m high.</summary>
         public const float Ceiling = 4.7f;
 
+        /// <summary>The caged ceiling lamps: both sides of the middle line, three rows.</summary>
+        public const float LampX = 1.1f;
+        public static readonly float[] LampZ = { 1.4f, 4.5f, 7.6f };
+
         public static readonly string[] Surfaces = { "Floor", "Wall", "Ceiling", "Grille" };
 
         private const float Gap = 0.012f; // in front of the prototype boxes that keep the colliders
@@ -302,9 +306,9 @@ namespace SpaceCleaner.Gameplay
 
                 if (V24Props.Has(V24Props.CagedLight))
                 {
-                    foreach (float z in new[] { 1.4f, 4.5f, 7.6f }) // LIGHT-01 A; the light itself still comes from the hall's lamps
+                    foreach (float z in LampZ) // LIGHT-01 A; the light itself still comes from the hall's lamps
                     {
-                        V24Props.Place(g, V24Props.CagedLight, 0, new Vector3(side * 1.1f, Ceiling, z), Quaternion.identity);
+                        V24Props.Place(g, V24Props.CagedLight, 0, new Vector3(side * LampX, Ceiling, z), Quaternion.identity);
                     }
                 }
                 else

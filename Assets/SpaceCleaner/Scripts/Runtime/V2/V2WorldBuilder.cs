@@ -115,6 +115,9 @@ namespace SpaceCleaner.Gameplay.V2
             music.SetVolume(GameSettings.MusicVolume);
             music.Bind(null);
             v2.SetMusic(music);
+            var look = PrototypeWorldBuilder.Child("Look", systems.transform).AddComponent<LookController>(); // switchable graphics pass, after every light and the presets' pipeline copy
+            look.Notify = text => v2.Messages.Post(text, false, 3f);
+            look.Setup(env, shipT);
             PrototypeWorldBuilder.Child("V2Drones", rootT).AddComponent<V2DroneView>();
             Footsteps.Install(player, sfx);
             RoomAcoustics.Install(null, shipT);

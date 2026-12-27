@@ -166,7 +166,11 @@ namespace SpaceCleaner.Gameplay.V2
 
             if (moved > 0)
             {
-                ArtFx.Instance?.Flash(furnace.IntakePoint, ArtFx.Cyan, 1.4f, 0.25f); // FX-01 A: one short blue flash per batch
+                if (!LookSettings.IsOn(LookEffects.Recycler)) // the recycler's own flash then lights the surroundings; two would blink
+                {
+                    ArtFx.Instance?.Flash(furnace.IntakePoint, ArtFx.Cyan, 1.4f, 0.25f); // FX-01 A: one short blue flash per batch
+                }
+
                 Tutorial.Mark(V2Tutorial.Step.FirstUnload);
             }
             else

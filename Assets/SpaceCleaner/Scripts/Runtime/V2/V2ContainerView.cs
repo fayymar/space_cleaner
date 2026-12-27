@@ -118,7 +118,9 @@ namespace SpaceCleaner.Gameplay.V2
                 m.transform.localScale = Vector3.one * (Size / longest);
                 m.transform.localPosition = -model.bounds.center * (Size / longest);
                 m.AddComponent<MeshFilter>().sharedMesh = model;
-                m.AddComponent<MeshRenderer>().sharedMaterials = art.MaterialsFor(model);
+                var r = m.AddComponent<MeshRenderer>();
+                r.sharedMaterials = art.MaterialsFor(model);
+                LookMaterials.Register(r, LookSurface.Container);
             }
             else
             {

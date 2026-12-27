@@ -29,6 +29,7 @@ Shader "SpaceCleaner/Atmosphere"
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            float4 _ScEarth; // switchable graphics pass (LookSettings): x = on; 0 leaves the approved look
             CBUFFER_START(UnityPerMaterial)
                 half4 _Color;
                 half4 _Sunset;
@@ -46,6 +47,19 @@ Shader "SpaceCleaner/Atmosphere"
                 o.positionOS = i.positionOS.xyz;
                 return o;
             }
+            // Weak polar light in the shell: green low, red high, on an oval around each pole, drifting slowly.
+            half3 Aurora(float3 p, float altitude, float day)
+            {
+                float3 d = normalize(p);
+                float lon = atan2(d.x, d.z);
+                float t = _Time.y * 0.05;
+                float oval = 0.905 + 0.012 * sin(lon * 3.0 + t) + 0.007 * sin(lon * 7.0 - t * 1.7);
+                float curtain = exp(-pow((abs(d.y) - oval) / 0.022, 2));
+                float rays = 0.55 + 0.45 * sin(lon * 90.0 + 6.0 * sin(lon * 11.0 + t * 2.0));
+                half3 c = lerp(half3(0.10, 0.85, 0.35), half3(0.75, 0.08, 0.14), smoothstep(0.15, 0.7, altitude));
+                return c * (curtain * rays * exp(-altitude * 2.2) * lerp(0.22, 0.03, day));
+            }
+
             half4 frag(Varyings i) : SV_Target
             {
                 float3 ro = TransformWorldToObject(_WorldSpaceCameraPos);
@@ -79,6 +93,17 @@ Shader "SpaceCleaner/Atmosphere"
                 float ndl = dot(normalize(sample), l);
                 float day = smoothstep(-0.28, 0.25, ndl);
                 float band = exp(-pow((ndl - 0.02) / 0.16, 2));   // terminator
+                if (_ScEarth.x > 0.5)
+                {
+                    float altitude = saturate((h - rp) / thick);
+                    // one thin bright blue line that drops into black, instead of the wide soft halo
+                    float limb = h > rp ? exp(-altitude * 16.0) * 1.5 : smoothstep(rp * 0.965, rp, h) * 0.55;
+                    float lit = smoothstep(-0.06, 0.22, ndl);
+                    float dusk = exp(-pow((ndl - 0.0) / 0.05, 2));
+                    half3 air = _Color.rgb * lit + _Sunset.rgb * dusk * 0.5;
+                    return half4((air * limb + Aurora(sample, h > rp ? altitude : 0.1, lit)) * _Intensity, 0);
+                }
+
                 float fwd = pow(saturate(dot(rd, l)), 6);           // looking towards the sun through the limb
                 half3 c = _Color.rgb * day + _Sunset.rgb * band * 0.85;
                 c *= 1.0 + fwd * 2.5;

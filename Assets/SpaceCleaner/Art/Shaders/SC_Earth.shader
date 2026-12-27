@@ -31,6 +31,8 @@ Shader "SpaceCleaner/Earth"
             TEXTURE2D(_DayTex); SAMPLER(sampler_DayTex);
             TEXTURE2D(_NightTex); SAMPLER(sampler_NightTex);
             TEXTURE2D(_CloudTex); SAMPLER(sampler_CloudTex);
+            float4 _ScEarth; // switchable graphics pass (LookSettings): x = on; 0 leaves the approved look
+
             CBUFFER_START(UnityPerMaterial)
                 float4 _DayTex_ST;
                 half4 _AtmoColor;
@@ -90,6 +92,21 @@ Shader "SpaceCleaner/Earth"
                 half3 cloudCol = light * (wrapLit * 1.05) + _AtmoColor.rgb * 0.015;
                 col = lerp(col, cloudCol, cloud * 0.95);
                 col += night * (1 - dayMask) * (1 - cloud * 0.8) * _NightIntensity;
+
+                if (_ScEarth.x > 0.5)
+                {
+                    // narrow red-orange band exactly at the day/night line, on the ground and on the clouds
+                    float band = exp(-pow((ndl - 0.035) / 0.045, 2));
+                    col += half3(1.0, 0.26, 0.07) * sunCol * band * (0.10 + 0.16 * cloud);
+                    // thin air only at the very edge, no wide milky rim
+                    float edge = pow(1 - saturate(dot(n, v)), 7.0);
+                    col = col * (1 - edge * 0.35) + _AtmoColor.rgb * sunCol * edge * 0.55 * smoothstep(-0.05, 0.3, ndl);
+                    col += night * (1 - dayMask) * (1 - cloud * 0.8) * _NightIntensity * 0.6;
+                    // the planet never outshines the ship: white clouds stop at a calm grey
+                    float m = max(col.r, max(col.g, col.b));
+                    col *= m > 0.32 ? (0.32 + 0.26 * (m - 0.32) / (m - 0.32 + 0.26)) / m : 1.0;
+                    return half4(col * _Exposure, 1);
+                }
 
                 float fres = pow(1 - saturate(dot(n, v)), 3.0);
                 half3 haze = _AtmoColor.rgb * sunCol * (0.025 + fres * 0.45) * smoothstep(-0.2, 0.35, ndl);
