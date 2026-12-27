@@ -171,6 +171,19 @@ namespace SpaceCleaner.Gameplay.V2
                     yield return null;
                 }
             }
+
+            // the hologram: its texture and shader, then each model once, one per frame
+            string last = null;
+            foreach (var it in _root.Game.Catalog.Items)
+            {
+                string role = V2ShopHologram.RoleOf(it.Id);
+                if (role != last && _hologram.Draw(it.Id, 0f, 0f))
+                {
+                    yield return null;
+                }
+
+                last = role;
+            }
         }
     }
 }

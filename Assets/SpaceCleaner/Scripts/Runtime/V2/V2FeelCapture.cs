@@ -67,6 +67,7 @@ namespace SpaceCleaner.Gameplay.V2
             _log.AppendLine("screen=" + Screen.width + "x" + Screen.height + " effects=" + (_fx != null));
             WriteSounds();
 
+            yield return Shop("gravity"); // a new run: not enough money
             // bare hands first: the pickup number and the advice need no equipment
             yield return Aim(V2SizeClass.Small, 2.6f);
             Time.captureDeltaTime = 1f / 60f;
@@ -77,6 +78,8 @@ namespace SpaceCleaner.Gameplay.V2
             Time.captureDeltaTime = 0f;
 
             _root.Game.Wallet.TryAdd(5_000_000_000_00L); // visual QA only
+            yield return Shop("gravity", "gravity_capacity", "net_power", "graviton_rate", "phase", "relay", "backpack", "oxygen", "jetpack", "furnace_yield",
+                "container_capacity", "collector_count", "collector_power");
             foreach (var it in _root.Game.Catalog.Items)
             {
                 bool drones = it.Id.StartsWith("collector", StringComparison.Ordinal) || it.Id.StartsWith("container", StringComparison.Ordinal);
@@ -96,6 +99,39 @@ namespace SpaceCleaner.Gameplay.V2
         }
 
         // ------------------------------------------------------------------ frames
+
+        /// <summary>The shop card of each item at rest and right after the buy button (bought or refused), with the slowest frame.</summary>
+        private IEnumerator Shop(params string[] items)
+        {
+            var hud = FindAnyObjectByType<V2Hud>();
+            for (int i = 0; i < 600 && !hud.WarmedUp; i++)
+            {
+                yield return null;
+            }
+
+            _root.SetShopOpen(true);
+            foreach (string id in items)
+            {
+                hud.OpenShopItem(id);
+                float worst = 0f;
+                for (int i = 0; i < 40; i++)
+                {
+                    yield return null;
+                    worst = Mathf.Max(worst, Time.unscaledDeltaTime);
+                }
+
+                yield return Shot("6_shop_" + id);
+                yield return Frames(20);
+                bool bought = hud.BuySelected();
+                yield return Frames(6);
+                yield return Shot("6_shop_" + id + (bought ? "_bought" : "_refused"));
+                yield return Frames(40);
+                _log.AppendLine("shop " + id + ": bought=" + bought + " worst_ms=" + (worst * 1000f).ToString("0.0", CultureInfo.InvariantCulture)
+                    + " draw_ms=" + hud.ShopDrawMs.ToString("0.00", CultureInfo.InvariantCulture) + " hologram=" + (hud.Hologram.Picture != null));
+            }
+
+            _root.SetShopOpen(false);
+        }
 
         private IEnumerator Held(V2Tool tool, string name, float distance, params int[] moments)
         {

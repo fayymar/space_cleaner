@@ -93,6 +93,9 @@ namespace SpaceCleaner.Gameplay
             HoloTabIdle = Chamfer(64, 10f, new Color(0.02f, 0.11f, 0.15f, 0.72f), new Color(Cyan.r, Cyan.g, Cyan.b, 0.45f), 1.5f, 0f);
             HoloTabHot = Chamfer(64, 10f, new Color(0.04f, 0.19f, 0.24f, 0.85f), Cyan, 2f, 0.35f);
             HoloTabActive = Chamfer(64, 10f, new Color(0.36f, 0.17f, 0.04f, 0.62f), new Color(1f, 0.62f, 0.2f, 1f), 2f, 0.6f);
+            HoloAction = Chamfer(64, 10f, new Color(0.62f, 0.28f, 0.06f, 0.85f), new Color(1f, 0.74f, 0.4f, 1f), 2.5f, 0.8f);
+            HoloPressed = Chamfer(64, 10f, new Color(1f, 0.6f, 0.24f, 0.96f), new Color(1f, 0.85f, 0.62f, 1f), 2f, 0.2f);
+            HoloOff = Chamfer(64, 10f, new Color(0.09f, 0.1f, 0.12f, 0.6f), new Color(0.4f, 0.44f, 0.49f, 0.5f), 1.5f, 0f);
             HoloMenu = Chamfer(64, 14f, new Color(0.012f, 0.05f, 0.07f, 0.9f), new Color(Cyan.r, Cyan.g, Cyan.b, 0.85f), 2f, 0.45f);
             HoloScanlines = Scanlines();
             HoloBeam = Beam(64);
@@ -247,6 +250,10 @@ namespace SpaceCleaner.Gameplay
         public static Texture2D HoloTabIdle { get; private set; }
         public static Texture2D HoloTabHot { get; private set; }
         public static Texture2D HoloTabActive { get; private set; }
+        /// <summary>The main action under the mouse, any button held down, a button that cannot be used now.</summary>
+        public static Texture2D HoloAction { get; private set; }
+        public static Texture2D HoloPressed { get; private set; }
+        public static Texture2D HoloOff { get; private set; }
         public static Texture2D HoloScanlines { get; private set; }
         public static Texture2D HoloBeam { get; private set; }
 

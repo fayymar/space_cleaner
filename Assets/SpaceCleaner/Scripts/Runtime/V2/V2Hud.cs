@@ -48,6 +48,7 @@ namespace SpaceCleaner.Gameplay.V2
             }
 
             WarmUp();
+            TickShop();
             ShopDrawMs = _shopMs; // of the frame that just ended
             _shopMs = 0f;
             _scanCd -= Time.deltaTime;
@@ -217,6 +218,7 @@ namespace SpaceCleaner.Gameplay.V2
             _button = UiTheme.Button(skin.button, 22);
             _tab = UiTheme.Button(skin.button, 21);
             _box = UiTheme.Box(skin.box);
+            ShopStyles();
         }
 
         private void OnGUI()
