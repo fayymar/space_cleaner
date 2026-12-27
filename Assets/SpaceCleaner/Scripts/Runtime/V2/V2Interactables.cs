@@ -42,8 +42,8 @@ namespace SpaceCleaner.Gameplay.V2
         /// <summary>Seconds in which the flash dies away after the last delivery.</summary>
         public const float FadeSeconds = 0.5f;
         /// <summary>Ceiling of the light: bright enough to reach nearby junk and the hull, never blinding.</summary>
-        public const float MaxFlashLight = 36f;
-        private const float HoldSeconds = 0.12f, FlashRange = 22f, BurstGap = 0.3f;
+        public const float MaxFlashLight = 60f;
+        private const float HoldSeconds = 0.12f, FlashRange = 28f, BurstGap = 0.3f;
         private float _peak, _hold, _fade, _burstWait, _baseRange;
         private int _burstPieces;
         private Vector3 _basePosition;
@@ -152,9 +152,9 @@ namespace SpaceCleaner.Gameplay.V2
                 _basePosition = glow.transform.localPosition;
             }
 
-            // further out, so that the light spreads over the junk and the hull instead of burning a spot beside the mouth
+            // further out and above the player at the mouth, so that the light spreads over the junk and the hull instead of burning a spot beside the mouth
             glow.range = on ? FlashRange : _baseRange;
-            glow.transform.localPosition = on ? _basePosition + new Vector3(0f, 0f, -1.4f) : _basePosition;
+            glow.transform.localPosition = on ? _basePosition + new Vector3(0f, 3f, -2f) : _basePosition;
             _peak = _fade = _hold = _flash = 0f;
             _burstPieces = 0;
             if (sparks != null)

@@ -112,7 +112,7 @@ namespace SpaceCleaner.Gameplay
             foreach (var l in hall.GetComponentsInChildren<Light>(true))
             {
                 if (l.name.StartsWith("HallLight", System.StringComparison.Ordinal) || l.name.StartsWith("HallFill", System.StringComparison.Ordinal)
-                    || l.name.StartsWith("HallWash", System.StringComparison.Ordinal))
+                    || l.name.StartsWith("HallWash", System.StringComparison.Ordinal) || l.name == "HallAccent_Windows")
                 {
                     _hall.Add(new Lamp { Light = l, Intensity = l.intensity, Color = l.color });
                 }
@@ -120,11 +120,11 @@ namespace SpaceCleaner.Gameplay
 
             BuildCones(hall);
             // light bounced from the floor and the walls: reaches under the console and behind the pipes
-            foreach (float z in new[] { 2.2f, 6.6f })
+            foreach (var at in new[] { new Vector3(0f, 1.1f, 2.2f), new Vector3(0f, 1.1f, 6.2f), new Vector3(0f, 0.45f, 7.6f) })
             {
                 var go = new GameObject("LookBounce");
                 go.transform.SetParent(hall, false);
-                go.transform.localPosition = new Vector3(0f, 1.1f, z);
+                go.transform.localPosition = at;
                 var l = go.AddComponent<Light>();
                 l.type = LightType.Point;
                 l.color = HallWarm;
@@ -231,8 +231,8 @@ namespace SpaceCleaner.Gameplay
                 l.intensity = FillIntensity * LookSettings.HallBoost / 0.25f;
             }
 
-            // the level itself: the picture of the hall is that much brighter (lamps alone are flattened by the tone mapping)
-            _exposure.postExposure.Override(_roomExposure + Mathf.Log(1f + LookSettings.HallBoost, 2f));
+            // the level itself: the picture of the hall is brighter by about the chosen part, a quarter of it from the bounce lights
+            _exposure.postExposure.Override(_roomExposure + 0.75f * Mathf.Log(1f + LookSettings.HallBoost, 2f));
             if (_cones != null)
             {
                 _cones.SetActive(hall);
@@ -265,7 +265,7 @@ namespace SpaceCleaner.Gameplay
             if (_ssao != null)
             {
                 float k = hall ? inside : 0f;
-                _ssaoIntensity.SetValue(_ssao, Mathf.Lerp(_ssaoBase.x, _ssaoBase.x * 1.7f, k));
+                _ssaoIntensity.SetValue(_ssao, Mathf.Lerp(_ssaoBase.x, _ssaoBase.x * 1.35f, k));
                 _ssaoRadius.SetValue(_ssao, Mathf.Lerp(_ssaoBase.y, _ssaoBase.y * 1.35f, k)); // small enough to leave no dirty halos
                 _ssaoDirect.SetValue(_ssao, Mathf.Lerp(_ssaoBase.z, Mathf.Min(1f, _ssaoBase.z + 0.15f), k));
             }
