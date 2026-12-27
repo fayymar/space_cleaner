@@ -34,15 +34,18 @@ OUT = os.path.join(ROOT, "Resources", "V2", "ToolTiers.bytes")
 
 # Blender axes: x side (left is negative), y forward, z up.
 # front: the emitter (y, z, radius); body: the straight stretch of the left side for the lights (y from, to); lights: height
-# above the emitter axis, or on_top: on the upper side at this x; canister, marks, radiator: y; scale: size of the details
+# above the emitter axis, or on_top: on the upper side at this x; canister, marks, radiator: y; canister_heights: at
+# stage 2, at stage 3 upper and lower (free of the gas bottles both nets carry there); scale: size of the details
 TOOLS = (
     ("GravityCollector", dict(front=(0.258, 0.0855, 0.118), body=(-0.17, 0.03), canister=-0.085, marks=-0.165)),
-    ("NetLauncher", dict(front=(0.274, 0.115, 0.05), body=(-0.165, 0.0), canister=-0.068, marks=-0.15, canister_up=0.014,
+    ("NetLauncher", dict(front=(0.274, 0.115, 0.05), body=(-0.165, 0.0), canister=-0.068, marks=-0.15,
+                         canister_size=0.68, canister_heights=(0.116, 0.131, 0.108),
                          marks_up=0.0, on_top=-0.028, four=True)),
     ("Graviton", dict(front=(0.330, 0.112, 0.108), body=(-0.10, 0.13), canister=-0.055, marks=-0.195, rear=-0.215,
                       lights=0.075, radiator=-0.262, marks_up=0.0)),
     ("PhaseNet", dict(front=(0.275, 0.080, 0.045), body=(-0.09, 0.17), canister=-0.10, marks=-0.15, lights=0.02,
-                      radiator=0.13)),
+                      radiator=0.13,
+                      canister_size=0.72, canister_heights=(0.075, 0.087, 0.062))),
     ("QuantumRelay", dict(front=(0.4065, 0.105, 0.036), body=(0.02, 0.36), canister=0.10, marks=0.05, scale=0.62)),
 )
 LIGHT_GROUPS = 3
@@ -128,21 +131,23 @@ def build(tree, p, stage):
                 box((0.004 * s, (0.05 + 0.026 * i) * s, 0.004 * s), (math.cos(a) * r, y - 0.025 * s, axis + math.sin(a) * r), "dark_metal")
 
     # capacity: one, then two canisters lying along the left side
-    r, half = 0.0165 * s, 0.031 * s
+    c = s * p.get("canister_size", 1.0)
+    heights = p.get("canister_heights", (axis - 0.014 * s, axis + 0.004 * s, axis - 0.034 * s))
+    r, half = 0.0165 * c, 0.031 * c
     cap = [(r * math.sin(a), half + r * math.cos(a)) for a in (i * math.pi / 12 for i in range(7))]
     shell = [(q, -z) for q, z in cap] + cap[::-1]
     for i in range(stage - 1):
-        z = axis + ((-0.034 if i else 0.004) if stage == 3 else -0.014) * s + p.get("canister_up", 0.0)
+        z = heights[i + 1] if stage == 3 else heights[0]
         y = p["canister"]
-        hits = [h for h in (left(y + d * s, z) for d in (-0.03, 0.0, 0.03)) if h]
+        hits = [h for h in (left(y + d * c, z) for d in (-0.03, 0.0, 0.03)) if h]
         if not hits:
             raise SystemExit("a canister hangs in the air")
-        x = min(h.x for h in hits) - 0.014 * s
+        x = min(h.x for h in hits) - 0.014 * c
         solid.append(geo.lathe(shell, (x, y, z), (90, 0, 0), "paint_white", 20))
         for e in (-1, 1):
-            solid.append(geo.cyl(0.0182 * s, 0.009 * s, (x, y + e * 0.024 * s, z), (90, 0, 0), "paint_orange", 20))
-        box((0.004 * s, 0.026 * s, 0.006 * s), (x - r, y, z), "emissive_cyan")
-        box((0.02 * s, 0.05 * s, 0.012 * s), (x + 0.012 * s, y, z), "dark_metal")
+            solid.append(geo.cyl(0.0182 * c, 0.009 * c, (x, y + e * 0.024 * c, z), (90, 0, 0), "paint_orange", 20))
+        box((0.004 * c, 0.026 * c, 0.006 * c), (x - r, y, z), "emissive_cyan")
+        box((0.02 * c, 0.05 * c, 0.012 * c), (x + 0.012 * c, y, z), "dark_metal")
 
     # power: a radiator on the highest point under it; fully upgraded, taller, longer and hot
     fins, step, width = (7 if stage == 3 else 4), 0.0105 * s, 0.04 * s

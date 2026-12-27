@@ -22,8 +22,17 @@ namespace SpaceCleaner.Gameplay
 
         private const int Solid = 0, Glass = 1, Lights = 2, LightGroups = 3, MeshCount = Lights + LightGroups;
 
-        /// <summary>Glow of the tool's own lamps by stage (index 0 = a tool without a kit).</summary>
-        private static readonly float[] GlowByStage = { 1f, 0.6f, 1f, 1.5f };
+        /// <summary>
+        /// Glow of the tool's own lamps by stage (index 0 = a tool without a kit). The finished tool has the full glow of the
+        /// model, no more: brighter, its screen and the HUD beside it wash out.
+        /// </summary>
+        private static readonly float[] GlowByStage = { 1f, 0.45f, 0.7f, 1f };
+
+        /// <summary>How much brighter the added lamps are than the tool's own: small marks and lights, no screens.</summary>
+        private const float DetailGlow = 1.5f;
+
+        /// <summary>A working tool with a kit brightens up to this emission.</summary>
+        public const float MaxToolGlow = 4.5f;
 
         /// <summary>
         /// Waves of the running lights per second by stage. A working tool runs up to <see cref="WorkingSpeed"/> times faster:
@@ -94,6 +103,7 @@ namespace SpaceCleaner.Gameplay
                 return;
             }
 
+            glow *= DetailGlow;
             SetGlow(Solid, glow);
             _wave = Mathf.Repeat(_wave + dt * WavesByStage[Stage] * Mathf.Lerp(1f, WorkingSpeed, work), 1f);
             for (int i = 0; i < LightGroups; i++)

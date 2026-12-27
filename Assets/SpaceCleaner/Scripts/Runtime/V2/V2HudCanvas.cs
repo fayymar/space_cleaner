@@ -337,7 +337,7 @@ namespace SpaceCleaner.Gameplay.V2
             Stretch(_promptKey.rectTransform);
             _promptAction = Label("Text", _promptRow, 16, HudPalette.EmissiveCyan, TextAnchor.MiddleLeft);
             Place(_promptAction.rectTransform, new Vector2(0f, 0.5f), Vector2.zero, new Vector2(700f, 24f), new Vector2(0f, 0.5f));
-            _pickupNumber = Label("PickupNumber", c, 18, HudPalette.OffWhite, TextAnchor.MiddleLeft, bold: true);
+            _pickupNumber = Label("PickupNumber", c, 26, HudPalette.OffWhite, TextAnchor.MiddleLeft, bold: true);
             Place(_pickupNumber.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(46f, 30f), new Vector2(120f, 24f), new Vector2(0f, 0.5f));
             _pickupNumber.enabled = false;
             _promptReason = Label("Reason", c, 15, HudPalette.WithAlpha(HudPalette.OffWhite, 0.72f), TextAnchor.MiddleCenter);
@@ -704,7 +704,7 @@ namespace SpaceCleaner.Gameplay.V2
                     _pickupNumber.text = "+" + V2Text.N(_pickupShown);
                 }
 
-                _pickupNumber.color = HudPalette.WithAlpha(HudPalette.OffWhite, 0.9f * (1f - age * age));
+                _pickupNumber.color = HudPalette.WithAlpha(HudPalette.OffWhite, 1f - age * age * age * age);
                 _pickupNumber.rectTransform.anchoredPosition = new Vector2(46f, 30f + (anim ? 14f * age : 0f));
             }
         }

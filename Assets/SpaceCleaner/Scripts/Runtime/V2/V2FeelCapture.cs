@@ -105,11 +105,12 @@ namespace SpaceCleaner.Gameplay.V2
         private IEnumerator Shop(params string[] items)
         {
             var hud = FindAnyObjectByType<V2Hud>();
-            for (int i = 0; i < 600 && !hud.WarmedUp; i++)
+            for (int i = 0; i < 6000 && !(hud.WarmedUp && hud.Rehearsed); i++)
             {
                 yield return null;
             }
 
+            yield return Frames(3); // the frame that wrote the sound files is not the shop's
             _root.SetShopOpen(true);
             foreach (string id in items)
             {

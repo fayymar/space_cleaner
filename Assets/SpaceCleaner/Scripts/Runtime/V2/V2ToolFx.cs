@@ -287,7 +287,7 @@ namespace SpaceCleaner.Gameplay.V2
         /// <summary>Phase net: a dome over the zone, clear in the middle and bright at the rim.</summary>
         private void DrawDome()
         {
-            const int around = 20, up = 10;
+            const int around = 36, up = 18; // fewer, and its edge shows corners
             float zone = _root.LastNetSpread;
             float t = _netAge - V2Root.PhaseChargeSeconds;
             if (t < 0f)

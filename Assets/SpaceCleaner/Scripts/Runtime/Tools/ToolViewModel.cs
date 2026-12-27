@@ -880,6 +880,11 @@ namespace SpaceCleaner.Gameplay
 
             // glow: tool emitters brighten while working; the gloves' indicators pulse gently
             float glow = 3.2f * _kit.Glow * (1f + 1.4f * _work + 0.15f * Mathf.Sin(t * 3f));
+            if (_kit.Stage > 0)
+            {
+                glow = Mathf.Min(glow, ToolTierKit.MaxToolGlow);
+            }
+
             if (_renderer.enabled)
             {
                 _block.Clear();

@@ -24,7 +24,7 @@ namespace SpaceCleaner.Gameplay.V2
 
             private readonly float _lift;
 
-            /// <param name="lift">Moves the callout point up from the middle: a tool's grip makes its box taller than the emitter.</param>
+            /// <param name="lift">Moves the callout point up from the middle: a tool's grip makes its box taller than the emitter; the middle of a solid box is hidden by its near end.</param>
             public Part(float x0, float x1, float y0, float y1, float z0, float z1, bool mirror = false, float lift = 0f)
             {
                 Min = new Vector3(x0, y0, z0);
@@ -185,7 +185,7 @@ namespace SpaceCleaner.Gameplay.V2
                 case "oxygen": part = new Part(-1.1f, 1.1f, -0.45f, 0.45f, -1.1f, 1.1f); return true;
                 case "jetpack": part = new Part(-1.1f, 1.1f, -1.1f, -0.4f, -1.1f, 1.1f); return true;
                 case "furnace_yield": part = new Part(-1.1f, 1.1f, -1.1f, 1.1f, -1.1f, -0.7f); return true;
-                case "container_capacity": part = new Part(-1.1f, 1.1f, -1.1f, 1.1f, -0.5f, 0.5f); return true;
+                case "container_capacity": part = new Part(-1.1f, 1.1f, -1.1f, 1.1f, -0.5f, 0.5f, lift: 0.9f); return true;
                 case "collector_radius": part = new Part(-0.45f, 0.45f, -0.5f, 0.6f, 0.4f, 1.1f); return true;
                 case "collector_capacity": part = new Part(-0.45f, 0.45f, -0.7f, 0.7f, -1.1f, 0.1f); return true;
                 case "collector_speed": part = new Part(-0.6f, 0.6f, -1.1f, -0.45f, -1.1f, 1.1f); return true;
