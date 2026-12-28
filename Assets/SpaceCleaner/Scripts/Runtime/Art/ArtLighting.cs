@@ -114,7 +114,8 @@ namespace SpaceCleaner.Gameplay
         {
             SetLayers(_rim, ExteriorLayer);
             SetLayers(_bounce, ExteriorLayer);
-            SetLayers(_sun, ExteriorLayer | InteriorLayer);
+            // the V2.4 hall has no windows: whatever sunlight reached its walls and floor had leaked through the shell
+            SetLayers(_sun, V24HallArt.IsBuilt(_ship) ? ExteriorLayer : ExteriorLayer | InteriorLayer);
             foreach (var vessel in new[] { _capsule, _ship })
             {
                 if (vessel == null)

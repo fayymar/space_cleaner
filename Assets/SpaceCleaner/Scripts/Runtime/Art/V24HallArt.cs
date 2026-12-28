@@ -133,9 +133,10 @@ namespace SpaceCleaner.Gameplay
                 {
                     child.gameObject.SetActive(false);
                 }
-                else if (child.name == "Ceiling")
+                else if (child.name == "Ceiling" || child.name.StartsWith("Back"))
                 {
-                    // unseen, but it must keep casting: the drawn ceiling has no shadow, so the sun came in from above
+                    // unseen (the earlier interior model switched them off), but they shade the player's hands from the sun; the room
+                    // itself is on a layer that the sun does not light at all (ArtLighting)
                     var r = child.GetComponent<Renderer>();
                     r.enabled = true;
                     r.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
@@ -197,8 +198,10 @@ namespace SpaceCleaner.Gameplay
                 float z0 = bays[bay], z1 = bays[bay + 1];
                 if (WallModules && bay == 1)
                 {
-                    // the recess behind a module: two cheeks and a lid
+                    // the recess behind a module: a back, two cheeks and a lid (without the back, space showed through a slit beside the module)
                     float lo = hw - 0.3f, deep = ModuleSink + 0.3f + 0.05f;
+                    wall.Quad(new Vector3(-lo - deep, 0f, z0), z, z1 - z0, y, Ceiling);
+                    wall.Quad(new Vector3(lo + deep, 0f, z1), -z, z1 - z0, y, Ceiling);
                     wall.Quad(new Vector3(-lo - deep, 0f, z0 + 0.02f), x, deep, y, Ceiling);
                     wall.Quad(new Vector3(lo, 0f, z0 + 0.02f), x, deep, y, Ceiling);
                     wall.Quad(new Vector3(-lo, 0f, z0 + 0.02f), -x, deep, y, Ceiling);

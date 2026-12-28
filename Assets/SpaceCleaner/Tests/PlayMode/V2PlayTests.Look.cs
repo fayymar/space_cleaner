@@ -161,14 +161,21 @@ namespace SpaceCleaner.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Look_HallCeilingKeepsTheSunOut()
+        public IEnumerator Look_TheSunStaysOutOfTheHall()
         {
             yield return Build();
-            var ceiling = GameObject.Find(PrototypeWorldBuilder.RootName + "/MotherShip/Hall/Ceiling");
-            Assert.IsNotNull(ceiling);
-            var r = ceiling.GetComponent<Renderer>();
-            Assert.IsTrue(r.enabled);
-            Assert.AreEqual(ShadowCastingMode.ShadowsOnly, r.shadowCastingMode);
+            foreach (string part in new[] { "Ceiling", "BackPillarLeft", "BackPillarRight", "BackAboveCorridor" })
+            {
+                var box = GameObject.Find(PrototypeWorldBuilder.RootName + "/MotherShip/Hall/" + part);
+                Assert.IsNotNull(box, part);
+                var r = box.GetComponent<Renderer>();
+                Assert.IsTrue(r.enabled, part);
+                Assert.AreEqual(ShadowCastingMode.ShadowsOnly, r.shadowCastingMode, part);
+            }
+
+            yield return null;
+            var sun = RenderSettings.sun.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalLightData>();
+            Assert.AreEqual(ArtLighting.ExteriorLayer, (uint)sun.renderingLayers);
         }
 
         [UnityTest]
