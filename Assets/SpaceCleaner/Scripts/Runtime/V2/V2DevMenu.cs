@@ -157,7 +157,7 @@ namespace SpaceCleaner.Gameplay.V2
                 {
                     switch (i)
                     {
-                        case 0: LookSettings.SkyMode = (LookSettings.SkyMode + 1) % 3; break;
+                        case 0: LookSettings.SkyMode = 1 - LookSettings.SkyMode; break;
                         case 1: LookSettings.Effects = LookSettings.Effects == LookEffects.None ? LookEffects.All : LookEffects.None; break;
                         case 2: LookSettings.HallBoost = LookSettings.NextHallLevel(LookSettings.HallBoost); break;
                         default: LookSettings.NightEarth = !LookSettings.NightEarth; break;
@@ -213,8 +213,7 @@ namespace SpaceCleaner.Gameplay.V2
             switch (i)
             {
                 case 0:
-                    return LookSettings.SkyMode == 0 ? T("Небо: как в игре", "Sky: as in the game")
-                        : LookSettings.SkyMode == 1 ? T("Небо: без звёзд", "Sky: no stars") : T("Небо: без звёзд и пыли", "Sky: no stars or dust");
+                    return LookSettings.SkyMode == 0 ? T("Небо: как в игре", "Sky: as in the game") : T("Небо: без звёзд", "Sky: no stars");
                 case 1: return LookSettings.Effects == LookEffects.None ? T("Эффекты: выключены", "Effects: off") : T("Эффекты: включены", "Effects: on");
                 case 2: return T("Зал: +", "Hall: +") + Mathf.RoundToInt(LookSettings.HallBoost * 100f) + " %";
                 default: return LookSettings.NightEarth ? T("Земля: ночная", "Earth: night") : T("Земля: дневная", "Earth: day");
