@@ -234,15 +234,9 @@ namespace SpaceCleaner.Gameplay.V2
             for (int i = 0; i < count; i++)
             {
                 bool wasEnabled = GUI.enabled;
-                var old = GUI.color;
                 GUI.enabled = enabled(i);
-                if (on(i))
-                {
-                    GUI.color = UiTheme.Orange;
-                }
-
-                bool hit = GUI.Button(new Rect(_x + i * (bw + Gap), _y, bw, RowH), label(i), _button);
-                GUI.color = old;
+                bool chosen = on(i); // the orange pressed look of the theme, as the tabs of the settings
+                bool hit = GUI.Toggle(new Rect(_x + i * (bw + Gap), _y, bw, RowH), chosen, label(i), _button) != chosen;
                 GUI.enabled = wasEnabled;
                 if (hit)
                 {
