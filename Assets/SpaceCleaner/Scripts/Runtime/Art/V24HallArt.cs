@@ -95,6 +95,7 @@ namespace SpaceCleaner.Gameplay
             HideEarlierInterior(ship, hall);
             var root = PrototypeWorldBuilder.Child(RootName, ship).transform;
             BuildSurfaces(root);
+            BuildWindow(root, assets);
             BuildSides(root, assets);
             BuildStation(root, hall, assets);
             BuildOxygenStation(root, assets);
@@ -159,6 +160,35 @@ namespace SpaceCleaner.Gameplay
                 {
                     r.enabled = true;
                 }
+            }
+        }
+
+        /// <summary>
+        /// Frame, two mullions and a pane for the window above the airlock. Without them the opening read as a hole in the wall
+        /// (owner, 28.12.2026). Decoration only: the invisible wall in the opening has always been there.
+        /// </summary>
+        private static void BuildWindow(Transform root, PrototypeAssets assets)
+        {
+            const float w = ShipLayout.WindowHalfWidth, y0 = ShipLayout.WindowBottom, y1 = ShipLayout.WindowTop, bar = 0.14f, deep = 0.16f;
+            float mid = (y0 + y1) * 0.5f, face = deep * 0.5f;
+            var g = PrototypeWorldBuilder.Child("Window", root).transform;
+            foreach (float y in new[] { y0, y1 })
+            {
+                PrototypeWorldBuilder.Decor("FrameLong", g, assets.HullDark, new Vector3(0f, y, face), new Vector3(w * 2f + bar, bar, deep));
+            }
+
+            for (int side = -1; side <= 1; side += 2)
+            {
+                PrototypeWorldBuilder.Decor("FrameSide", g, assets.HullDark, new Vector3(side * w, mid, face), new Vector3(bar, y1 - y0 - bar, deep));
+                PrototypeWorldBuilder.Decor("Mullion", g, assets.HullDark, new Vector3(side * w / 3f, mid, face), new Vector3(bar * 0.5f, y1 - y0 - bar, deep * 0.8f));
+            }
+
+            var glass = ArtLibrary.Active != null ? ArtLibrary.Active.Glass : null;
+            if (glass != null)
+            {
+                var clear = new Material(glass) { name = "V24_WindowGlass", hideFlags = HideFlags.DontSave };
+                clear.SetColor("_BaseColor", new Color(0.55f, 0.75f, 0.85f, 0.06f)); // the field stays clearly visible
+                PrototypeWorldBuilder.Decor("Glass", g, clear, new Vector3(0f, mid, 0.04f), new Vector3(w * 2f, y1 - y0, 0.02f));
             }
         }
 

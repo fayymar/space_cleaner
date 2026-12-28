@@ -11,7 +11,7 @@ namespace SpaceCleaner.Gameplay
     /// hall lamps with their cones, corner shading. Everything it touches is remembered and put back when an effect is switched
     /// off or the world is destroyed.
     /// Keys: F7 all effects on or off; Shift+F7 one effect at a time (1 to 8, then all); F8 the next hall brightness; Shift+F8 the planet mostly in daylight or mostly at night (effect 6);
-    /// F10 the sky with or without stars (debug view).
+    /// F10 the sky without stars (the default) or with them.
     /// </summary>
     public sealed class LookController : MonoBehaviour
     {
@@ -249,7 +249,7 @@ namespace SpaceCleaner.Gameplay
 
             // the level itself: the picture of the hall is brighter by about the chosen part, a quarter of it from the bounce lights
             _exposure.postExposure.Override(_roomExposure + 0.75f * Mathf.Log(1f + LookSettings.HallBoost, 2f));
-            _white.temperature.Override(_roomTemperature + 12f * Mathf.Min(1f, LookSettings.HallBoost / 0.25f));
+            _white.temperature.Override(_roomTemperature + 22f * Mathf.Min(1f, LookSettings.HallBoost / 0.25f));
 
             LookMaterials.Refresh();
             var lighting = _env != null ? _env.Lighting : null;
