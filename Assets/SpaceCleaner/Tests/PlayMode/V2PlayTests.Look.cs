@@ -161,6 +161,17 @@ namespace SpaceCleaner.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Look_HallCeilingKeepsTheSunOut()
+        {
+            yield return Build();
+            var ceiling = GameObject.Find(PrototypeWorldBuilder.RootName + "/MotherShip/Hall/Ceiling");
+            Assert.IsNotNull(ceiling);
+            var r = ceiling.GetComponent<Renderer>();
+            Assert.IsTrue(r.enabled);
+            Assert.AreEqual(ShadowCastingMode.ShadowsOnly, r.shadowCastingMode);
+        }
+
+        [UnityTest]
         public IEnumerator Look_OnlyLargePiecesCastShadows()
         {
             var before = LookSettings.Effects;
