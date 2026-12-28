@@ -86,6 +86,9 @@ namespace SpaceCleaner.Gameplay
             var interior = ArtLibrary.Active != null ? ArtLibrary.Active.InteriorProfile : null;
             _roomExposure = interior != null && interior.TryGet(out ColorAdjustments grading) ? grading.postExposure.value : 0f;
             _white = _roomProfile.Add<WhiteBalance>();
+            // the grading made for space tints every dark tone blue and presses it to black: in the lit room that painted the walls blue
+            _roomProfile.Add<ShadowsMidtonesHighlights>().shadows.Override(new Vector4(1.05f, 1f, 0.93f, 0f));
+            _roomProfile.Add<LiftGammaGain>().lift.Override(new Vector4(1.01f, 1f, 0.985f, 0.005f));
             _roomTemperature = interior != null && interior.TryGet(out WhiteBalance balance) ? balance.temperature.value : 0f;
             _room = new GameObject("PostProcess_LookRoom").AddComponent<Volume>();
             _room.transform.SetParent(transform, false);
