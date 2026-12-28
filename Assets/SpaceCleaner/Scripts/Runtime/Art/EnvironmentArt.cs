@@ -93,6 +93,9 @@ namespace SpaceCleaner.Gameplay
 
         public OrbitalDust Dust { get; private set; }
 
+        /// <summary>The camera that draws the sky.</summary>
+        public Camera Camera => _camera;
+
         public ArtLighting Lighting { get; private set; }
 
         private void ApplySkyAndLight()

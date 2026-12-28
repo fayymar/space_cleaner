@@ -10,7 +10,8 @@ namespace SpaceCleaner.Gameplay
     /// Runs the switchable graphics pass in the V2 world: shader globals, the bloom threshold, the sun and the ambient light, the
     /// hall lamps with their cones, corner shading. Everything it touches is remembered and put back when an effect is switched
     /// off or the world is destroyed.
-    /// Keys: F7 all effects on or off; Shift+F7 one effect at a time (1 to 8, then all); F8 the next hall brightness; Shift+F8 the planet mostly in daylight or mostly at night (effect 6).
+    /// Keys: F7 all effects on or off; Shift+F7 one effect at a time (1 to 8, then all); F8 the next hall brightness; Shift+F8 the planet mostly in daylight or mostly at night (effect 6);
+    /// F10 the sky: stars, no stars, no stars and no dust (debug view).
     /// </summary>
     public sealed class LookController : MonoBehaviour
     {
@@ -205,6 +206,8 @@ namespace SpaceCleaner.Gameplay
                 return;
             }
 
+            ShowSky(LookSettings.Live ? LookSettings.SkyMode : 0);
+
             bool bloom = LookSettings.IsOn(LookEffects.Bloom), depth = LookSettings.IsOn(LookEffects.Depth);
             bool hall = LookSettings.IsOn(LookEffects.Hall), vacuum = LookSettings.IsOn(LookEffects.Vacuum);
             Shader.SetGlobalVector(SunCapId, bloom ? new Vector4(1f, 0.7f, 1.15f, 0f) : Vector4.zero);
@@ -255,6 +258,42 @@ namespace SpaceCleaner.Gameplay
             }
 
             Blend();
+        }
+
+        private bool _skyHidden;
+        private CameraClearFlags _skyFlags;
+        private Color _skyBackground;
+
+        /// <summary>Only the camera's background changes: reflections and ambient light keep the real sky, so nothing else looks different.</summary>
+        private void ShowSky(int mode)
+        {
+            if (_env == null)
+            {
+                return;
+            }
+
+            var cam = _env.Camera;
+            if (cam != null && _skyHidden != mode > 0)
+            {
+                _skyHidden = mode > 0;
+                if (_skyHidden)
+                {
+                    _skyFlags = cam.clearFlags;
+                    _skyBackground = cam.backgroundColor;
+                    cam.clearFlags = CameraClearFlags.SolidColor;
+                    cam.backgroundColor = Color.black;
+                }
+                else
+                {
+                    cam.clearFlags = _skyFlags;
+                    cam.backgroundColor = _skyBackground;
+                }
+            }
+
+            if (_env.Dust != null)
+            {
+                _env.Dust.enabled = mode < 2;
+            }
         }
 
         private readonly List<MeshFilter> _planet = new List<MeshFilter>();
@@ -357,6 +396,12 @@ namespace SpaceCleaner.Gameplay
                 Notify?.Invoke(Describe(_single));
             }
 
+            if (kb.f10Key.wasPressedThisFrame)
+            {
+                LookSettings.SkyMode = (LookSettings.SkyMode + 1) % 3;
+                Notify?.Invoke((GameSettings.Language == GameLanguage.English ? SkyEn : SkyRu)[LookSettings.SkyMode]);
+            }
+
             if (kb.f8Key.wasPressedThisFrame && kb.shiftKey.isPressed)
             {
                 LookSettings.NightEarth = !LookSettings.NightEarth;
@@ -371,6 +416,8 @@ namespace SpaceCleaner.Gameplay
             }
         }
 
+        private static readonly string[] SkyRu = { "Небо: звёзды", "Небо: без звёзд", "Небо: без звёзд и пыли" };
+        private static readonly string[] SkyEn = { "Sky: stars", "Sky: no stars", "Sky: no stars, no dust" };
         private static readonly string[] NamesRu = { "свечение", "глубина поля", "зал", "свет вакуума", "износ", "Земля", "лак и иней", "переработчик" };
         private static readonly string[] NamesEn = { "glow", "field depth", "hall", "vacuum light", "wear", "Earth", "lacquer and frost", "recycler" };
 

@@ -136,6 +136,34 @@ namespace SpaceCleaner.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Look_SkyModeHidesStarsAndComesBack()
+        {
+            LookSettings.SkyMode = 0;
+            yield return Build();
+            try
+            {
+                var env = Object.FindFirstObjectByType<EnvironmentArt>();
+                Assert.IsNotNull(env);
+                var flags = env.Camera.clearFlags;
+                var background = env.Camera.backgroundColor;
+                LookSettings.SkyMode = 1;
+                Assert.AreEqual(CameraClearFlags.SolidColor, env.Camera.clearFlags);
+                Assert.AreEqual(Color.black, env.Camera.backgroundColor);
+                Assert.IsTrue(env.Dust.enabled);
+                LookSettings.SkyMode = 2;
+                Assert.IsFalse(env.Dust.enabled);
+                LookSettings.SkyMode = 0;
+                Assert.AreEqual(flags, env.Camera.clearFlags);
+                Assert.AreEqual(background, env.Camera.backgroundColor);
+                Assert.IsTrue(env.Dust.enabled);
+            }
+            finally
+            {
+                LookSettings.SkyMode = 0;
+            }
+        }
+
+        [UnityTest]
         public IEnumerator Look_OnlyLargePiecesCastShadows()
         {
             var before = LookSettings.Effects;
