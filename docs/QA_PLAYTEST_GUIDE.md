@@ -7,6 +7,7 @@
 | Обычная | `Builds/Windows64/SpaceCleaner.exe` | То, что получат игроки. **QA-кода в ней нет** — он компилируется только с символом `SC_QA` |
 | QA | `Builds/Windows64_QA/SpaceCleaner.exe` | Ручная проверка владельцем: панель F9, отдельные сохранения |
 
+- Готовых папок из таблицы на диске сейчас нет: старые сборки удалены 28.12.2026 по решению владельца. Свежая — `Builds/Windows64_dev5`, версия для тестеров — `Builds/Windows64_0.5.2-alpha`. Скрипты сборки создают папки из таблицы заново.
 - **Собрать QA-сборку:** `Unity -batchmode -quit -projectPath . -executeMethod SpaceCleaner.EditorTools.BuildScript.BuildWindows64QA`.
 - **Сохранения QA** лежат в `%USERPROFILE%\AppData\LocalLow\<компания>\<игра>\qa\` и никогда не трогают обычное сохранение.
 - **Внизу слева** всегда видна строка «QA BUILD … · F9 — QA panel» — так QA-сборку не перепутать с обычной.
