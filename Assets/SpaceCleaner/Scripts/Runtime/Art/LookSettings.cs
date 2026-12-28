@@ -23,7 +23,7 @@ namespace SpaceCleaner.Gameplay
     /// Switches of the graphics pass. Presentation only: no rule, number or save depends on them. With an effect off the game
     /// draws exactly what it drew before (original materials, lights and volumes). They act only while a <see cref="LookController"/>
     /// lives (the V2 world); the V1 scenes never change.
-    /// Command line: <c>-sc-look off|all|1,4,6</c> and <c>-sc-look-hall 0|25|50</c>, <c>-sc-look-earth day|night</c>, <c>-sc-look-sky 0|1|2</c>. Keys: see <see cref="LookController"/>.
+    /// Command line: <c>-sc-look off|all|1,4,6</c> and <c>-sc-look-hall 0|25|50</c>, <c>-sc-look-earth day|night</c>, <c>-sc-look-sky 0|1</c>. Keys: see <see cref="LookController"/>.
     /// </summary>
     public static class LookSettings
     {
@@ -63,11 +63,11 @@ namespace SpaceCleaner.Gameplay
             set => Set(ref _nightEarth, value);
         }
 
-        /// <summary>Debug view of the sky: 0 as in the game, 1 black without stars, 2 also without the dust specks around the player. Never saved.</summary>
+        /// <summary>Debug view of the sky: 0 as in the game, 1 black without stars. Never saved.</summary>
         public static int SkyMode
         {
             get => _skyMode;
-            set => Set(ref _skyMode, Math.Max(0, Math.Min(2, value)));
+            set => Set(ref _skyMode, Math.Max(0, Math.Min(1, value)));
         }
 
         /// <summary>QA frames only: shows the glow map of the shared atlas, which the game has never drawn. Off unless a QA driver sets it.</summary>

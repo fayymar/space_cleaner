@@ -149,13 +149,9 @@ namespace SpaceCleaner.Tests.PlayMode
                 LookSettings.SkyMode = 1;
                 Assert.AreEqual(CameraClearFlags.SolidColor, env.Camera.clearFlags);
                 Assert.AreEqual(Color.black, env.Camera.backgroundColor);
-                Assert.IsTrue(env.Dust.enabled);
-                LookSettings.SkyMode = 2;
-                Assert.IsFalse(env.Dust.enabled);
                 LookSettings.SkyMode = 0;
                 Assert.AreEqual(flags, env.Camera.clearFlags);
                 Assert.AreEqual(background, env.Camera.backgroundColor);
-                Assert.IsTrue(env.Dust.enabled);
             }
             finally
             {
