@@ -87,9 +87,9 @@ namespace SpaceCleaner.Gameplay
             _roomExposure = interior != null && interior.TryGet(out ColorAdjustments grading) ? grading.postExposure.value : 0f;
             _white = _roomProfile.Add<WhiteBalance>();
             // the grading made for space tints every dark tone blue and presses it to black: in the lit room that painted the walls blue.
-            // The last number adds light to black itself: near -0.02 (its value outside) the shadows stay deep, at 0 they turn to brown haze
-            _roomProfile.Add<ShadowsMidtonesHighlights>().shadows.Override(new Vector4(1.01f, 1f, 0.98f, 0f));
-            _roomProfile.Add<LiftGammaGain>().lift.Override(new Vector4(1f, 1f, 0.995f, -0.014f));
+            // These numbers are the warm yellow hall the owner chose on a screenshot of build e752d84 (28.12.2026): keep them.
+            _roomProfile.Add<ShadowsMidtonesHighlights>().shadows.Override(new Vector4(1.05f, 1f, 0.93f, 0f));
+            _roomProfile.Add<LiftGammaGain>().lift.Override(new Vector4(1.01f, 1f, 0.985f, 0.005f));
             _roomTemperature = interior != null && interior.TryGet(out WhiteBalance balance) ? balance.temperature.value : 0f;
             _room = new GameObject("PostProcess_LookRoom").AddComponent<Volume>();
             _room.transform.SetParent(transform, false);
