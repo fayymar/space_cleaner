@@ -133,6 +133,13 @@ namespace SpaceCleaner.Gameplay
                 {
                     child.gameObject.SetActive(false);
                 }
+                else if (child.name == "Ceiling")
+                {
+                    // unseen, but it must keep casting: the drawn ceiling has no shadow, so the sun came in from above
+                    var r = child.GetComponent<Renderer>();
+                    r.enabled = true;
+                    r.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+                }
                 else if (child.name.StartsWith("Ceiling") || child.name.StartsWith("Shop"))
                 {
                     var r = child.GetComponent<Renderer>();
