@@ -126,6 +126,12 @@ namespace SpaceCleaner.Gameplay.V2
                 return 0;
             }
 
+            return UnloadEverything();
+        }
+
+        /// <summary>The delivery itself, wherever the player is (the developer menu calls it directly).</summary>
+        private int UnloadEverything()
+        {
             _unloadBatch.Clear();
             var l = Game.Ledger;
             foreach (int p in _gravity)

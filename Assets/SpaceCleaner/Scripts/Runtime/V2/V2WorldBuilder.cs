@@ -98,6 +98,11 @@ namespace SpaceCleaner.Gameplay.V2
             var hud = systems.AddComponent<V2Hud>();
             hud.Setup(v2);
             V2HudCanvas.Create(v2, systems.transform);
+            if (V2DevAccess.Allowed)
+            {
+                systems.AddComponent<V2DevMenu>().Setup(v2);
+            }
+
             // the V1 first-person suit gloves and tool models of V1 (same rig, materials, poses and camera placement)
             var hands = ToolViewModel.Create(head.transform, new V2ViewModelHost(v2));
 
