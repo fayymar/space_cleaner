@@ -10,7 +10,7 @@ namespace SpaceCleaner.Gameplay
     /// Runs the switchable graphics pass in the V2 world: shader globals, the bloom threshold, the sun and the ambient light, the
     /// hall lamps with their cones, corner shading. Everything it touches is remembered and put back when an effect is switched
     /// off or the world is destroyed.
-    /// Keys: F7 all effects on or off; Shift+F7 one effect at a time (1 to 8, then all); F8 the next hall brightness.
+    /// Keys: F7 all effects on or off; Shift+F7 one effect at a time (1 to 8, then all); F8 the next hall brightness; Shift+F8 the planet mostly in daylight or mostly at night (effect 6).
     /// </summary>
     public sealed class LookController : MonoBehaviour
     {
@@ -122,7 +122,7 @@ namespace SpaceCleaner.Gameplay
 
             BuildCones(hall);
             // light bounced from the floor and the walls: reaches under the console and behind the pipes
-            foreach (var at in new[] { new Vector3(0f, 1.1f, 2.2f), new Vector3(0f, 1.1f, 6.2f), new Vector3(0f, 0.4f, 6.5f) })
+            foreach (var at in new[] { new Vector3(0f, 1.1f, 2.2f), new Vector3(0f, 1.1f, 6.2f), new Vector3(0f, 0.9f, 5.8f) })
             {
                 var go = new GameObject("LookBounce");
                 go.transform.SetParent(hall, false);
@@ -211,7 +211,8 @@ namespace SpaceCleaner.Gameplay
             Shader.SetGlobalVector(RareId, bloom ? new Vector4(2.5f, 0f, 0f, 0f) : Vector4.zero);
             Shader.SetGlobalVector(DepthId, depth ? new Vector4(40f, 110f, 260f, 1f) : Vector4.zero);
             Shader.SetGlobalVector(VacuumId, vacuum ? new Vector4(0.45f, 0f, 0f, 0f) : Vector4.zero);
-            Shader.SetGlobalVector(EarthId, LookSettings.IsOn(LookEffects.Earth) ? new Vector4(1f, 0f, 0f, 0f) : Vector4.zero);
+            Shader.SetGlobalVector(EarthId, LookSettings.IsOn(LookEffects.Earth) ? new Vector4(1f, LookSettings.NightEarth ? 0f : 1f, 0f, 0f) : Vector4.zero);
+            TurnEarthOut(LookSettings.IsOn(LookEffects.Earth));
             _bloom.enabled = bloom;
             if (_sun != null)
             {
@@ -234,9 +235,14 @@ namespace SpaceCleaner.Gameplay
                 l.intensity = FillIntensity * LookSettings.HallBoost / 0.25f;
             }
 
+            if (_fill.Count > 2)
+            {
+                _fill[2].intensity *= 0.6f; // close to the floor before the console: a full lamp there hid the item marker
+            }
+
             // the level itself: the picture of the hall is brighter by about the chosen part, a quarter of it from the bounce lights
             _exposure.postExposure.Override(_roomExposure + 0.75f * Mathf.Log(1f + LookSettings.HallBoost, 2f));
-            _white.temperature.Override(_roomTemperature + 14f * Mathf.Min(1f, LookSettings.HallBoost / 0.25f));
+            _white.temperature.Override(_roomTemperature + 22f * Mathf.Min(1f, LookSettings.HallBoost / 0.25f));
 
             LookMaterials.Refresh();
             var lighting = _env != null ? _env.Lighting : null;
@@ -249,6 +255,36 @@ namespace SpaceCleaner.Gameplay
             }
 
             Blend();
+        }
+
+        private readonly List<MeshFilter> _planet = new List<MeshFilter>();
+        private Mesh _planetInward, _planetOutward;
+
+        /// <summary>Effect 6 draws the planet and its air with the correctly wound sphere (see EnvironmentArt.SphereMesh).</summary>
+        private void TurnEarthOut(bool on)
+        {
+            if (_planetOutward == null)
+            {
+                var earth = GameObject.Find(PrototypeWorldBuilder.RootName + "/Environment/Earth");
+                var air = earth != null ? earth.transform.Find("Atmosphere") : null;
+                if (!on || air == null)
+                {
+                    return;
+                }
+
+                _planet.Add(earth.GetComponent<MeshFilter>());
+                _planet.Add(air.GetComponent<MeshFilter>());
+                _planetInward = _planet[0].sharedMesh;
+                _planetOutward = EnvironmentArt.SphereMesh(outward: true);
+            }
+
+            foreach (var f in _planet)
+            {
+                if (f != null)
+                {
+                    f.sharedMesh = on ? _planetOutward : _planetInward;
+                }
+            }
         }
 
         /// <summary>The parts that depend on where the camera is: open space or a room.</summary>
@@ -266,6 +302,7 @@ namespace SpaceCleaner.Gameplay
             {
                 _cones.SetActive(hall && inside > 0f); // never seen through the hull from space
             }
+
             if (_ssao != null)
             {
                 float k = hall ? inside * Mathf.Min(1f, LookSettings.HallBoost / 0.25f) : 0f; // level 0 is the hall as it was
@@ -320,7 +357,13 @@ namespace SpaceCleaner.Gameplay
                 Notify?.Invoke(Describe(_single));
             }
 
-            if (kb.f8Key.wasPressedThisFrame)
+            if (kb.f8Key.wasPressedThisFrame && kb.shiftKey.isPressed)
+            {
+                LookSettings.NightEarth = !LookSettings.NightEarth;
+                bool en = GameSettings.Language == GameLanguage.English;
+                Notify?.Invoke(LookSettings.NightEarth ? (en ? "Earth: night side" : "Земля: ночная") : (en ? "Earth: day side" : "Земля: дневная"));
+            }
+            else if (kb.f8Key.wasPressedThisFrame)
             {
                 LookSettings.HallBoost = LookSettings.NextHallLevel(LookSettings.HallBoost);
                 int percent = Mathf.RoundToInt(LookSettings.HallBoost * 100f);
@@ -375,6 +418,7 @@ namespace SpaceCleaner.Gameplay
             Destroy(_bloomProfile);
             Destroy(_roomProfile);
             Destroy(_coneMesh);
+            Destroy(_planetOutward);
             foreach (var m in _coneMaterials)
             {
                 Destroy(m);

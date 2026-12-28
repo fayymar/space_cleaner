@@ -41,6 +41,7 @@ Shader "SpaceCleaner/V2FarProxy"
                 float4 albedo : TEXCOORD1;
                 float4 glow : TEXCOORD2;
                 float dist : TEXCOORD3;
+                half3 flash : TEXCOORD4;
             };
 
             Varyings vert(Attributes i)
@@ -54,6 +55,7 @@ Shader "SpaceCleaner/V2FarProxy"
                 o.albedo = _V2Albedo[slot];
                 o.glow = _V2Glow[slot];
                 o.dist = distance(_WorldSpaceCameraPos, posWS);
+                o.flash = ScFlashLight(o.albedo.rgb, o.normalWS, posWS); // junk near the recycler is often in this tier
                 return o;
             }
 
@@ -67,7 +69,7 @@ Shader "SpaceCleaner/V2FarProxy"
                 // switchable graphics pass (LookSettings): zero globals leave the colour as it was; a rare find never darkens
                 half rare = step(0.001h, i.glow.r + i.glow.g + i.glow.b);
                 c = lerp(ScDepthGrade(ScSunCap(c), i.dist), c, rare);
-                return half4(c + i.glow.rgb * (_ScRare.x > 0.0 ? _ScRare.x : 1.0), 1.0h);
+                return half4(c + i.flash + i.glow.rgb * (_ScRare.x > 0.0 ? _ScRare.x : 1.0), 1.0h);
             }
             ENDHLSL
         }

@@ -57,7 +57,7 @@ Shader "SpaceCleaner/Atmosphere"
                 float x = (abs(d.y) - oval) / 0.016; // squared by hand: pow of a negative number is NaN
                 float curtain = exp(-x * x);
                 float rays = 0.7 + 0.3 * sin(lon * 60.0 + 6.0 * sin(lon * 11.0 + t * 2.0));
-                half3 c = lerp(half3(0.10, 0.85, 0.35), half3(0.75, 0.08, 0.14), smoothstep(0.15, 0.7, altitude));
+                half3 c = lerp(half3(0.10, 0.85, 0.35), half3(0.75, 0.08, 0.14), max(smoothstep(0.15, 0.7, altitude), smoothstep(0.1, 1.3, x))); // seen from above, the red top is the poleward side
                 return c * (curtain * rays * exp(-altitude * 2.2) * lerp(0.2, 0.05, day));
             }
 
@@ -66,6 +66,12 @@ Shader "SpaceCleaner/Atmosphere"
                 float3 ro = TransformWorldToObject(_WorldSpaceCameraPos);
                 float3 rd = normalize(i.positionOS - ro);
                 float3 l = normalize(TransformWorldToObjectDir(GetMainLight().direction));
+                if (_ScEarth.y > 0.5)
+                {
+                    float3 w = normalize(ro); // the same mirrored sun as in SC_Earth
+                    l -= 2.0 * dot(l, w) * w;
+                }
+
                 float rp = _PlanetRadius;
                 float thick = 1.0 - rp;
 
