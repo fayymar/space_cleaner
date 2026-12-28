@@ -138,6 +138,7 @@ namespace SpaceCleaner.Tests.PlayMode
         [UnityTest]
         public IEnumerator Look_SkyModeHidesStarsAndComesBack()
         {
+            int before = LookSettings.SkyMode;
             LookSettings.SkyMode = 0;
             yield return Build();
             try
@@ -155,7 +156,7 @@ namespace SpaceCleaner.Tests.PlayMode
             }
             finally
             {
-                LookSettings.SkyMode = 0;
+                LookSettings.SkyMode = before;
             }
         }
 

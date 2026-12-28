@@ -35,7 +35,7 @@ namespace SpaceCleaner.Gameplay
         private static LookEffects _effects = LookEffects.All;
         private static float _hallBoost = 0.25f;
         private static bool _live, _atlasGlow, _nightEarth;
-        private static int _skyMode;
+        private static int _skyMode = 1;
 
         /// <summary>Raised after any change; the controller, the field and the registered materials follow it.</summary>
         public static event Action Changed;
@@ -63,7 +63,7 @@ namespace SpaceCleaner.Gameplay
             set => Set(ref _nightEarth, value);
         }
 
-        /// <summary>Debug view of the sky: 0 as in the game, 1 black without stars. Never saved.</summary>
+        /// <summary>The sky: 1 black without stars, the owner's choice of 28.12.2026; 0 the star map with the Milky Way, for comparison. Never saved.</summary>
         public static int SkyMode
         {
             get => _skyMode;
