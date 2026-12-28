@@ -57,7 +57,7 @@ Shader "SpaceCleaner/Atmosphere"
                 float x = (abs(d.y) - oval) / 0.016; // squared by hand: pow of a negative number is NaN
                 float curtain = exp(-x * x);
                 float rays = 0.7 + 0.3 * sin(lon * 60.0 + 6.0 * sin(lon * 11.0 + t * 2.0));
-                half3 c = lerp(half3(0.10, 0.85, 0.35), half3(0.75, 0.08, 0.14), smoothstep(0.15, 0.7, altitude));
+                half3 c = lerp(half3(0.10, 0.85, 0.35), half3(0.75, 0.08, 0.14), max(smoothstep(0.15, 0.7, altitude), smoothstep(0.1, 1.3, x))); // seen from above, the red top is the poleward side
                 return c * (curtain * rays * exp(-altitude * 2.2) * lerp(0.2, 0.05, day));
             }
 

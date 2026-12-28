@@ -16,7 +16,7 @@ half3 ScFlashLight(half3 albedo, half3 n, float3 p)
     if (_ScFlash.w <= 0.0) { return half3(0, 0, 0); }
     float3 d = _ScFlash.xyz - p;
     float q = dot(d, d);
-    half fall = saturate(1.0 - q / 3600.0) / (1.0 + q / 110.0);
+    half fall = saturate(1.0 - q / 3600.0) / (1.0 + q / 260.0);
     return (albedo + 0.06h) * half3(0.22h, 0.62h, 1.0h) * (fall * _ScFlash.w * saturate(0.25h + 0.75h * dot(n, normalize(d))));
 }
 

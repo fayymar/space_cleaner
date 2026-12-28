@@ -93,6 +93,12 @@ Shader "SpaceCleaner/Earth"
                 float nh = saturate(dot(n, h));
                 float fresW = 0.02 + 0.98 * pow(1 - saturate(dot(n, v)), 5);
                 half glint = pow(nh, 260) * 6.0 + pow(nh, 28) * 0.35 * (0.3 + fresW);
+                if (_ScEarth.x > 0.5)
+                {
+                    glint = pow(nh, 60) * 0.10; // a full glint meets the brightness limit below and becomes a flat white spot
+                    col += day.a * half3(0.018, 0.068, 0.145) * light * lit; // daylight in the water, otherwise the ocean is black
+                }
+
                 col += day.a * glint * light * (1 - cloud) * dayMask;
 
                 half3 cloudCol = light * (wrapLit * 1.05) + _AtmoColor.rgb * 0.015;
