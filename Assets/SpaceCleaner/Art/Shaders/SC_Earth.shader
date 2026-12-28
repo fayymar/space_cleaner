@@ -31,6 +31,8 @@ Shader "SpaceCleaner/Earth"
             TEXTURE2D(_DayTex); SAMPLER(sampler_DayTex);
             TEXTURE2D(_NightTex); SAMPLER(sampler_NightTex);
             TEXTURE2D(_CloudTex); SAMPLER(sampler_CloudTex);
+            float4 _ScEarth; // switchable graphics pass (LookSettings): x = on; 0 leaves the approved look
+
             CBUFFER_START(UnityPerMaterial)
                 float4 _DayTex_ST;
                 half4 _AtmoColor;
@@ -60,6 +62,12 @@ Shader "SpaceCleaner/Earth"
                 float3 n = normalize(i.normalWS);
                 Light sun = GetMainLight();
                 float3 l = sun.direction;
+                if (_ScEarth.y > 0.5)
+                {
+                    // the approved bright planet: its sun is mirrored to the viewer's side, so the lit part of the disc stays large
+                    float3 w = normalize(TransformObjectToWorld(float3(0, 0, 0)) - _WorldSpaceCameraPos);
+                    l -= 2.0 * dot(l, w) * w;
+                }
                 float3 v = normalize(GetWorldSpaceViewDir(i.positionWS));
                 float ndl = dot(n, l);
                 float lit = saturate(ndl);
@@ -75,7 +83,7 @@ Shader "SpaceCleaner/Earth"
                 // terminator (long path through air), oceans get a broad + tight glint, clouds are lit with a
                 // soft wrap and cast offset shadows, atmosphere haze thickens towards the limb.
                 half3 sunCol = sun.color * _SunScale;
-                float term = saturate(ndl * 3.5);
+                float term = saturate(ndl * (_ScEarth.x > 0.5 ? 14.0 : 3.5)); // the wide reddening gave red patches of cloud
                 half3 sunTint = lerp(half3(1.0, 0.55, 0.32), half3(1, 1, 1), term);
                 half3 light = sunCol * sunTint;
                 float wrapLit = saturate((ndl + 0.08) / 1.08);
@@ -85,11 +93,34 @@ Shader "SpaceCleaner/Earth"
                 float nh = saturate(dot(n, h));
                 float fresW = 0.02 + 0.98 * pow(1 - saturate(dot(n, v)), 5);
                 half glint = pow(nh, 260) * 6.0 + pow(nh, 28) * 0.35 * (0.3 + fresW);
+                if (_ScEarth.x > 0.5)
+                {
+                    glint = pow(nh, 60) * 0.10; // a full glint meets the brightness limit below and becomes a flat white spot
+                    col += day.a * half3(0.018, 0.068, 0.145) * light * lit; // daylight in the water, otherwise the ocean is black
+                }
+
                 col += day.a * glint * light * (1 - cloud) * dayMask;
 
                 half3 cloudCol = light * (wrapLit * 1.05) + _AtmoColor.rgb * 0.015;
                 col = lerp(col, cloudCol, cloud * 0.95);
                 col += night * (1 - dayMask) * (1 - cloud * 0.8) * _NightIntensity;
+
+                if (_ScEarth.x > 0.5)
+                {
+                    // narrow red-orange band exactly at the day/night line, on the ground and on the clouds
+                    float x = (ndl - 0.02) / 0.028;
+                    float band = saturate(1.0 - x * x);
+                    band *= band; // no long dim tails: the grading of shadows turns dim orange into purple
+                    col = lerp(col, half3(0.44, 0.115, 0.01), band * 0.9); // replaces, not adds: red over blue ground turned pink
+                    // thin air only at the very edge, no wide milky rim
+                    float edge = pow(1 - saturate(dot(n, v)), 7.0);
+                    col = col * (1 - edge * 0.35) + _AtmoColor.rgb * sunCol * edge * 0.55 * smoothstep(-0.05, 0.3, ndl);
+                    col += night * (1 - dayMask) * (1 - cloud * 0.8) * _NightIntensity * 0.8;
+                    // the planet never outshines the ship: white clouds stop at a calm grey
+                    float m = max(col.r, max(col.g, col.b));
+                    col *= m > 0.32 ? (0.32 + 0.26 * (m - 0.32) / (m - 0.32 + 0.26)) / m : 1.0;
+                    return half4(col * _Exposure, 1);
+                }
 
                 float fres = pow(1 - saturate(dot(n, v)), 3.0);
                 half3 haze = _AtmoColor.rgb * sunCol * (0.025 + fres * 0.45) * smoothstep(-0.2, 0.35, ndl);

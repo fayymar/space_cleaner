@@ -25,8 +25,13 @@ namespace SpaceCleaner.Gameplay
         private GameSession _decorSession;
         private Transform _decorRoot;
 
-        public static Mesh SphereMesh(int lon = 128, int lat = 64)
+        /// <summary>
+        /// The original sphere is wound inwards: the game shows the inner side of the planet's far half, which also hides the
+        /// atmosphere over the disc. <paramref name="outward"/> gives the correct one, with the map the right way round.
+        /// </summary>
+        public static Mesh SphereMesh(int lon = 128, int lat = 64, bool outward = false)
         {
+            float east = outward ? -1f : 1f;
             var verts = new Vector3[(lon + 1) * (lat + 1)];
             var normals = new Vector3[verts.Length];
             var uvs = new Vector2[verts.Length];
@@ -36,7 +41,7 @@ namespace SpaceCleaner.Gameplay
                 float la = Mathf.PI * (j / (float)lat - 0.5f);
                 for (int i = 0; i <= lon; i++)
                 {
-                    float lo = 2f * Mathf.PI * (i / (float)lon - 0.5f);
+                    float lo = east * 2f * Mathf.PI * (i / (float)lon - 0.5f);
                     var d = new Vector3(Mathf.Cos(la) * Mathf.Sin(lo), Mathf.Sin(la), Mathf.Cos(la) * Mathf.Cos(lo));
                     verts[k] = d;
                     normals[k] = d;
@@ -87,6 +92,9 @@ namespace SpaceCleaner.Gameplay
         }
 
         public OrbitalDust Dust { get; private set; }
+
+        /// <summary>The camera that draws the sky.</summary>
+        public Camera Camera => _camera;
 
         public ArtLighting Lighting { get; private set; }
 

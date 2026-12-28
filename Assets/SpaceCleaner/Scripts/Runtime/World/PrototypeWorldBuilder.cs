@@ -547,21 +547,16 @@ namespace SpaceCleaner.Gameplay
             return ship;
         }
 
-        /// <summary>The compact hall's airlock wall: solid beside and above the corridor, one window above it.</summary>
+        /// <summary>The compact hall's airlock wall: solid beside and above the corridor, without windows (owner, 28.12.2026).</summary>
         private static void CompactBackWall(Transform hall, PrototypeAssets assets, float hw, float hh, float bz)
         {
-            const float cw = CorridorHalfWidth, ch = CorridorHeight, w = ShipLayout.WindowHalfWidth, y0 = ShipLayout.WindowBottom, y1 = ShipLayout.WindowTop;
+            const float cw = CorridorHalfWidth, ch = CorridorHeight;
             for (int side = -1; side <= 1; side += 2)
             {
-                string n = side < 0 ? "Left" : "Right";
-                Box("BackPillar" + n, hall, assets.ShipHull, new Vector3(side * (cw + hw) * 0.5f, y0 * 0.5f, bz), new Vector3(hw - cw, y0, Wall));
-                Box("BackEdge" + n, hall, assets.ShipHull, new Vector3(side * (w + hw) * 0.5f, (y0 + hh) * 0.5f, bz), new Vector3(hw - w, hh - y0, Wall));
+                Box("BackPillar" + (side < 0 ? "Left" : "Right"), hall, assets.ShipHull, new Vector3(side * (cw + hw) * 0.5f, hh * 0.5f, bz), new Vector3(hw - cw, hh, Wall));
             }
 
-            Box("BackAboveCorridor", hall, assets.ShipHull, new Vector3(0f, (ch + y0) * 0.5f, bz), new Vector3(cw * 2f, y0 - ch, Wall));
-            Box("BackAboveWindow", hall, assets.ShipHull, new Vector3(0f, (y1 + hh) * 0.5f, bz), new Vector3(w * 2f, hh - y1, Wall));
-            InvisibleWall("Window", hall, new Vector3(0f, (y0 + y1) * 0.5f, bz), new Vector3(w * 2f, y1 - y0, Wall));
-            Decor("WindowSill", hall, assets.Beacon, new Vector3(0f, y0 + 0.03f, bz + 0.12f), new Vector3(w * 2f, 0.05f, 0.05f));
+            Box("BackAboveCorridor", hall, assets.ShipHull, new Vector3(0f, (ch + hh) * 0.5f, bz), new Vector3(cw * 2f, hh - ch, Wall));
         }
 
         // ------------------------------------------------------------------ helpers

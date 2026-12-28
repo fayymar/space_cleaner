@@ -29,6 +29,7 @@ Shader "SpaceCleaner/Atmosphere"
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            float4 _ScEarth; // switchable graphics pass (LookSettings): x = on; 0 leaves the approved look
             CBUFFER_START(UnityPerMaterial)
                 half4 _Color;
                 half4 _Sunset;
@@ -46,11 +47,31 @@ Shader "SpaceCleaner/Atmosphere"
                 o.positionOS = i.positionOS.xyz;
                 return o;
             }
+            // Weak polar light in the shell: green low, red high, on an oval around each pole, drifting slowly.
+            half3 Aurora(float3 p, float altitude, float day)
+            {
+                float3 d = normalize(p);
+                float lon = atan2(d.x, d.z);
+                float t = _Time.y * 0.05;
+                float oval = 0.905 + 0.012 * sin(lon * 3.0 + t) + 0.007 * sin(lon * 7.0 - t * 1.7);
+                float x = (abs(d.y) - oval) / 0.016; // squared by hand: pow of a negative number is NaN
+                float curtain = exp(-x * x);
+                float rays = 0.7 + 0.3 * sin(lon * 60.0 + 6.0 * sin(lon * 11.0 + t * 2.0));
+                half3 c = lerp(half3(0.10, 0.85, 0.35), half3(0.75, 0.08, 0.14), max(smoothstep(0.15, 0.7, altitude), smoothstep(0.1, 1.3, x))); // seen from above, the red top is the poleward side
+                return c * (curtain * rays * exp(-altitude * 2.2) * lerp(0.2, 0.05, day));
+            }
+
             half4 frag(Varyings i) : SV_Target
             {
                 float3 ro = TransformWorldToObject(_WorldSpaceCameraPos);
                 float3 rd = normalize(i.positionOS - ro);
                 float3 l = normalize(TransformWorldToObjectDir(GetMainLight().direction));
+                if (_ScEarth.y > 0.5)
+                {
+                    float3 w = normalize(ro); // the same mirrored sun as in SC_Earth
+                    l -= 2.0 * dot(l, w) * w;
+                }
+
                 float rp = _PlanetRadius;
                 float thick = 1.0 - rp;
 
@@ -79,6 +100,17 @@ Shader "SpaceCleaner/Atmosphere"
                 float ndl = dot(normalize(sample), l);
                 float day = smoothstep(-0.28, 0.25, ndl);
                 float band = exp(-pow((ndl - 0.02) / 0.16, 2));   // terminator
+                if (_ScEarth.x > 0.5)
+                {
+                    float altitude = saturate((h - rp) / thick);
+                    // one thin bright blue line that drops into black, instead of the wide soft halo
+                    float limb = h > rp ? exp(-altitude * 13.0) * 2.4 : smoothstep(rp * 0.965, rp, h) * 0.55;
+                    float lit = smoothstep(-0.06, 0.22, ndl);
+                    float dusk = exp(-ndl * ndl * 400.0);
+                    half3 air = _Color.rgb * (lit * (1.0 - dusk)) + half3(1.0, 0.32, 0.05) * (dusk * 0.3); // never both at once: their sum is pink
+                    return half4((air * limb + Aurora(sample, h > rp ? altitude : 0.1, lit)) * _Intensity, 0);
+                }
+
                 float fwd = pow(saturate(dot(rd, l)), 6);           // looking towards the sun through the limb
                 half3 c = _Color.rgb * day + _Sunset.rgb * band * 0.85;
                 c *= 1.0 + fwd * 2.5;

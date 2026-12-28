@@ -44,7 +44,18 @@ namespace SpaceCleaner.Gameplay.V2
         private sealed class Group
         {
             public readonly Mesh[] Lod = new Mesh[LodCount];
-            public readonly Material[][] Mats = new Material[LodCount][];
+            public readonly Material[][] Mats = new Material[LodCount][]; // what is drawn now: Original, or its copies of the graphics pass
+            public readonly Material[][] Original = new Material[LodCount][];
+            public LookSurface Surface;
+
+            public void ApplyLook()
+            {
+                for (int l = 0; l < LodCount; l++)
+                {
+                    // wear fades out before the third level, which needs only the light and the distance
+                    Mats[l] = LookMaterials.For(Original[l], Surface == LookSurface.LargeJunk && l >= 2 ? LookSurface.Junk : Surface);
+                }
+            }
             public float ScaleFactor;
             public readonly Matrix4x4[][] Buf = new Matrix4x4[LodCount][];
             public readonly int[] Count = new int[LodCount];
@@ -376,13 +387,15 @@ namespace SpaceCleaner.Gameplay.V2
 
                 grp.Tris[l] = tris;
                 var mats = ownModel ? art.MaterialsFor(m) : (_art != null ? _art.MaterialsFor(type, m) : new[] { new Material(Shader.Find("Universal Render Pipeline/Lit")) });
-                grp.Mats[l] = rare == V2Rare.None ? mats : GlowCopies(mats, RareGlow[(int)rare]);
+                grp.Original[l] = rare == V2Rare.None ? mats : GlowCopies(mats, RareGlow[(int)rare]);
                 grp.Buf[l] = new Matrix4x4[256];
             }
 
             grp.Lod[3] = BuildProxy(grp.Lod[0]);
             grp.Tris[3] = 12;
-            grp.Mats[3] = new[] { ProxyMaterial(type, variant, rare) };
+            grp.Original[3] = new[] { ProxyMaterial(type, variant, rare) };
+            grp.Surface = rare != V2Rare.None ? LookSurface.Rare : type >= 6 ? LookSurface.LargeJunk : LookSurface.Junk;
+            grp.ApplyLook();
             var size = grp.Lod[0].bounds.size;
             float maxDim = Mathf.Max(0.01f, Mathf.Max(size.x, Mathf.Max(size.y, size.z)));
             grp.ScaleFactor = 2.4f / maxDim;
@@ -620,7 +633,7 @@ namespace SpaceCleaner.Gameplay.V2
                 var grp = _groups[_groupOf[id]];
                 var b = grp.Lod[0].bounds;
                 mats[id] = _matrix[id] * Matrix4x4.TRS(b.center, Quaternion.identity, b.size);
-                var tint = grp.Mats[3][0].color;
+                var tint = grp.Original[3][0].color;
                 albedo[id] = new Vector4(tint.r, tint.g, tint.b, 1f);
                 var rare = specs[id].Rare;
                 var g = rare == V2Rare.None ? Color.black : RareGlow[(int)rare] * 0.9f;
@@ -668,7 +681,43 @@ namespace SpaceCleaner.Gameplay.V2
             _gpuProxies = false;
         }
 
+        private void OnEnable() => LookSettings.Changed += OnLookChanged;
+
+        private void OnDisable() => LookSettings.Changed -= OnLookChanged;
+
         private void OnDestroy() => ReleaseGpuProxies();
+
+        /// <summary>The graphics pass was switched: other materials and shadows, the same pieces.</summary>
+        private void OnLookChanged()
+        {
+            foreach (var g in _groups)
+            {
+                g.ApplyLook();
+            }
+
+            foreach (var kv in _active)
+            {
+                Dress(kv.Value, _groups[_groupOf[_ledger.RootOf(kv.Key)]]);
+            }
+        }
+
+        /// <summary>Radius from which a near piece casts a sun shadow while effect 4 is on; small junk never does.</summary>
+        public const float ShadowRadius = 0.7f;
+
+        private static void Dress(NearItem item, Group grp)
+        {
+            if (item.Renderer == null)
+            {
+                return; // the world is being torn down
+            }
+
+            item.Renderer.sharedMaterials = grp.Mats[0];
+            var shadows = item.Radius >= ShadowRadius && LookSettings.IsOn(LookEffects.Vacuum) ? ShadowCastingMode.On : ShadowCastingMode.Off;
+            if (item.Renderer.shadowCastingMode != shadows)
+            {
+                item.Renderer.shadowCastingMode = shadows;
+            }
+        }
 
         private void DrawGpuProxies()
         {
@@ -813,8 +862,8 @@ namespace SpaceCleaner.Gameplay.V2
             t.SetPositionAndRotation(m.GetPosition(), m.rotation);
             t.localScale = m.lossyScale;
             item.Filter.sharedMesh = grp.Lod[0];
-            item.Renderer.sharedMaterials = grp.Mats[0];
             item.Radius = Mathf.Max(radius, 0.2f);
+            Dress(item, grp);
             item.Tag.Piece = piece;
             item.Go.SetActive(true);
             _active[piece] = item;
