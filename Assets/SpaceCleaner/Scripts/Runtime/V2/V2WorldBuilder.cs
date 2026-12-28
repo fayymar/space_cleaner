@@ -211,7 +211,6 @@ namespace SpaceCleaner.Gameplay.V2
             var point = PrototypeWorldBuilder.Child("Intake", f).transform;
             point.localPosition = new Vector3(0f, 0f, -2.6f);
             intake.SetIntake(point);
-            BuildFuelTank(ship, assets);
             return intake;
         }
 
@@ -263,29 +262,6 @@ namespace SpaceCleaner.Gameplay.V2
             r.material = RuntimeMaterials.CreateLit("V2Sparks_Mat", new Color(0.45f, 0.8f, 1f), new Color(0.6f, 2.2f, 4f), 0f);
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             return ps;
-        }
-
-        /// <summary>
-        /// The return-trip fuel tank on the hull beside the furnace: a library-free procedural tank with a glowing gauge strip whose
-        /// length follows the tank fill (presentation of V2FuelTank; the tank itself is not upgradable).
-        /// </summary>
-        private static void BuildFuelTank(Transform ship, PrototypeAssets assets)
-        {
-            var g = PrototypeWorldBuilder.Child("V2FuelTank", ship).transform;
-            g.localPosition = FurnaceLocal + new Vector3(4.4f, 0.2f, 1.2f);
-            var body = new GameObject("Body");
-            body.transform.SetParent(g, false);
-            var tankMesh = ProceduralMeshes.CreateFuelTankBody();
-            var tb = tankMesh.bounds;
-            float tk = 3.4f / Mathf.Max(0.01f, Mathf.Max(tb.size.x, Mathf.Max(tb.size.y, tb.size.z))); // a 3.4 m tank standing upright
-            body.transform.localScale = Vector3.one * tk;
-            body.transform.localPosition = -tb.center * tk;
-            body.AddComponent<MeshFilter>().sharedMesh = tankMesh;
-            body.AddComponent<MeshRenderer>().sharedMaterial = assets.ShipHull;
-            // gauge strip across the front of the tank (towards the field), filling left to right
-            var gauge = PrototypeWorldBuilder.Decor("Gauge", g, assets.Incinerator, new Vector3(0f, 0f, -1.1f), new Vector3(1.8f, 0.2f, 0.05f));
-            PrototypeWorldBuilder.Decor("GaugeFrame", g, assets.HullDark, new Vector3(0f, 0f, -1.08f), new Vector3(2.0f, 0.34f, 0.04f));
-            g.gameObject.AddComponent<V2FuelGauge>().Setup(gauge.transform, 1.8f);
         }
 
         /// <summary>Engine nozzles at the stern (dark until the return-home cutscene lights them).</summary>

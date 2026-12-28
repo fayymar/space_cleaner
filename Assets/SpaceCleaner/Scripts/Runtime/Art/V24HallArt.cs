@@ -17,7 +17,7 @@ namespace SpaceCleaner.Gameplay
         public const string RootName = "V24Hall";
         private const string CorridorName = "AirlockCorridor";
 
-        /// <summary>Visible ceiling: above the window's top (4.45 m); the play volume is 5 m high.</summary>
+        /// <summary>Visible ceiling; the play volume is 5 m high.</summary>
         public const float Ceiling = 4.7f;
 
         /// <summary>The caged ceiling lamps: both sides of the middle line, three rows.</summary>
@@ -95,7 +95,6 @@ namespace SpaceCleaner.Gameplay
             HideEarlierInterior(ship, hall);
             var root = PrototypeWorldBuilder.Child(RootName, ship).transform;
             BuildSurfaces(root);
-            BuildWindow(root, assets);
             BuildSides(root, assets);
             BuildStation(root, hall, assets);
             BuildOxygenStation(root, assets);
@@ -163,35 +162,6 @@ namespace SpaceCleaner.Gameplay
             }
         }
 
-        /// <summary>
-        /// Frame, two mullions and a pane for the window above the airlock. Without them the opening read as a hole in the wall
-        /// (owner, 28.12.2026). Decoration only: the invisible wall in the opening has always been there.
-        /// </summary>
-        private static void BuildWindow(Transform root, PrototypeAssets assets)
-        {
-            const float w = ShipLayout.WindowHalfWidth, y0 = ShipLayout.WindowBottom, y1 = ShipLayout.WindowTop, bar = 0.14f, deep = 0.16f;
-            float mid = (y0 + y1) * 0.5f, face = deep * 0.5f;
-            var g = PrototypeWorldBuilder.Child("Window", root).transform;
-            foreach (float y in new[] { y0, y1 })
-            {
-                PrototypeWorldBuilder.Decor("FrameLong", g, assets.HullDark, new Vector3(0f, y, face), new Vector3(w * 2f + bar, bar, deep));
-            }
-
-            for (int side = -1; side <= 1; side += 2)
-            {
-                PrototypeWorldBuilder.Decor("FrameSide", g, assets.HullDark, new Vector3(side * w, mid, face), new Vector3(bar, y1 - y0 - bar, deep));
-                PrototypeWorldBuilder.Decor("Mullion", g, assets.HullDark, new Vector3(side * w / 3f, mid, face), new Vector3(bar * 0.5f, y1 - y0 - bar, deep * 0.8f));
-            }
-
-            var glass = ArtLibrary.Active != null ? ArtLibrary.Active.Glass : null;
-            if (glass != null)
-            {
-                var clear = new Material(glass) { name = "V24_WindowGlass", hideFlags = HideFlags.DontSave };
-                clear.SetColor("_BaseColor", new Color(0.55f, 0.75f, 0.85f, 0.06f)); // the field stays clearly visible
-                PrototypeWorldBuilder.Decor("Glass", g, clear, new Vector3(0f, mid, 0.04f), new Vector3(w * 2f, y1 - y0, 0.02f));
-            }
-        }
-
         private static void BuildSurfaces(Transform root)
         {
             const float hw = HallHalfWidth, hl = HallLength;
@@ -253,13 +223,10 @@ namespace SpaceCleaner.Gameplay
                 wall.Quad(new Vector3(-hw, 0f, hl - Gap), x, hw * 2f, y, Ceiling);
             }
 
-            // the airlock wall around the corridor opening and the window above it
-            const float winX = ShipLayout.WindowHalfWidth, win0 = ShipLayout.WindowBottom, win1 = ShipLayout.WindowTop;
+            // the airlock wall: solid around the corridor opening (the owner had the window above it removed, 28.12.2026)
             for (int side = -1; side <= 1; side += 2)
             {
-                Back(wall, side, cw, hw, 0f, win0);
-                Back(wall, side, winX, hw, win0, Ceiling);
-                Back(wall, side, 0f, winX, win1, Ceiling);
+                Back(wall, side, cw, hw, 0f, Ceiling);
                 foreach (float rz in RibZ)
                 {
                     float a = side * (hw - 0.3f), b = side * hw;
@@ -267,7 +234,7 @@ namespace SpaceCleaner.Gameplay
                 }
             }
 
-            wall.Quad(new Vector3(cw, ch, Gap), -x, cw * 2f, y, win0 - ch);
+            wall.Quad(new Vector3(cw, ch, Gap), -x, cw * 2f, y, Ceiling - ch);
             wall.Build("Walls", root, Load("Wall"));
 
             // main panels with two rows of vent grilles; opaque, because the grille set has no opacity map

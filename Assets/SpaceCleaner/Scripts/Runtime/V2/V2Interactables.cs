@@ -272,40 +272,6 @@ namespace SpaceCleaner.Gameplay.V2
         }
     }
 
-    /// <summary>The glowing gauge strip of the external fuel tank: its length follows the tank fill (presentation only).</summary>
-    public sealed class V2FuelGauge : MonoBehaviour
-    {
-        [SerializeField] private Transform strip;
-        [SerializeField] private float fullLength = 3.2f;
-        private float _shown = -1f;
-
-        public void Setup(Transform gaugeStrip, float length)
-        {
-            strip = gaugeStrip;
-            fullLength = length;
-        }
-
-        private void Update()
-        {
-            var root = V2Root.Active;
-            if (strip == null || root == null || root.Game == null)
-            {
-                return;
-            }
-
-            float k = Mathf.Clamp01((float)root.Game.Tank.Fraction);
-            if (Mathf.Abs(k - _shown) < 0.002f)
-            {
-                return;
-            }
-
-            _shown = k;
-            var s = strip.localScale;
-            strip.localScale = new Vector3(Mathf.Max(0.001f, fullLength * k), s.y, s.z);
-            strip.localPosition = new Vector3(-fullLength * 0.5f + fullLength * k * 0.5f, strip.localPosition.y, strip.localPosition.z);
-        }
-    }
-
     /// <summary>The shop terminal inside the ship (also offers "Return home" once both victory conditions hold).</summary>
     public sealed class V2ShopTerminal : MonoBehaviour, IV2Interactable
     {
