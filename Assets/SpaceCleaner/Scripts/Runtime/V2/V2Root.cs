@@ -77,7 +77,10 @@ namespace SpaceCleaner.Gameplay.V2
         /// <summary>The last objects after 95 % (markers, where everything left is).</summary>
         public V2Remaining Remaining { get; private set; }
 
-        public string SaveDirectory => SaveDirectoryOverride ?? Path.Combine(Application.persistentDataPath, "V2");
+        private static string NormalSaveDirectory => SaveDirectoryOverride ?? Path.Combine(Application.persistentDataPath, "V2");
+
+        /// <summary>A run touched by the developer menu has its own folder, so the player's save is never overwritten by it.</summary>
+        public string SaveDirectory => DevRun ? DevSaveDirectory : NormalSaveDirectory;
 
         // ---- the player's holds (piece ids in the ledger): backpack = Carried by the player; tool holds = InContainer
         private readonly List<int> _backpack = new List<int>();
@@ -127,7 +130,7 @@ namespace SpaceCleaner.Gameplay.V2
         /// <summary>The settings screen (opened from the title or the pause menu, drawn above them).</summary>
         public bool SettingsOpen { get; private set; }
         public bool CutsceneRunning => _cutscene != null && _cutscene.Running;
-        public bool IsModalOpen => TitleOpen || Paused || ShopOpen || StatsOpen || ResultOpen || SettingsOpen || CutsceneRunning;
+        public bool IsModalOpen => TitleOpen || Paused || ShopOpen || StatsOpen || ResultOpen || SettingsOpen || DevMenuOpen || CutsceneRunning;
         public bool PlayerInAir { get; private set; }
         public V2Tool SelectedTool { get; private set; }
         public string LastSaveError { get; private set; }
@@ -462,7 +465,7 @@ namespace SpaceCleaner.Gameplay.V2
 
             if (player != null)
             {
-                player.FlightSpeedMultiplier = (float)Game.Stats[V2Stat.JetpackSpeedK];
+                player.FlightSpeedMultiplier = (float)Game.Stats[V2Stat.JetpackSpeedK] * (DevFastFlight ? DevFlightFactor : 1f);
             }
 
             UpdateAim();
@@ -537,6 +540,16 @@ namespace SpaceCleaner.Gameplay.V2
                 return;
             }
 
+            if (DevMenuOpen)
+            {
+                if (frame.PausePressed)
+                {
+                    SetDevMenuOpen(false);
+                }
+
+                return;
+            }
+
             if ((frame.InventoryPressed || frame.PdaPressed || (StatsOpen && frame.InventoryPressedInMenu)) && !ShopOpen && !Paused && !ResultOpen)
             {
                 SetStatsOpen(!StatsOpen); // Tab, or Q as in V1: the PDA on the left wrist
@@ -568,7 +581,7 @@ namespace SpaceCleaner.Gameplay.V2
             var head = player != null ? player.Head.position : Vector3.zero;
             bool inZone = OxygenZone.FindContaining(head) != null;
             PlayerInAir = inZone;
-            if (inZone)
+            if (inZone || DevEndlessOxygen)
             {
                 Oxygen.Refill(dt, Balance.OxygenRefillPerSecond);
                 _wasDepletedWarned = false;
@@ -789,7 +802,7 @@ namespace SpaceCleaner.Gameplay.V2
         public void ApplyTimeScale()
         {
             // The shop and the statistics do not pause the world: drones keep working (no offline income).
-            Time.timeScale = TitleOpen || Paused || ResultOpen || SettingsOpen ? 0f : 1f;
+            Time.timeScale = TitleOpen || Paused || ResultOpen || SettingsOpen || DevMenuOpen ? 0f : DevSpeed;
             Cursor.lockState = IsModalOpen ? CursorLockMode.None : CursorLockMode.Locked;
             Cursor.visible = IsModalOpen;
         }
@@ -878,6 +891,20 @@ namespace SpaceCleaner.Gameplay.V2
                 return false;
             }
 
+            StoreSceneState();
+            bool ok = V2SaveStore.TrySave(SaveDirectory, Game.CaptureSave(), out string error);
+            LastSaveError = ok ? null : error;
+            if (!ok)
+            {
+                Debug.LogWarning("[V2] save failed: " + error);
+            }
+
+            return ok;
+        }
+
+        /// <summary>Copies what the scene owns (containers, drones, pose, oxygen, tool, hints) into the run before it is saved.</summary>
+        private void StoreSceneState()
+        {
             Game.ContainerPlacements.Clear();
             Game.ContainerPlacements.AddRange(Containers.ExportPlacements());
             Game.DronePositions.Clear();
@@ -891,14 +918,6 @@ namespace SpaceCleaner.Gameplay.V2
             Game.OxygenSec = Oxygen != null ? Oxygen.Current : -1;
             Game.SelectedTool = (int)SelectedTool;
             Game.TutorialFlags = Tutorial.Flags;
-            bool ok = V2SaveStore.TrySave(SaveDirectory, Game.CaptureSave(), out string error);
-            LastSaveError = ok ? null : error;
-            if (!ok)
-            {
-                Debug.LogWarning("[V2] save failed: " + error);
-            }
-
-            return ok;
         }
 
         private void SaveCompletedRunRecord(V2RunResult r)

@@ -136,6 +136,49 @@ namespace SpaceCleaner.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Look_SkyModeHidesStarsAndComesBack()
+        {
+            int before = LookSettings.SkyMode;
+            LookSettings.SkyMode = 0;
+            yield return Build();
+            try
+            {
+                var env = Object.FindFirstObjectByType<EnvironmentArt>();
+                Assert.IsNotNull(env);
+                var flags = env.Camera.clearFlags;
+                var background = env.Camera.backgroundColor;
+                LookSettings.SkyMode = 1;
+                Assert.AreEqual(CameraClearFlags.SolidColor, env.Camera.clearFlags);
+                Assert.AreEqual(Color.black, env.Camera.backgroundColor);
+                LookSettings.SkyMode = 0;
+                Assert.AreEqual(flags, env.Camera.clearFlags);
+                Assert.AreEqual(background, env.Camera.backgroundColor);
+            }
+            finally
+            {
+                LookSettings.SkyMode = before;
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Look_TheSunStaysOutOfTheHall()
+        {
+            yield return Build();
+            foreach (string part in new[] { "Ceiling", "BackPillarLeft", "BackPillarRight", "BackAboveCorridor" })
+            {
+                var box = GameObject.Find(PrototypeWorldBuilder.RootName + "/MotherShip/Hall/" + part);
+                Assert.IsNotNull(box, part);
+                var r = box.GetComponent<Renderer>();
+                Assert.IsTrue(r.enabled, part);
+                Assert.AreEqual(ShadowCastingMode.ShadowsOnly, r.shadowCastingMode, part);
+            }
+
+            yield return null;
+            var sun = RenderSettings.sun.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalLightData>();
+            Assert.AreEqual(ArtLighting.ExteriorLayer, (uint)sun.renderingLayers);
+        }
+
+        [UnityTest]
         public IEnumerator Look_OnlyLargePiecesCastShadows()
         {
             var before = LookSettings.Effects;

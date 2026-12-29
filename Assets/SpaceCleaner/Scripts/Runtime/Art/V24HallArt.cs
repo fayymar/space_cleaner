@@ -17,7 +17,7 @@ namespace SpaceCleaner.Gameplay
         public const string RootName = "V24Hall";
         private const string CorridorName = "AirlockCorridor";
 
-        /// <summary>Visible ceiling: above the window's top (4.45 m); the play volume is 5 m high.</summary>
+        /// <summary>Visible ceiling; the play volume is 5 m high.</summary>
         public const float Ceiling = 4.7f;
 
         /// <summary>The caged ceiling lamps: both sides of the middle line, three rows.</summary>
@@ -133,6 +133,14 @@ namespace SpaceCleaner.Gameplay
                 {
                     child.gameObject.SetActive(false);
                 }
+                else if (child.name == "Ceiling" || child.name.StartsWith("Back"))
+                {
+                    // unseen (the earlier interior model switched them off), but they shade the player's hands from the sun; the room
+                    // itself is on a layer that the sun does not light at all (ArtLighting)
+                    var r = child.GetComponent<Renderer>();
+                    r.enabled = true;
+                    r.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+                }
                 else if (child.name.StartsWith("Ceiling") || child.name.StartsWith("Shop"))
                 {
                     var r = child.GetComponent<Renderer>();
@@ -190,8 +198,10 @@ namespace SpaceCleaner.Gameplay
                 float z0 = bays[bay], z1 = bays[bay + 1];
                 if (WallModules && bay == 1)
                 {
-                    // the recess behind a module: two cheeks and a lid
+                    // the recess behind a module: a back, two cheeks and a lid (without the back, space showed through a slit beside the module)
                     float lo = hw - 0.3f, deep = ModuleSink + 0.3f + 0.05f;
+                    wall.Quad(new Vector3(-lo - deep, 0f, z0), z, z1 - z0, y, Ceiling);
+                    wall.Quad(new Vector3(lo + deep, 0f, z1), -z, z1 - z0, y, Ceiling);
                     wall.Quad(new Vector3(-lo - deep, 0f, z0 + 0.02f), x, deep, y, Ceiling);
                     wall.Quad(new Vector3(lo, 0f, z0 + 0.02f), x, deep, y, Ceiling);
                     wall.Quad(new Vector3(-lo, 0f, z0 + 0.02f), -x, deep, y, Ceiling);
@@ -223,13 +233,10 @@ namespace SpaceCleaner.Gameplay
                 wall.Quad(new Vector3(-hw, 0f, hl - Gap), x, hw * 2f, y, Ceiling);
             }
 
-            // the airlock wall around the corridor opening and the window above it
-            const float winX = ShipLayout.WindowHalfWidth, win0 = ShipLayout.WindowBottom, win1 = ShipLayout.WindowTop;
+            // the airlock wall: solid around the corridor opening (the owner had the window above it removed, 28.12.2026)
             for (int side = -1; side <= 1; side += 2)
             {
-                Back(wall, side, cw, hw, 0f, win0);
-                Back(wall, side, winX, hw, win0, Ceiling);
-                Back(wall, side, 0f, winX, win1, Ceiling);
+                Back(wall, side, cw, hw, 0f, Ceiling);
                 foreach (float rz in RibZ)
                 {
                     float a = side * (hw - 0.3f), b = side * hw;
@@ -237,7 +244,7 @@ namespace SpaceCleaner.Gameplay
                 }
             }
 
-            wall.Quad(new Vector3(cw, ch, Gap), -x, cw * 2f, y, win0 - ch);
+            wall.Quad(new Vector3(cw, ch, Gap), -x, cw * 2f, y, Ceiling - ch);
             wall.Build("Walls", root, Load("Wall"));
 
             // main panels with two rows of vent grilles; opaque, because the grille set has no opacity map

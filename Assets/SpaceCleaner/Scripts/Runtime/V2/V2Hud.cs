@@ -518,7 +518,8 @@ namespace SpaceCleaner.Gameplay.V2
             int all = Mathf.Max(1, res.ManualOriginals + res.AutomatedOriginals);
             Line(r, ref y, V2Text.ManualShare, (res.ManualOriginals * 100 / all) + " % / " + (res.AutomatedOriginals * 100 / all) + " %");
             double minutes = System.Math.Max(1.0 / 60.0, res.PlaySeconds / 60.0);
-            Line(r, ref y, V2Text.IdsPerMinute, (res.IdsBurned / minutes).ToString("0.0") + "   " + V2Text.CreditsLabel + V2Text.PerMinute + ": " + (V2Units.CentsToCredits(res.CreditsEarnedCents) / minutes).ToString("0"));
+            Line(r, ref y, V2Text.IdsPerMinute, (res.IdsBurned / minutes).ToString("0.0"));
+            Line(r, ref y, V2Text.CreditsLabel + V2Text.PerMinute, (V2Units.CentsToCredits(res.CreditsEarnedCents) / minutes).ToString("0"));
             if (GUI.Button(new Rect(r.x + 60, r.yMax - 100, 520, 64), V2Text.NewRun, _button))
             {
                 _root.StartNextRun();

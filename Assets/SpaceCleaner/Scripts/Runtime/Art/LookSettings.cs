@@ -23,11 +23,11 @@ namespace SpaceCleaner.Gameplay
     /// Switches of the graphics pass. Presentation only: no rule, number or save depends on them. With an effect off the game
     /// draws exactly what it drew before (original materials, lights and volumes). They act only while a <see cref="LookController"/>
     /// lives (the V2 world); the V1 scenes never change.
-    /// Command line: <c>-sc-look off|all|1,4,6</c> and <c>-sc-look-hall 0|25|50</c>, <c>-sc-look-earth day|night</c>. Keys: see <see cref="LookController"/>.
+    /// Command line: <c>-sc-look off|all|1,4,6</c> and <c>-sc-look-hall 0|25|50</c>, <c>-sc-look-earth day|night</c>, <c>-sc-look-sky 0|1</c>. Keys: see <see cref="LookController"/>.
     /// </summary>
     public static class LookSettings
     {
-        public const string Flag = "-sc-look", HallFlag = "-sc-look-hall", EarthFlag = "-sc-look-earth";
+        public const string Flag = "-sc-look", HallFlag = "-sc-look-hall", EarthFlag = "-sc-look-earth", SkyFlag = "-sc-look-sky";
 
         /// <summary>The three hall levels shown to the owner: as before, +25 % and +50 %.</summary>
         public static readonly float[] HallLevels = { 0f, 0.25f, 0.5f };
@@ -35,6 +35,7 @@ namespace SpaceCleaner.Gameplay
         private static LookEffects _effects = LookEffects.All;
         private static float _hallBoost = 0.25f;
         private static bool _live, _atlasGlow, _nightEarth;
+        private static int _skyMode = 1;
 
         /// <summary>Raised after any change; the controller, the field and the registered materials follow it.</summary>
         public static event Action Changed;
@@ -60,6 +61,13 @@ namespace SpaceCleaner.Gameplay
         {
             get => _nightEarth;
             set => Set(ref _nightEarth, value);
+        }
+
+        /// <summary>The sky: 1 black without stars, the owner's choice of 28.12.2026; 0 the star map with the Milky Way, for comparison. Never saved.</summary>
+        public static int SkyMode
+        {
+            get => _skyMode;
+            set => Set(ref _skyMode, Math.Max(0, Math.Min(1, value)));
         }
 
         /// <summary>QA frames only: shows the glow map of the shared atlas, which the game has never drawn. Off unless a QA driver sets it.</summary>
@@ -168,6 +176,10 @@ namespace SpaceCleaner.Gameplay
                 else if (args[i] == HallFlag && TryParseHall(args[i + 1], out float b))
                 {
                     HallBoost = b;
+                }
+                else if (args[i] == SkyFlag && int.TryParse(args[i + 1], NumberStyles.None, CultureInfo.InvariantCulture, out int sky))
+                {
+                    SkyMode = sky;
                 }
                 else if (args[i] == EarthFlag)
                 {

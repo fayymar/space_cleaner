@@ -114,7 +114,8 @@ namespace SpaceCleaner.Gameplay
         {
             SetLayers(_rim, ExteriorLayer);
             SetLayers(_bounce, ExteriorLayer);
-            SetLayers(_sun, ExteriorLayer | InteriorLayer);
+            // the V2.4 hall has no windows: whatever sunlight reached its walls and floor had leaked through the shell
+            SetLayers(_sun, V24HallArt.IsBuilt(_ship) ? ExteriorLayer : ExteriorLayer | InteriorLayer);
             foreach (var vessel in new[] { _capsule, _ship })
             {
                 if (vessel == null)
@@ -393,7 +394,7 @@ namespace SpaceCleaner.Gameplay
                 GateShadows(_cabinKey, _capsule, CabinCenter, CabinSize);
                 GateShadows(_hallKey, _ship, _hallCenter, _hallSize);
                 float target = Mathf.Max(Inside(_capsule, CabinCenter, CabinSize), Mathf.Max(Inside(_ship, _hallCenter, _hallSize), Inside(_ship, CorridorCenter, CorridorSize)));
-                InteriorWeight = Mathf.MoveTowards(InteriorWeight, target, Time.deltaTime * 2.5f);
+                InteriorWeight = Mathf.MoveTowards(InteriorWeight, target, Time.unscaledDeltaTime * 2.5f); // also while the game is paused: the result screen opens right after the flight
                 if (_interiorVolume != null)
                 {
                     _interiorVolume.weight = InteriorWeight;

@@ -10,7 +10,8 @@ namespace SpaceCleaner.Gameplay
     /// Runs the switchable graphics pass in the V2 world: shader globals, the bloom threshold, the sun and the ambient light, the
     /// hall lamps with their cones, corner shading. Everything it touches is remembered and put back when an effect is switched
     /// off or the world is destroyed.
-    /// Keys: F7 all effects on or off; Shift+F7 one effect at a time (1 to 8, then all); F8 the next hall brightness; Shift+F8 the planet mostly in daylight or mostly at night (effect 6).
+    /// Keys: F7 all effects on or off; Shift+F7 one effect at a time (1 to 8, then all); F8 the next hall brightness; Shift+F8 the planet mostly in daylight or mostly at night (effect 6);
+    /// F10 the sky without stars (the default) or with them.
     /// </summary>
     public sealed class LookController : MonoBehaviour
     {
@@ -85,6 +86,10 @@ namespace SpaceCleaner.Gameplay
             var interior = ArtLibrary.Active != null ? ArtLibrary.Active.InteriorProfile : null;
             _roomExposure = interior != null && interior.TryGet(out ColorAdjustments grading) ? grading.postExposure.value : 0f;
             _white = _roomProfile.Add<WhiteBalance>();
+            // the grading made for space tints every dark tone blue and presses it to black: in the lit room that painted the walls blue.
+            // These numbers are the warm yellow hall the owner chose on a screenshot of build e752d84 (28.12.2026): keep them.
+            _roomProfile.Add<ShadowsMidtonesHighlights>().shadows.Override(new Vector4(1.05f, 1f, 0.93f, 0f));
+            _roomProfile.Add<LiftGammaGain>().lift.Override(new Vector4(1.01f, 1f, 0.985f, 0.005f));
             _roomTemperature = interior != null && interior.TryGet(out WhiteBalance balance) ? balance.temperature.value : 0f;
             _room = new GameObject("PostProcess_LookRoom").AddComponent<Volume>();
             _room.transform.SetParent(transform, false);
@@ -205,6 +210,8 @@ namespace SpaceCleaner.Gameplay
                 return;
             }
 
+            ShowSky(LookSettings.Live ? LookSettings.SkyMode : 0);
+
             bool bloom = LookSettings.IsOn(LookEffects.Bloom), depth = LookSettings.IsOn(LookEffects.Depth);
             bool hall = LookSettings.IsOn(LookEffects.Hall), vacuum = LookSettings.IsOn(LookEffects.Vacuum);
             Shader.SetGlobalVector(SunCapId, bloom ? new Vector4(1f, 0.7f, 1.15f, 0f) : Vector4.zero);
@@ -255,6 +262,37 @@ namespace SpaceCleaner.Gameplay
             }
 
             Blend();
+        }
+
+        private bool _skyHidden;
+        private CameraClearFlags _skyFlags;
+        private Color _skyBackground;
+
+        /// <summary>Only the camera's background changes: reflections and ambient light keep the real sky, so nothing else looks different.</summary>
+        private void ShowSky(int mode)
+        {
+            if (_env == null)
+            {
+                return;
+            }
+
+            var cam = _env.Camera;
+            if (cam != null && _skyHidden != mode > 0)
+            {
+                _skyHidden = mode > 0;
+                if (_skyHidden)
+                {
+                    _skyFlags = cam.clearFlags;
+                    _skyBackground = cam.backgroundColor;
+                    cam.clearFlags = CameraClearFlags.SolidColor;
+                    cam.backgroundColor = Color.black;
+                }
+                else
+                {
+                    cam.clearFlags = _skyFlags;
+                    cam.backgroundColor = _skyBackground;
+                }
+            }
         }
 
         private readonly List<MeshFilter> _planet = new List<MeshFilter>();
@@ -357,6 +395,12 @@ namespace SpaceCleaner.Gameplay
                 Notify?.Invoke(Describe(_single));
             }
 
+            if (kb.f10Key.wasPressedThisFrame)
+            {
+                LookSettings.SkyMode = (LookSettings.SkyMode + 1) % 2;
+                Notify?.Invoke((GameSettings.Language == GameLanguage.English ? SkyEn : SkyRu)[LookSettings.SkyMode]);
+            }
+
             if (kb.f8Key.wasPressedThisFrame && kb.shiftKey.isPressed)
             {
                 LookSettings.NightEarth = !LookSettings.NightEarth;
@@ -371,6 +415,8 @@ namespace SpaceCleaner.Gameplay
             }
         }
 
+        private static readonly string[] SkyRu = { "Небо: звёзды", "Небо: без звёзд" };
+        private static readonly string[] SkyEn = { "Sky: stars", "Sky: no stars" };
         private static readonly string[] NamesRu = { "свечение", "глубина поля", "зал", "свет вакуума", "износ", "Земля", "лак и иней", "переработчик" };
         private static readonly string[] NamesEn = { "glow", "field depth", "hall", "vacuum light", "wear", "Earth", "lacquer and frost", "recycler" };
 

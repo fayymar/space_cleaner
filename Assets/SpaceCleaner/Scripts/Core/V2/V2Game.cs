@@ -28,6 +28,15 @@ namespace SpaceCleaner.Core.V2
             }
         }
 
+        /// <summary>Forgets everything recorded so far.</summary>
+        public void Clear()
+        {
+            for (int i = 0; i < _window; i++)
+            {
+                _stamp[i] = -1;
+            }
+        }
+
         public void Record(double timeSec, long creditsCents, int completedIds)
         {
             long sec = (long)Math.Floor(timeSec);
