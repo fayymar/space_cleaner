@@ -280,9 +280,16 @@ namespace SpaceCleaner.Gameplay
 
         // ---------------------------------------------------------------- dual hands
 
+        /// <summary>The small "+1" beside the crosshair when objects are picked up.</summary>
+        public static bool PickupNumbers
+        {
+            get => GetInt("pickup_numbers", 1) != 0;
+            set => SetInt("pickup_numbers", value ? 1 : 0);
+        }
+
         /// <summary>
         /// Decorative hand motion: 0 off, 1 low (default), 2 medium, 3 high. Affects idle sway, flight inertia and camera
-        /// lag of the first-person hands only; grabbing, tools, the wrist scanner and buttons always animate.
+        /// lag of the first-person hands and the recoil of the V2 tools only; grabbing, tools, the wrist scanner and buttons always animate.
         /// </summary>
         public static int HandMotion
         {
@@ -317,7 +324,7 @@ namespace SpaceCleaner.Gameplay
             "master_volume", "music_volume", "sfx_volume", "ambience_volume", "voice_volume", "ui_volume", "mouse_scale", "invert_y", "fov", "language", "graphics_quality",
             "hud_scale", "hud_opacity", "hud_glow", "hud_animations", "hud_hints", "hud_hidden",
             "highlight_on", "highlight_intensity", "highlight_range",
-            "long_press", "scan_fx", "scan_volume", "scan_debris", "reduced_flashes", "hand_motion",
+            "long_press", "scan_fx", "scan_volume", "scan_debris", "reduced_flashes", "hand_motion", "pickup_numbers",
         };
 
         /// <summary>Every stored key (without <see cref="Prefix"/>); tests snapshot and restore them.</summary>

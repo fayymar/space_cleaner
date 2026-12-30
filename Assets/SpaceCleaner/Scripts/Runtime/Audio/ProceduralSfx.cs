@@ -95,6 +95,24 @@ namespace SpaceCleaner.Gameplay
 
         /// <summary>Full pass C: one footstep on the ship's deck (recorded: Resources/Sfx/Footstep).</summary>
         Footstep = 34,
+
+        /// <summary>A net or the relay found nothing: a dry, thin click of the empty mechanism.</summary>
+        ToolMiss = 35,
+
+        /// <summary>Phase net: a short charge, then a wide low blow.</summary>
+        PhaseShot = 36,
+
+        /// <summary>Quantum relay: a charge, a moment of silence, the shot.</summary>
+        RelayShot = 37,
+
+        /// <summary>Graviton: the heavy wheel spins up.</summary>
+        GravitonStart = 38,
+
+        /// <summary>Graviton: the heavy wheel runs down.</summary>
+        GravitonStop = 39,
+
+        /// <summary>The backpack has just filled up (once, two falling tones).</summary>
+        BackpackFull = 40,
     }
 
     /// <summary>Sounds that play while a tool is working.</summary>
@@ -112,6 +130,9 @@ namespace SpaceCleaner.Gameplay
 
         /// <summary>M13: shredder rollers grinding.</summary>
         Shredder = 4,
+
+        /// <summary>Graviton: the gravity collector's voice, lower and heavier.</summary>
+        Graviton = 5,
     }
 
     /// <summary>
@@ -151,7 +172,10 @@ namespace SpaceCleaner.Gameplay
         /// M17: through the bus of the effect: pooled voices, a per-bus limit (a new sound steals the lowest-priority,
         /// oldest voice of its bus, never an alarm), the bus gain, the vacuum low-pass, and ducking for alarms and radio.
         /// </summary>
-        public void Play(SfxKind kind, float extraVolume)
+        public void Play(SfxKind kind, float extraVolume) => PlayExact(kind, extraVolume, 0f);
+
+        /// <summary>Like <see cref="Play(SfxKind, float)"/> with a pitch of the caller's choice (a rising series); 0 = the usual small variation.</summary>
+        public void PlayExact(SfxKind kind, float extraVolume, float pitch)
         {
             EnsureClips();
             var rec = _recorded[(int)kind];
@@ -191,7 +215,8 @@ namespace SpaceCleaner.Gameplay
             v.Started = Time.unscaledTime;
             v.Base = volume * Mathf.Clamp01(extraVolume);
             v.Source.clip = clip;
-            v.Source.pitch = AudioMix.PitchVariation(kind, ++_plays); // owner requirement 2: no machine-gun repetition
+            _plays++;
+            v.Source.pitch = pitch > 0f ? pitch : AudioMix.PitchVariation(kind, _plays); // owner requirement 2: no machine-gun repetition
             v.Source.volume = v.Base * AudioMix.Gain(bus);
             v.Filter.cutoffFrequency = AudioMix.CutoffHz(bus, InAir);
             v.Source.Play();
@@ -419,14 +444,33 @@ namespace SpaceCleaner.Gameplay
             var source = _loops[(int)loop];
             if (playing && !source.isPlaying)
             {
-                Play(SfxKind.ToolStart); // owner requirement 2: start → working loop → stop
+                Play(loop == SfxLoop.Graviton ? SfxKind.GravitonStart : SfxKind.ToolStart); // owner requirement 2: start → working loop → stop
                 source.Play();
             }
             else if (!playing && source.isPlaying)
             {
                 source.Stop();
-                Play(SfxKind.ToolStop);
+                Play(loop == SfxLoop.Graviton ? SfxKind.GravitonStop : SfxKind.ToolStop);
             }
+        }
+
+        /// <summary>Tone of a working loop (1 = as recorded). Cheap to call every frame.</summary>
+        public void SetLoopPitch(SfxLoop loop, float pitch)
+        {
+            if (loop != SfxLoop.None && _loops != null)
+            {
+                _loops[(int)loop].pitch = Mathf.Clamp(pitch, 0.3f, 2f);
+            }
+        }
+
+        public float LoopPitch(SfxLoop loop) => loop != SfxLoop.None && _loops != null ? _loops[(int)loop].pitch : 1f;
+
+        /// <summary>QA: the clip a kind plays (its first recording, else the synthesised one).</summary>
+        public AudioClip ClipOf(SfxKind kind)
+        {
+            EnsureClips();
+            var rec = _recorded[(int)kind];
+            return rec != null && rec.Length > 0 ? rec[0] : _clips[(int)kind];
         }
 
         public bool IsLoopPlaying(SfxLoop loop) => loop != SfxLoop.None && _loops != null && _loops[(int)loop].isPlaying;
@@ -526,13 +570,55 @@ namespace SpaceCleaner.Gameplay
                 Tone(t, 988f) * 0.12f * Env(t, 0.28f, 0.006f)
                 + (t > 0.16f ? Tone(t, 1319f) * 0.10f * Env(t - 0.16f, 0.42f, 0.006f) : 0f));
 
+            // V2 tools: each one is recognised with closed eyes. Low bodies, because outside only what the suit carries is heard (4.2 kHz).
+            _clips[(int)SfxKind.ToolMiss] = Make("sfx_tool_miss", 0.16f, t =>
+                (Noise(t) * 0.30f * Env(t, 0.03f, 0.001f) + Tone(t, 1150f) * 0.10f * Env(t, 0.05f, 0.001f)
+                 + (t > 0.07f ? Noise(t) * 0.14f * Env(t - 0.07f, 0.05f, 0.001f) : 0f)));
+            _clips[(int)SfxKind.PhaseShot] = Make("sfx_phase_shot", 1.15f, t =>
+            {
+                const float charge = 0.14f; // V2Root.PhaseChargeSeconds
+                if (t < charge)
+                {
+                    float c = t / charge;
+                    return (Sweep(t, 180f, 900f, charge) * 0.22f + Noise(t) * 0.06f) * c * c;
+                }
+
+                float u = t - charge;
+                return Sweep(u, 95f, 34f, 0.5f) * 0.75f * Env(u, 1f, 0.004f) + Tone(u, 142f) * 0.16f * Env(u, 0.6f, 0.004f) + Noise(t) * 0.18f * Env(u, 0.12f, 0.002f);
+            });
+            _clips[(int)SfxKind.RelayShot] = Make("sfx_relay_shot", 0.95f, t =>
+            {
+                const float charge = 0.16f, shot = 0.22f; // V2Root.RelayChargeSeconds: 0.06 s of silence before the shot
+                if (t < charge)
+                {
+                    float c = t / charge;
+                    return (Sweep(t, 300f, 1500f, charge) * 0.24f + Sweep(t, 450f, 2250f, charge) * 0.10f) * c * Mathf.Clamp01((charge - t) / 0.01f);
+                }
+
+                if (t < shot)
+                {
+                    return 0f;
+                }
+
+                float u = t - shot;
+                return Sweep(u, 1700f, 210f, 0.22f) * 0.42f * Env(u, 0.5f, 0.001f) + Tone(u, 70f) * 0.35f * Env(u, 0.3f, 0.002f)
+                       + Noise(t) * 0.25f * Env(u, 0.05f, 0.001f) + Tone(u, 420f) * 0.05f * Env(u, 0.7f, 0.02f);
+            });
+            _clips[(int)SfxKind.GravitonStart] = Make("sfx_graviton_start", 0.55f, t =>
+                (Sweep(t, 28f, 74f, 0.55f) * 0.5f + Sweep(t, 56f, 148f, 0.55f) * 0.22f + Noise(t) * 0.04f) * Mathf.Clamp01(t / 0.08f) * Mathf.Clamp01((0.55f - t) / 0.12f));
+            _clips[(int)SfxKind.GravitonStop] = Make("sfx_graviton_stop", 0.9f, t =>
+                (Sweep(t, 78f, 24f, 0.9f) * 0.5f + Sweep(t, 156f, 48f, 0.9f) * 0.2f) * Mathf.Clamp01(t / 0.02f) * Mathf.Pow(Mathf.Clamp01(1f - t / 0.9f), 1.4f));
+            _clips[(int)SfxKind.BackpackFull] = Make("sfx_backpack_full", 0.42f, t =>
+                Tone(t, 660f) * 0.22f * Env(t, 0.2f, 0.004f) + (t > 0.15f ? Tone(t, 440f) * 0.26f * Env(t - 0.15f, 0.27f, 0.004f) : 0f));
+
             // Loops: whole number of periods so they repeat without clicks.
-            _loopClips = new AudioClip[5];
+            _loopClips = new AudioClip[6];
             _loopClips[(int)SfxLoop.Cutter] = Make("loop_cutter", 0.5f, t => (Noise(t) * 0.35f + Square(t, 220f) * 0.12f) * (0.8f + 0.2f * Tone(t, 16f)));
             _loopClips[(int)SfxLoop.Magnet] = Make("loop_magnet", 0.5f, t => (Tone(t, 110f) * 0.4f + Tone(t, 220f) * 0.15f) * (0.75f + 0.25f * Tone(t, 4f)));
             _loopClips[(int)SfxLoop.WinchReel] = Make("loop_winch_reel", 0.5f, t => (Square(t, 180f) * 0.08f + Tone(t, 360f) * 0.18f + Noise(t) * 0.05f) * (0.8f + 0.2f * Tone(t, 12f)));
             _loopClips[(int)SfxLoop.Gravity] = Make("loop_gravity", 1f, t => (Tone(t, 55f) * 0.45f + Tone(t, 110f) * 0.2f + Tone(t, 880f) * 0.04f * Tone(t, 3f)) * (0.7f + 0.3f * Tone(t, 2f)));
             _loopClips[(int)SfxLoop.Shredder] = Make("loop_shredder", 0.5f, t => (Noise(t) * 0.4f * (0.6f + 0.4f * Square(t, 18f)) + Square(t, 70f) * 0.1f) * 0.8f);
+            _loopClips[(int)SfxLoop.Graviton] = Make("loop_graviton", 1f, t => (Tone(t, 55f) * 0.5f + Tone(t, 110f) * 0.28f + Tone(t, 165f) * 0.1f) * (0.75f + 0.25f * Tone(t, 3f)));
             LoadRecorded();
         }
 
@@ -681,6 +767,9 @@ namespace SpaceCleaner.Gameplay
                     _recordedLoops[(int)l] = found[0];
                 }
             }
+
+            // the same character, played lower and heavier (V2Root.HumPitch)
+            _recordedLoops[(int)SfxLoop.Graviton] ??= _recordedLoops[(int)SfxLoop.Gravity];
         }
 
         /// <summary>M11: the generated clips (about 2 MB) are freed with the component (every PlayMode test made new ones).</summary>
@@ -721,6 +810,14 @@ namespace SpaceCleaner.Gameplay
         }
 
         private static float Tone(float t, float freq) => Mathf.Sin(2f * Mathf.PI * freq * t);
+        /// <summary>A tone gliding evenly from one frequency to another (phase summed, so the end frequency is the one asked for).</summary>
+        private static float Sweep(float t, float from, float to, float seconds)
+        {
+            float u = Mathf.Min(t, seconds);
+            float phase = from * u + (to - from) * u * u / (2f * seconds) + to * (t - u);
+            return Mathf.Sin(2f * Mathf.PI * phase);
+        }
+
         private static float Square(float t, float freq) => Mathf.Sign(Mathf.Sin(2f * Mathf.PI * freq * t));
 
         private static float Noise(float t)

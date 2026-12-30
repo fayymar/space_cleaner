@@ -114,6 +114,9 @@ namespace SpaceCleaner.Gameplay
 
         public bool LastGrabTwoHanded { get; private set; }
 
+        /// <summary>The details that upgrades add to the held tool (tests and screenshots read it).</summary>
+        public ToolTierKit Upgrades => _kit;
+
         /// <summary>The view-model overlay camera.</summary>
         public Camera ViewCamera => _vmCamera;
 
@@ -133,6 +136,7 @@ namespace SpaceCleaner.Gameplay
         private Transform _muzzle;
         private MeshFilter _filter;
         private MeshRenderer _renderer;
+        private ToolTierKit _kit;   // details added by upgrades
 
         private Transform _head;
         private Camera _camera;
@@ -142,6 +146,8 @@ namespace SpaceCleaner.Gameplay
         private IViewModelHost _host;
 
         private ToolKind _shown = ToolKind.Hands;
+        private string _shownKit;
+        private int _shownStage;
         private float _raise;
         private float _work;
         private float _lower;          // 0 = in view, 1 = dropped out of view (walking inside)
@@ -150,6 +156,25 @@ namespace SpaceCleaner.Gameplay
         private Vector3 _lastVelLocal;
         private Quaternion _lastHeadRotation;
         private float _kick;
+        private int _shots = -1;       // shots seen so far
+        private float _recoilTime = 99f, _recoilStrength;
+
+        /// <summary>A shot throws the tool back in this time and lets it glide home in the second one. The camera never moves.</summary>
+        public const float RecoilAttackSeconds = 0.045f, RecoilReturnSeconds = 0.34f;
+
+        /// <summary>Recoil now, 0..1, already scaled by the hand motion setting (0 when it is off).</summary>
+        public float Recoil { get; private set; }
+
+        /// <summary>Shape of one recoil over time: a hard push, then an eased return.</summary>
+        public static float RecoilCurve(float seconds)
+        {
+            if (seconds < 0f || seconds >= RecoilAttackSeconds + RecoilReturnSeconds)
+            {
+                return 0f;
+            }
+
+            return seconds < RecoilAttackSeconds ? seconds / RecoilAttackSeconds : 1f - Smooth((seconds - RecoilAttackSeconds) / RecoilReturnSeconds);
+        }
 
         private float _grab = -1f;     // grab timeline 0..1 (-1 none)
         private Vector3 _grabDir;
@@ -238,6 +263,7 @@ namespace SpaceCleaner.Gameplay
                 _renderer.sharedMaterial = ArtLibrary.Active.Atlas;
             }
 
+            _kit = new ToolTierKit(_model, _renderer, ArtLibrary.Active != null ? ArtLibrary.Active.Atlas : null, ArtLibrary.Active != null ? ArtLibrary.Active.Glass : null);
             _muzzle = NewChild("Emitter", _model);
             _leftModel = NewChild("LeftModel", _left);
             _leftModel.localScale = Vector3.one * ViewScale;
@@ -325,6 +351,7 @@ namespace SpaceCleaner.Gameplay
 
         private void OnDestroy()
         {
+            _kit?.Dispose();
             if (_mainData != null && _vmCamera != null)
             {
                 _mainData.cameraStack.Remove(_vmCamera);
@@ -485,6 +512,8 @@ namespace SpaceCleaner.Gameplay
             string role = wanted == ToolKind.Hands ? null : "tool:" + ToolIds.Of(wanted); // M13: every tool by its stable id
             Mesh mesh = role != null && art != null ? art.VariantMesh(role, Mathf.Clamp(tier, 0, 2), 0) : null;
             Vector3 emitter = EmitterFor(wanted);
+            string kit = null;
+            int stage = mesh != null ? _host.UpgradeStage(out kit) : 0;
             if (mesh != null && _host.OwnModel(out string ownRole, out Vector3 ownEmitter))
             {
                 var own = art.VariantMesh(ownRole, 0, 0);
@@ -493,10 +522,19 @@ namespace SpaceCleaner.Gameplay
                     mesh = own;
                     emitter = ownEmitter;
                 }
+                else
+                {
+                    stage = 0; // the details fit the tool's own model only
+                }
+            }
+
+            if (stage == 0)
+            {
+                kit = null;
             }
 
             // lower the old tool, swap at the bottom, raise the new one
-            bool swapPending = mesh != _filter.sharedMesh || wanted != _shown;
+            bool swapPending = mesh != _filter.sharedMesh || wanted != _shown || kit != _shownKit || stage != _shownStage;
             float target = !hidden && (mesh != null || _rigR != null) && !swapPending ? 1f : 0f;
             _raise = Mathf.MoveTowards(_raise, target, Time.deltaTime * 4.5f);
             if (swapPending && _raise <= 0.001f)
@@ -510,6 +548,9 @@ namespace SpaceCleaner.Gameplay
                 }
 
                 _renderer.enabled = mesh != null;
+                _shownKit = kit;
+                _shownStage = stage;
+                _kit.Show(kit, stage);
                 PlaceRightRig(mesh != null);
             }
 
@@ -529,6 +570,16 @@ namespace SpaceCleaner.Gameplay
             }
 
             _kick = Mathf.MoveTowards(_kick, 0f, Time.deltaTime * 5f);
+            _recoilTime += Time.deltaTime;
+            int shots = _host != null ? _host.Shots : 0;
+            if (_shots >= 0 && shots > _shots)
+            {
+                _recoilTime = 0f;
+                _recoilStrength = Mathf.Clamp01(_host.ShotStrength);
+            }
+
+            _shots = shots;
+            Recoil = RecoilCurve(_recoilTime) * _recoilStrength * GameSettings.HandMotionScale;
 
             float dt = Mathf.Max(1e-4f, Time.deltaTime);
             float motion = GameSettings.HandMotionScale;
@@ -718,8 +769,8 @@ namespace SpaceCleaner.Gameplay
         private void PoseRightTool(float ease, float aspectK, float time, float motion)
         {
             Vector3 hum = _work > 0f ? Random.insideUnitSphere * 0.0010f * _work : Vector3.zero;
-            Vector3 pos = RestPosition + Idle(time, 1.3f, motion) * 0.6f + hum + new Vector3(0f, 0.004f * _kick, -0.04f * _work - 0.012f * _kick);
-            Place(_right, pos, RestEuler + new Vector3(-2.5f * _work - 3f * _kick, 0f, 0f), ease, aspectK);
+            Vector3 pos = RestPosition + Idle(time, 1.3f, motion) * 0.6f + hum + new Vector3(0f, 0.004f * _kick + 0.008f * Recoil, -0.04f * _work - 0.012f * _kick - 0.055f * Recoil);
+            Place(_right, pos, RestEuler + new Vector3(-2.5f * _work - 3f * _kick - 6f * Recoil, 0f, 0f), ease, aspectK);
             CurrentAction = HandAction.None;
         }
 
@@ -761,8 +812,8 @@ namespace SpaceCleaner.Gameplay
             {
                 // M13: two-handed tools: the left glove holds the foregrip and follows the tool's recoil
                 Vector3 hum = _work > 0f ? Random.insideUnitSphere * 0.0010f * _work : Vector3.zero;
-                basePos = LeftSupportPosition + Idle(time, 1.3f, motion) * 0.6f + hum + new Vector3(0f, 0.004f * _kick, -0.04f * _work - 0.012f * _kick);
-                baseEuler = LeftSupportEuler + new Vector3(-2.5f * _work - 3f * _kick, 0f, 0f);
+                basePos = LeftSupportPosition + Idle(time, 1.3f, motion) * 0.6f + hum + new Vector3(0f, 0.004f * _kick + 0.008f * Recoil, -0.04f * _work - 0.012f * _kick - 0.055f * Recoil);
+                baseEuler = LeftSupportEuler + new Vector3(-2.5f * _work - 3f * _kick - 6f * Recoil, 0f, 0f);
             }
 
             Place(_left, basePos, baseEuler, ease, aspectK);
@@ -828,12 +879,18 @@ namespace SpaceCleaner.Gameplay
             }
 
             // glow: tool emitters brighten while working; the gloves' indicators pulse gently
-            float glow = 3.2f * (1f + 1.4f * _work + 0.15f * Mathf.Sin(t * 3f));
+            float glow = 3.2f * _kit.Glow * (1f + 1.4f * _work + 0.15f * Mathf.Sin(t * 3f));
+            if (_kit.Stage > 0)
+            {
+                glow = Mathf.Min(glow, ToolTierKit.MaxToolGlow);
+            }
+
             if (_renderer.enabled)
             {
                 _block.Clear();
                 _block.SetColor(EmissionColorId, new Color(glow, glow, glow, 1f));
                 _renderer.SetPropertyBlock(_block);
+                _kit.Animate(glow, _work, Time.deltaTime);
             }
 
             float handGlow = 2.4f + 0.4f * Mathf.Sin(t * 1.7f) + (_scan >= 0f ? 1.2f : 0f) + 1.6f * _pda; // M16: the projector lights up

@@ -18,7 +18,7 @@ namespace SpaceCleaner.Gameplay.V2
         private const float ScanRadius = 90f;
 
         private V2Root _root;
-        private GUIStyle _label, _small, _big, _title, _button, _box, _center, _tab, _right;
+        private GUIStyle _label, _small, _big, _title, _button, _box, _center, _tab;
         private V2SettingsScreen _settings;
 
         /// <summary>The settings screen (captures and tests pick a tab).</summary>
@@ -48,6 +48,7 @@ namespace SpaceCleaner.Gameplay.V2
             }
 
             WarmUp();
+            TickShop();
             ShopDrawMs = _shopMs; // of the frame that just ended
             _shopMs = 0f;
             _scanCd -= Time.deltaTime;
@@ -212,11 +213,10 @@ namespace SpaceCleaner.Gameplay.V2
             _title.alignment = TextAnchor.MiddleCenter;
             _center = UiTheme.Label(skin.label, 20);
             _center.alignment = TextAnchor.MiddleCenter;
-            _right = UiTheme.Label(skin.label, 18);
-            _right.alignment = TextAnchor.MiddleRight;
             _button = UiTheme.Button(skin.button, 22);
             _tab = UiTheme.Button(skin.button, 21);
             _box = UiTheme.Box(skin.box);
+            ShopStyles();
         }
 
         private void OnGUI()
