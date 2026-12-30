@@ -113,6 +113,9 @@ namespace SpaceCleaner.Gameplay
 
         /// <summary>The backpack has just filled up (once, two falling tones).</summary>
         BackpackFull = 40,
+
+        /// <summary>The player hands a load to the recycler: the hatch thumps, rollers pull the load in, two rising notes confirm it.</summary>
+        Deposit = 41,
     }
 
     /// <summary>Sounds that play while a tool is working.</summary>
@@ -610,6 +613,15 @@ namespace SpaceCleaner.Gameplay
                 (Sweep(t, 78f, 24f, 0.9f) * 0.5f + Sweep(t, 156f, 48f, 0.9f) * 0.2f) * Mathf.Clamp01(t / 0.02f) * Mathf.Pow(Mathf.Clamp01(1f - t / 0.9f), 1.4f));
             _clips[(int)SfxKind.BackpackFull] = Make("sfx_backpack_full", 0.42f, t =>
                 Tone(t, 660f) * 0.22f * Env(t, 0.2f, 0.004f) + (t > 0.15f ? Tone(t, 440f) * 0.26f * Env(t - 0.15f, 0.27f, 0.004f) : 0f));
+
+            _clips[(int)SfxKind.Deposit] = Make("sfx_deposit", 1.25f, t =>
+            {
+                float rollers = Mathf.Clamp01((t - 0.08f) / 0.12f) * Mathf.Clamp01((0.72f - t) / 0.22f) * (0.7f + 0.3f * Tone(t, 24f));
+                return Sweep(t, 130f, 48f, 0.18f) * 0.55f * Env(t, 0.26f, 0.003f) + Noise(t) * 0.16f * Env(t, 0.05f, 0.001f)
+                       + (Sweep(t, 150f, 430f, 0.7f) * 0.16f + Sweep(t, 300f, 860f, 0.7f) * 0.07f + Noise(t) * 0.07f) * rollers
+                       + (t > 0.58f ? (Tone(t, 659f) * 0.20f + Tone(t, 1318f) * 0.05f) * Env(t - 0.58f, 0.4f, 0.006f) : 0f)
+                       + (t > 0.72f ? (Tone(t, 988f) * 0.22f + Tone(t, 1976f) * 0.04f) * Env(t - 0.72f, 0.53f, 0.006f) : 0f);
+            });
 
             // Loops: whole number of periods so they repeat without clicks.
             _loopClips = new AudioClip[6];

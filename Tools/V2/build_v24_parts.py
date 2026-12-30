@@ -300,6 +300,31 @@ def snapshot(ob, tex, name, radius):
     bpy.data.objects.remove(cam)
 
 
+def weld(ob, angle):
+    """
+    Sources split into separate triangles along every UV seam: joins the corners that share a place, so that the LOD pass cannot tear the
+    surface open there (black holes in the crate, fayymar's report of 30.12.2026). Edges sharper than the angle stay hard.
+    """
+    import bmesh
+    me = ob.data
+    if me.has_custom_normals:
+        with bpy.context.temp_override(object=ob, active_object=ob, selected_objects=[ob]):
+            bpy.ops.mesh.customdata_custom_splitnormals_clear()
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    bmesh.ops.dissolve_degenerate(bm, dist=1e-6, edges=bm.edges)
+    print("V24_WELD open edges left", sum(e.is_boundary for e in bm.edges))
+    bm.to_mesh(me)
+    bm.free()
+    harden(me, angle)
+
+
+def harden(me, angle):
+    me.polygons.foreach_set("use_smooth", np.ones(len(me.polygons), dtype=bool))
+    me.set_sharp_from_angle(angle=math.radians(angle))
+
+
 def build(name):
     pack = PACKS[name]
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -356,6 +381,8 @@ def build(name):
             me.transform(Matrix.Scale(k, 4) @ Matrix.Translation(-origin))
             if "stretch" in v:
                 me.transform(Matrix.Diagonal((*v["stretch"], 1.0)))
+            if "weld" in pack:
+                weld(ob, pack["weld"])
             if "snapshot" in pack:
                 snapshot(ob, pack["tex"], *pack["snapshot"])
             lods = fam.get("lods", [1.0, 0.5])
@@ -372,6 +399,8 @@ def build(name):
                     d.ratio = ratio
                     with bpy.context.temp_override(object=lod, active_object=lod, selected_objects=[lod]):
                         bpy.ops.object.modifier_apply(modifier="lod")
+                    if "weld" in pack:
+                        harden(lod.data, pack["weld"])
                 lod.name = lod.data.name = "%s_V%d_LOD%d" % (fam_name, vi, li)
                 out.append(lod)
                 a, b = bounds(lod.data)

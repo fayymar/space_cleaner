@@ -472,9 +472,16 @@ namespace SpaceCleaner.Gameplay.V2
             if (gameplay)
             {
                 HandleToolKeys(frame);
-                if (frame.InteractPressed && AimInteractable != null && AimInteractable.CanInteract(this))
+                if (frame.InteractPressed)
                 {
-                    AimInteractable.Interact(this);
+                    if (AimInteractable != null && AimInteractable.CanInteract(this))
+                    {
+                        AimInteractable.Interact(this);
+                    }
+                    else if (!PlayerInAir)
+                    {
+                        HandClick(); // as in V1: E takes the aimed small object by hand, whatever tool is selected
+                    }
                 }
 
                 TickTools(frame, dt);
@@ -575,6 +582,13 @@ namespace SpaceCleaner.Gameplay.V2
             }
         }
 
+        /// <summary>
+        /// Owner, 30.12.2026: the oxygen sounds were far louder than the rest. Measured on the clips (loudest 400 ms): the alarm -17 LUFS and the
+        /// blackout -20, pickups, the recycler and tools -26 to -31. These factors bring both to about -27.
+        /// </summary>
+        private const float OxygenWarningVolume = 0.32f;
+        private const float DeathVolume = 0.5f;
+
         private void TickOxygen(float dt)
         {
             Oxygen.SetCapacity(Game.Stats[V2Stat.OxygenSec]);
@@ -595,7 +609,7 @@ namespace SpaceCleaner.Gameplay.V2
             {
                 _wasDepletedWarned = true;
                 _messages.Post(V2Text.OxygenLow, true, 6f);
-                Play(SfxKind.Warning);
+                Play(SfxKind.Warning, OxygenWarningVolume);
             }
 
             if (Oxygen.IsDepleted)
@@ -609,7 +623,7 @@ namespace SpaceCleaner.Gameplay.V2
         {
             DropAll();
             RespawnInShip();
-            Play(SfxKind.Death);
+            Play(SfxKind.Death, DeathVolume);
             _messages.Post(V2Text.Died, true, 8f);
             Save();
         }

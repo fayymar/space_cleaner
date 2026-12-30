@@ -6,7 +6,7 @@ namespace SpaceCleaner.Gameplay.V2
 {
     /// <summary>
     /// The V2.4 tools (every purchased tool stays selectable, keys 1–6 and the mouse wheel):
-    /// - Hands: ONE CLICK = ONE small object, taken instantly into the backpack (the grab animation and sound play alongside,
+    /// - Hands: ONE CLICK (left mouse button, or E with any tool selected) = ONE small object, taken instantly into the backpack (the grab animation and sound play alongside,
     ///   never blocking the next click).
     /// - Gravity collector: hold; like the V1 magnet, everything it can lift in a sphere ahead flies into the backpack (then the towed container).
     /// - Impulse net: one press; captures a group around the point it hits, up to its load, into the backpack.
@@ -293,7 +293,7 @@ namespace SpaceCleaner.Gameplay.V2
                 return false;
             }
 
-            if (PickupRoom <= 0)
+            if (PickupRoom - PendingPickups() <= 0)
             {
                 Play(SfxKind.Denied, 0.4f); // the message came once, when the backpack filled up
                 return false;

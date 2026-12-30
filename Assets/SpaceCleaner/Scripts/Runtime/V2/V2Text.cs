@@ -122,7 +122,7 @@ namespace SpaceCleaner.Gameplay.V2
         }
 
         // ---- prompts (V1 style: keycap, name, short info)
-        public static string HandPrompt => T("[ЛКМ] Взять", "[LMB] Take");
+        public static string HandPrompt => T("[E] Взять", "[E] Take");
         public static string NetPrompt => T("[ЛКМ] Выстрелить сетью", "[LMB] Fire the net");
         public static string GravityPrompt => T("[ЛКМ] держать — собирать", "[LMB] hold — collect");
         public static string PulledAtOnce(int n) => T(": до ", ": up to ") + n + T(" шт. одновременно", " pcs at once");
@@ -205,7 +205,7 @@ namespace SpaceCleaner.Gameplay.V2
         // ---- tutorial (short contextual hints, no modal windows)
         public static string TutMove => T("[W][A][S][D] — движение, мышь — обзор. Шлюз в конце коридора ведёт в космос.", "[W][A][S][D] move, mouse to look. The airlock at the end of the corridor leads outside.");
         public static string TutFly => T("В космосе: [W][A][S][D], [Space]/[Ctrl] — вверх/вниз, [Shift] — ускорение.", "In space: [W][A][S][D], [Space]/[Ctrl] up/down, [Shift] boost.");
-        public static string TutPickup => T("Наведите прицел на небольшой обломок и нажмите [ЛКМ] — он сразу окажется в рюкзаке.", "Aim at a small piece and press [LMB] — it goes straight into the backpack.");
+        public static string TutPickup => T("Наведите прицел на небольшой обломок и нажмите [E] или [ЛКМ] — он сразу окажется в рюкзаке.", "Aim at a small piece and press [E] or [LMB] — it goes straight into the backpack.");
         public static string TutBackpack => T("Рюкзак полон. Вернитесь к переработчику на корпусе корабля — вместимость считается в штуках.", "The backpack is full. Fly back to the recycler on the ship's hull — capacity counts pieces.");
         public static string TutOxygen => T("Кислород расходуется в открытом космосе. В корабле баллон пополняется.", "Oxygen drains in open space. The tank refills inside the ship.");
         public static string TutFurnace => T("У переработчика нажмите [E]: мусор мгновенно превращается в кредиты и топливо.", "At the recycler press [E]: junk instantly turns into credits and fuel.");

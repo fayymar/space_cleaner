@@ -282,7 +282,7 @@ namespace SpaceCleaner.Gameplay.V2
         private void WriteSounds()
         {
             var sfx = FindAnyObjectByType<ProceduralSfx>();
-            foreach (var kind in new[] { SfxKind.NetFire, SfxKind.NetCatch, SfxKind.PhaseShot, SfxKind.RelayShot, SfxKind.ToolMiss, SfxKind.Denied, SfxKind.GravitonStart, SfxKind.GravitonStop, SfxKind.BackpackFull, SfxKind.Pickup })
+            foreach (var kind in new[] { SfxKind.NetFire, SfxKind.NetCatch, SfxKind.PhaseShot, SfxKind.RelayShot, SfxKind.ToolMiss, SfxKind.Denied, SfxKind.GravitonStart, SfxKind.GravitonStop, SfxKind.BackpackFull, SfxKind.Pickup, SfxKind.Deposit, SfxKind.Warning })
             {
                 var clip = sfx != null ? sfx.ClipOf(kind) : null;
                 if (clip == null)

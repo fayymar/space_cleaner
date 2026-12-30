@@ -24,6 +24,13 @@ namespace SpaceCleaner.Core.V2
         /// <summary>The first storage container (a cheap door into the equipment).</summary>
         public long FirstContainerPrice = 2500;
 
+        /// <summary>
+        /// Early curve: a price P below <see cref="EarlyBelow"/> becomes EarlyBelow x (P / EarlyBelow)^EarlyCurve. The cheapest lines drop the
+        /// most, the change fades out towards EarlyBelow and dearer prices stay as they are, so the order of prices never changes. 0 = off.
+        /// </summary>
+        public double EarlyBelow = 0;
+        public double EarlyCurve = 1.0;
+
         public V2TieredPrices Clone()
         {
             var c = (V2TieredPrices)MemberwiseClone();
@@ -43,10 +50,12 @@ namespace SpaceCleaner.Core.V2
         public static V2TieredPrices V24() => new V2TieredPrices
         {
             Name = "v24",
-            TierBase = new double[] { 1200, 1500, 3000, 20000, 56000, 132000 },
+            TierBase = new double[] { 1200, 1500, 3000, 25000, 70000, 165000 },
             Growth = new[] { 2.3, 1.65, 2.5, 1.86, 1.8 },
             AutomationFactor = 0.9,
-            FirstCollectorPrice = 6600,
+            FirstCollectorPrice = 7800,
+            EarlyBelow = 6000,
+            EarlyCurve = 1.9,
         };
 
         /// <summary>Comparison variant: everything after the first purchases a quarter cheaper.</summary>
@@ -54,8 +63,8 @@ namespace SpaceCleaner.Core.V2
         {
             var p = V24();
             p.Name = "v24_soft";
-            p.TierBase = new double[] { 1200, 1500, 2700, 15000, 42000, 100000 };
-            p.FirstCollectorPrice = 5000;
+            p.TierBase = new double[] { 1200, 1500, 2700, 19000, 52000, 124000 };
+            p.FirstCollectorPrice = 5900;
             return p;
         }
 
@@ -64,8 +73,8 @@ namespace SpaceCleaner.Core.V2
         {
             var p = V24();
             p.Name = "v24_hard";
-            p.TierBase = new double[] { 1200, 1500, 3800, 26000, 74000, 174000 };
-            p.FirstCollectorPrice = 8800;
+            p.TierBase = new double[] { 1200, 1500, 3800, 33000, 93000, 220000 };
+            p.FirstCollectorPrice = 10400;
             return p;
         }
 
@@ -111,6 +120,11 @@ namespace SpaceCleaner.Core.V2
             if (level == 0 && unlock)
             {
                 price *= p.UnlockFactor;
+            }
+
+            if (price < p.EarlyBelow)
+            {
+                price = p.EarlyBelow * Math.Pow(price / p.EarlyBelow, p.EarlyCurve);
             }
 
             return Math.Max(1, (long)Math.Round(price / 10.0, MidpointRounding.AwayFromZero) * 10); // round to tens like Excel ROUND
