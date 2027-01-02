@@ -150,6 +150,7 @@ namespace SpaceCleaner.Gameplay.V2
         public static string RoleOf(string itemId)
         {
             if (itemId == null) return null;
+            if (itemId[0] == RoleMark) return itemId.Substring(1);
             if (Starts(itemId, "graviton")) return V2ViewModelHost.GravitonRole;
             if (Starts(itemId, "gravity")) return "tool:gravity";
             if (Starts(itemId, "net")) return "tool:net";
@@ -167,6 +168,8 @@ namespace SpaceCleaner.Gameplay.V2
             }
         }
 
+        /// <summary>"@role" shows a model of the library directly (the course map).</summary>
+        public const char RoleMark = '@';
         private const string DroneRig = "drone:rig";
 
         private static bool Starts(string s, string head) => s.StartsWith(head, StringComparison.Ordinal);

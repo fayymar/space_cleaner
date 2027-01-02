@@ -69,6 +69,7 @@ namespace SpaceCleaner.EconomySim
             {
                 var cfg = V2SimConfig.For(V2SimStrategy.Normal);
                 cfg.AfterDrones = cases[i / seeds].after;
+                cfg.MaxHours = 16;
                 cfg.IdleFromMinute = cases[i / seeds].from;
                 all[i / seeds, i % seeds] = V2EconomySim.Run(V2ShopCatalog.Create(VariantByName("v24")), V2SimStrategy.Normal, 1000UL + (ulong)(i % seeds), cfg);
             });

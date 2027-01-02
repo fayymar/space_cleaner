@@ -35,7 +35,7 @@ namespace SpaceCleaner.Tests.Core.V2
         public void EveryOriginalIsInOneSector_AndTheWorldIsUnchanged([Values(1UL, 7UL, 42UL)] ulong seed)
         {
             var g = NewGame(seed, out var f);
-            Assert.That(g.Sectors.Size, Is.EqualTo(new[] { 12000, 43000, 45000 }));
+            Assert.That(g.Sectors.Size, Is.EqualTo(new[] { 12000, 36000, 52000 }));
             Assert.That(f.SectorCount, Is.EqualTo(3));
             Assert.That(f.LayerViolations, Is.Zero, "the landing zone has enough small junk for its start");
             var seen = new HashSet<int>();
@@ -57,6 +57,16 @@ namespace SpaceCleaner.Tests.Core.V2
             {
                 Assert.That(g.Sectors.SectorOf[d.Id], Is.EqualTo(2), "an early precious find would skip the early game");
             }
+        }
+
+        /// <summary>Owner, 02.01.2027: progression from sector to sector, as in the first version.</summary>
+        [Test]
+        public void EverySectorPaysMorePerObjectThanTheOneBefore()
+        {
+            var g = NewGame(5, out _);
+            var mean = Enumerable.Range(0, 3).Select(s => g.Specs.Where(d => g.Sectors.SectorOf[d.Id] == s).Average(d => d.BaseCreditsCents / 100.0)).ToArray();
+            Assert.That(mean[1], Is.GreaterThan(mean[0] * 1.8));
+            Assert.That(mean[2], Is.GreaterThan(mean[1] * 1.15));
         }
 
         [Test]

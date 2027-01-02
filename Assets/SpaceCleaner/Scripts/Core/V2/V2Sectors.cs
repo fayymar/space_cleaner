@@ -27,9 +27,9 @@ namespace SpaceCleaner.Core.V2
 
         public static readonly V2SectorDef[] Defs =
         {
-            new V2SectorDef { Id = "landing", EasyStart = true, Counts = new[] { 6900, 1900, 2460, 660, 80, 0 } },
-            new V2SectorDef { Id = "graveyard", Counts = new[] { 18100, 18700, 3600, 1540, 1060, 0 } },
-            new V2SectorDef { Id = "belt", Counts = new[] { 20000, 9400, 10980, 3860, 760, 0 } },
+            new V2SectorDef { Id = "landing", EasyStart = true, Counts = new[] { 7800, 2380, 1440, 350, 30, 0 } },
+            new V2SectorDef { Id = "graveyard", Counts = new[] { 12400, 19000, 2900, 860, 840, 0 } },
+            new V2SectorDef { Id = "belt", Counts = new[] { 24800, 8620, 12700, 4850, 1030, 0 } },
         };
 
         public static int Count => Defs.Length;
