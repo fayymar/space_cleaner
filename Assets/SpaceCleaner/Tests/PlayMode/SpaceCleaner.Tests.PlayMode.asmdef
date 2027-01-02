@@ -6,6 +6,7 @@
         "SpaceCleaner.Core",
         "SpaceCleaner.Runtime",
         "Unity.InputSystem",
+        "UnityEngine.UI",
         "Unity.InputSystem.TestFramework",
         "Unity.RenderPipelines.Universal.Runtime",
         "Unity.RenderPipelines.Core.Runtime"
