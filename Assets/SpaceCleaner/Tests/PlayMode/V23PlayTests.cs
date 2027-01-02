@@ -135,10 +135,10 @@ namespace SpaceCleaner.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Gloves_RestingPose_ShowsTheBackOfTheHand_FingersNotHooked()
+        public IEnumerator Hands_RestingPose_ShowsTheBackOfTheHand_FingersNotHooked()
         {
             yield return Build();
-            // V2.4.3 owner feedback: the V1 suit gloves are seen from the back (~65-80 deg), not from the thumb side
+            // V2.4.3 owner feedback: the hands are seen from the back (~65-80 deg), not from the thumb side
             Assert.That(Mathf.Abs(ToolViewModel.RightIdleEuler.z), Is.InRange(62f, 82f));
             Assert.That(Mathf.Abs(ToolViewModel.LeftIdleEuler.z), Is.InRange(62f, 82f));
             Assert.That(ToolViewModel.IdleExtraCurl, Is.LessThanOrEqualTo(5f), "fingers rest, they do not hook");

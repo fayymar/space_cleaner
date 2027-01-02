@@ -232,7 +232,8 @@ namespace SpaceCleaner.Gameplay
         private int _lastPulses = -1;
 
         private Transform _screenBone;
-        private Vector3 _screenNormalLocal = new Vector3(-0.766f, 0.643f, 0f); // left hand-root space: out of the wrist computer glass (HANDS.md, Gloves v2)
+        /// <summary>Out of the wrist display, left hand-root space.</summary>
+        public static readonly Vector3 WristScreenNormal = new Vector3(-0.766f, 0.643f, 0f); // left hand-root space: out of the wrist computer glass (HANDS.md, Gloves v2)
         private Canvas _wristCanvas;
         private Text _wristLine1, _wristLine2, _wristLine3;
         private Image _wristBar;
@@ -303,14 +304,14 @@ namespace SpaceCleaner.Gameplay
             _leftModel.localScale = Vector3.one * ViewScale;
 
             var art = ArtLibrary.Active;
-            _rigR = EvaHandRig.CreatePreferred(_model, true, art);
-            _rigL = EvaHandRig.CreatePreferred(_leftModel, false, art);
+            _rigR = EvaHandRig.Create(art?.HandRightRig, _model, true, art);
+            _rigL = EvaHandRig.Create(art?.HandLeftRig, _leftModel, false, art);
             PlaceRightRig(false);
             BuildWristScreen();
             BuildFillLight();
             if (_host.ArmProjector && art != null)
             {
-                _projector = PdaProjector.Create(_rigL, art.Atlas);
+                _projector = PdaProjector.Create(_rigL, art.Atlas, art.SleeveMaterial);
             }
 
             _block = new MaterialPropertyBlock();
@@ -505,7 +506,7 @@ namespace SpaceCleaner.Gameplay
         {
             // everything in world space (FBX bones may carry their own scale): 34 × 22 mm on the glove at view scale
             float glove = _leftModel.lossyScale.x;
-            Vector3 n = _rigL.Root.TransformDirection(_screenNormalLocal).normalized;
+            Vector3 n = _rigL.Root.TransformDirection(WristScreenNormal).normalized;
             Vector3 up = Perpendicular(n, _rigL.Root.forward);
             Vector3 centre = _screenBone != null
                 ? _screenBone.position
@@ -906,7 +907,7 @@ namespace SpaceCleaner.Gameplay
                 lifted.x *= aspectK;
                 _left.localPosition = Vector3.Lerp(_left.localPosition, lifted, scanW);
                 Quaternion baseRot = _left.localRotation;
-                Vector3 n = baseRot * _screenNormalLocal;
+                Vector3 n = baseRot * WristScreenNormal;
                 Vector3 toEye = (-lifted).normalized;
                 Quaternion facing = Quaternion.FromToRotation(n, toEye) * baseRot;
                 _left.localRotation = Quaternion.Slerp(baseRot, facing, scanW);
@@ -951,7 +952,8 @@ namespace SpaceCleaner.Gameplay
             {
                 if (_scan >= 0f || _letter >= 0f || _pda > 0f)
                 {
-                    _rigL.Apply(EvaHandRig.Pose.Relaxed, EvaHandRig.Pose.Fist, 0.18f, 0f, 0f, sharp); // relaxed, a little closed: the wrist is the point
+                    // the wrist is the point: the glove relaxed and a little closed; the robo hand, bent by its own shape, a little opened
+                    _rigL.Apply(EvaHandRig.Pose.Relaxed, _rigL.IsRobo ? EvaHandRig.Pose.Open : EvaHandRig.Pose.Fist, _rigL.IsRobo ? 0.4f : 0.18f, 0f, 0f, sharp);
                 }
                 else if (!bare && TwoHanded)
                 {

@@ -23,7 +23,10 @@ namespace SpaceCleaner.Gameplay
         private static readonly Vector2Int White = new Vector2Int(0, 0), Orange = new Vector2Int(2, 0), Dark = new Vector2Int(3, 1);
         private static readonly Vector2Int CyanLight = new Vector2Int(0, 5), OrangeLight = new Vector2Int(4, 5);
 
-        private const float SleeveFrom = 0.383f, SleeveTo = 0.95f, SleeveRadius = 0.0604f, SleeveEndRadius = 0.078f;
+        private const float SleeveTo = 0.95f;
+
+        // the Robo Hand's forearm is thicker and ends at the elbow: the unit sits higher, a cuff and a suit sleeve close the end
+        private const float RoboLift = 0.021f, RoboCuffRadius = 0.079f, RoboCuffBehindWrist = 0.271f, RoboCuffWidth = 0.042f;
         private const int SleeveSides = 40, SleeveRings = 14;
 
         private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
@@ -31,10 +34,11 @@ namespace SpaceCleaner.Gameplay
         private readonly Transform _unit;
         private readonly MeshRenderer _cyan, _orange, _sleeve;
         private readonly List<Mesh> _meshes = new List<Mesh>();
+        private readonly bool _robo;
         private readonly MaterialPropertyBlock _block = new MaterialPropertyBlock();
 
         /// <summary>Middle of the light line, where the hologram comes from (world space of the view model).</summary>
-        public Vector3 LightCentre => _unit.TransformPoint(new Vector3(-LineHeight, 0f, -BehindWrist));
+        public Vector3 LightCentre => _unit.TransformPoint(new Vector3(-LineHeight - (_robo ? RoboLift : 0f), 0f, -BehindWrist));
 
         /// <summary>Half of the light line, along the arm towards the fingers (world space).</summary>
         public Vector3 LightHalf => _unit.TransformVector(new Vector3(0f, 0f, 0.046f));
@@ -44,21 +48,34 @@ namespace SpaceCleaner.Gameplay
 
         public bool SleeveShown => _sleeve != null && _sleeve.enabled;
 
-        public static PdaProjector Create(EvaHandRig rig, Material atlas)
-            => rig == null || rig.Root == null || rig.Forearm == null || atlas == null ? null : new PdaProjector(rig, atlas);
+        public static PdaProjector Create(EvaHandRig rig, Material atlas, Material cloth)
+            => rig == null || rig.Root == null || rig.Forearm == null || atlas == null ? null : new PdaProjector(rig, atlas, cloth);
 
-        private PdaProjector(EvaHandRig rig, Material atlas)
+        private PdaProjector(EvaHandRig rig, Material atlas, Material cloth)
         {
+            _robo = rig.IsRobo;
+            float lift = _robo ? RoboLift : 0f;
             var go = new GameObject("PdaProjector") { layer = rig.Root.gameObject.layer };
             _unit = go.transform;
             _unit.SetParent(rig.Root, false);
 
             var body = new Builder();
-            foreach (float x in new[] { -0.055f, 0.055f })
+            if (_robo)
             {
-                body.Band(x, 0.0565f, 0.020f, Dark);
-                body.Band(x, 0.0577f, 0.005f, Orange);
+                float x = BehindWrist - RoboCuffBehindWrist;
+                body.Band(x, RoboCuffRadius, RoboCuffWidth, Dark);
+                body.Band(x, RoboCuffRadius + 0.0012f, 0.005f, Orange);
             }
+            else
+            {
+                foreach (float x in new[] { -0.055f, 0.055f })
+                {
+                    body.Band(x, 0.0565f, 0.020f, Dark);
+                    body.Band(x, 0.0577f, 0.005f, Orange);
+                }
+            }
+
+            body.Lift = lift;
 
             body.Plate(0.150f, 0.074f, 0.014f, 0.046f, 0.066f, 0.003f, 0f, Dark);
             body.Plate(0.144f, 0.068f, 0.014f, 0.058f, 0.074f, 0.0035f, 0f, White);
@@ -66,7 +83,7 @@ namespace SpaceCleaner.Gameplay
             body.Plate(0.050f, 0.005f, 0.001f, 0.0735f, 0.0775f, 0.001f, -0.024f, Orange);
             Part("Body", body, rig, atlas);
 
-            var cyan = new Builder();
+            var cyan = new Builder { Lift = lift };
             cyan.Plate(0.094f, 0.006f, 0.001f, 0.0758f, 0.0778f, 0.0005f, 0.006f, CyanLight);
             for (int i = -1; i <= 1; i++)
             {
@@ -75,18 +92,41 @@ namespace SpaceCleaner.Gameplay
 
             _cyan = Part("Line", cyan, rig, atlas);
 
-            var orange = new Builder();
+            var orange = new Builder { Lift = lift };
             orange.Plate(0.005f, 0.046f, 0.001f, 0.0715f, 0.0775f, 0.001f, 0f, OrangeLight, -0.064f);
             orange.Plate(0.005f, 0.046f, 0.001f, 0.0715f, 0.0775f, 0.001f, 0f, OrangeLight, 0.064f);
             _orange = Part("Lamps", orange, rig, atlas);
 
-            if (rig.Renderer != null)
+            if (cloth != null)
             {
-                _sleeve = Part("Sleeve", SleeveMesh(), rig, rig.Renderer.sharedMaterial);
-                _sleeve.enabled = false;
+                _sleeve = Part("Sleeve", _robo ? SleeveMesh(0.262f, 0.066f, 0.085f) : SleeveMesh(0.383f, 0.0604f, 0.078f), rig, cloth);
+                _sleeve.enabled = _robo;
+            }
+
+            if (_robo)
+            {
+                WristCase(rig, atlas);
             }
 
             _unit.SetParent(rig.Forearm, true); // built in the rest pose, follows the sleeve from now on
+        }
+
+        /// <summary>The Robo Hand has no wrist computer of its own: a small case under the live display (34 × 22 mm).</summary>
+        private void WristCase(EvaHandRig rig, Material atlas)
+        {
+            var screen = rig.Find("wrist_screen_L");
+            if (screen == null)
+            {
+                return;
+            }
+
+            var b = new Builder();
+            b.Plate(0.032f, 0.044f, 0.003f, -0.014f, -0.0008f, 0.001f, 0f, White);
+            b.Plate(0.027f, 0.039f, 0.002f, -0.010f, -0.0002f, 0.0005f, 0f, Dark);
+            var part = Part("WristCase", b, rig, atlas).transform;
+            var turn = Quaternion.FromToRotation(Vector3.left, ToolViewModel.WristScreenNormal);
+            part.localRotation = turn;
+            part.localPosition = _unit.parent.InverseTransformPoint(screen.position) + turn * new Vector3(0f, 0f, BehindWrist); // Builder's origin is the projector
         }
 
         private MeshRenderer Part(string name, Builder mesh, EvaHandRig rig, Material material) => Part(name, mesh.Make("Pda" + name), rig, material);
@@ -116,6 +156,7 @@ namespace SpaceCleaner.Gameplay
         {
             Glow(_cyan, line);
             Glow(_orange, lamps);
+            longSleeve |= _robo; // always: without it the forearm would end in the air
             if (_sleeve != null && _sleeve.enabled != longSleeve)
             {
                 _sleeve.enabled = longSleeve;
@@ -143,7 +184,7 @@ namespace SpaceCleaner.Gameplay
         }
 
         /// <summary>A widening tube behind the glove's own sleeve. The glove's cloth runs on: its UVs are linear along and around the sleeve.</summary>
-        private static Mesh SleeveMesh()
+        private static Mesh SleeveMesh(float from, float radius, float endRadius)
         {
             int row = SleeveSides + 1;
             var v = new Vector3[row * (SleeveRings + 1)];
@@ -152,13 +193,13 @@ namespace SpaceCleaner.Gameplay
             var t = new int[SleeveSides * SleeveRings * 6];
             for (int i = 0; i <= SleeveRings; i++)
             {
-                float k = i / (float)SleeveRings, along = (SleeveTo - SleeveFrom) * k;
-                float r = Mathf.Lerp(SleeveRadius, SleeveEndRadius, k);
+                float k = i / (float)SleeveRings, along = (SleeveTo - from) * k;
+                float r = Mathf.Lerp(radius, endRadius, k);
                 for (int j = 0; j < row; j++)
                 {
                     float a = j / (float)SleeveSides, rad = (a * 360f - 70f) * Mathf.Deg2Rad;
                     var d = new Vector3(Mathf.Cos(rad), Mathf.Sin(rad), 0f);
-                    v[i * row + j] = d * r + Vector3.back * (SleeveFrom + along);
+                    v[i * row + j] = d * r + Vector3.back * (from + along);
                     n[i * row + j] = d;
                     uv[i * row + j] = new Vector2(0.686f + Mathf.PingPong(along * 0.829f, 0.066f), 0.003f + a * 0.284f);
                 }
@@ -197,6 +238,9 @@ namespace SpaceCleaner.Gameplay
             private readonly List<Vector2> _uv = new List<Vector2>();
             private readonly List<int> _t = new List<int>();
 
+            /// <summary>Moves the plates that follow away from the arm.</summary>
+            public float Lift;
+
             private static Vector3 ToGlove(Vector3 p) => new Vector3(-p.z, -p.y, p.x - BehindWrist);
 
             private static Vector2 Uv(Vector3 p, Vector2Int tile)
@@ -205,6 +249,8 @@ namespace SpaceCleaner.Gameplay
             /// <summary>An eight-cornered plate from z0 to z1 with a bevelled upper edge.</summary>
             public void Plate(float w, float h, float chamfer, float z0, float z1, float bevel, float y, Vector2Int tile, float x = 0f)
             {
+                z0 += Lift;
+                z1 += Lift;
                 var low = Ring(w, h, chamfer, x, y, z0);
                 var mid = Ring(w, h, chamfer, x, y, z1 - bevel);
                 var top = Ring(w - 2f * bevel, h - 2f * bevel, chamfer, x, y, z1);
