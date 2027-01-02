@@ -289,6 +289,14 @@ namespace SpaceCleaner.Gameplay.V2
                 _matrix[id] = MatrixFor(id, V2Space.ToWorld(_field.X[id], _field.Y[id], _field.Z[id]), _field.Radius[id], g);
             }
 
+            _ship = null;
+            _airlock = transform.root.GetComponentInChildren<V24AirlockDoor>(true);
+            if (_airlock != null && V24HallArt.IsBuilt(_airlock.transform.parent))
+            {
+                _ship = _airlock.transform.parent;
+                _shipLayout = ShipLayout.Of(_ship);
+            }
+
             BuildCells();
             BuildGpuProxies();
         }
@@ -971,6 +979,32 @@ namespace SpaceCleaner.Gameplay.V2
 
         // ------------------------------------------------------------------ far tiers
 
+        /// <summary>From inside the windowless hall draw only what shows through the airlock (off only in tests and QA comparisons).</summary>
+        public static bool DoorwayCulling = true;
+
+        private Transform _ship;
+        private ShipLayout _shipLayout;
+        private V24AirlockDoor _airlock;
+
+        /// <summary>What the ship's walls leave visible; <paramref name="shut"/>: nothing, the camera is inside and the airlock is closed.</summary>
+        private V2DoorwaySight Sight(Vector3 camPos, out Vector3 shipPos, out bool shut)
+        {
+            shut = false;
+            shipPos = Vector3.zero;
+            // the cells are boxes along the world's axes: a turned ship (only in the final cutscene) is left alone
+            if (!DoorwayCulling || _ship == null || !_ship.gameObject.activeInHierarchy || Quaternion.Angle(_ship.rotation, Quaternion.identity) > 0.1f)
+            {
+                return default;
+            }
+
+            shipPos = _ship.position;
+            var p = camPos - shipPos;
+            var sight = new V2DoorwaySight(p.x, p.y, p.z, _shipLayout.HalfWidth, _shipLayout.Height, _shipLayout.Length,
+                PrototypeWorldBuilder.CorridorHalfWidth, PrototypeWorldBuilder.CorridorHeight, PrototypeWorldBuilder.CorridorLength);
+            shut = sight.Limited && _airlock.isActiveAndEnabled && _airlock.Opening <= 0f;
+            return sight;
+        }
+
         private void LateUpdate()
         {
             if (_root == null || _chunks == null)
@@ -1004,6 +1038,7 @@ namespace SpaceCleaner.Gameplay.V2
                 }
             }
 
+            var sight = Sight(camPos, out var shipPos, out bool shut);
             for (int c = 0; c < _chunks.Length; c++)
             {
                 var ch = _chunks[c];
@@ -1015,6 +1050,15 @@ namespace SpaceCleaner.Gameplay.V2
                 if (ch.MatN == 0 || !GeometryUtility.TestPlanesAABB(_planes, ch.Bounds))
                 {
                     continue;
+                }
+
+                if (sight.Limited)
+                {
+                    Vector3 lo = ch.Bounds.min - shipPos, hi = ch.Bounds.max - shipPos;
+                    if (shut || !sight.MayShow(lo.x, lo.y, lo.z, hi.x, hi.y, hi.z))
+                    {
+                        continue;
+                    }
                 }
 
                 float d2 = ch.Bounds.SqrDistance(camPos);
