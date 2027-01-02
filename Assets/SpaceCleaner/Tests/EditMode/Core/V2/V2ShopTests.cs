@@ -238,6 +238,30 @@ namespace SpaceCleaner.Tests.Core.V2
         }
 
         [Test]
+        public void EarlyCurve_MakesTheFirstPurchasesCheap_AndLeavesTheOrderAndLaterPricesAlone()
+        {
+            var with = V2CatalogModel.V24();
+            var flat = with.Clone();
+            flat.EarlyBelow = 0;
+            var a = V2ShopCatalog.Create(with);
+            var b = V2ShopCatalog.Create(flat);
+            Assert.That(a.Find("backpack").Prices[0], Is.InRange(200, 400), "two or three full starting backpacks");
+            Assert.That(a.Find("gravity").Prices[0], Is.LessThan(b.Find("gravity").Prices[0] * 0.6));
+            foreach (var it in a.Items)
+            {
+                var before = b.Find(it.Id);
+                for (int l = 0; l < it.MaxLevel; l++)
+                {
+                    Assert.That(it.Prices[l], Is.LessThanOrEqualTo(before.Prices[l]), it.Id);
+                    if (before.Prices[l] >= with.EarlyBelow)
+                    {
+                        Assert.That(it.Prices[l], Is.EqualTo(before.Prices[l]), it.Id + " L" + (l + 1));
+                    }
+                }
+            }
+        }
+
+        [Test]
         public void ExportedCatalogTable_MatchesTheCoreCatalog_ForEveryVariantPriceAndEffect()
         {
             // docs/economy/v24_catalog.csv feeds the XLSX model; it is generated from V2CatalogData by the EconomySim "export" mode.
@@ -335,7 +359,7 @@ namespace SpaceCleaner.Tests.Core.V2
 
             double Med(List<double> v) => v.OrderBy(x => x).ElementAt(v.Count / 2);
             Assert.That(Med(fin), Is.InRange(240.0, 360.0), "4–6 h");
-            Assert.That(Med(first), Is.InRange(3.0, 5.0), "first purchase 3–5 min");
+            Assert.That(Med(first), Is.InRange(0.5, 2.5), "first purchase within a few trips (owner, 30.12.2026; it was 3–5 min)");
             Assert.That(Med(drone), Is.InRange(45.0, 60.0), "first drone 45–60 min");
             Assert.That(Med(auto), Is.InRange(0.80, 0.90), "late automation 80–90 %");
             Assert.That(Med(lastBuy), Is.GreaterThanOrEqualTo(90.0), "useful purchases last until ~90–95 % cleared");

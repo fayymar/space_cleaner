@@ -61,6 +61,9 @@ License.txt files. Attribution is not required; credited voluntarily. Full pass 
 "Metal footsteps on concrete" by Thimras, CC0 1.0, https://opengameart.org/content/metal-footsteps-on-concrete — 12 of the
 25 recordings unchanged in `Assets/SpaceCleaner/Resources/Sfx/Footstep/` (licence note alongside), credited voluntarily.
 
+"Suction tube with fade in and pop" by Hazelr1ver, CC0 1.0, https://freesound.org/people/Hazelr1ver/sounds/855977/ — trimmed,
+mono, in `Assets/SpaceCleaner/Resources/Sfx/Deposit/` (licence note alongside), credited voluntarily.
+
 ## Poly Haven (CC0 1.0 Universal) — https://polyhaven.com/license
 
 CC0: no attribution required; credited here voluntarily. Assets evaluated in the pilot (all by the authors named by the

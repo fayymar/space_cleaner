@@ -106,6 +106,8 @@ namespace SpaceCleaner.EconomySim
                 }
 
                 pm.AppendLine(string.Join(",", V2CatalogData.Version, v.Name, "unlock_factor", 0, F(v.UnlockFactor)));
+                pm.AppendLine(string.Join(",", V2CatalogData.Version, v.Name, "early_below", 0, F(v.EarlyBelow)));
+                pm.AppendLine(string.Join(",", V2CatalogData.Version, v.Name, "early_curve", 0, F(v.EarlyCurve)));
                 pm.AppendLine(string.Join(",", V2CatalogData.Version, v.Name, "automation_factor", 0, F(v.AutomationFactor)));
                 pm.AppendLine(string.Join(",", V2CatalogData.Version, v.Name, "first_collector", 0, v.FirstCollectorPrice));
                 pm.AppendLine(string.Join(",", V2CatalogData.Version, v.Name, "first_container", 0, v.FirstContainerPrice));

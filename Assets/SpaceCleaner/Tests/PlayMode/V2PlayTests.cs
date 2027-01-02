@@ -279,6 +279,31 @@ namespace SpaceCleaner.Tests.PlayMode
             Assert.AreEqual(burned + sent, g.Ledger.BurnedOriginals);
         }
 
+        [UnityTest]
+        public IEnumerator InteractKey_TakesASmallObjectByHand_WithAnyToolSelected()
+        {
+            yield return Build();
+            var g = _root.Game;
+            Assert.IsTrue(g.Wallet.TryAdd(50_000_000 * V2Units.CreditCentsPerCredit));
+            Assert.IsTrue(_root.TryBuy("gravity"));
+            Assert.IsTrue(_root.TryBuy("net"));
+            int count = 0;
+            foreach (var tool in new[] { V2Tool.Hands, V2Tool.Net })
+            {
+                _root.SelectTool(tool);
+                int piece = Nearest(id => g.Ledger.SizeOf(id) == V2SizeClass.Small && g.Ledger.StateOf(id) == V2PieceState.InWorld);
+                yield return AimAt(piece, 2.2f);
+                Assert.IsNull(_root.AimInteractable, "nothing else to use here");
+                int aimed = _root.AimPiece;
+                _input.Press(new PlayerInputFrame { InteractPressed = true });
+                yield return null;
+                yield return null;
+                Assert.AreEqual(++count, _root.BackpackCount, tool.ToString());
+                Assert.AreEqual(V2PieceState.Carried, g.Ledger.StateOf(aimed));
+                yield return new WaitForSeconds(0.3f);
+            }
+        }
+
         // ------------------------------------------------------------------ 14–17, P1: the furnace interaction
 
         [UnityTest]

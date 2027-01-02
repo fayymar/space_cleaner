@@ -60,11 +60,11 @@ PACKS = {
         "Corridor_Wall": dict(group="Interior", lods=[1.0, 0.4], variants=[
             dict(objs=[r"^Object_(4|6|8|9|11|13|15|25|27|29|31|33|39|41|43|56|58|60|62|64)$"])])}),
 
-    "Rare_CargoCrate": dict(src="RARE-01-A/sci-fi-cargo-crate.glb", tex="Rare_CargoCrate", tile=1024, glow=0.4, families={
+    "Rare_CargoCrate": dict(src="RARE-01-A/sci-fi-cargo-crate.glb", tex="Rare_CargoCrate", tile=1024, glow=0.4, weld=40.0, families={
         "Rare_CargoCrate": dict(group="Components", lods=[0.2, 0.08, 0.03], variants=[dict(objs=["."], center=True, fit=1.0)])}),
     "Rare_Container": dict(src="RARE-01-B/sci-fi_container.gltf", tex="Rare_Container", tile=1024, families={
-        "Rare_Container": dict(group="Components", lods=[1.0, 0.45, 0.2], variants=[dict(objs=["."], center=True, fit=1.0)])}),
-    "Rare_FlightRecorder": dict(src="RARE-02-A/flight-data-recorder.glb", tex="Rare_FlightRecorder", tile=1024, families={
+        "Rare_Container": dict(group="Components", lods=[1.0, 0.45, 0.45], variants=[dict(objs=["."], center=True, fit=1.0)])}),
+    "Rare_FlightRecorder": dict(src="RARE-02-A/flight-data-recorder.glb", tex="Rare_FlightRecorder", tile=1024, weld=40.0, families={
         "Rare_FlightRecorder": dict(group="Components", lods=[0.2, 0.08, 0.03], variants=[dict(objs=["."], center=True, fit=1.0)])}),
 
     # DEBRIS-01 A and B split into single pieces; each pack is one shared atlas (the author's).

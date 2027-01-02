@@ -5,7 +5,7 @@ using UnityEngine;
 namespace SpaceCleaner.Gameplay.V2
 {
     /// <summary>
-    /// Aim and the interact key (E). V2.2 audit fix (P1): the furnace is usable from its intake zone whatever debris floats nearby —
+    /// Aim and the interact key (E): the furnace, a container or the terminal; with none of them in reach E takes the aimed debris by hand. V2.2 audit fix (P1): the furnace is usable from its intake zone whatever debris floats nearby —
     /// the aimed debris (left mouse button) and the interaction target (E) are chosen independently; the furnace takes priority
     /// in its zone while the player carries something, needs the line of sight to the intake (never through a wall) and is
     /// highlighted while it is the target. Drones have no colliders and never block it.
@@ -175,6 +175,14 @@ namespace SpaceCleaner.Gameplay.V2
                 if (!LookSettings.IsOn(LookEffects.Recycler)) // the recycler's own flash then lights the surroundings; two would blink
                 {
                     ArtFx.Instance?.Flash(furnace.IntakePoint, ArtFx.Cyan, 1.4f, 0.25f); // FX-01 A: one short blue flash per batch
+                }
+
+                if (sfx != null)
+                {
+                    // a bigger load sounds a little lower and fuller; the quiet burst sounds wait until the final pop is over
+                    float load = Mathf.Clamp01(Mathf.Log10(moved) / 2.5f);
+                    sfx.PlayExact(SfxKind.Deposit, Mathf.Lerp(0.8f, 1f, load), Mathf.Lerp(1.04f, 0.96f, load));
+                    _recycleSoundGate = 2.1f;
                 }
 
                 Tutorial.Mark(V2Tutorial.Step.FirstUnload);
