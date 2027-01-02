@@ -16,7 +16,8 @@ namespace SpaceCleaner.Gameplay.V2
         private const float CutFade = 0.35f;
         private const float SkipWakeSeconds = 0.8f;
         private const float RefH = 1080f;
-        private const float Bar = 120f; // the black bars above and below the picture, at 1080 lines
+        private const float Bar = 110f; // the black bars above and below the picture, at 1080 lines
+        private const float LowerBar = 170f; // holds the subtitles: bright junk behind the letters made them hard to read
 
         private static readonly Vector3 HullCentre = V2Space.FieldOrigin - V2Space.ShipPosition; // ship-local
         private static Vector3 ToEarth => (PrototypeWorldBuilder.EarthPosition - V2Space.FieldOrigin).normalized;
@@ -164,13 +165,13 @@ namespace SpaceCleaner.Gameplay.V2
                     break;
                 }
 
-                case 1: // behind the ship, engines on, the field ahead
+                case 1: // beside the ship, engines on, the Earth falling behind
                 {
-                    var at = centre + ToEarth * Mathf.Lerp(420f, 230f, k);
+                    var at = centre + ToEarth * Mathf.Lerp(700f, 500f, k);
                     var flight = Quaternion.LookRotation(course, Vector3.up);
                     PlaceShip(at, _ending.NoseForward ? flight : Quaternion.LookRotation(-course, Vector3.up));
-                    Look(at + flight * Vector3.Lerp(new Vector3(17f, 8f, -36f), new Vector3(10f, 10f, -42f), smooth), at + flight * new Vector3(0f, 0f, 30f), 55f);
-                    _ending.SetEngines(1f);
+                    Look(at + flight * Vector3.Lerp(new Vector3(-24f, 9f, 28f), new Vector3(-30f, 6f, 20f), smooth), at, 55f);
+                    _ending.SetEngines(1f, false);
                     break;
                 }
 
@@ -180,19 +181,19 @@ namespace SpaceCleaner.Gameplay.V2
                     var at = centre + new Vector3(0f, 0f, -11f * left * left);
                     PlaceShip(at, parked);
                     Look(centre + Vector3.Lerp(new Vector3(-8f, 12f, 25f), new Vector3(-5f, 11f, 26f), smooth), at, 60f);
-                    _ending.SetEngines(Mathf.Lerp(0.9f, 0.3f, k));
+                    _ending.SetEngines(Mathf.Lerp(0.9f, 0.3f, k), false);
                     break;
                 }
 
                 case 3: // the engines die, dark and quiet
                     PlaceShip(centre, parked);
                     Look(centre + Vector3.Lerp(new Vector3(-20f, 4f, -20f), new Vector3(-22f, 5f, -17f), smooth), centre, 55f);
-                    _ending.SetEngines(0.3f * (1f - Mathf.Clamp01(k * 5f)));
+                    _ending.SetEngines(0.3f * (1f - Mathf.Clamp01(k * 5f)), false);
                     break;
 
                 case 4: // VEGA calls, the camera comes closer
                     PlaceShip(centre, parked);
-                    Look(centre + Vector3.Lerp(new Vector3(22f, 7f, 16f), new Vector3(17f, 4f, 13f), smooth), centre, 55f);
+                    Look(centre + Vector3.Lerp(new Vector3(21f, 8f, 18f), new Vector3(18f, 5f, 15f), smooth), centre + new Vector3(0f, 0f, 4f), 62f);
                     _ending.SetEngines(0f);
                     break;
 
@@ -258,8 +259,8 @@ namespace SpaceCleaner.Gameplay.V2
             else
             {
                 Fill(new Rect(0f, 0f, w, Bar), 1f);
-                Fill(new Rect(0f, RefH - Bar, w, Bar), 1f);
-                Fill(new Rect(0f, Bar, w, RefH - Bar * 2f), Black());
+                Fill(new Rect(0f, RefH - LowerBar, w, LowerBar), 1f);
+                Fill(new Rect(0f, Bar, w, RefH - Bar - LowerBar), Black());
                 DrawCues(w);
                 GUI.color = new Color(1f, 1f, 1f, 0.6f);
                 GUI.Label(new Rect(w - 520f, 40f, 480f, 40f), UiText.IntroSkip, _small);
@@ -299,7 +300,8 @@ namespace SpaceCleaner.Gameplay.V2
                         Text(new Rect(0f, 200f, w, 110f), text, _brand, a);
                         break;
                     case V2IntroStyle.Slogan:
-                        Text(new Rect(w * 0.1f, 440f, w * 0.8f, 180f), text, _slogan, a);
+                        Fill(new Rect(0f, 460f, w, 140f), a * 0.55f);
+                        Text(new Rect(w * 0.05f, 440f, w * 0.9f, 180f), text, _slogan, a);
                         break;
                     case V2IntroStyle.SmallPrint:
                         Text(new Rect(w - 760f, RefH - 70f, 720f, 36f), text, _small, a * 0.7f);
@@ -307,10 +309,10 @@ namespace SpaceCleaner.Gameplay.V2
                     default:
                         if (c.Style == V2IntroStyle.Speech)
                         {
-                            Text(new Rect(w * 0.15f, RefH - Bar - 152f, w * 0.7f, 40f), UiText.En ? c.SpeakerEn : c.SpeakerRu, _speaker, a);
+                            Text(new Rect(w * 0.15f, RefH - LowerBar + 12f, w * 0.7f, 40f), UiText.En ? c.SpeakerEn : c.SpeakerRu, _speaker, a);
                         }
 
-                        Text(new Rect(w * 0.15f, RefH - Bar - 112f, w * 0.7f, 100f), text, _line, a);
+                        Text(new Rect(w * 0.15f, RefH - LowerBar + 52f, w * 0.7f, 110f), text, _line, a);
                         break;
                 }
             }
