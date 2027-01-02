@@ -297,6 +297,51 @@ namespace SpaceCleaner.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator FromTheHall_OnlyTheFieldInTheAirlockIsDrawn()
+        {
+            yield return Build();
+            var door = _root.transform.root.GetComponentInChildren<V24AirlockDoor>();
+            var ship = door.transform.parent;
+            bool was = V2FieldView.DoorwayCulling;
+            try
+            {
+                // near the airlock wall, facing it: the door is open, most of the field is behind the wall
+                _root.Player.Teleport(ship.TransformPoint(new Vector3(0f, 0.2f, 1f)), ship.eulerAngles.y + 180f, 0f);
+                for (float t = 0f; t < 2f && door.Opening < 1f; t += Time.deltaTime)
+                {
+                    yield return null;
+                }
+
+                Assert.AreEqual(1f, door.Opening, 0.001f);
+                V2FieldView.DoorwayCulling = false;
+                yield return null;
+                yield return null;
+                int all = _root.FieldView.DrawnInstances;
+                V2FieldView.DoorwayCulling = true;
+                yield return null;
+                yield return null;
+                int open = _root.FieldView.DrawnInstances;
+                Assert.Greater(open, 0, "the field still shows through the open airlock");
+                Assert.Less(open, all, "the field behind the wall is skipped");
+
+                // at the console, facing the airlock: the door has closed
+                _root.Player.Teleport(ship.TransformPoint(new Vector3(0f, 0.2f, 6.5f)), ship.eulerAngles.y + 180f, 0f);
+                for (float t = 0f; t < 2f && (t < 0.1f || door.Opening > 0f); t += Time.deltaTime)
+                {
+                    yield return null;
+                }
+
+                yield return null;
+                Assert.AreEqual(0f, door.Opening, 0.001f);
+                Assert.AreEqual(0, _root.FieldView.DrawnInstances, "nothing shows through a closed airlock");
+            }
+            finally
+            {
+                V2FieldView.DoorwayCulling = was;
+            }
+        }
+
+        [UnityTest]
         public IEnumerator Recycler_ShowsThePortalParts_AndKeepsItsIntake()
         {
             yield return Build();
