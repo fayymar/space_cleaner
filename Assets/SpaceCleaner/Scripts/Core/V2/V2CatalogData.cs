@@ -10,7 +10,7 @@ namespace SpaceCleaner.Core.V2
     public static class V2CatalogData
     {
         /// <summary>Bump on every balance change (exported with the tables; the consistency test compares it).</summary>
-        public const string Version = "v2.4.4"; // cheaper first purchases (EarlyBelow, EarlyCurve), later prices up a quarter to keep the run length; gravity collector into the backpack; no transporter drones, stronger collectors, later prices up to keep the 5.5 h run (docs/V24_ECONOMY.md)
+        public const string Version = "v2.4.5"; // drones work on a charge the player's tools give (owner decision of 2027-01-02); cheaper first purchases (EarlyBelow, EarlyCurve), later prices up a quarter to keep the run length; gravity collector into the backpack; no transporter drones, stronger collectors, later prices up to keep the 5.5 h run (docs/V24_ECONOMY.md)
 
         private const double S = (double)V2SizeClass.Small;
         private const double M = (double)V2SizeClass.Medium;
@@ -57,6 +57,15 @@ namespace SpaceCleaner.Core.V2
             b[V2Stat.CollectorMaxSize] = S;
             return b;
         }
+
+        /// <summary>
+        /// Drone charge (v2.4.5): how many field objects the drones may fetch for each object the player takes, by
+        /// (int)<see cref="V2Tool"/>. The stronger the tool, the more work it gives them.
+        /// </summary>
+        public static readonly double[] DroneChargePerPiece = { 1, 2, 3, 4, 5, 6 };
+        /// <summary>The store holds this many objects plus <see cref="DroneChargeLoads"/> full holds of the whole fleet.</summary>
+        public const double DroneChargeBase = 100;
+        public const double DroneChargeLoads = 3;
 
         private static V2ShopItem Line(string id, string en, string ru, V2ShopCategory cat, int tier, V2Stat stat, params double[] values)
         {

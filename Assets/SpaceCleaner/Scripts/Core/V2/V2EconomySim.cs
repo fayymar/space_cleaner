@@ -20,6 +20,15 @@ namespace SpaceCleaner.Core.V2.Sim
         NoRares = 9,
     }
 
+    public enum V2SimAfterDrones
+    {
+        PlaysOn = 0,
+        /// <summary>Keeps collecting with the tools at hand, buys no tool and no tool upgrade any more.</summary>
+        NoNewTools = 1,
+        /// <summary>Collects nothing, only buys drones and recycler levels.</summary>
+        Idle = 2,
+    }
+
     /// <summary>
     /// Behaviour model of the simulated player (calibration parameters, documented in docs/V24_ECONOMY.md). The rules themselves —
     /// field, ledger, recycler, shop, drones, containers, relay — are the game's own Core code; only the player's hands and eyes
@@ -54,6 +63,10 @@ namespace SpaceCleaner.Core.V2.Sim
         public double WorldStep = 1.0;
         /// <summary>V2.3: the field to simulate (layout version and size layers); null = the game's current field.</summary>
         public V2FieldConfig Field;
+        /// <summary>v2.4.5, the AFK study: what the player does once the first drone is bought.</summary>
+        public V2SimAfterDrones AfterDrones = V2SimAfterDrones.PlaysOn;
+        /// <summary>With <see cref="V2SimAfterDrones.Idle"/>: the minute the player stops collecting (0 = with the first drone).</summary>
+        public double IdleFromMinute;
 
         public V2SimConfig Clone() => (V2SimConfig)MemberwiseClone();
 
@@ -110,6 +123,8 @@ namespace SpaceCleaner.Core.V2.Sim
         public double GravityMinutes = -1, NetMinutes = -1, GravitonMinutes = -1, PhaseMinutes = -1, RelayMinutes = -1;
         public double CollectorMinutes = -1, ContainerMinutes = -1;
         public double TankFullMinutes = -1;
+        /// <summary>AFK study: when the player stopped collecting and when the drones ran out of charge after that.</summary>
+        public double IdleSinceMinutes = -1, DronesStoppedMinutes = -1;
         /// <summary>V2.3 start metrics: first object taken, backpack first full, first delivery at the furnace (minutes).</summary>
         public double FirstPickupMinutes = -1, FirstFullMinutes = -1, FirstDeliveryMinutes = -1;
         public double LastPurchaseMinutes = -1;
@@ -303,8 +318,26 @@ namespace SpaceCleaner.Core.V2.Sim
 
                 Shop();
                 PlaceEquipment();
-                int got = Trip();
-                if (got == 0)
+                int got = 0;
+                if (IsIdle)
+                {
+                    if (_r.IdleSinceMinutes < 0)
+                    {
+                        _r.IdleSinceMinutes = Now / 60.0;
+                    }
+
+                    Spend(5, false);
+                    if (_r.DronesStoppedMinutes < 0 && !_g.DronesCharged)
+                    {
+                        _r.DronesStoppedMinutes = Now / 60.0;
+                    }
+                }
+                else
+                {
+                    got = Trip();
+                }
+
+                if (got == 0 && !IsIdle)
                 {
                     _idleTrips++;
                     if (_idleTrips > 3)
@@ -457,6 +490,13 @@ namespace SpaceCleaner.Core.V2.Sim
             }
         }
 
+        private bool HasDrones => St[V2Stat.CollectorCount] > 0;
+        private bool IsIdle => _c.AfterDrones == V2SimAfterDrones.Idle && HasDrones && Now >= _c.IdleFromMinute * 60;
+
+        private bool SkipsNow(V2ShopItem it) =>
+            _c.AfterDrones == V2SimAfterDrones.NoNewTools ? HasDrones && it.Category == V2ShopCategory.Tools
+            : IsIdle && it.Category != V2ShopCategory.Automation && it.Category != V2ShopCategory.Furnace;
+
         private void Shop()
         {
             bool bought = false;
@@ -468,7 +508,7 @@ namespace SpaceCleaner.Core.V2.Sim
                 foreach (var it in _g.Catalog.Items)
                 {
                     long cents = _g.Catalog.NextPriceCents(it, _g.Shop);
-                    if (cents < 0 || !_g.Catalog.PrerequisiteMet(it, _g.Shop))
+                    if (cents < 0 || SkipsNow(it) || !_g.Catalog.PrerequisiteMet(it, _g.Shop))
                     {
                         continue;
                     }
@@ -751,12 +791,14 @@ namespace SpaceCleaner.Core.V2.Sim
                     _r.FirstFullMinutes = Now / 60.0;
                 }
 
+                _g.AddDroneCharge((V2Tool)tool, 1);
                 return true;
             }
 
             var tow = _containers.Towed;
             if (tow != null && _containers.TryStore(tow, piece, PlayerOwner))
             {
+                _g.AddDroneCharge((V2Tool)tool, 1);
                 return true;
             }
 
@@ -775,6 +817,7 @@ namespace SpaceCleaner.Core.V2.Sim
 
             _toolOf[piece] = tool;
             hold.Add(piece);
+            _g.AddDroneCharge((V2Tool)tool, 1);
             return true;
         }
 

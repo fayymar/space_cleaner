@@ -191,6 +191,7 @@ namespace SpaceCleaner.Gameplay.V2
         private IEnumerator Load(V2Root root)
         {
             var g = root.Game;
+            g.FreeDroneCharge = true; // the full fleet at work is what is measured
             var info = new StringBuilder();
             g.Wallet.TryAdd(5_000_000_000_00L); // QA-only funding for the performance scenario (see summary above)
             foreach (var it in g.Catalog.Items)

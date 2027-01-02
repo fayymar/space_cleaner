@@ -119,6 +119,7 @@ namespace SpaceCleaner.Core.V2
             }
 
             BuyCheapest(game);
+            game.FillDroneCharge(); // the jump stands for work the player did
             game.ClearReceipts();
             game.Meter.Clear(); // the jump is not income per minute
             return ledger.BurnedOriginals - before;

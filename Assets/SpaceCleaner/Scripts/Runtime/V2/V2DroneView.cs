@@ -45,10 +45,10 @@ namespace SpaceCleaner.Gameplay.V2
                 return;
             }
 
-            Sync(root.Fleet.Collectors, V2DroneKind.Collector);
+            Sync(root.Fleet.Collectors, V2DroneKind.Collector, !root.Game.DronesCharged);
         }
 
-        private void Sync(IReadOnlyList<V2Drone> drones, V2DroneKind kind)
+        private void Sync(IReadOnlyList<V2Drone> drones, V2DroneKind kind, bool waiting)
         {
             var pool = _pools[(int)kind];
             for (int i = 0; i < drones.Count; i++)
@@ -83,7 +83,8 @@ namespace SpaceCleaner.Gameplay.V2
 
                 v.Last = pos;
                 v.Lamp.color = KindColor[(int)kind];
-                v.Lamp.intensity = d.State == V2DroneState.Working ? 3f + Mathf.Sin(Time.time * 12f) : 1.4f;
+                v.Lamp.intensity = d.State == V2DroneState.Working ? 3f + Mathf.Sin(Time.time * 12f)
+                    : waiting && d.State == V2DroneState.Idle ? 0.35f : 1.4f; // dim while it waits for charge
             }
 
             for (int k = drones.Count; k < pool.Count; k++)

@@ -292,7 +292,7 @@ namespace SpaceCleaner.Tests.Core.V2
             Assert.That(V2SaveStore.DefaultFileName, Is.Not.EqualTo(V2SaveStore.V21FileName), "V2.2 writes its own profile file");
             Assert.That(V2SaveStore.IsV2FileName(V2SaveStore.DefaultFileName), Is.True);
             Assert.That(V2SaveData.PreviousSchema, Is.EqualTo(2002));
-            Assert.That(V2SaveData.CurrentSchema, Is.EqualTo(2005), "V2.4: + world version, relay clock and the legacy refund");
+            Assert.That(V2SaveData.CurrentSchema, Is.EqualTo(2006), "v2.4.5: + the drone charge");
             Assert.That(V2SaveData.IsReadable(2004), Is.True, "V2.3 saves still load");
             Assert.That(V2SaveData.IsReadable(2003), Is.True, "V2.2 saves still load");
             Assert.That(V2SaveData.IsReadable(2002), Is.False, "V2.1 saves are never migrated");

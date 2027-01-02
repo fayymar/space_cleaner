@@ -20,13 +20,15 @@ namespace SpaceCleaner.Core.V2
         /// remaining debris stays exactly where it was (no silent redistribution); it is written back as 2004 with layout 1.
         /// 2005 (V2.4): + the world version (V2.2 / V2.3 runs keep their generator), the relay recharge and the refund of retired
         /// purchases. 2003 and 2004 are read once from their own files, converted (<see cref="V2Game.TryRestore"/>) and continue in the V2.4 file.
-        public const int CurrentSchema = 2005;
+        /// 2006 (v2.4.5): + the drone charge. A 2005 save continues in the same file with a full charge.
+        public const int CurrentSchema = 2006;
+        public const int Schema2005 = 2005;
         public const int Schema2004 = 2004;
         public const int Schema2003 = 2003;
         public const int PreviousSchema = 2002;
 
         /// <summary>True for every schema this build can read.</summary>
-        public static bool IsReadable(int schema) => schema == CurrentSchema || schema == Schema2004 || schema == Schema2003;
+        public static bool IsReadable(int schema) => schema == CurrentSchema || schema == Schema2005 || schema == Schema2004 || schema == Schema2003;
 
         public int SchemaVersion;
         public ulong Seed;
@@ -69,6 +71,9 @@ namespace SpaceCleaner.Core.V2
         public double RelayReadyAt;
         /// <summary>Credits (cents) returned for purchases that left the shop, when an old run was converted.</summary>
         public long LegacyRefundCents;
+        // ---- 2006 ----
+        /// <summary>Field objects the drones may still fetch.</summary>
+        public double DroneCharge;
     }
 
     /// <summary>Binary codec: magic "SCV2", schema, payload, FNV-1a 64 checksum. Decoding never throws on corrupt input.</summary>
@@ -171,11 +176,16 @@ namespace SpaceCleaner.Core.V2
                     w.Write(d.LayoutVersion); // ---- 2004 ----
                 }
 
-                if (d.SchemaVersion >= V2SaveData.CurrentSchema)
+                if (d.SchemaVersion >= V2SaveData.Schema2005)
                 {
                     w.Write(d.WorldVersion ?? ""); // ---- 2005 ----
                     w.Write(d.RelayReadyAt);
                     w.Write(d.LegacyRefundCents);
+                }
+
+                if (d.SchemaVersion >= V2SaveData.CurrentSchema)
+                {
+                    w.Write(d.DroneCharge); // ---- 2006 ----
                 }
 
                 w.Flush();
@@ -373,11 +383,16 @@ namespace SpaceCleaner.Core.V2
                         }
                     }
 
-                    if (d.SchemaVersion >= V2SaveData.CurrentSchema)
+                    if (d.SchemaVersion >= V2SaveData.Schema2005)
                     {
                         d.WorldVersion = r.ReadString();
                         d.RelayReadyAt = r.ReadDouble();
                         d.LegacyRefundCents = r.ReadInt64();
+                    }
+
+                    if (d.SchemaVersion >= V2SaveData.CurrentSchema)
+                    {
+                        d.DroneCharge = r.ReadDouble();
                     }
 
                     if (ms.Position != bodyLen)
@@ -454,7 +469,7 @@ namespace SpaceCleaner.Core.V2
     {
         public const string FilePrefix = "space_cleaner_v2_";
         /// <summary>
-        /// V2.4 profile (schema 2005). This build writes only its own file: the V2.3 or V2.2 file is read once to continue that run
+        /// V2.4 profile (schema 2005 and 2006). This build writes only its own file: the V2.3 or V2.2 file is read once to continue that run
         /// (it keeps its world and layout), never written; the V2.1 file is never touched at all.
         /// </summary>
         public const string DefaultFileName = "space_cleaner_v2_4_slot0.sav";

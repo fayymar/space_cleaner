@@ -387,6 +387,56 @@ namespace SpaceCleaner.Tests.PlayMode
             Assert.AreEqual(2, visuals, "every bought drone is drawn");
         }
 
+        /// <summary>v2.4.5: an idle player's drone stops, the HUD and one notice say so, and the player's tool starts it again.</summary>
+        [UnityTest]
+        public IEnumerator DroneCharge_RunsOut_TheHudSaysSo_AndAToolStartsTheDroneAgain()
+        {
+            yield return Build();
+            var g = _root.Game;
+            Assert.IsTrue(g.Wallet.TryAdd(50_000_000 * V2Units.CreditCentsPerCredit));
+            foreach (var id in new[] { "collector_count", "collector_speed", "collector_speed", "collector_speed", "collector_speed", "collector_speed" })
+            {
+                Assert.IsTrue(_root.TryBuy(id), id);
+            }
+
+            Assert.IsTrue(g.DronesCharged, "the first drone comes charged");
+            yield return null;
+            yield return null;
+            Assert.IsTrue(HudShows(V2Text.DroneChargeName), "the charge is on the HUD");
+            Time.timeScale = 20f;
+            yield return Until(() => !g.DronesCharged && _root.Fleet.Collectors[0].Load.Count == 0, 120f, "the charge running out");
+            Time.timeScale = 1f;
+            yield return null;
+            yield return null;
+            Assert.IsTrue(HudShows(V2Text.DroneChargeLine(0, g.DroneChargeCapacity)), "the HUD says the drones wait");
+            long delivered = _root.Fleet.PiecesDelivered;
+            Time.timeScale = 20f;
+            yield return new WaitForSeconds(60f);
+            Time.timeScale = 1f;
+            Assert.AreEqual(delivered, _root.Fleet.PiecesDelivered, "a minute without the player adds nothing");
+
+            int small = Nearest(id => g.Ledger.SizeOf(id) == V2SizeClass.Small && g.Ledger.StateOf(id) == V2PieceState.InWorld);
+            yield return AimAt(small, 2.2f);
+            Assert.IsTrue(_root.HandClick());
+            Assert.Greater(g.DroneCharge, 0, "the hand gives charge");
+            Time.timeScale = 20f;
+            yield return Until(() => _root.Fleet.PiecesDelivered > delivered, 60f, "the drone back at work");
+            Time.timeScale = 1f;
+        }
+
+        private static bool HudShows(string text)
+        {
+            foreach (var t in Object.FindObjectsByType<UnityEngine.UI.Text>(FindObjectsSortMode.None))
+            {
+                if (t.isActiveAndEnabled && t.text.Contains(text))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         // ------------------------------------------------------------------ 24: container (E)
 
         [UnityTest]

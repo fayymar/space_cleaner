@@ -38,6 +38,8 @@ namespace SpaceCleaner.Core.V2
         public double OxygenFraction;
         /// <summary>Running totals of originals by the player and by drones.</summary>
         public long Manual, Automated;
+        /// <summary>The player has drones and they wait for charge: more drones would not help.</summary>
+        public bool DronesWaiting;
     }
 
     /// <summary>
@@ -63,7 +65,7 @@ namespace SpaceCleaner.Core.V2
 
         private struct Bucket
         {
-            public double Seconds, FullTrip, OxygenTrip, Refused;
+            public double Seconds, FullTrip, OxygenTrip, Refused, DronesWaiting;
             public int FullTrips, OxygenTrips;
             public long Manual, Automated;
         }
@@ -130,6 +132,7 @@ namespace SpaceCleaner.Core.V2
 
             ref var b = ref _ring[_at];
             b.Seconds += dt;
+            b.DronesWaiting += s.DronesWaiting ? dt : 0;
             b.Manual += Math.Max(0, s.Manual - _manual);
             b.Automated += Math.Max(0, s.Automated - _automated);
             _manual = s.Manual;
@@ -201,6 +204,7 @@ namespace SpaceCleaner.Core.V2
                 t.FullTrip += b.FullTrip;
                 t.OxygenTrip += b.OxygenTrip;
                 t.Refused += b.Refused;
+                t.DronesWaiting += b.DronesWaiting;
                 t.FullTrips += b.FullTrips;
                 t.OxygenTrips += b.OxygenTrips;
                 t.Manual += b.Manual;
@@ -238,7 +242,7 @@ namespace SpaceCleaner.Core.V2
             {
                 double now = line.Effects[level - 1][0].Value, next = line.Effects[level][0].Value;
                 double extra = t.Automated / now * (next - now);
-                Offer(ref best, catalog, shop, V2SlowdownCause.FewDrones, t.Seconds * extra / (all + extra), 0, "collector_count");
+                Offer(ref best, catalog, shop, V2SlowdownCause.FewDrones, (t.Seconds - t.DronesWaiting) * extra / (all + extra), 0, "collector_count");
             }
 
             return best;
