@@ -61,7 +61,7 @@ namespace SpaceCleaner.Gameplay.V2
             {
                 var at = table.transform.position;
                 yield return Look(at + new Vector3(-3.2f, 1.7f, 3.4f), at + new Vector3(-0.4f, 1.1f, 0f), "01_hall_with_table");
-                yield return Look(at + new Vector3(-1.5f, 1.75f, 0.6f), at + new Vector3(0f, 1.35f, 0f), "02a_hologram");
+                yield return Look(at + new Vector3(-1.5f, 1.75f, 0.6f), at + new Vector3(0f, 1.25f, 0f), "02a_hologram");
                 yield return Look(at + new Vector3(-1.6f, 1.6f, 0f), table.AimPoint, "02b_course_table");
                 Note("course table is the E target: " + (_root.AimInteractable is V2CourseTable));
             }
