@@ -84,8 +84,20 @@ namespace SpaceCleaner.Gameplay.V2
             }
         }
 
+        /// <summary>"Sector open" and "sector clean" are outdated once the ship flies or the next one opens.</summary>
+        private void ClearSectorNews()
+        {
+            for (int s = 0; s < V2SectorMap.Count; s++)
+            {
+                _messages.Remove(V2Text.SectorOpened(s));
+                _messages.Remove(V2Text.SectorClean(s));
+                _messages.Remove(V2Text.SectorArrived(s));
+            }
+        }
+
         private void SwitchSector(int sector)
         {
+            ClearSectorNews();
             _later.Clear();
             if (fieldView != null)
             {
@@ -136,6 +148,7 @@ namespace SpaceCleaner.Gameplay.V2
 
             if (_openSectors < V2SectorMap.Count && Game.IsSectorOpen(_openSectors))
             {
+                ClearSectorNews();
                 _messages.Post(V2Text.SectorOpened(_openSectors), true, 12f);
                 Play(SfxKind.Radio, 0.6f);
                 _openSectors = CountOpenSectors();

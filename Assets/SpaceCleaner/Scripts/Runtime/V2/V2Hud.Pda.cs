@@ -14,7 +14,8 @@ namespace SpaceCleaner.Gameplay.V2
         /// <summary>The raised wrist display sits this far left of the screen centre (reference pixels, V1 measurement).</summary>
         private const float WristOffsetFromCentre = 270f;
 
-        private const float PdaLineHeight = 42f;
+        private const float PdaLineMax = 42f;
+        private float _pdaLine = PdaLineMax;
         private float _pdaOpenedAt = -1f;
         private GUIStyle _pdaHeader, _pdaButton, _pdaValue;
 
@@ -113,6 +114,13 @@ namespace SpaceCleaner.Gameplay.V2
         {
             var g = _root.Game;
             float y = r.y + 14;
+            int tools = 0;
+            for (int i = 0; i < V2Root.ToolCount; i++)
+            {
+                tools += _root.Owns((V2Tool)i) ? 1 : 0;
+            }
+
+            FitPdaLines(r, 2, 4 + (_root.Fleet.CollectorCount > 0 ? 1 : 0) + tools, 10f);
             PdaHeading(r, ref y, V2Text.PdaStateTitle);
             PdaLine(r, ref y, V2Text.CreditsLabel, V2Text.Credits(g.Wallet.CreditsCents));
             PdaLine(r, ref y, V2Text.BackpackLabel, V2Text.Pieces(_root.BackpackCount, _root.BackpackCapacity));
@@ -139,6 +147,7 @@ namespace SpaceCleaner.Gameplay.V2
         {
             var g = _root.Game;
             float y = r.y + 14;
+            FitPdaLines(r, 1, 11 + (g.Sectors != null ? V2SectorMap.Count : 0), 0f);
             PdaHeading(r, ref y, V2Text.StatsTitle.ToUpperInvariant());
             PdaLine(r, ref y, V2Text.PlayTime, V2Text.Duration(g.PlaySeconds));
             PdaLine(r, ref y, V2Text.ProgressLabel, V2Text.Progress(g.Ledger.BurnedOriginals, g.Ledger.OriginalCount));
@@ -161,6 +170,10 @@ namespace SpaceCleaner.Gameplay.V2
             PdaLine(r, ref y, V2Text.OverflowIncome, V2Text.Credits(g.OverflowCreditsCents));
         }
 
+        /// <summary>Lines move closer together when a column has more of them than its panel holds.</summary>
+        private void FitPdaLines(Rect r, int headings, int lines, float gaps) =>
+            _pdaLine = Mathf.Min(PdaLineMax, (r.height - 14f - 8f - headings * 44f - gaps) / Mathf.Max(1, lines));
+
         private void PdaHeading(Rect r, ref float y, string text)
         {
             GUI.Label(new Rect(r.x + 22, y, r.width - 44, 36), text, _pdaHeader);
@@ -171,7 +184,7 @@ namespace SpaceCleaner.Gameplay.V2
         {
             GUI.Label(new Rect(r.x + 22, y, r.width - 44, 34), name, _label);
             GUI.Label(new Rect(r.x + 22, y, r.width - 44, 34), value, _pdaValue);
-            y += PdaLineHeight;
+            y += _pdaLine;
         }
     }
 }

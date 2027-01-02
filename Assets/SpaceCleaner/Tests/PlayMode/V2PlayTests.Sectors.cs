@@ -101,6 +101,11 @@ namespace SpaceCleaner.Tests.PlayMode
             Assert.IsTrue(_root.Flying && !_root.MapOpen);
             yield return Until(() => !_root.Flying, V2Root.FlightSeconds + 15f, "the arrival");
             Assert.AreEqual(1, g.CurrentSector);
+            foreach (var e in _root.Messages.All)
+            {
+                Assert.AreNotEqual(V2Text.SectorOpened(1), e.Text, "the notice is outdated once the ship is there");
+            }
+
             Assert.IsFalse(_root.IsVisible(here), "the landing zone stayed behind");
             int there = Nearest(id => true);
             Assert.AreEqual(1, _root.Field.SectorOf(there));
