@@ -26,6 +26,7 @@ namespace SpaceCleaner.Gameplay.V2
         public static float Speed = 1f;
 
         private V2Cutscene _ending; // owns the ship and the engine glow
+        private V2EngineFlame _flame;
         private V2Root _root;
         private Action _done;
         private float _t;
@@ -41,6 +42,9 @@ namespace SpaceCleaner.Gameplay.V2
         private GUIStyle _line, _speaker, _slogan, _brand, _small;
 
         public bool Running { get; private set; }
+
+        /// <summary>The flames of the ship, null without the approved hull (tests).</summary>
+        public V2EngineFlame Flame => _flame;
         public float SceneTime => _t;
         public int Shot => _shot;
 
@@ -71,6 +75,11 @@ namespace SpaceCleaner.Gameplay.V2
             _cam.transform.SetParent(null, true);
             _shipPos = _ending.Ship.position;
             _shipRot = _ending.Ship.rotation;
+            if (_flame == null && _ending.NoseForward)
+            {
+                _flame = V2EngineFlame.Create(_ending.Ship);
+            }
+
             if (root.Player != null)
             {
                 root.Player.gameObject.SetActive(false);
@@ -118,7 +127,7 @@ namespace SpaceCleaner.Gameplay.V2
             _wake = 0f;
             _wakeSeconds = seconds;
             _shot = V2IntroScript.ShotCount - 1;
-            _ending.SetEngines(0f);
+            Engines(0f);
             _ending.Ship.SetPositionAndRotation(_shipPos, _shipRot);
             _cam.transform.SetParent(_camParent, false);
             _cam.transform.localPosition = _camLocalPos;
@@ -161,7 +170,7 @@ namespace SpaceCleaner.Gameplay.V2
                     _ending.Ship.position = course * 2500f;
                     var from = centre + Vector3.Lerp(new Vector3(-34f, 47f, 62f), new Vector3(2f, 45f, 48f), k);
                     Look(from, from + ToEarth * 100f + Vector3.up * 8f, 50f);
-                    _ending.SetEngines(0f);
+                    Engines(0f);
                     break;
                 }
 
@@ -171,7 +180,7 @@ namespace SpaceCleaner.Gameplay.V2
                     var flight = Quaternion.LookRotation(course, Vector3.up);
                     PlaceShip(at, _ending.NoseForward ? flight : Quaternion.LookRotation(-course, Vector3.up));
                     Look(at + flight * Vector3.Lerp(new Vector3(-24f, 9f, 28f), new Vector3(-30f, 6f, 20f), smooth), at, 55f);
-                    _ending.SetEngines(1f, false);
+                    Engines(1f);
                     break;
                 }
 
@@ -181,28 +190,28 @@ namespace SpaceCleaner.Gameplay.V2
                     var at = centre + new Vector3(0f, 0f, -11f * left * left);
                     PlaceShip(at, parked);
                     Look(centre + Vector3.Lerp(new Vector3(-8f, 12f, 25f), new Vector3(-5f, 11f, 26f), smooth), at, 60f);
-                    _ending.SetEngines(Mathf.Lerp(0.9f, 0.3f, k), false);
+                    Engines(Mathf.Lerp(0.9f, 0.5f, k));
                     break;
                 }
 
                 case 3: // the engines die, dark and quiet
                     PlaceShip(centre, parked);
                     Look(centre + Vector3.Lerp(new Vector3(-20f, 4f, -20f), new Vector3(-22f, 5f, -17f), smooth), centre, 55f);
-                    _ending.SetEngines(0.3f * (1f - Mathf.Clamp01(k * 5f)), false);
+                    Engines(0.5f * (1f - Mathf.Clamp01(k * 2.2f)));
                     break;
 
                 case 4: // VEGA calls, the camera comes closer
                     PlaceShip(centre, parked);
-                    Look(centre + Vector3.Lerp(new Vector3(21f, 8f, 18f), new Vector3(18f, 5f, 15f), smooth), centre + new Vector3(0f, 0f, 4f), 62f);
-                    _ending.SetEngines(0f);
+                    Look(centre + Vector3.Lerp(new Vector3(21f, 8f, 18f), new Vector3(18f, 5f, 15f), smooth), centre + new Vector3(0f, 0f, 8f), 62f);
+                    Engines(0f);
                     break;
 
-                default: // all there is to clear
+                default: // junk from edge to edge: the camera is above the field and too close to see where it ends
                 {
                     PlaceShip(centre, parked);
-                    float a = Mathf.Lerp(-35f, 20f, smooth) * Mathf.Deg2Rad;
-                    Look(centre + new Vector3(Mathf.Sin(a) * 135f, 75f, Mathf.Cos(a) * 135f), centre, 50f);
-                    _ending.SetEngines(0f);
+                    float a = Mathf.Lerp(-30f, 10f, smooth) * Mathf.Deg2Rad;
+                    Look(centre + new Vector3(Mathf.Sin(a) * 62f, 58f, Mathf.Cos(a) * 62f), centre, 32f);
+                    Engines(0f);
                     break;
                 }
             }
@@ -217,6 +226,15 @@ namespace SpaceCleaner.Gameplay.V2
                 case 2: _root.Play(SfxKind.Radio, 0.35f); break;
                 case 3: _root.Play(SfxKind.HatchLock, 0.6f); break;
                 case 4: _root.Play(SfxKind.Radio, 0.7f); break;
+            }
+        }
+
+        private void Engines(float power)
+        {
+            _ending.SetEngines(power, false);
+            if (_flame != null)
+            {
+                _flame.Draw(power, _cam.transform.position, _t);
             }
         }
 
