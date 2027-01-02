@@ -109,6 +109,8 @@ namespace SpaceCleaner.Gameplay.V2
                 Debug.LogWarning("[V2] the flight to sector " + sector + " was refused by the run");
             }
 
+            _openSectors = CountOpenSectors(); // no "sector open" on arrival for the sector the ship has just flown to
+
             if (fieldView != null)
             {
                 fieldView.EnterSector();
