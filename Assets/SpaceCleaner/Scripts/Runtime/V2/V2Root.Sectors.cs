@@ -18,7 +18,7 @@ namespace SpaceCleaner.Gameplay.V2
         private int _openSectors;
         private int _cleanAnnounced = -1;
 
-        /// <summary>The course map is on the screen (opened at the panel beside the airlock).</summary>
+        /// <summary>The course map is on the screen (opened at the course table).</summary>
         public bool MapOpen { get; private set; }
 
         /// <summary>The ship is under way; the picture is dark while the field changes.</summary>

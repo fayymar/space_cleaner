@@ -1,147 +1,45 @@
-using System.Text;
 using SpaceCleaner.Core.V2;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace SpaceCleaner.Gameplay.V2
 {
     /// <summary>
-    /// The course screen on the airlock wall of the hall, opposite the oxygen bottles: lists the three sectors and opens the map
-    /// with E. Refreshed twice a second and only while the camera is inside the ship, like the other hall screens.
+    /// The course map window (three sectors, "Fly there") and the blackout of the flight. Rules: V2Root.Sectors.cs. Drawn like the
+    /// shop: dark ground, cyan hologram frames and a turning hologram of the sector's junk on every card.
     /// </summary>
-    public sealed class V2CourseScreen : MonoBehaviour, IV2Interactable
+    public sealed class V2CourseMap : MonoBehaviour
     {
-        public const string ObjectName = "CourseScreen";
+        private const float RefH = 1080f;
+        private const float Width = 1560f, Height = 860f, Pad = 40f, Gap = 28f;
+        private static readonly Color Ground = new Color(0.043f, 0.059f, 0.075f, 0.9f), Track = new Color(0.169f, 0.208f, 0.247f);
 
-        /// <summary>Between the corridor (1.5 m) and the side wall of the compact hall (3.5 m).</summary>
-        public static readonly Vector3 LocalPosition = new Vector3(2.45f, 1.6f, 0.06f);
-        private const float Width = 1.5f, Height = 0.95f, MetresPerUnit = 0.0015f;
-
-        private static readonly Color Ink = new Color(0.62f, 0.88f, 1f);
-        private static readonly Color Warm = new Color(1f, 0.8f, 0.5f);
+        private readonly V2ShopHologram _hologram = new V2ShopHologram();
+        private static readonly string[] Emblems = System.Array.ConvertAll(V2SectorLook.EmblemRoles, r => V2ShopHologram.RoleMark + r);
 
         private V2Root _root;
-        private ExteriorCulling _culling;
-        private Canvas _canvas;
-        private Text _title, _list;
-        private float _next;
-        private readonly StringBuilder _sb = new StringBuilder();
+        private GUIStyle _title, _name, _text, _muted, _value, _button, _flight, _here;
+        private double[] _mean;
+        private V2Game _meanOf;
 
-        public string ListText => _list != null ? _list.text : string.Empty;
+        /// <summary>Pictures drawn so far (tests: none while the map is closed).</summary>
+        public int Drawn => _hologram.Drawn;
 
-        public static V2CourseScreen Create(Transform ship, V2Root root, PrototypeAssets assets)
-        {
-            var go = new GameObject(ObjectName);
-            go.transform.SetParent(ship, false);
-            go.transform.localPosition = LocalPosition;
-            var box = go.AddComponent<BoxCollider>();
-            box.size = new Vector3(Width + 0.08f, Height + 0.08f, 0.1f);
-            var plate = PrototypeWorldBuilder.Decor("Frame", go.transform, assets.HullDark, Vector3.zero, new Vector3(Width + 0.08f, Height + 0.08f, 0.08f));
+        public void Setup(V2Root root) => _root = root;
 
-            var s = go.AddComponent<V2CourseScreen>();
-            s._root = root;
-            s._culling = ship.GetComponent<ExteriorCulling>();
-            if (s._culling != null && s._culling.InteriorRendererCount > 0)
-            {
-                s._culling.AddInteriorOnly(new[] { plate.GetComponent<Renderer>() });
-            }
-
-            var size = new Vector2(Width, Height) / MetresPerUnit;
-            var canvasGo = new GameObject("Screen");
-            canvasGo.transform.SetParent(go.transform, false);
-            s._canvas = canvasGo.AddComponent<Canvas>();
-            s._canvas.renderMode = RenderMode.WorldSpace;
-            var rt = (RectTransform)canvasGo.transform;
-            rt.sizeDelta = size;
-            rt.localPosition = new Vector3(0f, 0f, 0.05f);
-            rt.localRotation = Quaternion.Euler(0f, 180f, 0f); // read from the hall, looking at the airlock
-            rt.localScale = Vector3.one * MetresPerUnit;
-            var back = new GameObject("Back").AddComponent<Image>();
-            back.transform.SetParent(rt, false);
-            back.rectTransform.sizeDelta = size;
-            back.color = new Color(0.015f, 0.05f, 0.09f);
-            back.raycastTarget = false;
-            s._title = NewText(rt, "Title", new Vector2(0f, size.y * 0.36f), new Vector2(size.x - 80f, 90f), 62, Warm, TextAnchor.MiddleCenter);
-            s._list = NewText(rt, "List", new Vector2(0f, -size.y * 0.1f), new Vector2(size.x - 120f, size.y * 0.7f), 46, Ink, TextAnchor.MiddleLeft);
-            return s;
-        }
-
-        private static Text NewText(Transform parent, string name, Vector2 pos, Vector2 size, int fontSize, Color color, TextAnchor anchor)
-        {
-            UiTheme.Ensure();
-            var t = new GameObject(name).AddComponent<Text>();
-            t.transform.SetParent(parent, false);
-            t.rectTransform.anchoredPosition = pos;
-            t.rectTransform.sizeDelta = size;
-            t.font = UiTheme.Regular != null ? UiTheme.Regular : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            t.fontSize = fontSize;
-            t.color = color;
-            t.alignment = anchor;
-            t.lineSpacing = 1.3f;
-            t.supportRichText = true;
-            t.raycastTarget = false;
-            return t;
-        }
-
-        public bool CanInteract(V2Root root) => root != null && root.Game != null && root.PlayerInAir;
-
-        public string Prompt(V2Root root) => V2Text.MapPrompt;
-
-        public void Interact(V2Root root) => root.SetMapOpen(true);
+        private void OnDestroy() => _hologram.Dispose();
 
         private void Update()
         {
-            bool visible = _culling == null || _culling.InteriorRendererCount == 0 || _culling.CameraInside;
-            if (_canvas.enabled != visible)
-            {
-                _canvas.enabled = visible;
-                _next = 0f;
-            }
-
-            if (!visible || Time.unscaledTime < _next || _root == null || _root.Game == null)
+            if (_root == null || _root.Game == null || !_root.MapOpen || _root.Game.Sectors == null)
             {
                 return;
             }
 
-            _next = Time.unscaledTime + 0.5f;
-            _title.text = V2Text.MapTitle;
-            _list.text = List(_root.Game);
-        }
-
-        private string List(V2Game g)
-        {
-            if (g.Sectors == null)
+            for (int s = 0; s < Emblems.Length && s < V2ShopHologram.Views; s++)
             {
-                return V2Text.MapOldRun;
+                _hologram.Draw(s, Emblems[s], Time.unscaledDeltaTime, 0f, false);
             }
-
-            _sb.Clear();
-            for (int s = 0; s < V2SectorMap.Count; s++)
-            {
-                if (s > 0)
-                {
-                    _sb.Append('\n');
-                }
-
-                string tail = g.IsSectorOpen(s) ? (int)(100 * g.SectorShare(s) + 1e-9) + "%" : V2Text.SectorClosed;
-                string line = V2Text.SectorName(s) + "  ·  " + tail;
-                _sb.Append(s == g.CurrentSector ? "<color=#FFCC80>» " + line + "</color>" : g.IsSectorOpen(s) ? line : "<color=#6C8296>" + line + "</color>");
-            }
-
-            return _sb.ToString();
         }
-    }
-
-    /// <summary>The course map window (three sectors, "Fly there") and the blackout of the flight. Rules: V2Root.Sectors.cs.</summary>
-    public sealed class V2CourseMap : MonoBehaviour
-    {
-        private const float RefH = 1080f;
-        private const float Width = 1380f, Height = 660f, Pad = 34f, Gap = 24f;
-
-        private V2Root _root;
-        private GUIStyle _title, _name, _text, _muted, _value, _button, _box, _flight;
-
-        public void Setup(V2Root root) => _root = root;
 
         private void Styles()
         {
@@ -153,7 +51,8 @@ namespace SpaceCleaner.Gameplay.V2
             UiTheme.Ensure();
             var skin = GUI.skin;
             _title = UiTheme.Label(skin.label, 36, true);
-            _name = UiTheme.Label(skin.label, 28, true);
+            _title.normal.textColor = UiTheme.Cyan;
+            _name = UiTheme.Label(skin.label, 30, true);
             _text = UiTheme.Label(skin.label, 20);
             _text.wordWrap = true;
             _text.alignment = TextAnchor.UpperLeft;
@@ -162,8 +61,14 @@ namespace SpaceCleaner.Gameplay.V2
             _muted.normal.textColor = UiTheme.TextMuted;
             _value = UiTheme.Label(skin.label, 20, true);
             _value.alignment = TextAnchor.MiddleRight;
-            _button = UiTheme.Button(skin.button, 22);
-            _box = UiTheme.Box(skin.box);
+            _here = UiTheme.Label(skin.label, 22, true);
+            _here.alignment = TextAnchor.MiddleCenter;
+            _here.normal.textColor = UiTheme.Orange;
+            _button = new GUIStyle(UiTheme.Button(skin.button, 22)) { border = UiTheme.HoloSlice, overflow = new RectOffset(6, 6, 6, 6) };
+            _button.normal.background = UiTheme.HoloTabIdle;
+            _button.hover.background = UiTheme.HoloTabHot;
+            _button.focused.background = UiTheme.HoloTabHot;
+            _button.active.background = UiTheme.HoloTabActive;
             _flight = UiTheme.Label(skin.label, 44, true);
             _flight.alignment = TextAnchor.MiddleCenter;
         }
@@ -205,9 +110,10 @@ namespace SpaceCleaner.Gameplay.V2
         private void DrawMap(float w, float h)
         {
             var g = _root.Game;
-            Fill(new Rect(0f, 0f, w, h), UiTheme.Dim);
+            Fill(new Rect(0f, 0f, w, h), Ground);
             var r = new Rect((w - Width) * 0.5f, (h - Height) * 0.5f, Width, Height);
-            GUI.Box(r, GUIContent.none, _box);
+            UiTheme.DrawHolo(r, UiTheme.HoloFrame, Color.white);
+            UiTheme.DrawScanlines(new Rect(r.x + 8f, r.y + 8f, r.width - 16f, r.height - 16f), 0.045f);
             float x = r.x + Pad, inner = r.width - Pad * 2f, top = r.y + 24f, bottom = r.yMax - Pad - 52f;
             GUI.Label(new Rect(x, top, inner, 48f), V2Text.MapTitle, _title);
             if (GUI.Button(new Rect(r.xMax - Pad - 240f, bottom, 240f, 52f), V2Text.MapClose, _button))
@@ -237,27 +143,33 @@ namespace SpaceCleaner.Gameplay.V2
         private bool Card(Rect r, V2Game g, int s)
         {
             bool open = g.IsSectorOpen(s), here = s == g.CurrentSector;
-            Fill(r, here ? UiTheme.Orange : UiTheme.PanelBorder);
-            Fill(new Rect(r.x + 2f, r.y + 2f, r.width - 4f, r.height - 4f), new Color(0.05f, 0.06f, 0.08f, 1f));
-            float x = r.x + 22f, w = r.width - 44f;
+            UiTheme.DrawHolo(r, UiTheme.HoloInset, here ? UiTheme.Orange : open ? Color.white : new Color(1f, 1f, 1f, 0.5f));
+            float x = r.x + 24f, w = r.width - 48f;
             var old = GUI.color;
-            GUI.color = new Color(1f, 1f, 1f, open ? 1f : 0.55f);
-            GUI.Label(new Rect(x, r.y + 18f, w, 40f), V2Text.SectorName(s), _name);
-            GUI.Label(new Rect(x, r.y + 68f, w, 110f), V2Text.SectorAbout(s), _text);
+            GUI.color = new Color(1f, 1f, 1f, open ? 1f : 0.45f);
+            if (Event.current.type == EventType.Repaint && _hologram.Shows(s, Emblems[s]))
+            {
+                const float size = 270f;
+                GUI.DrawTexture(new Rect(r.center.x - size * 0.5f, r.y + 8f, size, size), _hologram.Picture(s), ScaleMode.StretchToFill, true);
+            }
+
+            float y = r.y + 282f;
+            GUI.Label(new Rect(x, y, w, 40f), V2Text.SectorName(s), _name);
+            GUI.Label(new Rect(x, y + 44f, w, 84f), V2Text.SectorAbout(s), _text);
+            GUI.Label(new Rect(x, y + 132f, w, 28f), V2Text.MapMeanValue, _muted);
+            GUI.Label(new Rect(x, y + 132f, w, 28f), MeanValue(g, s).ToString("0"), _value);
             GUI.color = old;
 
-            float y = r.y + 190f;
-            GUI.Label(new Rect(x, y, w, 30f), V2Text.MapCleared, _muted);
-            GUI.Label(new Rect(x, y, w, 30f), V2Text.Percent(g.SectorBurned(s), g.Sectors.Size[s]), _value);
-            var bar = new Rect(x, y + 36f, w, 12f);
-            Fill(bar, UiTheme.PanelBorder);
-            Fill(new Rect(bar.x, bar.y, bar.width * Mathf.Clamp01((float)g.SectorShare(s)), bar.height), UiTheme.Cyan);
-            GUI.Label(new Rect(x, y + 56f, w, 30f), V2Text.N(g.SectorBurned(s)) + " / " + V2Text.N(g.Sectors.Size[s]), _muted);
+            GUI.Label(new Rect(x, y + 164f, w, 28f), V2Text.MapCleared + "  " + V2Text.N(g.SectorBurned(s)) + " / " + V2Text.N(g.Sectors.Size[s]), _muted);
+            GUI.Label(new Rect(x, y + 164f, w, 28f), V2Text.Percent(g.SectorBurned(s), g.Sectors.Size[s]), _value);
+            var bar = new Rect(x, y + 198f, w, 10f);
+            Fill(bar, Track);
+            Fill(new Rect(bar.x, bar.y, bar.width * Mathf.Clamp01((float)g.SectorShare(s)), bar.height), here ? UiTheme.Orange : UiTheme.Cyan);
 
-            var foot = new Rect(x, r.yMax - 76f, w, 56f);
+            var foot = new Rect(x, r.yMax - 76f, w, 54f);
             if (here)
             {
-                GUI.Label(foot, V2Text.MapHere, _value);
+                GUI.Label(foot, V2Text.MapHere, _here);
                 return false;
             }
 
@@ -268,6 +180,27 @@ namespace SpaceCleaner.Gameplay.V2
             }
 
             return GUI.Button(foot, V2Text.MapFly, _button);
+        }
+
+        /// <summary>Credits an average object of the sector is worth before upgrades: the reason to fly on.</summary>
+        private double MeanValue(V2Game g, int sector)
+        {
+            if (_meanOf != g)
+            {
+                _meanOf = g;
+                _mean = new double[V2SectorMap.Count];
+                for (int id = 0; id < g.Specs.Length; id++)
+                {
+                    _mean[g.Sectors.SectorOf[id]] += g.Specs[id].BaseCreditsCents / (double)V2Units.CreditCentsPerCredit;
+                }
+
+                for (int s = 0; s < _mean.Length; s++)
+                {
+                    _mean[s] /= System.Math.Max(1, g.Sectors.Size[s]);
+                }
+            }
+
+            return _mean[sector];
         }
     }
 }

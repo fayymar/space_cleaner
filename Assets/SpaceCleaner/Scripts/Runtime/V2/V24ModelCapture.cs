@@ -75,13 +75,10 @@ namespace SpaceCleaner.Gameplay.V2
                     continue;
                 }
 
-                int type = System.Array.IndexOf(V2FieldView.LegacyTypeIds, f.Role.Split(':')[1]);
-                var merged = art.Find(ArtLibrary.DebrisRole(type)).Variants;
                 for (int v = 0; v < f.Variants.Length; v++)
                 {
-                    int index = System.Array.IndexOf(merged, f.Variants[v]);
-                    yield return Piece("m_" + f.Name + "_" + v, id => _root.Game.Specs[id].Rare == V2Rare.None
-                        && V2FieldView.LegacyTypeOf(_root.Game.Specs[id].Category, id) == type && ArtLibrary.VariantIndex(id, merged.Length) == index);
+                    var model = f.Variants[v].Lod(0);
+                    yield return Piece("m_" + f.Name + "_" + v, id => _root.FieldView.ModelOf(id) == model);
                 }
             }
 

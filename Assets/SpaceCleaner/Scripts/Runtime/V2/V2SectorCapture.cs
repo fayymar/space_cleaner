@@ -10,7 +10,7 @@ namespace SpaceCleaner.Gameplay.V2
 {
     /// <summary>
     /// QA pictures of the sectors and the drone charge (QA mode only, isolated profile): <c>-sc-qa &lt;dir&gt; -sc-sector-capture &lt;dir&gt;</c>.
-    /// The course screen, the map, the flight, the view after it, the HUD charge lines and the PDA. Junk is cleared directly and
+    /// The course table, the map, the flight, the view after it, the HUD charge lines and the PDA. Junk is cleared directly and
     /// the clock runs faster while the drones use up their charge: this is not a playthrough.
     /// </summary>
     public sealed class V2SectorCapture : MonoBehaviour
@@ -56,13 +56,14 @@ namespace SpaceCleaner.Gameplay.V2
             _root.CloseTitle();
             yield return new WaitForSecondsRealtime(3f);
             var g = _root.Game;
-            var screen = FindAnyObjectByType<V2CourseScreen>();
-            if (screen != null)
+            var table = FindAnyObjectByType<V2CourseTable>();
+            if (table != null)
             {
-                var at = screen.transform.position;
-                yield return Look(at + new Vector3(-2.2f, 0.2f, 4.5f), at + new Vector3(-1.6f, 0f, 0f), "01_hall_airlock_wall");
-                yield return Look(at + new Vector3(-0.2f, 0.1f, 1.7f), at, "02_course_screen");
-                Note("course screen is the E target: " + (_root.AimInteractable is V2CourseScreen));
+                var at = table.transform.position;
+                yield return Look(at + new Vector3(-3.2f, 1.7f, 3.4f), at + new Vector3(-0.4f, 1.1f, 0f), "01_hall_with_table");
+                yield return Look(at + new Vector3(-1.5f, 1.75f, 0.6f), at + new Vector3(0f, 1.35f, 0f), "02a_hologram");
+                yield return Look(at + new Vector3(-1.6f, 1.6f, 0f), table.AimPoint, "02b_course_table");
+                Note("course table is the E target: " + (_root.AimInteractable is V2CourseTable));
             }
 
             _root.SetMapOpen(true);

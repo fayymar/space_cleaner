@@ -102,7 +102,9 @@ namespace SpaceCleaner.Gameplay
         {
             if (_art.Skybox != null)
             {
-                RenderSettings.skybox = _art.Skybox;
+                // a copy: each sector of V2 turns it to another part of the sky
+                _sky = new Material(_art.Skybox) { name = _art.Skybox.name + "_Runtime", hideFlags = HideFlags.DontSave };
+                RenderSettings.skybox = _sky;
                 var stars = GameObject.Find(PrototypeWorldBuilder.RootName + "/Environment/StarField");
                 if (stars != null && stars.TryGetComponent(out MeshRenderer sr))
                 {
@@ -253,6 +255,7 @@ namespace SpaceCleaner.Gameplay
             var s = _root != null ? _root.Session : null;
             if (s == null)
             {
+                ApplyV2Sector();
                 return;
             }
 
@@ -262,6 +265,54 @@ namespace SpaceCleaner.Gameplay
             }
 
             UpdateSectorWeights(s);
+        }
+
+        /// <summary>V2: the ship flies and the camera stays at the origin, so the sector comes from the run, not from the position.</summary>
+        public System.Func<int> SectorOf { get; set; }
+
+        /// <summary>Degrees the sky is turned in a sector: another part of it lies ahead. The sun and the Earth stay.</summary>
+        private const float SkyTurn = 115f;
+        private static readonly int RotationId = Shader.PropertyToID("_Rotation");
+        private Material _sky;
+        private int _v2Sector;
+
+        /// <summary>
+        /// The colour mood of the first version's sectors (neutral, warm graveyard, cold belt). Changes at once: the picture is dark
+        /// during the flight. Inside the ship the light stays as it is.
+        /// </summary>
+        private void ApplyV2Sector()
+        {
+            if (SectorOf == null)
+            {
+                return;
+            }
+
+            int sector = SectorOf();
+            if (sector != _v2Sector)
+            {
+                _v2Sector = sector;
+                if (_sky != null && _sky.HasProperty(RotationId))
+                {
+                    _sky.SetFloat(RotationId, Mathf.Repeat(_art.Skybox.GetFloat(RotationId) + sector * SkyTurn, 360f));
+                }
+            }
+
+            float outside = 1f - (Lighting != null ? Lighting.InteriorWeight : 0f);
+            for (int k = 0; k < _sectorVolumes.Length; k++)
+            {
+                if (_sectorVolumes[k] != null)
+                {
+                    _sectorVolumes[k].weight = sector == 0 ? (k == 0 ? 1f : 0f) : k == sector ? outside : k == 0 ? 1f - outside : 0f;
+                }
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (_sky != null)
+            {
+                Destroy(_sky);
+            }
         }
 
         private void UpdateSectorWeights(GameSession s)
