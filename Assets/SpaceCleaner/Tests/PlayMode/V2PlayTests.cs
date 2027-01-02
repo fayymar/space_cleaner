@@ -30,6 +30,7 @@ namespace SpaceCleaner.Tests.PlayMode
             Directory.CreateDirectory(_dir);
             V2Root.SaveDirectoryOverride = _dir;
             V2Root.SkipTitle = true;
+            V2Root.HoldLetters = true; // a letter would lift the left arm in the middle of another test
             V2Root.SeedOverride = 11UL;
             GameSettings.UseInMemoryDefaults(true);
             GameSettings.Language = GameLanguage.Russian;
@@ -41,6 +42,7 @@ namespace SpaceCleaner.Tests.PlayMode
             Destroy();
             V2Root.SaveDirectoryOverride = null;
             V2Root.SkipTitle = false;
+            V2Root.HoldLetters = false;
             V2Root.SeedOverride = null;
             GameSettings.UseInMemoryDefaults(false);
             Time.timeScale = 1f;

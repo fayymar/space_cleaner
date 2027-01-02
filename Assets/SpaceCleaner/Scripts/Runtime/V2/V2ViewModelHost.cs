@@ -98,8 +98,14 @@ namespace SpaceCleaner.Gameplay.V2
 
         public bool InsideShip => _root.PlayerInAir;
 
-        /// <summary>The wrist computer is up: the left arm raises it and V2Hud projects its screen from it.</summary>
+        /// <summary>The PDA is open: the left arm comes up and V2PdaScreen hangs its hologram above it.</summary>
         public bool PdaOpen => _root.StatsOpen;
+
+        public bool ArmProjector => true;
+
+        public int LetterSignals => _root.LettersArrived;
+
+        public bool LetterWaiting => _root.Mail != null && _root.Mail.UnreadCount > 0;
 
         public bool TargetIsPiece => _root.AimPiece >= 0 && _root.AimDistance <= _root.HandReach(_root.AimPiece) + 0.5f;
 

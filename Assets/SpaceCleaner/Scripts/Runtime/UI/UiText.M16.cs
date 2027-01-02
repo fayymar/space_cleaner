@@ -82,6 +82,7 @@ namespace SpaceCleaner.Gameplay
             return s >= 60 ? (s / 60).ToString(C) + T(" мин ", " min ") + (s % 60).ToString(C) + T(" с", " s") : s.ToString(C) + T(" с", " s");
         }
 
+        public static string WristLetter => T("ПИСЬМО", "LETTER");
         public static string PdaOxygen(double seconds) => "O₂ " + ((int)System.Math.Ceiling(System.Math.Max(0, seconds))).ToString(C) + T(" с", " s");
     }
 }

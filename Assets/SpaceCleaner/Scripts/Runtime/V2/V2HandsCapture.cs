@@ -138,6 +138,27 @@ namespace SpaceCleaner.Gameplay.V2
             root.SetStatsOpen(false);
             yield return Seconds(0.8f);
 
+            // a letter: the arm signals by itself, then the PDA opens on it; the other tabs after that
+            root.DeliverLetter("contract_update");
+            root.DeliverLetter("letter_mira_1");
+            yield return Seconds(1.3f);
+            yield return Capture("h16_letter_signal");
+            yield return Seconds(3.2f);
+            yield return Capture("h17_letter_waiting");
+            root.SetStatsOpen(true);
+            yield return Seconds(1.2f);
+            yield return Capture("h18_pda_letter");
+            var pda = FindAnyObjectByType<V2PdaScreen>();
+            for (int page = 1; pda != null && page < V2PdaScreen.PageCount; page++)
+            {
+                pda.Show((V2PdaScreen.Page)page);
+                yield return Seconds(0.2f);
+                yield return Capture("h19_pda_" + ((V2PdaScreen.Page)page).ToString().ToLowerInvariant());
+            }
+
+            root.SetStatsOpen(false);
+            yield return Seconds(0.8f);
+
             var terminal = FindAnyObjectByType<V2ShopTerminal>();
             if (terminal != null)
             {

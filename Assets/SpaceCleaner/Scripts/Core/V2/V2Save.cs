@@ -22,7 +22,9 @@ namespace SpaceCleaner.Core.V2
         /// purchases. 2003 and 2004 are read once from their own files, converted (<see cref="V2Game.TryRestore"/>) and continue in the V2.4 file.
         /// 2006 (v2.4.5): + the drone charge. A 2005 save continues in the same file with a full charge.
         /// 2007: + the sector the ship is in (layout 3). Older runs continue as one field.
-        public const int CurrentSchema = 2007;
+        /// 2008: + the letters (arrived, read, answered). Older runs start with an empty mailbox.
+        public const int CurrentSchema = 2008;
+        public const int Schema2007 = 2007;
         public const int Schema2006 = 2006;
         public const int Schema2005 = 2005;
         public const int Schema2004 = 2004;
@@ -30,7 +32,7 @@ namespace SpaceCleaner.Core.V2
         public const int PreviousSchema = 2002;
 
         /// <summary>True for every schema this build can read.</summary>
-        public static bool IsReadable(int schema) => schema == CurrentSchema || schema == Schema2006 || schema == Schema2005 || schema == Schema2004 || schema == Schema2003;
+        public static bool IsReadable(int schema) => schema == CurrentSchema || schema == Schema2007 || schema == Schema2006 || schema == Schema2005 || schema == Schema2004 || schema == Schema2003;
 
         public int SchemaVersion;
         public ulong Seed;
@@ -78,6 +80,20 @@ namespace SpaceCleaner.Core.V2
         public double DroneCharge;
         // ---- 2007 ----
         public int CurrentSector;
+        // ---- 2008 ----
+        /// <summary>Letters in the order of arrival.</summary>
+        public readonly List<V2LetterRecord> Letters = new List<V2LetterRecord>();
+    }
+
+    /// <summary>One letter that has arrived.</summary>
+    public struct V2LetterRecord
+    {
+        public string Id;
+        /// <summary>Play time of arrival, seconds.</summary>
+        public double At;
+        public bool Read;
+        /// <summary>Id of the answer given, or empty.</summary>
+        public string Answer;
     }
 
     /// <summary>Binary codec: magic "SCV2", schema, payload, FNV-1a 64 checksum. Decoding never throws on corrupt input.</summary>
@@ -86,6 +102,7 @@ namespace SpaceCleaner.Core.V2
         private static readonly byte[] Magic = { (byte)'S', (byte)'C', (byte)'V', (byte)'2' };
         private const int MaxPieces = 5_000_000;
         private const int MaxShopEntries = 1000;
+        private const int MaxLetters = 1000;
 
         public static byte[] Encode(V2SaveData d)
         {
@@ -192,9 +209,21 @@ namespace SpaceCleaner.Core.V2
                     w.Write(d.DroneCharge); // ---- 2006 ----
                 }
 
-                if (d.SchemaVersion >= V2SaveData.CurrentSchema)
+                if (d.SchemaVersion >= V2SaveData.Schema2007)
                 {
                     w.Write(d.CurrentSector); // ---- 2007 ----
+                }
+
+                if (d.SchemaVersion >= V2SaveData.CurrentSchema)
+                {
+                    w.Write(d.Letters.Count); // ---- 2008 ----
+                    foreach (var m in d.Letters)
+                    {
+                        w.Write(m.Id ?? "");
+                        w.Write(m.At);
+                        w.Write(m.Read);
+                        w.Write(m.Answer ?? "");
+                    }
                 }
 
                 w.Flush();
@@ -404,9 +433,24 @@ namespace SpaceCleaner.Core.V2
                         d.DroneCharge = r.ReadDouble();
                     }
 
-                    if (d.SchemaVersion >= V2SaveData.CurrentSchema)
+                    if (d.SchemaVersion >= V2SaveData.Schema2007)
                     {
                         d.CurrentSector = r.ReadInt32();
+                    }
+
+                    if (d.SchemaVersion >= V2SaveData.CurrentSchema)
+                    {
+                        int letters = r.ReadInt32();
+                        if (letters < 0 || letters > MaxLetters)
+                        {
+                            error = "bad letter count";
+                            return false;
+                        }
+
+                        for (int i = 0; i < letters; i++)
+                        {
+                            d.Letters.Add(new V2LetterRecord { Id = r.ReadString(), At = r.ReadDouble(), Read = r.ReadBoolean(), Answer = r.ReadString() });
+                        }
                     }
 
                     if (ms.Position != bodyLen)

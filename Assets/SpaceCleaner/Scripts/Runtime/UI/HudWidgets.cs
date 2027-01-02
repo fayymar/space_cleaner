@@ -508,6 +508,10 @@ namespace SpaceCleaner.Gameplay
         ChevronUp,
         ChevronDown,
         Chip,
+
+        // the PDA's tabs
+        Mail,
+        Statistics,
     }
 
     /// <summary>A12: crisp line icons (unit box −1..1, drawn with the HUD stroke and glow). Extensible: add a shape.</summary>
@@ -603,6 +607,15 @@ namespace SpaceCleaner.Gameplay
             {
                 P(0f, 0.9f, 0.9f, -0.75f, -0.9f, -0.75f, 0f, 0.9f),
                 P(0f, 0.35f, 0f, -0.2f), P(0f, -0.42f, 0f, -0.5f),
+            },
+            [HudIcon.Mail] = new[]
+            {
+                P(-0.9f, -0.62f, -0.9f, 0.62f, 0.9f, 0.62f, 0.9f, -0.62f, -0.9f, -0.62f),
+                P(-0.9f, 0.58f, 0f, -0.1f, 0.9f, 0.58f),
+            },
+            [HudIcon.Statistics] = new[]
+            {
+                P(-0.75f, -0.7f, -0.75f, 0f), P(-0.25f, -0.7f, -0.25f, 0.8f), P(0.25f, -0.7f, 0.25f, 0.35f), P(0.75f, -0.7f, 0.75f, -0.2f),
             },
             [HudIcon.Diamond] = new[]
             {

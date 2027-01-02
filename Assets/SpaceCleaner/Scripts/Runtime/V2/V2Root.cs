@@ -303,6 +303,7 @@ namespace SpaceCleaner.Gameplay.V2
             }
 
             Game = game;
+            BindMail();
             Slowdown.Reset();
             _later.Clear();
             Field = V2FieldLayout.Build(game.World, game.Specs, FieldConfigFor(game)); // an old save keeps its layout
@@ -419,6 +420,11 @@ namespace SpaceCleaner.Gameplay.V2
         /// <summary>Applies the player's settings like V1: field of view, volumes; the jetpack speed follows the jetpack upgrade.</summary>
         public void ApplySettings()
         {
+            if (Mail != null && _mailLanguage != GameSettings.Language)
+            {
+                BindMail();
+            }
+
             AudioListener.volume = GameSettings.MasterVolume;
             if (sfx != null)
             {
@@ -508,6 +514,7 @@ namespace SpaceCleaner.Gameplay.V2
                 TickDroneCharge(dt);
                 SyncTowedContainer();
                 TickFeel(dt);
+                TickMail(dt);
                 var before = Game.Endgame.State;
                 Game.Advance(dt);
                 if (before != V2EndState.Ready && Game.Endgame.State == V2EndState.Ready)
