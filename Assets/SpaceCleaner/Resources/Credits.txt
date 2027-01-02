@@ -43,6 +43,7 @@ RH01|Sci-Fi Robo Hand|erebus3d|CC BY 4.0|https://sketchfab.com/3d-models/sci-fi-
 SFX1|Sci-Fi Sounds|Kenney|CC0 1.0|https://opengameart.org/content/sci-fi-sounds
 SFX2|Interface Sounds|Kenney|CC0 1.0|https://opengameart.org/content/interface-sounds
 SFX3|Metal footsteps on concrete|Thimras|CC0 1.0|https://opengameart.org/content/metal-footsteps-on-concrete
+SFX4|Suction tube with fade in and pop|Hazelr1ver|CC0 1.0|https://freesound.org/people/Hazelr1ver/sounds/855977/
 S15|Industrial Asset Pack (Free)|ForevereQ|CC BY 4.0|https://sketchfab.com/3d-models/industrial-asset-pack-free-94c5011772a84e8791779b342467f245
 
 # V2.3 - owner-approved ship, interior kit and furnace (original textures), 2026-12-22

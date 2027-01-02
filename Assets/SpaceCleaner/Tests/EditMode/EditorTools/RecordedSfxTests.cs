@@ -16,6 +16,7 @@ namespace SpaceCleaner.Tests.EditMode
                 var sfx = go.AddComponent<ProceduralSfx>();
                 Assert.That(sfx.RecordedCount(SfxKind.Pickup), Is.EqualTo(2), "two pickup variants");
                 Assert.That(sfx.RecordedCount(SfxKind.HatchLock), Is.EqualTo(1));
+                Assert.That(sfx.RecordedCount(SfxKind.Deposit), Is.EqualTo(1), "the recycler delivery sound chosen by the owner");
                 Assert.That(sfx.RecordedCount(SfxKind.StormAlarm), Is.EqualTo(0), "alarms keep the designed synthetic signal");
                 Assert.That(sfx.RecordedCount(SfxKind.Radio), Is.EqualTo(0));
                 Assert.That(sfx.RecordedCount(SfxKind.MailChime), Is.EqualTo(0));
