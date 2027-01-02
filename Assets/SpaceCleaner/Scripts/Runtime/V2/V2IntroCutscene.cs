@@ -197,7 +197,7 @@ namespace SpaceCleaner.Gameplay.V2
                 case 3: // the engines die, dark and quiet
                     PlaceShip(centre, parked);
                     Look(centre + Vector3.Lerp(new Vector3(-20f, 4f, -20f), new Vector3(-22f, 5f, -17f), smooth), centre, 55f);
-                    Engines(0.5f * (1f - Mathf.Clamp01(k * 2.2f)));
+                    Engines(0.5f * (1f - Mathf.Clamp01(k * 4f)));
                     break;
 
                 case 4: // VEGA calls, the camera comes closer
@@ -210,7 +210,7 @@ namespace SpaceCleaner.Gameplay.V2
                 {
                     PlaceShip(centre, parked);
                     float a = Mathf.Lerp(-30f, 10f, smooth) * Mathf.Deg2Rad;
-                    Look(centre + new Vector3(Mathf.Sin(a) * 62f, 58f, Mathf.Cos(a) * 62f), centre, 32f);
+                    Look(centre + new Vector3(Mathf.Sin(a) * 62f, 58f, Mathf.Cos(a) * 62f), centre + new Vector3(0f, 0f, 6f), 34f); // aimed at the nose: the lower bar is the taller one
                     Engines(0f);
                     break;
                 }

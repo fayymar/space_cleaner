@@ -13,6 +13,11 @@ namespace SpaceCleaner.Gameplay.V2
         /// <summary>Centre of the left nozzle's opening, ship-local (measured on pictures of the build; the right one mirrors it).</summary>
         private static readonly Vector3 Nozzle = new Vector3(-7.1f, 1.25f, 0f);
 
+        private const int Pieces = 24;
+
+        /// <summary>How deep in the nozzle a ribbon starts, metres.</summary>
+        private const float Inside = 0.8f;
+
         private static readonly Color Core = new Color(0.8f, 0.95f, 1f);
         private static readonly Color Outer = new Color(0.25f, 0.6f, 1f);
 
@@ -74,9 +79,9 @@ namespace SpaceCleaner.Gameplay.V2
             for (int side = 0; side < 2; side++)
             {
                 var n = side == 0 ? Nozzle : new Vector3(-Nozzle.x, Nozzle.y, Nozzle.z);
-                Ribbon(n, Mathf.Lerp(3f, 11f, power) * waver, 1.5f, 0.5f, Outer, 0.7f * power, eye);
-                Ribbon(n, Mathf.Lerp(1.5f, 6f, power) * waver, 0.8f, 0.12f, Core, power, eye);
-                Glow(n + new Vector3(0f, 0f, -0.2f), 1.9f, Outer, 0.8f * power, eye);
+                Ribbon(n, Mathf.Lerp(3f, 14f, power) * waver, 1.5f, 0.5f, Outer, 0.7f * power, eye);
+                Ribbon(n, Mathf.Lerp(1.5f, 8f, power) * waver, 0.8f, 0.12f, Core, power, eye);
+                Glow(n + new Vector3(0f, 0f, -0.9f), Mathf.Lerp(0.8f, 1.9f, power), Outer, 0.8f * power, eye);
             }
 
             _mesh.Clear();
@@ -86,18 +91,28 @@ namespace SpaceCleaner.Gameplay.V2
             _mesh.SetTriangles(_indices, 0);
         }
 
-        /// <summary>From inside the nozzle straight back (-Z), fading out at its end.</summary>
+        /// <summary>
+        /// From inside the nozzle straight back (-Z). Many short pieces: one long tapered quad would bend the texture along its
+        /// diagonal. Starts narrow and dark inside the nozzle, so its walls do not cut a bright edge.
+        /// </summary>
         private void Ribbon(Vector3 nozzle, float length, float width, float endWidth, Color color, float alpha, Vector3 eye)
         {
-            var a = nozzle + new Vector3(0f, 0f, 0.5f);
-            var b = nozzle + new Vector3(0f, 0f, -length);
-            var side = Vector3.Cross(b - a, eye - (a + b) * 0.5f).normalized;
-            int first = _vertices.Count;
-            Add(a - side * width, new Vector2(0f, 0.5f), color, alpha);
-            Add(a + side * width, new Vector2(1f, 0.5f), color, alpha);
-            Add(b + side * endWidth, new Vector2(1f, 0.5f), color, 0f);
-            Add(b - side * endWidth, new Vector2(0f, 0.5f), color, 0f);
-            Quad(first);
+            var side = Vector3.Cross(Vector3.back, eye - (nozzle + Vector3.back * (length * 0.5f))).normalized;
+            for (int i = 0; i <= Pieces; i++)
+            {
+                float z = Mathf.Lerp(-Inside, length, i / (float)Pieces);
+                float lit = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-Inside, 0.2f, z));
+                float k = Mathf.Clamp01(z / length);
+                float half = Mathf.Lerp(width, endWidth, Mathf.SmoothStep(0f, 1f, k)) * Mathf.Lerp(0.5f, 1f, lit);
+                var at = nozzle + Vector3.back * z;
+                int first = _vertices.Count;
+                Add(at - side * half, new Vector2(0f, 0.5f), color, alpha * lit * (1f - k) * (1f - k));
+                Add(at + side * half, new Vector2(1f, 0.5f), color, alpha * lit * (1f - k) * (1f - k));
+                if (i < Pieces)
+                {
+                    Quad(first, first + 1, first + 3, first + 2);
+                }
+            }
         }
 
         private void Glow(Vector3 centre, float radius, Color color, float alpha, Vector3 eye)
@@ -110,7 +125,7 @@ namespace SpaceCleaner.Gameplay.V2
             Add(centre + x - y, new Vector2(1f, 0f), color, alpha);
             Add(centre + x + y, new Vector2(1f, 1f), color, alpha);
             Add(centre - x + y, new Vector2(0f, 1f), color, alpha);
-            Quad(first);
+            Quad(first, first + 1, first + 2, first + 3);
         }
 
         private void Add(Vector3 p, Vector2 uv, Color c, float alpha)
@@ -120,14 +135,14 @@ namespace SpaceCleaner.Gameplay.V2
             _colors.Add(new Color(c.r, c.g, c.b, Mathf.Clamp01(alpha)));
         }
 
-        private void Quad(int first)
+        private void Quad(int a, int b, int c, int d)
         {
-            _indices.Add(first);
-            _indices.Add(first + 1);
-            _indices.Add(first + 2);
-            _indices.Add(first);
-            _indices.Add(first + 2);
-            _indices.Add(first + 3);
+            _indices.Add(a);
+            _indices.Add(b);
+            _indices.Add(c);
+            _indices.Add(a);
+            _indices.Add(c);
+            _indices.Add(d);
         }
     }
 }
