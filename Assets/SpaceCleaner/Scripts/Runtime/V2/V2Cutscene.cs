@@ -104,7 +104,10 @@ namespace SpaceCleaner.Gameplay.V2
             }
         }
 
-        private void SetEngines(float power)
+        /// <summary>The ship and its engines are shared with the opening cutscene (<see cref="V2IntroCutscene"/>).</summary>
+        public Transform Ship => ship;
+
+        public void SetEngines(float power)
         {
             if (engines != null)
             {

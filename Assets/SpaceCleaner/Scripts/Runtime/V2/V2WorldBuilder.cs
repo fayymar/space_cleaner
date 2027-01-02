@@ -91,6 +91,7 @@ namespace SpaceCleaner.Gameplay.V2
             var cutscene = systems.AddComponent<V2Cutscene>();
             cutscene.Setup(shipT, engines, engineLights, engineGlows);
             cutscene.NoseForward = v23Hull;
+            systems.AddComponent<V2IntroCutscene>().Setup(cutscene);
             var v2 = systems.AddComponent<V2Root>();
             v2.Setup(assets.Config, player, inputHub, sfx, flashlight, view, furnace, spawn, cutscene);
             PrototypeWorldBuilder.Child("V2Containers", rootT).AddComponent<V2ContainerView>();
