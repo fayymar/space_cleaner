@@ -221,6 +221,7 @@ namespace SpaceCleaner.Gameplay
         private float _letter = -1f;   // letter signal timeline 0..1
         private int _lastLetters = -1;
         private GameObject _wristLetter;
+        private Text _wristLetterText;
 
         /// <summary>The PDA's projector on the left forearm (V2), or null.</summary>
         public PdaProjector Projector => _projector;
@@ -497,7 +498,7 @@ namespace SpaceCleaner.Gameplay
             UiKit.Fill(panel, new Color(0.22f, 0.08f, 0.01f, 1f));
             var icon = UiKit.Icon(panel, "Icon", HudIcon.Mail, new Vector2(0.5f, 0.5f), new Vector2(0f, 26f), 118f, HudPalette.WarmAmber);
             icon.Stroke = 9f;
-            WristLabel(panel, "Text", 42, new Vector2(0f, -74f), HudPalette.WarmAmber, true).text = UiText.WristLetter;
+            _wristLetterText = WristLabel(panel, "Text", 42, new Vector2(0f, -74f), HudPalette.WarmAmber, true);
             _wristLetter = panel.gameObject;
             _wristLetter.SetActive(false);
         }
@@ -1069,6 +1070,7 @@ namespace SpaceCleaner.Gameplay
                 bool envelope = _letter >= 0f ? LetterBlink(_letter * LetterSignalSeconds) : _host.LetterWaiting && Mathf.Repeat(Time.unscaledTime, 5f) < 1f;
                 if (_wristLetter.activeSelf != envelope)
                 {
+                    _wristLetterText.text = UiText.WristLetter; // the language may have changed since
                     _wristLetter.SetActive(envelope);
                 }
             }

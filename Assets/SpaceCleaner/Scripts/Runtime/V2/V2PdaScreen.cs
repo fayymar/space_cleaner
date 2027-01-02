@@ -30,7 +30,7 @@ namespace SpaceCleaner.Gameplay.V2
         private static readonly Vector3 LowerEdge = new Vector3(0f, -0.089f, 0.42f);
 
         /// <summary>The card beside the wrist.</summary>
-        private static readonly Vector3 CardPlace = new Vector3(-0.285f, -0.055f, 0.42f);
+        private static readonly Vector3 CardPlace = new Vector3(-0.3f, -0.055f, 0.42f);
         private const float CardSeconds = 8f, CardWidth = 440f, CardHeight = 150f;
 
         private const int LetterRows = 6, MaxAnswers = 3, TableRows = 14;

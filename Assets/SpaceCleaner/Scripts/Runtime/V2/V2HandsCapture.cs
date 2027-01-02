@@ -131,7 +131,7 @@ namespace SpaceCleaner.Gameplay.V2
             // the wrist computer: the left arm comes up and the PDA opens
             yield return Pose(null, clear, 0f, 2f, 1.0f);
             root.SetStatsOpen(true);
-            yield return Seconds(0.25f);
+            yield return Seconds(0.1f);
             yield return Capture("h15_pda_raising");
             yield return Seconds(1.2f);
             yield return Capture("h15_pda");

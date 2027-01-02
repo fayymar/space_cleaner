@@ -85,6 +85,24 @@ namespace SpaceCleaner.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Intro_StillPlays_WhenTheClockRunsBehindTheTitle()
+        {
+            yield return BuildAtTitle();
+            Time.timeScale = 1f; // as in the first frame of a build, whose deltaTime is from before the title stopped the clock
+            for (int i = 0; i < 5; i++)
+            {
+                yield return null;
+            }
+
+            Assert.Greater(Time.deltaTime, 0f);
+            Assert.AreEqual(0, _root.Game.PlaySeconds, "the run waits behind the title");
+            _root.CloseTitle();
+            Assert.IsTrue(Intro.Running);
+            _input.Press(new PlayerInputFrame { PausePressed = true });
+            yield return Until(() => !Intro.Running, 5f, "the skip");
+        }
+
+        [UnityTest]
         public IEnumerator Intro_EscSkipsIt_WithoutOpeningThePauseMenu()
         {
             yield return BuildAtTitle();

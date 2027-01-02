@@ -507,7 +507,9 @@ namespace SpaceCleaner.Gameplay.V2
                 StopTools();
             }
 
-            if (dt > 0f)
+            // Nothing of the run passes behind the title. The clock alone does not guarantee it: in a build the first frame still
+            // carries a deltaTime from before Awake stopped it, and a run with 0.02 s on it skipped the opening scene.
+            if (dt > 0f && !TitleOpen)
             {
                 TickOxygen(dt);
                 Fleet.Tick(dt);
