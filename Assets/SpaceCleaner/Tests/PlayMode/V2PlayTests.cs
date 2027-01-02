@@ -484,7 +484,7 @@ namespace SpaceCleaner.Tests.PlayMode
             int keep = 0;
             for (int id = 0; id < g.Ledger.OriginalCount; id++)
             {
-                if (id % 50 == 0 && keep < 40)
+                if (id % 50 == 0 && keep < 40 && _root.Field.InCurrentSector(id))
                 {
                     keep++;
                     continue; // 40 objects stay in the field

@@ -130,7 +130,7 @@ namespace SpaceCleaner.Gameplay.V2
         /// <summary>The settings screen (opened from the title or the pause menu, drawn above them).</summary>
         public bool SettingsOpen { get; private set; }
         public bool CutsceneRunning => _cutscene != null && _cutscene.Running;
-        public bool IsModalOpen => TitleOpen || Paused || ShopOpen || StatsOpen || ResultOpen || SettingsOpen || DevMenuOpen || CutsceneRunning;
+        public bool IsModalOpen => TitleOpen || Paused || ShopOpen || StatsOpen || ResultOpen || SettingsOpen || DevMenuOpen || MapOpen || Flying || CutsceneRunning;
         public bool PlayerInAir { get; private set; }
         public V2Tool SelectedTool { get; private set; }
         public string LastSaveError { get; private set; }
@@ -302,6 +302,7 @@ namespace SpaceCleaner.Gameplay.V2
             Slowdown.Reset();
             _later.Clear();
             Field = V2FieldLayout.Build(game.World, game.Specs, FieldConfigFor(game)); // an old save keeps its layout
+            Field.SelectSector(game.CurrentSector);
             Field.BindLedger(game.Ledger);
             Containers = new V2ContainerField(game);
             Containers.ImportPlacements(game.ContainerPlacements);
@@ -309,6 +310,7 @@ namespace SpaceCleaner.Gameplay.V2
             Fleet = new V2DroneFleet(game, Field, Containers);
             Fleet.Restore(game.DronePositions);
             Relay = new V2Relay(game, Field);
+            ResetSectorState();
             _dronesCharged = game.DronesCharged;
             _droneNoticeIn = 0f;
             System.Array.Clear(_cooldowns, 0, _cooldowns.Length);
@@ -388,7 +390,8 @@ namespace SpaceCleaner.Gameplay.V2
             }
         }
 
-        public bool IsVisible(int piece) => Game.Ledger.IsInField(piece);
+        /// <summary>Free in the field of the sector the ship is in (the other sectors are not here).</summary>
+        public bool IsVisible(int piece) => Game.Ledger.IsInField(piece) && Field.InCurrentSector(Game.Ledger.RootOf(piece));
 
         /// <summary>World position of a free piece in the field (its cell).</summary>
         public Vector3 PositionOf(int piece)
@@ -451,6 +454,7 @@ namespace SpaceCleaner.Gameplay.V2
         private void UpdateFrame()
         {
             HandleMenuKeys();
+            TickSectorFlight(Time.unscaledDeltaTime);
             float dt = Time.deltaTime;
             PickedThisFrame = 0;
             if (CutsceneRunning)
@@ -509,6 +513,7 @@ namespace SpaceCleaner.Gameplay.V2
             }
 
             ProcessReceipts();
+            TickSectorNews();
             Tutorial.Tick(this, Time.unscaledDeltaTime);
             Remaining.Tick(Time.unscaledDeltaTime);
 
@@ -545,8 +550,18 @@ namespace SpaceCleaner.Gameplay.V2
                 return;
             }
 
-            if (TitleOpen || CutsceneRunning)
+            if (TitleOpen || CutsceneRunning || Flying)
             {
+                return;
+            }
+
+            if (MapOpen)
+            {
+                if (frame.PausePressed)
+                {
+                    SetMapOpen(false);
+                }
+
                 return;
             }
 

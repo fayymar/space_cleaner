@@ -244,7 +244,7 @@ namespace SpaceCleaner.Gameplay.V2
             _progressBar.Gap = 2f;
             _progressBar.Brackets = false;
             _progressBar.Fill = HudPalette.SafetyOrange;
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < 5; i++)
             {
                 var t = Label("Status" + i, g, 16, HudPalette.Neutral, TextAnchor.MiddleRight);
                 Place(t.rectTransform, new Vector2(1f, 1f), new Vector2(0f, -80f - i * 22f), new Vector2(560f, 20f), new Vector2(1f, 1f));
@@ -576,6 +576,10 @@ namespace SpaceCleaner.Gameplay.V2
             _fuelNote.color = tank.IsFull ? HudPalette.EmissiveCyan : HudPalette.Neutral;
         }
 
+        private int _cSectorPercent = -1, _cSector = -1;
+        private bool _cSectorEn;
+        private string _sectorLine;
+
         private void UpdateProgress(float dt, bool anim)
         {
             var g = _root.Game;
@@ -611,6 +615,20 @@ namespace SpaceCleaner.Gameplay.V2
                 SetStatus(line++, V2Text.Drones + " " + drones + " · " + V2Text.Automation + " " + share + "%", HudPalette.OffWhite);
                 bool charged = g.DronesCharged;
                 SetStatus(line++, V2Text.DroneChargeLine(g.DroneCharge, g.DroneChargeCapacity), charged ? HudPalette.OffWhite : HudPalette.HazardYellow);
+            }
+
+            if (g.Sectors != null)
+            {
+                int percent = (int)(100 * g.SectorShare(g.CurrentSector) + 1e-9);
+                if (percent != _cSectorPercent || g.CurrentSector != _cSector || UiText.En != _cSectorEn)
+                {
+                    _cSectorPercent = percent;
+                    _cSector = g.CurrentSector;
+                    _cSectorEn = UiText.En;
+                    _sectorLine = V2Text.SectorName(g.CurrentSector) + " · " + percent + "%";
+                }
+
+                SetStatus(line++, _sectorLine, HudPalette.OffWhite);
             }
 
             var rem = _root.Remaining;

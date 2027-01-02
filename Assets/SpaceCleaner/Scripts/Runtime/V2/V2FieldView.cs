@@ -285,6 +285,18 @@ namespace SpaceCleaner.Gameplay.V2
                 _matrix[id] = MatrixFor(id, V2Space.ToWorld(_field.X[id], _field.Y[id], _field.Z[id]), _field.Radius[id], g);
             }
 
+            BuildCells();
+            BuildGpuProxies();
+        }
+
+        /// <summary>Puts the near objects back while the grid they came from is still the current one (before the layout switches).</summary>
+        public void LeaveSector() => ReleaseAllNear();
+
+        /// <summary>The layout has switched to another sector: same pieces, other grid.</summary>
+        public void EnterSector() => BuildCells();
+
+        private void BuildCells()
+        {
             // Render cells group CellSpan^3 field chunks: long instance runs per group keep the per-frame gather cheap.
             int cx = (_field.ChunksX + CellSpan - 1) / CellSpan, cy = (_field.ChunksY + CellSpan - 1) / CellSpan, cz = (_field.ChunksZ + CellSpan - 1) / CellSpan;
             _chunks = new Chunk[cx * cy * cz];
@@ -319,7 +331,6 @@ namespace SpaceCleaner.Gameplay.V2
             }
 
             _nearTimer = 0f;
-            BuildGpuProxies();
         }
 
         private static readonly string[] NoRoles = new string[0];
@@ -510,7 +521,7 @@ namespace SpaceCleaner.Gameplay.V2
 
             if (piece < _field.Count)
             {
-                _chunks[_cellOf[_field.ChunkIndex(_field.X[piece], _field.Y[piece], _field.Z[piece])]].Dirty = true;
+                MarkChunk(piece);
             }
 
             if (!_root.IsVisible(piece) && _active.TryGetValue(piece, out var item))
@@ -926,7 +937,13 @@ namespace SpaceCleaner.Gameplay.V2
             }
         }
 
-        private void MarkChunk(int id) => _chunks[_cellOf[_field.ChunkIndex(_field.X[id], _field.Y[id], _field.Z[id])]].Dirty = true;
+        private void MarkChunk(int id)
+        {
+            if (_field.InCurrentSector(id)) // a piece of another sector has no cell here
+            {
+                _chunks[_cellOf[_field.ChunkIndex(_field.X[id], _field.Y[id], _field.Z[id])]].Dirty = true;
+            }
+        }
 
         // ------------------------------------------------------------------ far tiers
 

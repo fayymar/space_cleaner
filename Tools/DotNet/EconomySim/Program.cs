@@ -211,7 +211,7 @@ namespace SpaceCleaner.EconomySim
             Console.WriteLine($"{v.Name} {s} seed {seed}: finished={r.Finished} dead={r.DeadEnd} {r.DeadEndReason} finish={F(r.FinishMinutes)} min " +
                               $"first={F(r.FirstPurchaseMinutes)} gravity={F(r.GravityMinutes)} net={F(r.NetMinutes)} graviton={F(r.GravitonMinutes)} phase={F(r.PhaseMinutes)} relay={F(r.RelayMinutes)} " +
                               $"collector={F(r.CollectorMinutes)} late_auto={F(r.LateAutomationShare)} " +
-                              $"tank_full={F(r.TankFullMinutes)} last_buy={F(r.LastPurchaseMinutes)}@{F(r.LastPurchaseClearedPercent)}% earned={r.CreditsEarned} left={r.CreditsLeft} ({sw.Elapsed.TotalSeconds:0.0}s)");
+                              $"graveyard={F(r.GraveyardMinutes)} belt={F(r.BeltMinutes)} tank_full={F(r.TankFullMinutes)} last_buy={F(r.LastPurchaseMinutes)}@{F(r.LastPurchaseClearedPercent)}% earned={r.CreditsEarned} left={r.CreditsLeft} ({sw.Elapsed.TotalSeconds:0.0}s)");
             foreach (var p in r.Log)
             {
                 Console.WriteLine($"  {F(p.Minute),7} min  {p.Item} L{p.Level}  {p.PriceCredits} cr  cleared {F(p.ClearedPercent)}%");

@@ -142,6 +142,11 @@ namespace SpaceCleaner.Gameplay.V2
             PdaHeading(r, ref y, V2Text.StatsTitle.ToUpperInvariant());
             PdaLine(r, ref y, V2Text.PlayTime, V2Text.Duration(g.PlaySeconds));
             PdaLine(r, ref y, V2Text.ProgressLabel, V2Text.Progress(g.Ledger.BurnedOriginals, g.Ledger.OriginalCount));
+            for (int s = 0; g.Sectors != null && s < V2SectorMap.Count; s++)
+            {
+                PdaLine(r, ref y, V2Text.SectorName(s), g.IsSectorOpen(s) ? V2Text.Percent(g.SectorBurned(s), g.Sectors.Size[s]) : V2Text.SectorClosed);
+            }
+
             PdaLine(r, ref y, V2Text.CreditsLabel + V2Text.PerMinute, V2Text.N((long)g.Meter.CreditsPerMinute(g.PlaySeconds)));
             PdaLine(r, ref y, V2Text.IdsPerMinute, V2Text.N((long)g.Meter.IdsPerMinute(g.PlaySeconds)));
             int all = Mathf.Max(1, g.ManualOriginalsBurned + g.AutomatedOriginalsBurned);

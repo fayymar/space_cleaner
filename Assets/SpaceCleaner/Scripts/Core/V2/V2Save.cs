@@ -21,14 +21,16 @@ namespace SpaceCleaner.Core.V2
         /// 2005 (V2.4): + the world version (V2.2 / V2.3 runs keep their generator), the relay recharge and the refund of retired
         /// purchases. 2003 and 2004 are read once from their own files, converted (<see cref="V2Game.TryRestore"/>) and continue in the V2.4 file.
         /// 2006 (v2.4.5): + the drone charge. A 2005 save continues in the same file with a full charge.
-        public const int CurrentSchema = 2006;
+        /// 2007: + the sector the ship is in (layout 3). Older runs continue as one field.
+        public const int CurrentSchema = 2007;
+        public const int Schema2006 = 2006;
         public const int Schema2005 = 2005;
         public const int Schema2004 = 2004;
         public const int Schema2003 = 2003;
         public const int PreviousSchema = 2002;
 
         /// <summary>True for every schema this build can read.</summary>
-        public static bool IsReadable(int schema) => schema == CurrentSchema || schema == Schema2005 || schema == Schema2004 || schema == Schema2003;
+        public static bool IsReadable(int schema) => schema == CurrentSchema || schema == Schema2006 || schema == Schema2005 || schema == Schema2004 || schema == Schema2003;
 
         public int SchemaVersion;
         public ulong Seed;
@@ -74,6 +76,8 @@ namespace SpaceCleaner.Core.V2
         // ---- 2006 ----
         /// <summary>Field objects the drones may still fetch.</summary>
         public double DroneCharge;
+        // ---- 2007 ----
+        public int CurrentSector;
     }
 
     /// <summary>Binary codec: magic "SCV2", schema, payload, FNV-1a 64 checksum. Decoding never throws on corrupt input.</summary>
@@ -183,9 +187,14 @@ namespace SpaceCleaner.Core.V2
                     w.Write(d.LegacyRefundCents);
                 }
 
-                if (d.SchemaVersion >= V2SaveData.CurrentSchema)
+                if (d.SchemaVersion >= V2SaveData.Schema2006)
                 {
                     w.Write(d.DroneCharge); // ---- 2006 ----
+                }
+
+                if (d.SchemaVersion >= V2SaveData.CurrentSchema)
+                {
+                    w.Write(d.CurrentSector); // ---- 2007 ----
                 }
 
                 w.Flush();
@@ -390,9 +399,14 @@ namespace SpaceCleaner.Core.V2
                         d.LegacyRefundCents = r.ReadInt64();
                     }
 
-                    if (d.SchemaVersion >= V2SaveData.CurrentSchema)
+                    if (d.SchemaVersion >= V2SaveData.Schema2006)
                     {
                         d.DroneCharge = r.ReadDouble();
+                    }
+
+                    if (d.SchemaVersion >= V2SaveData.CurrentSchema)
+                    {
+                        d.CurrentSector = r.ReadInt32();
                     }
 
                     if (ms.Position != bodyLen)

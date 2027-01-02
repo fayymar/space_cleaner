@@ -105,7 +105,7 @@ namespace SpaceCleaner.Gameplay.V2
 
             foreach (int id in _rareIds)
             {
-                if (_scanMarks.Count < 64 && g.Ledger.IsInField(id) && (_root.PositionOf(id) - p).sqrMagnitude <= ScanRadius * ScanRadius)
+                if (_scanMarks.Count < 64 && _root.IsVisible(id) && (_root.PositionOf(id) - p).sqrMagnitude <= ScanRadius * ScanRadius)
                 {
                     _scanMarks.Add(id);
                 }
@@ -299,7 +299,7 @@ namespace SpaceCleaner.Gameplay.V2
             var dot = new Color(0.45f, 0.9f, 1f, Mathf.Clamp01(_scanLeft / 2f) * 0.85f);
             foreach (int piece in _scanFar)
             {
-                if (!g.Ledger.IsInField(piece))
+                if (!_root.IsVisible(piece))
                 {
                     continue;
                 }
@@ -324,7 +324,7 @@ namespace SpaceCleaner.Gameplay.V2
 
             foreach (int piece in _scanMarks)
             {
-                if (!g.Ledger.IsInField(piece))
+                if (!_root.IsVisible(piece))
                 {
                     continue;
                 }

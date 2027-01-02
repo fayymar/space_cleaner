@@ -507,6 +507,28 @@ namespace SpaceCleaner.Core.V2
             d.Load.Clear();
         }
 
+        /// <summary>The ship leaves for another sector: every drone is at the recycler at once, keeps its hold, forgets its target.</summary>
+        public void BoardShip()
+        {
+            SyncFleetSize();
+            foreach (var d in _collectors)
+            {
+                if (d.Target >= 0)
+                {
+                    _game.Ledger.TryRelease(d.Target, d.Owner);
+                }
+
+                d.Target = -1;
+                d.Source = 0;
+                d.Timer = 0;
+                d.SearchCooldown = 0;
+                d.X = _fx;
+                d.Y = _fy;
+                d.Z = _fz;
+                d.State = d.Load.Count > 0 ? V2DroneState.Returning : V2DroneState.Idle;
+            }
+        }
+
         // ---------------- persistence ----------------
 
         /// <summary>Saved drones: (owner, x, y, z) for every drone of the fleet.</summary>
