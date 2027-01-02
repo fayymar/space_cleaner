@@ -207,6 +207,40 @@ namespace SpaceCleaner.Gameplay.V2
         public static string RareBurned(V2Rare r, long bonusCents) => T("Редкая находка: " + RareName(r) + " +" + Credits(bonusCents) + " кр", "Rare find: " + RareName(r) + " +" + Credits(bonusCents) + " cr");
         public static string LastObjects(int left) => T("Осталось " + N(left) + " объектов — маркеры показывают ближайшие", N(left) + " objects left — markers show the nearest");
 
+        // ---- sectors (the course map in the hall)
+        private static readonly string[] SectorRu = { "Зона высадки", "Ракетное кладбище", "Пояс спутников" };
+        private static readonly string[] SectorEn = { "Landing zone", "Rocket graveyard", "Satellite belt" };
+        private static readonly string[] SectorAboutRu =
+        {
+            "Вещи экипажа и белая обшивка. Мелочь стоит мало, зато её легко собирать.",
+            "Ступени ракет, баки и двигатели. Много лома, крупным кускам нужны мощные инструменты.",
+            "Разбитые спутники, фольга и панели. Электроника, дорогие модули и ценные находки.",
+        };
+        private static readonly string[] SectorAboutEn =
+        {
+            "The crew's things and white plating. Small, cheap and easy to collect.",
+            "Rocket stages, tanks and engines. Lots of scrap; the big pieces need strong tools.",
+            "Wrecked satellites, foil and panels. Electronics, costly modules and valuable finds.",
+        };
+
+        public static string SectorName(int i) => UiText.En ? SectorEn[i] : SectorRu[i];
+        public static string SectorAbout(int i) => UiText.En ? SectorAboutEn[i] : SectorAboutRu[i];
+        public static string SectorClosed => T("закрыт", "locked");
+        public static string MapTitle => T("КУРС КОРАБЛЯ", "SHIP'S COURSE");
+        public static string MapPrompt => T("[E] Курс корабля: карта секторов", "[E] Set the ship's course");
+        public static string MapHere => T("Корабль здесь", "The ship is here");
+        public static string MapFly => T("Лететь", "Fly there");
+        public static string MapClose => T("Закрыть (Esc)", "Close (Esc)");
+        public static string MapMeanValue => T("Предмет в среднем, кр.", "Average object, credits");
+        public static string MapCleared => T("Очищено", "Cleared");
+        public static string MapUnlock(int sector) => T("Откроется после 60% очистки сектора «" + SectorRu[sector - 1] + "»", "Opens after 60% of the " + SectorEn[sector - 1] + " is cleared");
+        public static string MapNote => T("Летит весь корабль: дроны и контейнеры возвращаются на борт вместе с грузом.", "The whole ship flies: drones and containers come aboard with their load.");
+        public static string MapOldRun => T("В этой игре одно общее поле. Три сектора будут в новой игре.", "This run has one single field. A new game has the three sectors.");
+        public static string FlightTo(int i) => T("КУРС: ", "COURSE: ") + SectorName(i).ToUpperInvariant();
+        public static string SectorArrived(int i) => T("Корабль на месте: ", "Arrived: ") + SectorName(i);
+        public static string SectorOpened(int i) => T("Открыт сектор «" + SectorRu[i] + "». Курс выбирают на столе в зале", "New sector open: " + SectorEn[i] + ". Set the course at the table in the hall");
+        public static string SectorClean(int i) => T("Сектор «" + SectorRu[i] + "» чист. Выберите другой курс на столе в зале", SectorEn[i] + " is clean. Set another course at the table in the hall");
+
         // ---- tutorial (short contextual hints, no modal windows)
         public static string TutMove => T("[W][A][S][D] — движение, мышь — обзор. Шлюз в конце коридора ведёт в космос.", "[W][A][S][D] move, mouse to look. The airlock at the end of the corridor leads outside.");
         public static string TutFly => T("В космосе: [W][A][S][D], [Space]/[Ctrl] — вверх/вниз, [Shift] — ускорение.", "In space: [W][A][S][D], [Space]/[Ctrl] up/down, [Shift] boost.");

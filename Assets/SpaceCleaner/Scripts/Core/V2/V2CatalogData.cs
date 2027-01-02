@@ -10,7 +10,7 @@ namespace SpaceCleaner.Core.V2
     public static class V2CatalogData
     {
         /// <summary>Bump on every balance change (exported with the tables; the consistency test compares it).</summary>
-        public const string Version = "v2.4.5"; // drones work on a charge the player's tools give (owner decision of 2027-01-02); cheaper first purchases (EarlyBelow, EarlyCurve), later prices up a quarter to keep the run length; gravity collector into the backpack; no transporter drones, stronger collectors, later prices up to keep the 5.5 h run (docs/V24_ECONOMY.md)
+        public const string Version = "v2.6.0"; // three sectors with their own junk: the value per object grows from sector to sector; drones work on a charge
 
         private const double S = (double)V2SizeClass.Small;
         private const double M = (double)V2SizeClass.Medium;

@@ -210,6 +210,7 @@ namespace SpaceCleaner.Tests.Core.V2
             {
                 var cfg = SpaceCleaner.Core.V2.Sim.V2SimConfig.For(SpaceCleaner.Core.V2.Sim.V2SimStrategy.Normal);
                 cfg.AfterDrones = after;
+                cfg.MaxHours = 16; // with three sectors a run without new tools takes about 12 h
                 return SpaceCleaner.Core.V2.Sim.V2EconomySim.Run(V2ShopCatalog.CreateDefault(), SpaceCleaner.Core.V2.Sim.V2SimStrategy.Normal, 1000UL, cfg);
             }
 

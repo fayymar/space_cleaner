@@ -34,8 +34,10 @@ namespace SpaceCleaner.Core.V2
         /// Layout generator version. 1 (V2.2): every size class anywhere in the field. 2 (V2.3): size layers around the clear
         /// zone. A save keeps the version it was started with (schema 2003 = 1), so loading never moves remaining debris.
         /// </summary>
-        public int LayoutVersion = CurrentLayoutVersion;
-        public const int CurrentLayoutVersion = 2;
+        /// 3: three sectors (<see cref="V2SectorMap"/>), each a smaller field of the same density with its own junk. A plain
+        /// config stays the single field of layout 2; a run uses <see cref="For"/> with its own version.
+        public int LayoutVersion = 2;
+        public const int CurrentLayoutVersion = 3;
 
         /// <summary>
         /// V2.3 size layers (layout 2), from the inside out. Distances are measured from the EDGE of the clear zone
@@ -48,6 +50,22 @@ namespace SpaceCleaner.Core.V2
 
         /// <summary>The field of a given layout version (old saves keep theirs).</summary>
         public static V2FieldConfig For(int layoutVersion) => new V2FieldConfig { LayoutVersion = layoutVersion };
+
+        /// <summary>This field shrunk to hold <paramref name="part"/> of <paramref name="total"/> objects at the same density.</summary>
+        public V2FieldConfig ForSector(int part, int total, bool easyStart)
+        {
+            var c = (V2FieldConfig)MemberwiseClone();
+            double clear = Volume * Math.Min(0.9, ClearShare);
+            float k = (float)Math.Pow(((Volume - clear) * part / total + clear) / Volume, 1.0 / 3.0);
+            c.LengthM *= k;
+            c.WidthM *= k;
+            c.HeightM *= k;
+            var mixed = new V2SizeLayer("all", float.MaxValue, 0, 0, 0, 0);
+            // the small field keeps the first two layers; the outer ones would leave no room for its large pieces
+            c.Layers = easyStart && Layers != null && Layers.Length > 2 ? new[] { Layers[0], Layers[1], mixed } : new[] { mixed };
+
+            return c;
+        }
 
         /// <summary>
         /// Upper bound of the distance from the ship (the origin) to any point of the field, for ANY seed:
@@ -194,37 +212,86 @@ namespace SpaceCleaner.Core.V2
         private const ulong CellSalt = 0xF1E1D5A17ACEUL;
         private const ulong JitterSalt = 0x71773E75A1UL;
 
-        public readonly V2FieldConfig Config;
+        /// <summary>The field of the current sector (the whole field in runs without sectors).</summary>
+        public V2FieldConfig Config { get; private set; }
+        /// <summary>All originals, whatever their sector.</summary>
         public readonly int Count;
-        public readonly float CellEdge;
-        public readonly int Nx, Ny, Nz;
+        public float CellEdge { get; private set; }
+        public int Nx { get; private set; }
+        public int Ny { get; private set; }
+        public int Nz { get; private set; }
         public readonly float[] X, Y, Z;
         /// <summary>Bounding-sphere radius per ID (metres), derived from the volume in litres.</summary>
         public readonly float[] Radius;
 
-        private readonly int _cx, _cy, _cz;
-        private readonly int[] _chunkStart;
-        private readonly int[] _chunkItems;
+        // Chunk grid of the current sector. Sectors overlap in space (the ship is the origin of each), so every query, chunk walk
+        // and search must see one sector only: SelectSector swaps these fields.
+        private int _cx, _cy, _cz;
+        private int[] _chunkStart;
+        private int[] _chunkItems;
 
-        private V2FieldLayout(V2FieldConfig cfg, int count, float edge, int nx, int ny, int nz, float[] x, float[] y, float[] z, float[] r)
+        /// <summary>One sector: its geometry and its own chunk index.</summary>
+        private sealed class Part
+        {
+            public V2FieldConfig Config;
+            public float Edge;
+            public int Nx, Ny, Nz;
+            public int[] ChunkStart, ChunkItems;
+            public int[] Alive;
+        }
+
+        private Part[] _parts;
+        private byte[] _sectorOf;
+
+        /// <summary>Number of sectors; 1 for a run that is a single field.</summary>
+        public int SectorCount => _parts.Length;
+        public int Sector { get; private set; }
+
+        /// <summary>Sector of an original (0 in a single field).</summary>
+        public int SectorOf(int id) => _sectorOf == null ? 0 : _sectorOf[id];
+
+        public bool InCurrentSector(int id) => SectorOf(id) == Sector;
+
+        /// <summary>From now on chunks, queries and counts cover this sector only. Positions of other sectors stay readable.</summary>
+        public void SelectSector(int sector)
+        {
+            var p = _parts[sector];
+            Sector = sector;
+            Config = p.Config;
+            CellEdge = p.Edge;
+            Nx = p.Nx;
+            Ny = p.Ny;
+            Nz = p.Nz;
+            SetChunkGrid(p.Config);
+            _chunkStart = p.ChunkStart;
+            _chunkItems = p.ChunkItems;
+            _alive = p.Alive;
+        }
+
+        private void SetChunkGrid(V2FieldConfig cfg)
         {
             Config = cfg;
-            Count = count;
-            CellEdge = edge;
-            Nx = nx;
-            Ny = ny;
-            Nz = nz;
-            X = x;
-            Y = y;
-            Z = z;
-            Radius = r;
             _cx = Math.Max(1, (int)Math.Ceiling(cfg.LengthM / cfg.ChunkM));
             _cy = Math.Max(1, (int)Math.Ceiling(cfg.WidthM / cfg.ChunkM));
             _cz = Math.Max(1, (int)Math.Ceiling(cfg.HeightM / cfg.ChunkM));
+        }
+
+        private V2FieldLayout(int count)
+        {
+            Count = count;
+            X = new float[count];
+            Y = new float[count];
+            Z = new float[count];
+            Radius = new float[count];
+        }
+
+        private void IndexChunks(Part part, int[] ids)
+        {
+            SetChunkGrid(part.Config);
             var counts = new int[_cx * _cy * _cz + 1];
-            for (int i = 0; i < count; i++)
+            foreach (int i in ids)
             {
-                counts[ChunkIndex(x[i], y[i], z[i]) + 1]++;
+                counts[ChunkIndex(X[i], Y[i], Z[i]) + 1]++;
             }
 
             for (int i = 1; i < counts.Length; i++)
@@ -232,13 +299,13 @@ namespace SpaceCleaner.Core.V2
                 counts[i] += counts[i - 1];
             }
 
-            _chunkStart = counts;
-            _chunkItems = new int[count];
+            part.ChunkStart = counts;
+            part.ChunkItems = new int[ids.Length];
             var fill = new int[_cx * _cy * _cz];
-            for (int i = 0; i < count; i++)
+            foreach (int i in ids)
             {
-                int c = ChunkIndex(x[i], y[i], z[i]);
-                _chunkItems[_chunkStart[c] + fill[c]++] = i;
+                int c = ChunkIndex(X[i], Y[i], Z[i]);
+                part.ChunkItems[counts[c] + fill[c]++] = i;
             }
         }
 
@@ -246,12 +313,42 @@ namespace SpaceCleaner.Core.V2
 
         public static V2FieldLayout Build(V2WorldConfig world, V2DebrisSpec[] specs, V2FieldConfig cfg)
         {
-            int n = specs.Length;
-            var errs = cfg.Validate(n);
+            int total = specs.Length;
+            var errs = cfg.Validate(total);
             if (errs.Count > 0)
             {
                 throw new ArgumentException("Invalid field config: " + string.Join("; ", errs));
             }
+
+            var f = new V2FieldLayout(total);
+            var map = cfg.LayoutVersion >= V2SectorMap.FirstLayoutVersion ? V2SectorMap.Build(world, specs) : null;
+            int sectors = map == null ? 1 : V2SectorMap.Count;
+            f._sectorOf = map?.SectorOf;
+            f._parts = new Part[sectors];
+            f.LayerOf = cfg.LayoutVersion >= 2 ? new byte[total] : null;
+            for (int s = 0; s < sectors; s++)
+            {
+                var ids = new int[map == null ? total : map.Size[s]];
+                for (int id = 0, k = 0; id < total; id++)
+                {
+                    if (map == null || map.SectorOf[id] == s)
+                    {
+                        ids[k++] = id;
+                    }
+                }
+
+                f.PlaceSector(s, ids, world, specs, map == null ? cfg : cfg.ForSector(ids.Length, total, V2SectorMap.Defs[s].EasyStart));
+            }
+
+            f.SelectSector(0);
+            return f;
+        }
+
+        /// <summary>Places the given IDs in a field of their own around the ship.</summary>
+        private void PlaceSector(int sector, int[] ids, V2WorldConfig world, V2DebrisSpec[] specs, V2FieldConfig cfg)
+        {
+            int n = ids.Length;
+            ulong salt = (ulong)sector * 0x9E3779B97F4A7C15UL; // 0 for a single field: old runs stay bit for bit
 
             // Cell grid with at least n FREE cells (outside the clear sphere around the ship), each cell as close to cubic as possible.
             double edge = Math.Pow(cfg.Volume * (1.0 - Math.Min(0.9, cfg.ClearShare)) / n, 1.0 / 3.0);
@@ -292,7 +389,7 @@ namespace SpaceCleaner.Core.V2
 
             int cells = free.Count;
             var order = free.ToArray();
-            var rng = DeterministicRandom.Derive(world.Seed, CellSalt);
+            var rng = DeterministicRandom.Derive(world.Seed, unchecked(CellSalt + salt));
             for (int i = 0; i < n; i++)
             {
                 int j = i + rng.Range(0, (int)(cells - i));
@@ -303,18 +400,14 @@ namespace SpaceCleaner.Core.V2
 
             // V2.3 (layout 2): the same n cells, but which ID gets which cell follows the size layers. Layout 1 keeps the
             // V2.2 assignment (cell = order[id]) bit for bit, so V2.2 saves load with their debris exactly where it was.
-            byte[] layerOf = null;
             int violations = 0;
-            int[] cellOf = cfg.LayoutVersion >= 2 ? AssignLayers(world, specs, cfg, order, n, nx, ny, nz, out layerOf, out violations) : null;
-
-            var xs = new float[n];
-            var ys = new float[n];
-            var zs = new float[n];
-            var rs = new float[n];
+            int[] cellOf = cfg.LayoutVersion >= 2 ? AssignLayers(world.Seed, unchecked(LayerSalt + salt), ids, specs, cfg, order, nx, ny, nz, LayerOf, out violations) : null;
+            LayerViolations += violations;
             float minHalf = Math.Min(cex, Math.Min(cey, cez)) * 0.5f;
-            for (int id = 0; id < n; id++)
+            for (int i = 0; i < n; i++)
             {
-                int cell = cellOf != null ? cellOf[id] : order[id];
+                int id = ids[i];
+                int cell = cellOf != null ? cellOf[id] : order[i];
                 int ix = cell % nx;
                 int iy = cell / nx % ny;
                 int iz = cell / (nx * ny);
@@ -327,17 +420,15 @@ namespace SpaceCleaner.Core.V2
                 }
 
                 var j = DeterministicRandom.Derive(world.Seed, JitterSalt + (ulong)id);
-                xs[id] = Place(ix, cex, r, (float)j.NextDouble()) + cfg.MinX;
-                ys[id] = Place(iy, cey, r, (float)j.NextDouble()) + cfg.MinY;
-                zs[id] = Place(iz, cez, r, (float)j.NextDouble()) + cfg.MinZ;
-                rs[id] = r;
+                X[id] = Place(ix, cex, r, (float)j.NextDouble()) + cfg.MinX;
+                Y[id] = Place(iy, cey, r, (float)j.NextDouble()) + cfg.MinY;
+                Z[id] = Place(iz, cez, r, (float)j.NextDouble()) + cfg.MinZ;
+                Radius[id] = r;
             }
 
-            return new V2FieldLayout(cfg, n, (float)Math.Pow((double)cex * cey * cez, 1.0 / 3.0), nx, ny, nz, xs, ys, zs, rs)
-            {
-                LayerOf = layerOf,
-                LayerViolations = violations,
-            };
+            var part = new Part { Config = cfg, Edge = (float)Math.Pow((double)cex * cey * cez, 1.0 / 3.0), Nx = nx, Ny = ny, Nz = nz };
+            IndexChunks(part, ids);
+            _parts[sector] = part;
         }
 
         private const ulong LayerSalt = 0x1A7E5C0DE5UL;
@@ -366,9 +457,10 @@ namespace SpaceCleaner.Core.V2
         /// from shuffled per-size pools; the outer layer takes everything left, so the global count of every size class, every
         /// category and every rare is unchanged. Deterministic per seed.
         /// </summary>
-        private static int[] AssignLayers(V2WorldConfig world, V2DebrisSpec[] specs, V2FieldConfig cfg, int[] order, int n, int nx, int ny, int nz,
-            out byte[] layerOf, out int violations)
+        private static int[] AssignLayers(ulong seed, ulong salt, int[] ids, V2DebrisSpec[] specs, V2FieldConfig cfg, int[] order, int nx, int ny, int nz,
+            byte[] layerOf, out int violations)
         {
+            int n = ids.Length;
             var layers = cfg.Layers;
             int last = layers.Length - 1;
             var slots = new List<int>[layers.Length];
@@ -390,14 +482,14 @@ namespace SpaceCleaner.Core.V2
                 slots[k].Add(cell);
             }
 
-            var rng = DeterministicRandom.Derive(world.Seed, LayerSalt);
+            var rng = DeterministicRandom.Derive(seed, salt);
             var pools = new List<int>[4];
             for (int s = 0; s < 4; s++)
             {
                 pools[s] = new List<int>();
             }
 
-            for (int id = 0; id < n; id++)
+            foreach (int id in ids)
             {
                 pools[(int)specs[id].LayoutSize].Add(id); // the class it was generated with: legacy runs never move
             }
@@ -416,8 +508,7 @@ namespace SpaceCleaner.Core.V2
             }
 
             var take = new int[4];
-            var cellOf = new int[n];
-            layerOf = new byte[n];
+            var cellOf = new int[specs.Length];
             violations = 0;
             var rest = new List<int>();
             for (int k = 0; k < last; k++)
@@ -662,24 +753,40 @@ namespace SpaceCleaner.Core.V2
             if (ledger == null)
             {
                 _alive = null;
+                foreach (var part in _parts)
+                {
+                    part.Alive = null;
+                }
+
                 return;
             }
 
             if (_chunkOf == null)
             {
                 _chunkOf = new int[Count];
-                for (int i = 0; i < Count; i++)
+                foreach (var part in _parts)
                 {
-                    _chunkOf[i] = ChunkIndex(X[i], Y[i], Z[i]);
+                    for (int c = 0; c + 1 < part.ChunkStart.Length; c++)
+                    {
+                        for (int k = part.ChunkStart[c]; k < part.ChunkStart[c + 1]; k++)
+                        {
+                            _chunkOf[part.ChunkItems[k]] = c;
+                        }
+                    }
                 }
             }
 
-            _alive = new int[ChunkCount * 4];
+            foreach (var part in _parts)
+            {
+                part.Alive = new int[(part.ChunkStart.Length - 1) * 4];
+            }
+
+            _alive = _parts[Sector].Alive;
             for (int i = 0; i < Count && i < ledger.OriginalCount; i++)
             {
                 if (ledger.StateOf(i) == V2PieceState.InWorld)
                 {
-                    _alive[_chunkOf[i] * 4 + (int)ledger.SizeOf(i)]++;
+                    _parts[SectorOf(i)].Alive[_chunkOf[i] * 4 + (int)ledger.SizeOf(i)]++;
                 }
             }
 
@@ -690,7 +797,7 @@ namespace SpaceCleaner.Core.V2
         {
             if (_alive != null && piece < Count)
             {
-                _alive[_chunkOf[piece] * 4 + (int)_ledger.SizeOf(piece)] += free ? 1 : -1;
+                _parts[SectorOf(piece)].Alive[_chunkOf[piece] * 4 + (int)_ledger.SizeOf(piece)] += free ? 1 : -1;
             }
         }
 
@@ -711,7 +818,7 @@ namespace SpaceCleaner.Core.V2
             return n;
         }
 
-        /// <summary>Free originals left in the whole field per size class (index = (int)V2SizeClass); null when unbound.</summary>
+        /// <summary>Free originals left in the current sector per size class (index = (int)V2SizeClass); null when unbound.</summary>
         public int[] AliveBySize()
         {
             if (_alive == null)

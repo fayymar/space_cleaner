@@ -51,6 +51,8 @@ namespace SpaceCleaner.Core.V2.Sim
         public double UnloadSec = 3.0;
         /// <summary>Walking to the terminal, reading, buying and back to the airlock (only on visits with a purchase).</summary>
         public double ShopVisitSec = 18;
+        /// <summary>Choosing a course in the hall and the flight to another sector.</summary>
+        public double SectorFlightSec = 30;
         public double AirlockSec = 6;
         /// <summary>Oxygen kept for the way back (seconds of air at the moment of turning home), plus a margin factor on the flight.</summary>
         public double OxygenReserveSec = 12;
@@ -123,6 +125,8 @@ namespace SpaceCleaner.Core.V2.Sim
         public double GravityMinutes = -1, NetMinutes = -1, GravitonMinutes = -1, PhaseMinutes = -1, RelayMinutes = -1;
         public double CollectorMinutes = -1, ContainerMinutes = -1;
         public double TankFullMinutes = -1;
+        /// <summary>Minute of the first arrival in the second and third sector.</summary>
+        public double GraveyardMinutes = -1, BeltMinutes = -1;
         /// <summary>AFK study: when the player stopped collecting and when the drones ran out of charge after that.</summary>
         public double IdleSinceMinutes = -1, DronesStoppedMinutes = -1;
         /// <summary>V2.3 start metrics: first object taken, backpack first full, first delivery at the furnace (minutes).</summary>
@@ -196,7 +200,7 @@ namespace SpaceCleaner.Core.V2.Sim
             }
 
             _g = new V2Game(world, 0, catalog);
-            _f = V2FieldLayout.Build(world, _g.Specs, config?.Field ?? V2FieldConfig.Default()); // V2.3: layout variants for the studies
+            _f = V2FieldLayout.Build(world, _g.Specs, config?.Field ?? V2FieldConfig.For(_g.LayoutVersion)); // V2.3: layout variants for the studies
             _f.BindLedger(_g.Ledger);
             _containers = new V2ContainerField(_g);
             _fleet = new V2DroneFleet(_g, _f, _containers);
@@ -317,6 +321,7 @@ namespace SpaceCleaner.Core.V2.Sim
                 }
 
                 Shop();
+                ChooseSector(false);
                 PlaceEquipment();
                 int got = 0;
                 if (IsIdle)
@@ -339,6 +344,11 @@ namespace SpaceCleaner.Core.V2.Sim
 
                 if (got == 0 && !IsIdle)
                 {
+                    if (ChooseSector(true))
+                    {
+                        continue;
+                    }
+
                     _idleTrips++;
                     if (_idleTrips > 3)
                     {
@@ -365,6 +375,36 @@ namespace SpaceCleaner.Core.V2.Sim
             }
 
             Finish();
+        }
+
+        /// <summary>Flies when <see cref="V2SectorTravel.NextFor"/> says so.</summary>
+        private bool ChooseSector(bool stuck)
+        {
+            if (_g.Sectors == null || (_c.Field != null && _f.SectorCount == 1))
+            {
+                return false;
+            }
+
+            int to = V2SectorTravel.NextFor(_g, stuck);
+            if (to < 0 || !V2SectorTravel.TryGo(_g, _f, _fleet, _containers, to))
+            {
+                return false;
+            }
+
+            _px = _f.Config.FurnaceX;
+            _py = _f.Config.FurnaceY;
+            _pz = _f.Config.FurnaceZ;
+            Spend(_c.SectorFlightSec, false);
+            if (to == 1 && _r.GraveyardMinutes < 0)
+            {
+                _r.GraveyardMinutes = Now / 60.0;
+            }
+            else if (to == 2 && _r.BeltMinutes < 0)
+            {
+                _r.BeltMinutes = Now / 60.0;
+            }
+
+            return true;
         }
 
         private string DescribeStall()

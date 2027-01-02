@@ -334,6 +334,44 @@ namespace SpaceCleaner.Core.V2
         public int LayoutVersion = V2FieldConfig.CurrentLayoutVersion;
         private long _restoredRareBonusCents;
 
+        private V2SectorMap _sectors;
+        private int[] _sectorBurned;
+
+        /// <summary>The sectors of this run; null for a run started as one field (layout 1 and 2).</summary>
+        public V2SectorMap Sectors => LayoutVersion < V2SectorMap.FirstLayoutVersion ? null : _sectors ?? (_sectors = V2SectorMap.Build(World, Specs));
+
+        /// <summary>Where the ship is. Change it with <see cref="V2SectorTravel.TryGo"/>.</summary>
+        public int CurrentSector { get; internal set; }
+
+        /// <summary>Originals of a sector that are already processed.</summary>
+        public int SectorBurned(int sector)
+        {
+            if (_sectorBurned == null)
+            {
+                _sectorBurned = new int[V2SectorMap.Count];
+                foreach (int id in Ledger.BurnedOriginalIds())
+                {
+                    _sectorBurned[Sectors.SectorOf[id]]++;
+                }
+            }
+
+            return _sectorBurned[sector];
+        }
+
+        /// <summary>Processed share of a sector, 0 to 1.</summary>
+        public double SectorShare(int sector) => Sectors.Size[sector] == 0 ? 1 : (double)SectorBurned(sector) / Sectors.Size[sector];
+
+        /// <summary>The first sector is always open, each next one at 60 % of the one before it. Never closes again.</summary>
+        public bool IsSectorOpen(int sector)
+        {
+            if (Sectors == null || sector < 0 || sector >= V2SectorMap.Count)
+            {
+                return false;
+            }
+
+            return sector == 0 || (IsSectorOpen(sector - 1) && SectorShare(sector - 1) >= V2SectorMap.UnlockShare);
+        }
+
         /// <summary>All rare bonus credits of this run (survives saves).</summary>
         public long RareBonusPaidCents => _restoredRareBonusCents + Furnace.TotalRareBonusPaidCents;
 
@@ -355,6 +393,10 @@ namespace SpaceCleaner.Core.V2
             if (r.CompletedOriginal)
             {
                 RecordContribution(r.CollectedBy);
+                if (_sectorBurned != null)
+                {
+                    _sectorBurned[Sectors.SectorOf[r.OriginalId]]++;
+                }
             }
 
             Meter.Record(PlaySeconds, r.TotalCreditsCents, r.CompletedOriginal ? 1 : 0);
@@ -484,6 +526,7 @@ namespace SpaceCleaner.Core.V2
                 RelayReadyAt = RelayReadyAt,
                 LegacyRefundCents = LegacyRefundCents,
                 DroneCharge = DroneCharge,
+                CurrentSector = CurrentSector,
             };
             Array.Copy(ManualByHour, d.ManualByHour, HourBuckets);
             Array.Copy(AutomatedByHour, d.AutomatedByHour, HourBuckets);
@@ -663,8 +706,15 @@ namespace SpaceCleaner.Core.V2
                 g.PlaySeconds = d.PlaySeconds;
                 g.RefreshStats();
                 // a run saved before the charge existed continues with a full store; NaN and negative values read as empty
-                g.DroneCharge = d.SchemaVersion < V2SaveData.CurrentSchema ? g.DroneChargeCapacity
+                g.DroneCharge = d.SchemaVersion < V2SaveData.Schema2006 ? g.DroneChargeCapacity
                     : d.DroneCharge > 0 ? Math.Min(d.DroneCharge, g.DroneChargeCapacity) : 0;
+                if (d.CurrentSector != 0 && !g.IsSectorOpen(d.CurrentSector))
+                {
+                    error = "sector " + d.CurrentSector;
+                    return null;
+                }
+
+                g.CurrentSector = d.CurrentSector;
                 g.Endgame.Restore((V2EndState)d.EndState);
                 g.Endgame.Update(g);
                 return g;

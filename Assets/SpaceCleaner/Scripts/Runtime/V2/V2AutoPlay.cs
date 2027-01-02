@@ -61,6 +61,7 @@ namespace SpaceCleaner.Gameplay.V2
             Unload,
             ToShop,
             Shop,
+            ToMap,
             Refill,
             Done,
         }
@@ -178,6 +179,9 @@ namespace SpaceCleaner.Gameplay.V2
                     break;
                 case Phase.ToShop:
                     held = TickToShop(dt);
+                    break;
+                case Phase.ToMap:
+                    held = TickToMap();
                     break;
                 case Phase.Shop:
                     held = TickShop();
@@ -461,11 +465,13 @@ namespace SpaceCleaner.Gameplay.V2
                 _flightTime = 0f;
                 if (_target < 0)
                 {
+                    _foundNothing++;
                     SetPhase(Phase.ToFurnace); // nothing this tool can take: unload, shop, try the next tool
                     return f;
                 }
             }
 
+            _foundNothing = 0;
             var tp = _root.PositionOf(_target);
             float range;
             switch (tool)
@@ -632,6 +638,10 @@ namespace SpaceCleaner.Gameplay.V2
                 {
                     SetPhase(Phase.ToShop);
                 }
+                else if (V2SectorTravel.NextFor(_root.Game, _foundNothing >= 3) >= 0)
+                {
+                    SetPhase(Phase.ToMap);
+                }
                 else if (_root.Oxygen.Fraction < 0.75)
                 {
                     SetPhase(Phase.Refill);
@@ -772,6 +782,78 @@ namespace SpaceCleaner.Gameplay.V2
                 _shopFailures++;
                 Log("could not reach the terminal (" + _shopFailures + ")");
                 SetPhase(Phase.ToAirlock);
+            }
+
+            return f;
+        }
+
+        private int _foundNothing;
+        private V2CourseTable _map;
+
+        /// <summary>To the course table beside the airlock, E, and the "Fly there" button (the button calls exactly TryFlyTo).</summary>
+        private PlayerInputFrame TickToMap()
+        {
+            var f = default(PlayerInputFrame);
+            if (_root.Flying)
+            {
+                return f;
+            }
+
+            int to = V2SectorTravel.NextFor(_root.Game, _foundNothing >= 3);
+            if (_root.MapOpen)
+            {
+                if (to < 0 || !_root.TryFlyTo(to))
+                {
+                    _input.Press(new PlayerInputFrame { PausePressed = true }); // Esc closes the map
+                    SetPhase(Phase.ToAirlock);
+                    return f;
+                }
+
+                Log("flies to sector " + to + " cleared=" + Cleared().ToString("0.00", CultureInfo.InvariantCulture) + "%");
+                _foundNothing = 0;
+                _skip.Clear();
+                return f;
+            }
+
+            if (_map == null)
+            {
+                _map = FindAnyObjectByType<V2CourseTable>();
+            }
+
+            if (to < 0 || _map == null || _phaseTime > 90f)
+            {
+                if (to >= 0)
+                {
+                    Log("could not reach the course table");
+                }
+
+                SetPhase(Phase.ToAirlock); // there already, or not reachable
+                return f;
+            }
+
+            var head = _root.Player.Head.position;
+            if (!InsideShip(head))
+            {
+                bool far = (head - AirlockOutside).sqrMagnitude > 9f;
+                FlyTo(ref f, far ? AirlockOutside : AirlockInside, far ? 2.5f : 1f, far);
+                return f;
+            }
+
+            var stand = new Vector3(_map.transform.position.x - 1.7f, head.y, _map.transform.position.z);
+            if (head.z < 1.2f && Mathf.Abs(head.x) < 1.4f)
+            {
+                FlyTo(ref f, new Vector3(0f, head.y, 2.2f), 0.6f, false); // out of the corridor first
+                return f;
+            }
+
+            if (FlyTo(ref f, stand, 0.9f, false))
+            {
+                LookAt(ref f, _map.AimPoint);
+                if (_root.AimInteractable is V2CourseTable && _actionCooldown <= 0f)
+                {
+                    _input.Press(new PlayerInputFrame { InteractPressed = true });
+                    _actionCooldown = 1f;
+                }
             }
 
             return f;

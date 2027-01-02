@@ -63,7 +63,7 @@ namespace SpaceCleaner.Gameplay.V2
     }
 
     /// <summary>
-    /// The last objects (prompt 16): after 95 % processed, the remaining FREE debris is grouped by spatial chunk every two seconds;
+    /// The last objects (prompt 16): after 95 % of the sector (or of a field without sectors) is processed, the remaining FREE debris is grouped by spatial chunk every two seconds;
     /// the nearest groups and the few nearest single objects become markers (never thousands). Pieces held by the player, a tool,
     /// a drone or a container are counted separately, so the player sees where everything left is — and a marker never
     /// points at a position an object has left (it is rebuilt from the live ledger).
@@ -94,7 +94,9 @@ namespace SpaceCleaner.Gameplay.V2
         /// <summary>Remaining originals by where they are: field, player (backpack + tools), drones, containers.</summary>
         public int InField, WithPlayer, InDrones, InContainers;
 
-        public int Total => _root.Game != null ? _root.Game.Ledger.RemainingOriginals : 0;
+        /// <summary>What is left to process: in the current sector, or in the whole field of a run without sectors.</summary>
+        public int Total => _root.Game == null ? 0 : _root.Game.Sectors == null ? _root.Game.Ledger.RemainingOriginals
+            : _root.Game.Sectors.Size[_root.Game.CurrentSector] - _root.Game.SectorBurned(_root.Game.CurrentSector);
 
         public void Tick(float dt)
         {
@@ -104,7 +106,7 @@ namespace SpaceCleaner.Gameplay.V2
                 return;
             }
 
-            Active = g.Ledger.BurnedOriginals >= g.Ledger.OriginalCount * StartShare && g.Ledger.RemainingOriginals > 0;
+            Active = Total > 0 && (g.Sectors == null ? g.Ledger.BurnedOriginals >= g.Ledger.OriginalCount * StartShare : g.SectorShare(g.CurrentSector) >= StartShare);
             if (!Active)
             {
                 Groups.Clear();

@@ -5,7 +5,7 @@ namespace SpaceCleaner.Gameplay.V2
 {
     /// <summary>
     /// Builds the V2 world from code (one path for the scene at runtime and for PlayMode tests):
-    /// V2.2: the unchanged mother ship hull IN THE CENTRE of the junkyard (no capsule, no docking, no sector map), the airlock
+    /// V2.2: the unchanged mother ship hull IN THE CENTRE of the junkyard (no capsule, no docking; the whole ship flies between the three sectors), the airlock
     /// corridor open to space, the external furnace module beside the airlock, the shop terminal in the hall, the junk field
     /// view around the ship, the player rig with the V1 suit gloves (ToolViewModel), the approved V1 HUD
     /// (V2HudCanvas), storage containers, drones and the return-home cutscene engines. Legacy GameRoot/GameSession are not created.
@@ -95,6 +95,8 @@ namespace SpaceCleaner.Gameplay.V2
             v2.Setup(assets.Config, player, inputHub, sfx, flashlight, view, furnace, spawn, cutscene);
             PrototypeWorldBuilder.Child("V2Containers", rootT).AddComponent<V2ContainerView>();
             V24HallScreens.Create(shipT, v2);
+            V2CourseTable.Create(shipT, v2, assets);
+            systems.AddComponent<V2CourseMap>().Setup(v2);
             var hud = systems.AddComponent<V2Hud>();
             hud.Setup(v2);
             V2HudCanvas.Create(v2, systems.transform);
@@ -112,6 +114,7 @@ namespace SpaceCleaner.Gameplay.V2
             // sky, Earth, lighting profile and dust; graphics quality presets; music; footsteps and room acoustics.
             var env = PrototypeWorldBuilder.Child("EnvironmentArt", systems.transform).AddComponent<EnvironmentArt>();
             env.Bind(null);
+            env.SectorOf = () => v2.Game != null && v2.Game.Sectors != null ? v2.Game.CurrentSector : 0;
             env.gameObject.AddComponent<V2ProbeRefresh>().Setup(env);
             ArtFx.Create(systems.transform, null); // V1 pooled particle effects (pickup motes, rings, flashes, incineration)
             V2ToolFx.Create(systems.transform, v2, hands); // the five tool effects

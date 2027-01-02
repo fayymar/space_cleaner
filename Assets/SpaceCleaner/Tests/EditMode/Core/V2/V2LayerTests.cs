@@ -223,7 +223,7 @@ namespace SpaceCleaner.Tests.Core.V2
             Assert.That(c.Validate(100000), Is.Not.Empty, "shares that do not add up to 1");
             c.Layers = new[] { new V2SizeLayer("a", 30f, 1, 0, 0, 0), new V2SizeLayer("b", 20f, 1, 0, 0, 0), new V2SizeLayer("outer", float.MaxValue, 0, 0, 0, 0) };
             Assert.That(c.Validate(100000), Is.Not.Empty, "layers that do not grow outwards");
-            c = V2FieldConfig.For(3);
+            c = V2FieldConfig.For(4);
             Assert.That(c.Validate(100000), Is.Not.Empty, "unknown layout version");
         }
     }

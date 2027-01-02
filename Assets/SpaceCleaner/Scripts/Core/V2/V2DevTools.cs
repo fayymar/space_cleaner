@@ -69,7 +69,7 @@ namespace SpaceCleaner.Core.V2
             => (int)Math.Ceiling(game.Ledger.OriginalCount * Math.Max(0.0, Math.Min(1.0, share)) - 1e-6);
 
         /// <summary>
-        /// Processes free debris, the nearest to the ship first, until <paramref name="share"/> of all originals is done, and spends
+        /// Processes free debris, sector by sector and the nearest to the ship first, until <paramref name="share"/> of all originals is done, and spends
         /// the income on the cheapest available levels on the way, so the equipment fits the stage. Never goes back. Debris held by
         /// someone is not touched: use a game restored from <see cref="WithoutCargo"/> to be able to reach 100 %.
         /// Returns the number of originals processed.
@@ -99,7 +99,7 @@ namespace SpaceCleaner.Core.V2
             {
                 int root = ledger.RootOf(order[i]);
                 double x = field.X[root], y = field.Y[root], z = field.Z[root];
-                keys[i] = x * x + y * y + z * z;
+                keys[i] = field.SectorOf(root) * 1e7 + x * x + y * y + z * z;
             }
 
             Array.Sort(keys, order);

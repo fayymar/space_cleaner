@@ -259,6 +259,9 @@ namespace SpaceCleaner.Gameplay.V2
         /// <summary>Main-thread milliseconds spent in the far-tier pass last frame (cull, gather, submit).</summary>
         public float LastCpuMs { get; private set; }
         private readonly System.Diagnostics.Stopwatch _watch = new System.Diagnostics.Stopwatch();
+        /// <summary>The nearest-detail model a piece is drawn with (tests and QA pictures).</summary>
+        public Mesh ModelOf(int piece) => _groups[_groupOf[piece]].Lod[0];
+
         public bool IsNear(int piece) => _active.ContainsKey(piece);
 
         public void Setup(DebrisField art)
@@ -278,13 +281,26 @@ namespace SpaceCleaner.Gameplay.V2
             _matrix = new Matrix4x4[n];
             _near = new bool[n];
             var specs = root.Game.Specs;
+            var sectors = root.Game.Sectors;
             for (int id = 0; id < n; id++)
             {
-                int g = GroupFor(specs[id].Category, specs[id].Rare, id);
+                int g = GroupFor(specs[id].Category, specs[id].Rare, id, sectors != null ? sectors.SectorOf[id] : -1);
                 _groupOf[id] = g;
                 _matrix[id] = MatrixFor(id, V2Space.ToWorld(_field.X[id], _field.Y[id], _field.Z[id]), _field.Radius[id], g);
             }
 
+            BuildCells();
+            BuildGpuProxies();
+        }
+
+        /// <summary>Puts the near objects back while the grid they came from is still the current one (before the layout switches).</summary>
+        public void LeaveSector() => ReleaseAllNear();
+
+        /// <summary>The layout has switched to another sector: same pieces, other grid.</summary>
+        public void EnterSector() => BuildCells();
+
+        private void BuildCells()
+        {
             // Render cells group CellSpan^3 field chunks: long instance runs per group keep the per-frame gather cheap.
             int cx = (_field.ChunksX + CellSpan - 1) / CellSpan, cy = (_field.ChunksY + CellSpan - 1) / CellSpan, cz = (_field.ChunksZ + CellSpan - 1) / CellSpan;
             _chunks = new Chunk[cx * cy * cz];
@@ -319,7 +335,6 @@ namespace SpaceCleaner.Gameplay.V2
             }
 
             _nearTimer = 0f;
-            BuildGpuProxies();
         }
 
         private static readonly string[] NoRoles = new string[0];
@@ -351,8 +366,22 @@ namespace SpaceCleaner.Gameplay.V2
             }
         }
 
-        private int GroupFor(V2Category category, V2Rare rare, int id)
+        private int GroupFor(V2Category category, V2Rare rare, int id, int sector)
         {
+            // Junk of its own in every sector; a rare find looks the same everywhere, and so does a run on the old single field.
+            var pool = rare == V2Rare.None ? V2SectorLook.PoolOf(ArtLibrary.Active, sector, category) : System.Array.Empty<V2SectorLook.Model>();
+            if (pool.Length > 0)
+            {
+                int pick = ArtLibrary.VariantIndex(id, pool.Length);
+                int own = (1 << 28) | (sector << 20) | ((int)category << 16) | pick;
+                if (!_groupByKey.TryGetValue(own, out int known))
+                {
+                    known = AddGroup(own, category, rare, pool[pick].Type, pick, pool[pick].Role, pool[pick].Variant, V2SectorLook.FarTint[sector]);
+                }
+
+                return known;
+            }
+
             int type = LegacyTypeOf(category, id);
             int variants = _art != null ? _art.VariantCount(type) : 1;
             int variant = ArtLibrary.VariantIndex(id, variants);
@@ -364,15 +393,20 @@ namespace SpaceCleaner.Gameplay.V2
                 return g;
             }
 
+            // Rare finds get their own existing factory model where one exists (readable at a glance), plus the glow.
+            return AddGroup(key, category, rare, type, variant, looks.Count > 0 ? looks[look] : null, 0, Color.white);
+        }
+
+        /// <param name="role">The model's own role; null or unknown = the variant of the debris type.</param>
+        private int AddGroup(int key, V2Category category, V2Rare rare, int type, int variant, string role, int roleVariant, Color farTint)
+        {
             var grp = new Group();
             Mesh prev = null;
             var art = ArtLibrary.Active;
-            // Rare finds get their own existing factory model where one exists (readable at a glance), plus the glow.
-            string rareRole = looks.Count > 0 ? looks[look] : null;
-            bool ownModel = art != null && rareRole != null && art.Find(rareRole) != null;
+            bool ownModel = art != null && role != null && art.Find(role) != null;
             for (int l = 0; l < LodCount; l++)
             {
-                Mesh m = art == null ? null : (ownModel ? art.VariantMesh(rareRole, 0, l) : art.VariantMesh(ArtLibrary.DebrisRole(type), variant, l));
+                Mesh m = art == null ? null : (ownModel ? art.VariantMesh(role, roleVariant, l) : art.VariantMesh(ArtLibrary.DebrisRole(type), variant, l));
                 if (m == null)
                 {
                     m = prev != null ? prev : (_art != null ? _art.MeshFor(type) : ProceduralMeshes.Fallback(type));
@@ -394,13 +428,13 @@ namespace SpaceCleaner.Gameplay.V2
 
             grp.Lod[3] = BuildProxy(grp.Lod[0]);
             grp.Tris[3] = 12;
-            grp.Original[3] = new[] { ProxyMaterial(type, variant, rare) };
-            grp.Surface = rare != V2Rare.None ? LookSurface.Rare : type >= 6 ? LookSurface.LargeJunk : LookSurface.Junk;
+            grp.Original[3] = new[] { ProxyMaterial(type, variant, rare, farTint) };
+            grp.Surface = rare != V2Rare.None ? LookSurface.Rare : category == V2Category.LargeWreckage || (role == null && type >= 6) ? LookSurface.LargeJunk : LookSurface.Junk;
             grp.ApplyLook();
             var size = grp.Lod[0].bounds.size;
             float maxDim = Mathf.Max(0.01f, Mathf.Max(size.x, Mathf.Max(size.y, size.z)));
             grp.ScaleFactor = 2.4f / maxDim;
-            g = _groups.Count;
+            int g = _groups.Count;
             _groups.Add(grp);
             _groupByKey[key] = g;
             return g;
@@ -414,9 +448,10 @@ namespace SpaceCleaner.Gameplay.V2
             new Color(0.74f, 0.7f, 0.62f), new Color(0.2f, 0.26f, 0.46f), new Color(0.8f, 0.8f, 0.78f), new Color(0.36f, 0.36f, 0.4f),
         };
 
-        private static Material ProxyMaterial(int type, int variant, V2Rare rare)
+        private static Material ProxyMaterial(int type, int variant, V2Rare rare, Color tint)
         {
             var c = TypeTint[Mathf.Clamp(type, 0, TypeTint.Length - 1)] * (0.5f + 0.2f * V2Space.Hash01(variant * 31 + type, 5)); // darker than albedo: a flat box reads brighter than the real model
+            c *= tint;
             c.a = 1f;
             var glow = rare == V2Rare.None ? Color.black : RareGlow[(int)rare] * 0.9f;
             var m = RuntimeMaterials.CreateLit("V2Proxy_" + type + "_" + variant + "_" + (int)rare, c, glow, 0.35f);
@@ -510,7 +545,7 @@ namespace SpaceCleaner.Gameplay.V2
 
             if (piece < _field.Count)
             {
-                _chunks[_cellOf[_field.ChunkIndex(_field.X[piece], _field.Y[piece], _field.Z[piece])]].Dirty = true;
+                MarkChunk(piece);
             }
 
             if (!_root.IsVisible(piece) && _active.TryGetValue(piece, out var item))
@@ -926,7 +961,13 @@ namespace SpaceCleaner.Gameplay.V2
             }
         }
 
-        private void MarkChunk(int id) => _chunks[_cellOf[_field.ChunkIndex(_field.X[id], _field.Y[id], _field.Z[id])]].Dirty = true;
+        private void MarkChunk(int id)
+        {
+            if (_field.InCurrentSector(id)) // a piece of another sector has no cell here
+            {
+                _chunks[_cellOf[_field.ChunkIndex(_field.X[id], _field.Y[id], _field.Z[id])]].Dirty = true;
+            }
+        }
 
         // ------------------------------------------------------------------ far tiers
 
