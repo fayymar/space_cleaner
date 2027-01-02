@@ -58,6 +58,11 @@ namespace SpaceCleaner.Tests.PlayMode
                         var hull = ShipTransform.TransformPoint(V2Space.FieldOrigin - V2Space.ShipPosition);
                         bool shipInView = InView(cam, hull);
                         Assert.AreEqual(Intro.Shot != 0, shipInView, "the ship in shot " + Intro.Shot);
+                        if (Intro.Flame != null && Intro.Shot != 3)
+                        {
+                            Assert.AreEqual(Intro.Shot == 1 || Intro.Shot == 2, Intro.Flame.Burning, "the engines in shot " + Intro.Shot);
+                        }
+
                         if (Intro.Shot == 0 || Intro.Shot == 2)
                         {
                             Assert.IsTrue(InView(cam, PrototypeWorldBuilder.EarthPosition), "the Earth in shot " + Intro.Shot);
