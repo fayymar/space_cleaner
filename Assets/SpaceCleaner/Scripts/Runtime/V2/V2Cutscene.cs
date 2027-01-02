@@ -104,7 +104,11 @@ namespace SpaceCleaner.Gameplay.V2
             }
         }
 
-        private void SetEngines(float power)
+        /// <summary>The ship and its engines are shared with the opening cutscene (<see cref="V2IntroCutscene"/>).</summary>
+        public Transform Ship => ship;
+
+        /// <param name="discs">The glow discs are made to be seen from straight behind; the opening scene uses the light only.</param>
+        public void SetEngines(float power, bool discs = true)
         {
             if (engines != null)
             {
@@ -132,7 +136,7 @@ namespace SpaceCleaner.Gameplay.V2
                         continue;
                     }
 
-                    r.enabled = power > 0.01f; // V2.3: a cold engine shows no glow disc (the new hull carries them on its face)
+                    r.enabled = discs && power > 0.01f; // V2.3: a cold engine shows no glow disc (the new hull carries them on its face)
                     r.GetPropertyBlock(_mpb);
                     _mpb.SetColor("_EmissionColor", new Color(0.6f, 1.4f, 3.2f) * (0.15f + power * 2.5f));
                     r.SetPropertyBlock(_mpb);

@@ -129,7 +129,8 @@ namespace SpaceCleaner.Gameplay.V2
 
         /// <summary>The settings screen (opened from the title or the pause menu, drawn above them).</summary>
         public bool SettingsOpen { get; private set; }
-        public bool CutsceneRunning => _cutscene != null && _cutscene.Running;
+        /// <summary>The flight home or the opening scene.</summary>
+        public bool CutsceneRunning => (_cutscene != null && _cutscene.Running) || (_intro != null && _intro.Running);
         public bool IsModalOpen => TitleOpen || Paused || ShopOpen || StatsOpen || ResultOpen || SettingsOpen || DevMenuOpen || MapOpen || Flying || CutsceneRunning;
         public bool PlayerInAir { get; private set; }
         public V2Tool SelectedTool { get; private set; }
@@ -157,6 +158,7 @@ namespace SpaceCleaner.Gameplay.V2
         public V2Messages Messages => _messages;
 
         private V2Cutscene _cutscene;
+        private V2IntroCutscene _intro;
         private float _recycleSoundGate;
         private bool _tankFullAnnounced;
         private float _autosave;
@@ -191,6 +193,8 @@ namespace SpaceCleaner.Gameplay.V2
             {
                 _cutscene = GetComponent<V2Cutscene>();
             }
+
+            _intro = GetComponent<V2IntroCutscene>();
 
             OldProfileKept = File.Exists(Path.Combine(SaveDirectory, V2SaveStore.V21FileName));
             V2Game game = null;
@@ -806,9 +810,16 @@ namespace SpaceCleaner.Gameplay.V2
 
         // ------------------------------------------------------------------ menus
 
+        /// <summary>Starts or continues the run. A run nobody has played yet (also one left during the scene) opens with the cutscene.</summary>
         public void CloseTitle()
         {
+            bool fromTitle = TitleOpen; // QA drivers call this without a title and go straight to work
             TitleOpen = false;
+            if (fromTitle && _intro != null && Game.PlaySeconds <= 0)
+            {
+                _intro.Play(this, ApplyTimeScale);
+            }
+
             ApplyTimeScale();
         }
 
@@ -853,7 +864,7 @@ namespace SpaceCleaner.Gameplay.V2
             // The shop and the statistics do not pause the world: drones keep working (no offline income).
             Time.timeScale = TitleOpen || Paused || ResultOpen || SettingsOpen || DevMenuOpen ? 0f : DevSpeed;
             Cursor.lockState = IsModalOpen ? CursorLockMode.None : CursorLockMode.Locked;
-            Cursor.visible = IsModalOpen;
+            Cursor.visible = IsModalOpen && !CutsceneRunning;
         }
 
         public void Quit()
