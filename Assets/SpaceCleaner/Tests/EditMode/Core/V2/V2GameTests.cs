@@ -292,7 +292,8 @@ namespace SpaceCleaner.Tests.Core.V2
             Assert.That(V2SaveStore.DefaultFileName, Is.Not.EqualTo(V2SaveStore.V21FileName), "V2.2 writes its own profile file");
             Assert.That(V2SaveStore.IsV2FileName(V2SaveStore.DefaultFileName), Is.True);
             Assert.That(V2SaveData.PreviousSchema, Is.EqualTo(2002));
-            Assert.That(V2SaveData.CurrentSchema, Is.EqualTo(2007), "v2.5.0: + the sector");
+            Assert.That(V2SaveData.CurrentSchema, Is.EqualTo(2008), "+ the letters");
+            Assert.That(V2SaveData.IsReadable(2007), Is.True, "runs with sectors but without letters still load");
             Assert.That(V2SaveData.IsReadable(2004), Is.True, "V2.3 saves still load");
             Assert.That(V2SaveData.IsReadable(2003), Is.True, "V2.2 saves still load");
             Assert.That(V2SaveData.IsReadable(2002), Is.False, "V2.1 saves are never migrated");

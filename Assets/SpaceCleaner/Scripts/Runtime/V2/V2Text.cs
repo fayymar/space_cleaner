@@ -270,8 +270,15 @@ namespace SpaceCleaner.Gameplay.V2
         public static string ShopTitle => T("Терминал корабля", "Ship terminal");
         public static string PdaSecondKey => T("КПК (вторая кнопка)", "PDA (second key)");
         public static string PdaClose => T("Закрыть  [Tab]", "Close  [Tab]");
-        public static string PdaStateTitle => T("СОСТОЯНИЕ", "STATUS");
-        public static string PdaToolsTitle => T("ИНСТРУМЕНТЫ", "TOOLS");
+        public static string PdaHeader => T("КПК", "PDA");
+        private static readonly string[] PdaTabsRu = { "Письма", "Скафандр", "Инструменты", "Сектора", "Статистика" };
+        private static readonly string[] PdaTabsEn = { "Letters", "Suit", "Tools", "Sectors", "Statistics" };
+        public static string PdaTab(int i) => UiText.En ? PdaTabsEn[i] : PdaTabsRu[i];
+        public static string LetterNew => T("Новое письмо", "New letter");
+        public static string LetterRead => T("[Tab] прочитать", "[Tab] read");
+        public static string LetterFrom(string who) => T("от: ", "from: ") + who;
+        public static string LetterAnswered(string answer) => T("Ваш ответ: ", "Your answer: ") + answer;
+        public static string LettersEmpty => T("Писем пока нет", "No letters yet");
         public static string StatsTitle => T("Статистика", "Statistics");
         public static string Buy => T("Купить", "Buy");
         public static string Settings => T("Настройки", "Settings");

@@ -98,7 +98,7 @@ namespace SpaceCleaner.Gameplay
         /// <summary>Pieces of at least this many units are taken with both hands.</summary>
         public const long BulkyUnits = 3;
 
-        public enum HandAction { None, Idle, Prepare, Grab, Point, Handle, Scan, Lowered, Recycle, Support, Pda }
+        public enum HandAction { None, Idle, Prepare, Grab, Point, Handle, Scan, Lowered, Recycle, Support, Pda, Letter }
 
         /// <summary>M13: the tool in hand is held with both hands (winch, gravity collector, net, shredder).</summary>
         public bool TwoHanded => _shown != ToolKind.Hands && _host != null && _host.TwoHanded(_shown);
@@ -191,6 +191,41 @@ namespace SpaceCleaner.Gameplay
 
         private static readonly Vector3 PdaLiftOffset = new Vector3(0.03f, -0.035f, 0.02f);
 
+        /// <summary>The PDA with the projector: the left wrist in head space; the arm lies across the view under the hologram.</summary>
+        public static readonly Vector3 PdaArmPosition = new Vector3(0.085f, -0.145f, 0.380f);
+        private static readonly Vector3 PdaArmFingers = new Vector3(0.96f, 0.14f, 0.20f);
+
+        /// <summary>How much the back of the arm turns up from the eyes, towards the hologram.</summary>
+        private const float PdaArmUp = 0.5f;
+
+        /// <summary>How far the right hand or the tool sinks while the PDA is open: nothing hangs behind the letters.</summary>
+        private const float PdaToolDrop = 0.42f;
+
+        /// <summary>A letter arrives: the arm comes up, blinks and goes down again in this time.</summary>
+        public const float LetterSignalSeconds = 3.4f;
+        private const float LetterBlinksPerSecond = 1.8f;
+
+        /// <summary>The arm under the hologram: fingers to the right, the back of the forearm (the projector) to the eyes and a little up.</summary>
+        public static Quaternion PdaArmRotation
+        {
+            get
+            {
+                Vector3 fingers = PdaArmFingers.normalized;
+                Vector3 projector = PdaArmPosition - fingers * (PdaProjector.BehindWrist * ViewScale);
+                Vector3 face = Vector3.ProjectOnPlane(-projector.normalized + Vector3.up * PdaArmUp, fingers).normalized;
+                return Quaternion.LookRotation(fingers, Vector3.Cross(fingers, -face)); // the back of the left hand is −X
+            }
+        }
+
+        private PdaProjector _projector;
+        private float _letter = -1f;   // letter signal timeline 0..1
+        private int _lastLetters = -1;
+        private GameObject _wristLetter;
+        private Text _wristLetterText;
+
+        /// <summary>The PDA's projector on the left forearm (V2), or null.</summary>
+        public PdaProjector Projector => _projector;
+
         /// <summary>M16: how far the wrist is raised for the PDA (0–1); the holographic panel fades in with it.</summary>
         public float PdaRaise => _pda;
         private float _recycle = -1f;
@@ -198,7 +233,8 @@ namespace SpaceCleaner.Gameplay
         private int _lastPulses = -1;
 
         private Transform _screenBone;
-        private Vector3 _screenNormalLocal = new Vector3(-0.766f, 0.643f, 0f); // left hand-root space: out of the wrist computer glass (HANDS.md, Gloves v2)
+        /// <summary>Out of the wrist display, left hand-root space.</summary>
+        public static readonly Vector3 WristScreenNormal = new Vector3(-0.766f, 0.643f, 0f); // left hand-root space: out of the wrist computer glass (HANDS.md, Gloves v2)
         private Canvas _wristCanvas;
         private Text _wristLine1, _wristLine2, _wristLine3;
         private Image _wristBar;
@@ -269,11 +305,15 @@ namespace SpaceCleaner.Gameplay
             _leftModel.localScale = Vector3.one * ViewScale;
 
             var art = ArtLibrary.Active;
-            _rigR = EvaHandRig.CreatePreferred(_model, true, art);
-            _rigL = EvaHandRig.CreatePreferred(_leftModel, false, art);
+            _rigR = EvaHandRig.Create(art?.HandRightRig, _model, true, art);
+            _rigL = EvaHandRig.Create(art?.HandLeftRig, _leftModel, false, art);
             PlaceRightRig(false);
             BuildWristScreen();
             BuildFillLight();
+            if (_host.ArmProjector && art != null)
+            {
+                _projector = PdaProjector.Create(_rigL, art.Atlas, art.SleeveMaterial);
+            }
 
             _block = new MaterialPropertyBlock();
             _lastHeadRotation = _head.rotation;
@@ -352,6 +392,7 @@ namespace SpaceCleaner.Gameplay
         private void OnDestroy()
         {
             _kit?.Dispose();
+            _projector?.Dispose();
             if (_mainData != null && _vmCamera != null)
             {
                 _mainData.cameraStack.Remove(_vmCamera);
@@ -439,17 +480,34 @@ namespace SpaceCleaner.Gameplay
             UiKit.Fill(barBack, new Color(0.2f, 0.85f, 1f, 0.18f));
             _wristBar = UiKit.Fill(UiKit.Rect("Bar", barBack, Vector2.zero, new Vector2(0f, 1f), Vector2.zero, Vector2.zero, new Vector2(0f, 0.5f)),
                 new Color(0.3f, 0.95f, 1f, 0.95f));
+            if (_host.ArmProjector)
+            {
+                BuildWristLetter(rt);
+            }
+
             foreach (Transform c in rt.GetComponentsInChildren<Transform>(true))
             {
                 c.gameObject.layer = ViewModelLayer;
             }
         }
 
+        /// <summary>The envelope that covers the wrist screen while a letter waits.</summary>
+        private void BuildWristLetter(RectTransform screen)
+        {
+            var panel = UiKit.Rect("Letter", screen, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            UiKit.Fill(panel, new Color(0.22f, 0.08f, 0.01f, 1f));
+            var icon = UiKit.Icon(panel, "Icon", HudIcon.Mail, new Vector2(0.5f, 0.5f), new Vector2(0f, 26f), 118f, HudPalette.WarmAmber);
+            icon.Stroke = 9f;
+            _wristLetterText = WristLabel(panel, "Text", 42, new Vector2(0f, -74f), HudPalette.WarmAmber, true);
+            _wristLetter = panel.gameObject;
+            _wristLetter.SetActive(false);
+        }
+
         private void PlaceWristCanvas(RectTransform rt, Transform parent)
         {
             // everything in world space (FBX bones may carry their own scale): 34 × 22 mm on the glove at view scale
             float glove = _leftModel.lossyScale.x;
-            Vector3 n = _rigL.Root.TransformDirection(_screenNormalLocal).normalized;
+            Vector3 n = _rigL.Root.TransformDirection(WristScreenNormal).normalized;
             Vector3 up = Perpendicular(n, _rigL.Root.forward);
             Vector3 centre = _screenBone != null
                 ? _screenBone.position
@@ -590,7 +648,7 @@ namespace SpaceCleaner.Gameplay
             // M16: the PDA raises the left wrist (real clock: the world runs slowed while it is open)
             bool pdaWanted = _host != null && _host.PdaOpen && !hidden;
             _pda = Mathf.MoveTowards(_pda, pdaWanted ? 1f : 0f, Mathf.Max(1e-4f, Time.unscaledDeltaTime) / PdaRaiseSeconds);
-            bool needed = _grab >= 0f || _press >= 0f || _scan >= 0f || _recycle >= 0f || _contextBlend > 0.05f || !bare || _pda > 0f;
+            bool needed = _grab >= 0f || _press >= 0f || _scan >= 0f || _recycle >= 0f || _letter >= 0f || _contextBlend > 0.05f || !bare || _pda > 0f;
             _lower = Mathf.MoveTowards(_lower, inside && !needed ? 1f : 0f, dt * 3f);
 
             float ease = 1f - (1f - _raise) * (1f - _raise);
@@ -604,6 +662,11 @@ namespace SpaceCleaner.Gameplay
             else
             {
                 PoseRightTool(ease, aspectK, time, motion);
+            }
+
+            if (_projector != null && _pda > 0f)
+            {
+                _right.localPosition += Vector3.down * (PdaToolDrop * Smooth(_pda));
             }
 
             PoseLeft(ease, aspectK, time, motion, bare);
@@ -677,6 +740,20 @@ namespace SpaceCleaner.Gameplay
 
             _lastPulses = pulses;
             Advance(ref _scan, 1.5f);
+
+            // a letter arrived: the same lift, held longer; opening the PDA ends it
+            int letters = _host != null ? _host.LetterSignals : 0;
+            if (_lastLetters >= 0 && letters > _lastLetters && !hidden)
+            {
+                _letter = 0f;
+            }
+
+            _lastLetters = letters;
+            Advance(ref _letter, LetterSignalSeconds);
+            if (_pda > 0f)
+            {
+                _letter = -1f;
+            }
 
             // context: a piece in reach (prepare), a terminal / button / table (point), the hatch (handle)
             bool hasTarget = !hidden && _host != null && _host.HasTarget;
@@ -817,7 +894,10 @@ namespace SpaceCleaner.Gameplay
             }
 
             Place(_left, basePos, baseEuler, ease, aspectK);
-            float pdaW = Smooth(_pda);
+            float letterW = _letter < 0f ? 0f : _letter < 0.1f ? Smooth(_letter / 0.1f) : _letter > 0.88f ? 1f - Smooth((_letter - 0.88f) / 0.12f) : 1f;
+            bool letterLift = letterW > scanW;
+            scanW = Mathf.Max(scanW, letterW);
+            float pdaW = _projector != null ? 0f : Smooth(_pda);
             bool pdaLift = pdaW > scanW;
             scanW = Mathf.Max(scanW, pdaW);
             if (scanW > 0f)
@@ -828,13 +908,22 @@ namespace SpaceCleaner.Gameplay
                 lifted.x *= aspectK;
                 _left.localPosition = Vector3.Lerp(_left.localPosition, lifted, scanW);
                 Quaternion baseRot = _left.localRotation;
-                Vector3 n = baseRot * _screenNormalLocal;
+                Vector3 n = baseRot * WristScreenNormal;
                 Vector3 toEye = (-lifted).normalized;
                 Quaternion facing = Quaternion.FromToRotation(n, toEye) * baseRot;
                 _left.localRotation = Quaternion.Slerp(baseRot, facing, scanW);
             }
 
-            LeftAction = _lower > 0.6f ? HandAction.Lowered : pdaLift && scanW > 0.5f ? HandAction.Pda : scanW > 0.5f ? HandAction.Scan : grabbing ? HandAction.Grab
+            float armW = _projector != null ? Smooth(_pda) : 0f;
+            if (armW > 0f)
+            {
+                // the PDA: the forearm with the projector lies across the view, the hologram hangs above it
+                _left.localPosition = Vector3.Lerp(_left.localPosition, PdaArmPosition + Idle(time, 7.9f, motion) * 0.35f, armW);
+                _left.localRotation = Quaternion.Slerp(_left.localRotation, PdaArmRotation, armW);
+            }
+
+            LeftAction = _lower > 0.6f ? HandAction.Lowered : armW > 0.5f || (pdaLift && scanW > 0.5f) ? HandAction.Pda
+                : scanW > 0.5f ? (letterLift ? HandAction.Letter : HandAction.Scan) : grabbing ? HandAction.Grab
                 : _recycle >= 0f ? HandAction.Recycle : !bare && TwoHanded ? HandAction.Support : HandAction.Idle;
         }
 
@@ -862,9 +951,10 @@ namespace SpaceCleaner.Gameplay
 
             if (_rigL != null && _left.gameObject.activeSelf)
             {
-                if (_scan >= 0f || _pda > 0f)
+                if (_scan >= 0f || _letter >= 0f || _pda > 0f)
                 {
-                    _rigL.Apply(EvaHandRig.Pose.Relaxed, EvaHandRig.Pose.Fist, 0.18f, 0f, 0f, sharp); // relaxed, a little closed: the wrist is the point
+                    // the wrist is the point: the glove relaxed and a little closed; the robo hand, bent by its own shape, a little opened
+                    _rigL.Apply(EvaHandRig.Pose.Relaxed, _rigL.IsRobo ? EvaHandRig.Pose.Open : EvaHandRig.Pose.Fist, _rigL.IsRobo ? 0.4f : 0.18f, 0f, 0f, sharp);
                 }
                 else if (!bare && TwoHanded)
                 {
@@ -875,7 +965,10 @@ namespace SpaceCleaner.Gameplay
                     ApplyBareFingers(_rigL, _grabLeft || _grabBoth, 0f, EvaHandRig.Pose.Relaxed, bare ? _prepare * 0.5f : 0f, sharp, t, 2.1f, motion);
                 }
 
-                _rigL.AimSleeve(_head.TransformPoint(ShoulderLeft) - _rigL.Root.position);
+                Vector3 toShoulder = (_head.TransformPoint(ShoulderLeft) - _rigL.Root.position).normalized;
+                _rigL.AimSleeve(_projector != null && _pda > 0f
+                    ? Vector3.Slerp(toShoulder, -_rigL.Root.forward, Smooth(_pda)) // under the hologram the forearm runs straight on from the hand
+                    : toShoulder);
             }
 
             // glow: tool emitters brighten while working; the gloves' indicators pulse gently
@@ -905,7 +998,17 @@ namespace SpaceCleaner.Gameplay
             {
                 _rigL.Renderer.SetPropertyBlock(_block);
             }
+
+            if (_projector != null)
+            {
+                float lamps = _letter >= 0f ? (LetterBlink(_letter * LetterSignalSeconds) ? 7f : 0.3f)
+                    : _host.LetterWaiting ? 1.2f + 1.2f * Mathf.Sin(Time.unscaledTime * 3f) : 0.8f + 1.2f * _pda;
+                _projector.Animate(1.2f + 2.4f * _pda + (_letter >= 0f ? 1.5f : 0f), lamps, _pda > 0f);
+            }
         }
+
+        /// <summary>On or off now; starts with on. Under three flashes a second.</summary>
+        private static bool LetterBlink(float seconds) => Mathf.Repeat(seconds * LetterBlinksPerSecond, 1f) < 0.6f;
 
         private void ApplyBareFingers(EvaHandRig rig, bool grabs, float contextBlend, EvaHandRig.Pose context, float prepare, float sharp, float t, float seed, float motion)
         {
@@ -959,6 +1062,17 @@ namespace SpaceCleaner.Gameplay
             if (_wristCanvas.enabled != visible)
             {
                 _wristCanvas.enabled = visible;
+            }
+
+            if (_wristLetter != null)
+            {
+                // the signal blinks; afterwards an unread letter shows itself for a second every five
+                bool envelope = _letter >= 0f ? LetterBlink(_letter * LetterSignalSeconds) : _host.LetterWaiting && Mathf.Repeat(Time.unscaledTime, 5f) < 1f;
+                if (_wristLetter.activeSelf != envelope)
+                {
+                    _wristLetterText.text = UiText.WristLetter; // the language may have changed since
+                    _wristLetter.SetActive(envelope);
+                }
             }
 
             if (!visible || (_wristRefresh -= dt) > 0f && _scan < 0f)

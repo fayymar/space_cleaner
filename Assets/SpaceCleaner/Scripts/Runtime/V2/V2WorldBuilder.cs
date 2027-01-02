@@ -108,6 +108,7 @@ namespace SpaceCleaner.Gameplay.V2
 
             // the V1 first-person suit gloves and tool models of V1 (same rig, materials, poses and camera placement)
             var hands = ToolViewModel.Create(head.transform, new V2ViewModelHost(v2));
+            V2PdaScreen.Create(v2, hands); // the PDA's hologram above the left arm
 
             root.SetActive(true);
 

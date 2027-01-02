@@ -257,15 +257,6 @@ namespace SpaceCleaner.Gameplay.V2
                 RehearseShop(w);
             }
 
-            if (_root.StatsOpen)
-            {
-                DrawPda(w);
-            }
-            else
-            {
-                _pdaOpenedAt = -1f;
-            }
-
             if (_root.Paused)
             {
                 DrawPause(w);

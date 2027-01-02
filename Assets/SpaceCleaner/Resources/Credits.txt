@@ -37,7 +37,7 @@ D01|Modular Hallway Straight Type 01|Inditrion Dradnon|CC BY 4.0|https://sketchf
 D02|Modular Hallway Straight Type 03|Inditrion Dradnon|CC BY 4.0|https://sketchfab.com/3d-models/modular-hallway-straight-type-03-75f0a3d95c89423f9cec70c605b32827
 D11|Sci-fi Corridor|Eliu_Villanueva|CC BY 4.0|https://sketchfab.com/3d-models/sci-fi-corridor-f3d033a8f3ad4888acc8c0a16878cf85
 # First-person hands (owner-approved model), 2026-12-19
-RH01|Sci-Fi Robo Hand|erebus3d|CC BY 4.0|https://sketchfab.com/3d-models/sci-fi-robo-hand-fa86d3d3c2c9458ab47ae2238cf6dac2
+MDL_HANDS|Sci-Fi Robo Hand|erebus3d|CC BY 4.0|https://sketchfab.com/3d-models/sci-fi-robo-hand-fa86d3d3c2c9458ab47ae2238cf6dac2
 
 # Recorded sound effects (CC0 1.0, attribution not required, credited voluntarily), 2026-12-19
 SFX1|Sci-Fi Sounds|Kenney|CC0 1.0|https://opengameart.org/content/sci-fi-sounds

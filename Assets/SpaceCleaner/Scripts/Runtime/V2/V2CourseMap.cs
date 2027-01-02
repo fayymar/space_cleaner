@@ -63,7 +63,7 @@ namespace SpaceCleaner.Gameplay.V2
             _value.alignment = TextAnchor.MiddleRight;
             _here = UiTheme.Label(skin.label, 22, true);
             _here.alignment = TextAnchor.MiddleCenter;
-            _here.normal.textColor = UiTheme.Orange;
+            _here.normal.textColor = UiTheme.Yellow; // orange text reads as an error
             _button = new GUIStyle(UiTheme.Button(skin.button, 22)) { border = UiTheme.HoloSlice, overflow = new RectOffset(6, 6, 6, 6) };
             _button.normal.background = UiTheme.HoloTabIdle;
             _button.hover.background = UiTheme.HoloTabHot;

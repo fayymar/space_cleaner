@@ -13,7 +13,7 @@ namespace SpaceCleaner.Tests.PlayMode
 {
     /// <summary>
     /// V2.2 in the real Unity runtime (built by V2WorldBuilder, the code path of the V2 scene): the ship in the centre of the
-    /// 100k field, the V1 suit gloves and the V1 HUD, one-click pickup, five tools, the furnace interaction, drones,
+    /// 100k field, the Robo Hands and the V1 HUD, one-click pickup, five tools, the furnace interaction, drones,
     /// buoys, containers, saves with cargo and the ending. Saves go to a temporary folder; the legacy and V2.1 saves are never
     /// involved. These are INTEGRATION tests (they may place the player and call game methods); the realistic run is the autoplayer.
     /// </summary>
@@ -30,6 +30,7 @@ namespace SpaceCleaner.Tests.PlayMode
             Directory.CreateDirectory(_dir);
             V2Root.SaveDirectoryOverride = _dir;
             V2Root.SkipTitle = true;
+            V2Root.HoldLetters = true; // a letter would lift the left arm in the middle of another test
             V2Root.SeedOverride = 11UL;
             GameSettings.UseInMemoryDefaults(true);
             GameSettings.Language = GameLanguage.Russian;
@@ -41,6 +42,7 @@ namespace SpaceCleaner.Tests.PlayMode
             Destroy();
             V2Root.SaveDirectoryOverride = null;
             V2Root.SkipTitle = false;
+            V2Root.HoldLetters = false;
             V2Root.SeedOverride = null;
             GameSettings.UseInMemoryDefaults(false);
             Time.timeScale = 1f;
@@ -56,7 +58,11 @@ namespace SpaceCleaner.Tests.PlayMode
             _input = new ScriptedInputSource();
             _root.Input.SetSource(_input);
             yield return null;
-            yield return new WaitForFixedUpdate();
+            if (Time.timeScale > 0f)
+            {
+                yield return new WaitForFixedUpdate(); // never comes while the title holds the clock
+            }
+
             yield return null;
         }
 
@@ -126,7 +132,7 @@ namespace SpaceCleaner.Tests.PlayMode
         // ------------------------------------------------------------------ 1–4, 32, 40: start, hands, HUD, compass, centre, no litres
 
         [UnityTest]
-        public IEnumerator NewGame_StartsInTheShipInTheCentre_WithSuitGloves_TheV1Hud_TheCompass_AndNoLitres()
+        public IEnumerator NewGame_StartsInTheShipInTheCentre_WithRoboHands_TheV1Hud_TheCompass_AndNoLitres()
         {
             yield return Build();
             Assert.AreEqual(100000, _root.Game.Ledger.OriginalCount);
@@ -137,8 +143,18 @@ namespace SpaceCleaner.Tests.PlayMode
             // the original first-person gloves (ToolViewModel + EvaHandRig), visible in normal play
             var vm = Object.FindAnyObjectByType<ToolViewModel>();
             Assert.IsNotNull(vm, "the first-person view model exists");
-            Assert.IsNotNull(vm.RightRig, "the V1 suit glove is in the art library");
-            Assert.IsFalse(vm.RightRig.External, "the V1 suit gloves, not the Robo Hand of the external overlay");
+            Assert.IsNotNull(vm.RightRig, "the hands are in the art library");
+            Assert.IsTrue(vm.RightRig.IsRobo && vm.LeftRig.IsRobo, "the Robo Hand (owner, 02.01.2027), not the V1 suit gloves");
+            foreach (var rig in new[] { vm.RightRig, vm.LeftRig })
+            {
+                string side = rig == vm.RightRig ? "_R" : "_L";
+                foreach (string bone in new[] { "hand", "forearm", "thumb_03", "index_03", "middle_03", "ring_03", "pinky_03" })
+                {
+                    Assert.IsNotNull(rig.Find(bone + side), bone + side);
+                }
+            }
+
+            Assert.IsNotNull(vm.LeftRig.Find("wrist_screen_L"), "the place of the wrist display");
             Assert.IsNotNull(ArtLibrary.Active.Find(V2ViewModelHost.GravitonRole), "the Graviton model is in the art library");
             Assert.IsNotNull(ArtLibrary.Active.Find(V2ViewModelHost.PhaseRole), "the Phase net model is in the art library");
             Assert.IsNotNull(ArtLibrary.Active.Find(V2ViewModelHost.RelayRole), "the Quantum relay model is in the art library");

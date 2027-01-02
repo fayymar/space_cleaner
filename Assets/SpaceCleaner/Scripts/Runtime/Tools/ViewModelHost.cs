@@ -38,6 +38,15 @@ namespace SpaceCleaner.Gameplay
 
         bool PdaOpen { get; }
 
+        /// <summary>The PDA is a projector on the forearm with its screen above the arm (V2); false = the raised wrist of V1.</summary>
+        bool ArmProjector { get; }
+
+        /// <summary>Counts arriving letters: every new one lifts the left arm and makes the PDA blink.</summary>
+        int LetterSignals { get; }
+
+        /// <summary>There is a letter nobody has read yet.</summary>
+        bool LetterWaiting { get; }
+
         bool TargetIsPiece { get; }
         bool TargetIsHandle { get; }
         bool HasTarget { get; }
@@ -95,6 +104,9 @@ namespace SpaceCleaner.Gameplay
         public long HeldUnits => S != null ? S.Inventory.UsedUnits : 0;
         public bool InsideShip => _root != null && _root.PlayerInOxygenZone;
         public bool PdaOpen => _root != null && _root.PdaOpen;
+        public bool ArmProjector => false;
+        public int LetterSignals => 0;
+        public bool LetterWaiting => false;
         private object Target => _root != null && _root.Interactor != null ? _root.Interactor.Target : null;
         public bool TargetIsPiece => Target is DebrisPiece;
         public bool TargetIsHandle => Target is CapsuleHatch;

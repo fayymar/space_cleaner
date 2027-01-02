@@ -122,17 +122,6 @@ namespace SpaceCleaner.Gameplay
                 }
             }
 
-            if (overlay.hands != null && overlay.hands.right != null)
-            {
-                foreach (string id in SplitSourceIds(overlay.hands.sourceId))
-                {
-                    if (!ids.Contains(id))
-                    {
-                        ids.Add(id);
-                    }
-                }
-            }
-
             return ids;
         }
 

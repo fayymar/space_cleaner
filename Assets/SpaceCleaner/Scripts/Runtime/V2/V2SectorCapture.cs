@@ -61,7 +61,7 @@ namespace SpaceCleaner.Gameplay.V2
             {
                 var at = table.transform.position;
                 yield return Look(at + new Vector3(-3.2f, 1.7f, 3.4f), at + new Vector3(-0.4f, 1.1f, 0f), "01_hall_with_table");
-                yield return Look(at + new Vector3(-1.5f, 1.75f, 0.6f), at + new Vector3(0f, 1.35f, 0f), "02a_hologram");
+                yield return Look(at + new Vector3(-1.5f, 1.75f, 0.6f), at + new Vector3(0f, 1.25f, 0f), "02a_hologram");
                 yield return Look(at + new Vector3(-1.6f, 1.6f, 0f), table.AimPoint, "02b_course_table");
                 Note("course table is the E target: " + (_root.AimInteractable is V2CourseTable));
             }
@@ -147,8 +147,48 @@ namespace SpaceCleaner.Gameplay.V2
             }
         }
 
-        private IEnumerator Outside(string name) =>
-            Look(V2Space.FieldOrigin + new Vector3(0f, 14f, -46f), V2Space.FieldOrigin + new Vector3(0f, 2f, -140f), name);
+        private IEnumerator Outside(string name)
+        {
+            yield return Look(V2Space.FieldOrigin + new Vector3(0f, 14f, -46f), V2Space.FieldOrigin + new Vector3(0f, 2f, -140f), name);
+            yield return Speed(name);
+        }
+
+        /// <summary>Frame times of eight seconds while the view turns once around, without a frame limit.</summary>
+        private IEnumerator Speed(string name)
+        {
+            const float seconds = 8f;
+            int sync = QualitySettings.vSyncCount, limit = Application.targetFrameRate;
+            QualitySettings.vSyncCount = 0;
+            Application.targetFrameRate = -1;
+            var feet = V2Space.FieldOrigin + new Vector3(0f, 14f - PlayerController.EyeOffset, -46f);
+            for (int i = 0; i < 30; i++)
+            {
+                yield return null;
+            }
+
+            var ms = new System.Collections.Generic.List<float>();
+            float start = Time.realtimeSinceStartup;
+            while (Time.realtimeSinceStartup - start < seconds)
+            {
+                _root.Player.Teleport(feet, (Time.realtimeSinceStartup - start) / seconds * 360f, 0f);
+                yield return null;
+                ms.Add(Time.unscaledDeltaTime * 1000f);
+            }
+
+            QualitySettings.vSyncCount = sync;
+            Application.targetFrameRate = limit;
+            ms.Sort();
+            float sum = 0f, slow = 0f;
+            int worst = Mathf.Max(1, ms.Count / 100);
+            for (int i = 0; i < ms.Count; i++)
+            {
+                sum += ms[i];
+                slow += i >= ms.Count - worst ? ms[i] : 0f;
+            }
+
+            Note(string.Format(CultureInfo.InvariantCulture, "speed {0}: sector {1}, {2} frames, average {3:0.0} fps, 1% low {4:0.0} fps, longest {5:0.0} ms, {6}x{7}",
+                name, _root.Game.CurrentSector, ms.Count, 1000f * ms.Count / sum, 1000f * worst / slow, ms[ms.Count - 1], Screen.width, Screen.height));
+        }
 
         private IEnumerator Look(Vector3 eye, Vector3 at, string name)
         {

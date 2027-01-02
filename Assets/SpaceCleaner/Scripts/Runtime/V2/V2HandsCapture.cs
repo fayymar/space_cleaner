@@ -131,10 +131,31 @@ namespace SpaceCleaner.Gameplay.V2
             // the wrist computer: the left arm comes up and the PDA opens
             yield return Pose(null, clear, 0f, 2f, 1.0f);
             root.SetStatsOpen(true);
-            yield return Seconds(0.25f);
+            yield return Seconds(0.1f);
             yield return Capture("h15_pda_raising");
             yield return Seconds(1.2f);
             yield return Capture("h15_pda");
+            root.SetStatsOpen(false);
+            yield return Seconds(0.8f);
+
+            // a letter: the arm signals by itself, then the PDA opens on it; the other tabs after that
+            root.DeliverLetter("contract_update");
+            root.DeliverLetter("letter_mira_1");
+            yield return Seconds(1.3f);
+            yield return Capture("h16_letter_signal");
+            yield return Seconds(3.2f);
+            yield return Capture("h17_letter_waiting");
+            root.SetStatsOpen(true);
+            yield return Seconds(1.2f);
+            yield return Capture("h18_pda_letter");
+            var pda = FindAnyObjectByType<V2PdaScreen>();
+            for (int page = 1; pda != null && page < V2PdaScreen.PageCount; page++)
+            {
+                pda.Show((V2PdaScreen.Page)page);
+                yield return Seconds(0.2f);
+                yield return Capture("h19_pda_" + ((V2PdaScreen.Page)page).ToString().ToLowerInvariant());
+            }
+
             root.SetStatsOpen(false);
             yield return Seconds(0.8f);
 

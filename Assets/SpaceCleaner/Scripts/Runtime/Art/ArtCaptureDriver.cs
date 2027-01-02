@@ -29,6 +29,7 @@ namespace SpaceCleaner.Gameplay
             Directory.CreateDirectory(save);
             GameRoot.SaveDirectoryOverride = save;
             GameSettings.UseInMemoryDefaults(true);
+            SpaceCleaner.Gameplay.V2.V2Root.HoldLetters = true;
             GameRoot.ForceTitleScreen = true;
             QaOverrides.Active = true;   // visual overrides only in this throw-away capture run
             if (float.TryParse(Arg("-sc-fov"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float fov))

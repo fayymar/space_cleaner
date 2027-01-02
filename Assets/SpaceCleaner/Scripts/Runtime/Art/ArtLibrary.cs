@@ -74,7 +74,7 @@ namespace SpaceCleaner.Gameplay
         public Material DroneMaterial;
 
         [Header("Rigged gloves (A11)")]
-        [Tooltip("Skinned right EVA glove (Art/Models/Rigged/Gear_HandRight.fbx), bones driven by ToolViewModel.")]
+        [Tooltip("Skinned right hand (Art/Models/Rigged/RoboHandRight.fbx), bones driven by ToolViewModel.")]
         public GameObject HandRightRig;
         public GameObject HandLeftRig;
 
@@ -113,8 +113,11 @@ namespace SpaceCleaner.Gameplay
         public Material HologramEarth;
 
         [Header("Gloves (A12)")]
-        [Tooltip("Unique PBR material of the EVA gloves (Art/Textures/Hero/Gear_Hand_*); null = atlas.")]
+        [Tooltip("Unique PBR material of the hands (Art/Textures/Hero/Gear_RoboHand_*); null = atlas.")]
         public Material HandMaterial;
+
+        [Tooltip("Cloth of the suit sleeve behind the left forearm (Art/Textures/Hero/Gear_Hand_*).")]
+        public Material SleeveMaterial;
 
         [NonSerialized] private Dictionary<string, Family> _byRole;
         [NonSerialized] private Material[] _atlasOnly;

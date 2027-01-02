@@ -372,6 +372,9 @@ namespace SpaceCleaner.Core.V2
             return sector == 0 || (IsSectorOpen(sector - 1) && SectorShare(sector - 1) >= V2SectorMap.UnlockShare);
         }
 
+        /// <summary>Letters that have arrived, what is read and what was answered (<see cref="V2Mail"/> runs on it).</summary>
+        public StoryState Mail { get; } = new StoryState();
+
         /// <summary>All rare bonus credits of this run (survives saves).</summary>
         public long RareBonusPaidCents => _restoredRareBonusCents + Furnace.TotalRareBonusPaidCents;
 
@@ -528,6 +531,17 @@ namespace SpaceCleaner.Core.V2
                 DroneCharge = DroneCharge,
                 CurrentSector = CurrentSector,
             };
+            foreach (string id in Mail.Delivered)
+            {
+                d.Letters.Add(new V2LetterRecord
+                {
+                    Id = id,
+                    At = Mail.DeliveredAt.TryGetValue(id, out double at) ? at : 0,
+                    Read = Mail.Read.Contains(id),
+                    Answer = Mail.Choices.TryGetValue(id, out string answer) ? answer : "",
+                });
+            }
+
             Array.Copy(ManualByHour, d.ManualByHour, HourBuckets);
             Array.Copy(AutomatedByHour, d.AutomatedByHour, HourBuckets);
             foreach (var c in ContainerPlacements)
@@ -715,6 +729,26 @@ namespace SpaceCleaner.Core.V2
                 }
 
                 g.CurrentSector = d.CurrentSector;
+                foreach (var m in d.Letters)
+                {
+                    if (string.IsNullOrEmpty(m.Id) || g.Mail.IsDelivered(m.Id))
+                    {
+                        continue;
+                    }
+
+                    g.Mail.Delivered.Add(m.Id);
+                    g.Mail.DeliveredAt[m.Id] = m.At > 0 ? Math.Min(m.At, d.PlaySeconds) : 0; // never in the future, or no letter would come again
+                    if (m.Read)
+                    {
+                        g.Mail.Read.Add(m.Id);
+                    }
+
+                    if (!string.IsNullOrEmpty(m.Answer))
+                    {
+                        g.Mail.Choices[m.Id] = m.Answer;
+                    }
+                }
+
                 g.Endgame.Restore((V2EndState)d.EndState);
                 g.Endgame.Update(g);
                 return g;

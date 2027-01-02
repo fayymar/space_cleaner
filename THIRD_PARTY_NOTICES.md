@@ -41,14 +41,15 @@ S24 (3dsofsan), S25 (Doverlock), S26 (Sheneigan), S33 (Darren McNerney 3D), S63 
 to the game's models; capsule and mother ship stage kits are placements of these unmodified parts; textures downsized and
 repacked for URP Lit. S35 (Sci-fi lab) is on disk but NOT used: its terms are conditional (third-party UI images on screens).
 
-## Sketchfab (CC BY 4.0) — first-person hands (2026-12-19)
+## Sketchfab (CC BY 4.0) — first-person hands (2026-12-19, in every build since 2027-01-02)
 
 "Sci-Fi Robo Hand" by erebus3d (https://sketchfab.com/erebus3d),
 https://sketchfab.com/3d-models/sci-fi-robo-hand-fa86d3d3c2c9458ab47ae2238cf6dac2, CC BY 4.0
 (http://creativecommons.org/licenses/by/4.0/). Owner-approved model, downloaded with the owner's token through the official
 Sketchfab Download API. Changes (Tools/ExternalAssets/ea_robohand.py): forearm shortened, parts under 2.5 mm removed, decimated
-from 455k to 26k triangles, rescaled and re-framed, a skeleton and skin weights added, the right hand made as a mirror of the
-left, colours of the base map adjusted to the game's palette (the original map is kept alongside), maps repacked for URP Lit.
+from 455k to 40k triangles, rescaled and re-framed, a skeleton and skin weights added, the right hand made as a mirror of the
+left, the base map recoloured to the suit's white and dark, maps repacked for URP Lit. Files: `Art/Models/Rigged/RoboHand*.fbx`,
+`Art/Textures/Hero/Gear_RoboHand_*.png`.
 
 ## Kenney sound packs (CC0 1.0) — recorded sound effects (2026-12-19)
 

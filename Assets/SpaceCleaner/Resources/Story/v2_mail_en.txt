@@ -1,0 +1,111 @@
+# SPACE CLEANER — letters on the PDA (English). Translation of v2_mail_ru.txt, a developer draft.
+# Keep every id, condition and effect the same as in the Russian file: saves store ids (a test checks this).
+# The format is described at the top of story_ru.txt, the differences at the top of v2_mail_ru.txt.
+
+@message contract_update
+channel = terminal
+from = Orbitex Legal Department
+title = Contract amendment
+category = vega
+important = yes
+when = minutes >= 0.2
+text:
+Dear operator!
+To optimise costs, amendment No. 4 has been added to your contract.
+1. The return flight at the corporation's expense is cancelled.
+2. The operator obtains the fuel for the return by processing the debris they collect. Departure is allowed once every area is completely clean.
+3. Credits from processing can be spent in the ship's shop on equipment that improves work efficiency.
+4. No signature is required: consent is deemed given when the original contract was signed.
+We wish you a productive shift!
+
+@message first_burn
+channel = radio
+from = VEGA dispatcher
+title = First ton (almost)
+when = sector landing >= 1%
+text:
+Congratulations on your first processed debris! Your contribution to a clean orbit has been recorded, digitised and may even be read.
+Credits can be spent in the ship's shop. Fuel builds up by itself: it is for the way home.
+
+@message letter_mira_1
+channel = letter
+from = Mira (daughter)
+title = Hello from Earth
+when = minutes >= 6
+text:
+Hi Dad!
+Mum says you are sweeping space up there. Is that true? Are the stars close? We made a model of the Solar System at school. I coloured Saturn with a marker and it came out green.
+When are you coming back? I count the days on the calendar, but the calendar ran out, so I draw new squares.
+Mira
+choice stars = Tell her about the stars and the Earth in the window | family+1
+choice busy = “No time, lots of work. I'll be back soon” | family-1 corp+1
+
+@message corp_survey
+channel = terminal
+from = Orbitex Employee Care Department
+title = Satisfaction survey
+when = sector landing >= 20%
+text:
+Dear operator!
+Please rate your satisfaction with your working conditions. Your answer is anonymous*.
+* Anonymity covers everything except your name, contract number and answer.
+choice five_stars = “Five stars, all great” | corp+1
+choice honest = “Two stars. There is nothing to breathe up here” | corp-1 flag:honest_survey
+
+@message drones_memo
+channel = terminal
+from = Orbitex Efficiency Department
+title = About drones
+when = upgrade collector_count
+text:
+Congratulations on purchasing a collector drone!
+Please note: the drone is not an employee, has no right to holidays and asks no questions. The Efficiency Department holds it up to you as an example.
+
+@message bonus_graveyard
+channel = radio
+from = VEGA dispatcher
+title = A new area
+when = unlocked graveyard
+text:
+Excellent work! More than half of the landing zone is clean, and management opens a new area for you: the Rocket Graveyard.
+Spent stages lie there. The accounting department has asked us not to say whose.
+The debris there is heavier, so take a stronger tool. Set the course at the table in the ship's hall.
+
+@message halfway
+channel = radio
+from = VEGA dispatcher
+title = Halfway there
+when = fuel >= 50%
+text:
+Half of the fuel for the way home is already in the tanks! The Logistics Department confirms: a way home exists.
+The Marketing Department clarifies: the wording “a way home exists” is not a promise.
+
+@message belt_memo
+channel = radio
+from = VEGA dispatcher
+title = The Satellite Belt is open
+when = unlocked belt
+text:
+The Satellite Belt is open! This is our most promising area.
+Some of the satellites are still listed as active. The accounting department is working on it. It does not get in the way of cleaning.
+
+@message letter_mira_2
+channel = letter
+from = Mira (daughter)
+title = Have you seen how I've grown?
+when = unlocked belt
+text:
+Dad, it's me again. They bought me a new calendar, a big one. I marked the day you come back, in pencil for now, because Mum says “we don't know for sure”.
+At school they told us about space junk. The teacher said people scatter it on purpose so they can clean it up for money. Is that true? You're not doing it for money, you're doing it so it's clean, right?
+choice truth = “It's true. I'll sort it out, I promise” | family+1 flag:promised_mira
+choice calm = “Don't listen, it's not like that. I'll be home soon” | family+1
+
+@message fuel_ready
+channel = radio
+from = VEGA dispatcher
+title = Enough fuel
+when = fuel >= 100%; clean >= 100%
+text:
+Attention! The tanks are full and every area is clean. The contract is fulfilled.
+You can return to Earth from the ship's terminal, the “Return home” button.
+The corporation thanks you for your shift and reminds you that the bill for the oxygen will be sent separately.

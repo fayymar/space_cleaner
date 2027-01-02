@@ -47,25 +47,6 @@ namespace SpaceCleaner.Gameplay
         public Entry[] entries = new Entry[0];
 
         /// <summary>
-        /// First-person hands from a ready-made model (Tools/ExternalAssets/ea_robohand.py): two skinned rigs with the
-        /// EvaHandRig bone names, their material and the per-finger flex axes measured on that model.
-        /// </summary>
-        [Serializable]
-        public sealed class HandRigRec
-        {
-            public string sourceId;
-            public string label = "Hands_RoboHand";
-            public GameObject right;
-            public GameObject left;
-            public Material material;
-            [Tooltip("Flex axis per finger (thumb..pinky) in RIGHT hand-root space; empty = the old glove's axes.")]
-            public Vector3[] flexAxesRight = new Vector3[0];
-            public Vector3 thumbTwistAxisRight;
-        }
-
-        public HandRigRec hands;
-
-        /// <summary>
         /// New ready-made content that replaces nothing (e.g. the processing bay, role "bay:..."). Kept apart from
         /// <see cref="entries"/>, which by contract only re-skin roles that already exist in the Asset Factory art.
         /// </summary>
@@ -89,21 +70,6 @@ namespace SpaceCleaner.Gameplay
             }
 
             return null;
-        }
-
-        /// <summary>The overlay's hands when present and allowed (<c>-sc-ext-only</c>), else null.</summary>
-        public static HandRigRec ActiveHands
-        {
-            get
-            {
-                var o = Active;
-                if (o == null || o.hands == null || o.hands.right == null || o.hands.left == null)
-                {
-                    return null;
-                }
-
-                return Allows(new Entry { label = o.hands.label }) ? o.hands : null;
-            }
         }
 
         private static ExternalArtOverlay _active;

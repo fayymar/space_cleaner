@@ -38,6 +38,9 @@ namespace SpaceCleaner.Gameplay.V2
             _queue.Add(new Entry { Text = text, Important = important, Left = seconds });
         }
 
+        /// <summary>Takes a notice back that no longer holds, shown or still waiting.</summary>
+        public void Remove(string text) => _queue.RemoveAll(e => e.Text == text);
+
         public void Tick(float dt)
         {
             int visible = 0;

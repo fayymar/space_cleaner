@@ -4,7 +4,7 @@ using UnityEngine.Rendering;
 namespace SpaceCleaner.Gameplay
 {
     /// <summary>
-    /// A11: skinned EVA glove (Art/Models/Rigged/Gear_Hand*.fbx, rig documented in Tools/AssetFactory/HANDS.md)
+    /// A11: skinned first-person hand (Art/Models/Rigged: RoboHand*.fbx, before 02.01.2027 Gear_Hand*.fbx; rig contract in Tools/AssetFactory/HANDS.md)
     /// driven by code — no Animator, no clips. Each finger joint is rotated about its flex axis (hand-root space,
     /// positive = curl) on top of the rest pose; poses are blended every frame (open, magnet grip, cutter grip,
     /// fist, relaxed, reach, hold, point, handle) plus a trigger squeeze; thumb_01 also gets a per-pose opposition
@@ -57,48 +57,45 @@ namespace SpaceCleaner.Gameplay
         private Quaternion _forearmRest;
         private readonly float[,] _current = new float[5, 3];
 
-        /// <summary>True when the rig was built from the external-art hands (ExternalArtOverlay.hands).</summary>
-        public bool External { get; private set; }
+        /// <summary>The Sci-Fi Robo Hand (owner's choice of 02.01.2027; Tools/ExternalAssets/ea_robohand.py), not the V1 suit glove.</summary>
+        public bool IsRobo { get; private set; }
 
-        /// <summary>
-        /// The project's own V1 suit glove from the art library (owner decision, 25 Dec 2026). The overlay's Robo Hand is only the
-        /// fallback of an art library without the glove (same bone contract, own material and measured flex axes).
-        /// </summary>
-        public static EvaHandRig CreatePreferred(Transform parent, bool right, ArtLibrary art)
+        /// <summary>Files of the Robo Hand start with this.</summary>
+        public const string RoboPrefix = "RoboHand";
+
+        // the same numbers for the Robo Hand, measured on its joints (printed by ea_robohand.py)
+        private static readonly Vector3[] RoboFlexAxisRight =
         {
-            var glove = art != null ? Create(right ? art.HandRightRig : art.HandLeftRig, parent, right, art) : null;
-            if (glove != null)
-            {
-                return glove;
-            }
+            new Vector3(0.753f, -0.551f, 0.359f),
+            new Vector3(0.000f, -0.999f, -0.039f),
+            new Vector3(0.000f, -0.998f, -0.064f),
+            new Vector3(0.000f, -0.992f, -0.130f),
+            new Vector3(0.000f, -0.981f, -0.196f),
+        };
 
-            var ext = ExternalArtOverlay.ActiveHands;
-            var rig = ext != null
-                ? Create(right ? ext.right : ext.left, parent, right, art, ext.material, ext.flexAxesRight, ext.thumbTwistAxisRight)
-                : null;
-            if (rig != null)
-            {
-                rig.External = true;
-            }
+        private static readonly Vector3 RoboThumbTwistAxisRight = new Vector3(0.276f, -0.230f, -0.933f);
 
-            return rig;
-        }
+        // its fingers are modelled a little bent already: half of the glove's relaxed pose gives the same soft arc
+        private static readonly float[][] RoboRelaxed =
+            { new[] { 10f, 6f, 6f }, new[] { 3f, 9f, 6f }, new[] { 5f, 11f, 7f }, new[] { 7f, 13f, 8f }, new[] { 9f, 15f, 9f } };
 
-        public static EvaHandRig Create(GameObject prefab, Transform parent, bool right, ArtLibrary art,
-            Material material = null, Vector3[] flexAxesRight = null, Vector3 thumbTwistAxisRight = default)
+        private float[][] PoseOf(Pose p) => IsRobo && p == Pose.Relaxed ? RoboRelaxed : Poses[(int)p];
+
+        public static EvaHandRig Create(GameObject prefab, Transform parent, bool right, ArtLibrary art)
         {
             if (prefab == null)
             {
                 return null;
             }
 
-            var flexAxes = flexAxesRight != null && flexAxesRight.Length == 5 ? flexAxesRight : FlexAxisRight;
-            var twistAxis = thumbTwistAxisRight.sqrMagnitude > 1e-6f ? thumbTwistAxisRight : ThumbTwistAxisRight;
+            bool robo = prefab.name.StartsWith(RoboPrefix, System.StringComparison.Ordinal);
+            var flexAxes = robo ? RoboFlexAxisRight : FlexAxisRight;
+            var twistAxis = robo ? RoboThumbTwistAxisRight : ThumbTwistAxisRight;
 
             var go = Object.Instantiate(prefab, parent, false);
             go.name = right ? "EvaHandRight" : "EvaHandLeft";
             SetLayer(go.transform, parent.gameObject.layer);
-            var rig = new EvaHandRig { Root = go.transform };
+            var rig = new EvaHandRig { Root = go.transform, IsRobo = robo };
             string side = right ? "_R" : "_L";
             var hand = FindDeep(go.transform, "hand" + side);
             rig.Forearm = FindDeep(go.transform, "forearm" + side);
@@ -145,7 +142,7 @@ namespace SpaceCleaner.Gameplay
             rig.Renderer = go.GetComponentInChildren<SkinnedMeshRenderer>();
             if (rig.Renderer != null)
             {
-                rig.Renderer.sharedMaterials = new[] { material != null ? material : art != null && art.HandMaterial != null ? art.HandMaterial : art?.Atlas }; // A12: own baked PBR set
+                rig.Renderer.sharedMaterials = new[] { art != null && art.HandMaterial != null ? art.HandMaterial : art?.Atlas }; // A12: own baked PBR set
                 rig.Renderer.shadowCastingMode = ShadowCastingMode.Off;
                 rig.Renderer.receiveShadows = false;
                 rig.Renderer.lightProbeUsage = LightProbeUsage.Off;
@@ -160,8 +157,8 @@ namespace SpaceCleaner.Gameplay
         /// <summary>Blend between two poses (t 0..1), then add a trigger squeeze on the index (degrees) and a global curl.</summary>
         public void Apply(Pose a, Pose b, float t, float trigger, float extraCurl, float sharpness)
         {
-            var pa = Poses[(int)a];
-            var pb = Poses[(int)b];
+            var pa = PoseOf(a);
+            var pb = PoseOf(b);
             float twist = Mathf.Lerp(ThumbTwist[(int)a], ThumbTwist[(int)b], t);
             _twist = sharpness <= 0f ? twist : Mathf.Lerp(_twist, twist, sharpness);
             for (int f = 0; f < 5; f++)
