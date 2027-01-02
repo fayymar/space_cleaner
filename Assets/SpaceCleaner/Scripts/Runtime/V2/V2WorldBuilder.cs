@@ -96,7 +96,7 @@ namespace SpaceCleaner.Gameplay.V2
             v2.Setup(assets.Config, player, inputHub, sfx, flashlight, view, furnace, spawn, cutscene);
             PrototypeWorldBuilder.Child("V2Containers", rootT).AddComponent<V2ContainerView>();
             V24HallScreens.Create(shipT, v2);
-            V2CourseScreen.Create(shipT, v2, assets);
+            V2CourseTable.Create(shipT, v2, assets);
             systems.AddComponent<V2CourseMap>().Setup(v2);
             var hud = systems.AddComponent<V2Hud>();
             hud.Setup(v2);
@@ -115,6 +115,7 @@ namespace SpaceCleaner.Gameplay.V2
             // sky, Earth, lighting profile and dust; graphics quality presets; music; footsteps and room acoustics.
             var env = PrototypeWorldBuilder.Child("EnvironmentArt", systems.transform).AddComponent<EnvironmentArt>();
             env.Bind(null);
+            env.SectorOf = () => v2.Game != null && v2.Game.Sectors != null ? v2.Game.CurrentSector : 0;
             env.gameObject.AddComponent<V2ProbeRefresh>().Setup(env);
             ArtFx.Create(systems.transform, null); // V1 pooled particle effects (pickup motes, rings, flashes, incineration)
             V2ToolFx.Create(systems.transform, v2, hands); // the five tool effects

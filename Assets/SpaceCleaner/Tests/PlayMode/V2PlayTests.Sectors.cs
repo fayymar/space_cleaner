@@ -8,7 +8,7 @@ using Object = UnityEngine.Object;
 
 namespace SpaceCleaner.Tests.PlayMode
 {
-    /// <summary>The three sectors in the running game: the course screen, the closed sector, the flight, the save.</summary>
+    /// <summary>The three sectors in the running game: the course table, the closed sector, the flight, the save.</summary>
     public sealed partial class V2PlayTests
     {
         private void ClearSector(int sector, double share)
@@ -25,28 +25,62 @@ namespace SpaceCleaner.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Sectors_TheScreenOpensTheMap_AndEscClosesIt()
+        public IEnumerator Sectors_TheTableOpensTheMap_AndEscClosesIt()
         {
             yield return Build();
-            var screen = Object.FindAnyObjectByType<V2CourseScreen>();
-            Assert.IsNotNull(screen);
+            var table = Object.FindAnyObjectByType<V2CourseTable>();
+            Assert.IsNotNull(table);
             float end = Time.realtimeSinceStartup + 1.5f;
-            while (Time.realtimeSinceStartup < end && !(_root.AimInteractable is V2CourseScreen))
+            while (Time.realtimeSinceStartup < end && !(_root.AimInteractable is V2CourseTable))
             {
-                Place(screen.transform.position + new Vector3(-0.3f, 0.1f, 1.8f), screen.transform.position);
+                Place(table.transform.position + new Vector3(-1.7f, 1.6f, 0f), table.AimPoint);
                 yield return null;
             }
 
-            Assert.IsTrue(_root.AimInteractable is V2CourseScreen, "the screen can be reached with E");
+            Assert.IsTrue(_root.AimInteractable is V2CourseTable, "the table can be reached with E");
             yield return new WaitForSecondsRealtime(0.6f);
-            StringAssert.Contains(V2Text.SectorName(2), screen.ListText);
-            screen.Interact(_root);
+            StringAssert.Contains(V2Text.SectorName(2), table.ListText);
+            table.Interact(_root);
             Assert.IsTrue(_root.MapOpen && _root.IsModalOpen);
             _input.Press(new SpaceCleaner.Gameplay.PlayerInputFrame { PausePressed = true });
             yield return null;
             yield return null;
             Assert.IsFalse(_root.MapOpen);
             Assert.IsFalse(_root.Paused, "Esc closes the map only");
+        }
+
+        /// <summary>Owner, 02.01.2027: different junk in every sector.</summary>
+        [UnityTest]
+        public IEnumerator Sectors_EachHasItsOwnJunkModels()
+        {
+            yield return Build();
+            var g = _root.Game;
+            var art = SpaceCleaner.Gameplay.ArtLibrary.Active;
+            var seen = new System.Collections.Generic.HashSet<Mesh>[V2SectorMap.Count, 5];
+            for (int s = 0; s < V2SectorMap.Count; s++)
+            {
+                for (int c = 0; c < 5; c++)
+                {
+                    seen[s, c] = new System.Collections.Generic.HashSet<Mesh>();
+                    Assert.IsNotEmpty(V2SectorLook.PoolOf(art, s, (V2Category)c), "sector " + s + " category " + (V2Category)c);
+                }
+            }
+
+            for (int id = 0; id < g.Specs.Length; id++)
+            {
+                if (g.Specs[id].Rare == V2Rare.None && (int)g.Specs[id].Category < 5)
+                {
+                    seen[g.Sectors.SectorOf[id], (int)g.Specs[id].Category].Add(_root.FieldView.ModelOf(id));
+                }
+            }
+
+            foreach (var c in new[] { V2Category.SmallDebris, V2Category.IndustrialScrap, V2Category.Electronics, V2Category.LargeWreckage })
+            {
+                for (int s = 1; s < V2SectorMap.Count; s++)
+                {
+                    Assert.IsFalse(seen[s, (int)c].Overlaps(seen[s - 1, (int)c]), c + ": sector " + s + " repeats the models of the one before");
+                }
+            }
         }
 
         [UnityTest]

@@ -103,7 +103,7 @@ namespace SpaceCleaner.Gameplay
         private static readonly string[] InteriorArt =
         {
             "capsule_interior", "capsule_console", "capsule_seat", "capsule_incinerator", "gear_jetpack", "gear_cargo",
-            "ship_interior", "ship_terminal", V24HallArt.RootName, V24InnerDoor.ObjectName,
+            "ship_interior", "ship_terminal", V24HallArt.RootName, V24InnerDoor.ObjectName, V2.V2CourseTable.ObjectName,
         };
 
         /// <summary>Parts of the ship whose lamps light its rooms. The lamps of the hull (navigation, beacon, engines, furnace) have no
