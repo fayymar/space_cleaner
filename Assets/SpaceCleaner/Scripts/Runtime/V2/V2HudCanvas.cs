@@ -609,6 +609,8 @@ namespace SpaceCleaner.Gameplay.V2
             {
                 int share = done > 0 ? g.AutomatedByHour[h] * 100 / done : 0;
                 SetStatus(line++, V2Text.Drones + " " + drones + " · " + V2Text.Automation + " " + share + "%", HudPalette.OffWhite);
+                bool charged = g.DronesCharged;
+                SetStatus(line++, V2Text.DroneChargeLine(g.DroneCharge, g.DroneChargeCapacity), charged ? HudPalette.OffWhite : HudPalette.HazardYellow);
             }
 
             var rem = _root.Remaining;

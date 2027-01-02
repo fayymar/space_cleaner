@@ -117,6 +117,7 @@ namespace SpaceCleaner.Gameplay.V2
                 OxygenFraction = Oxygen.Fraction,
                 Manual = Game.ManualOriginalsBurned,
                 Automated = Game.AutomatedOriginalsBurned,
+                DronesWaiting = Fleet.CollectorCount > 0 && !Game.DronesCharged,
             });
         }
 

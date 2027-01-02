@@ -49,7 +49,8 @@ namespace SpaceCleaner.Core.V2
     /// its load to the recycler itself; it also empties the storage containers the player left in the field. It takes large
     /// objects whole once its grip is upgraded. Reservation through the ledger guarantees one owner per piece; the ledger's
     /// absorbing states guarantee exactly-once rewards; drones deliver only to the recycler, never into a container, so cargo
-    /// cannot cycle. Upgrades are read from the shared stat block, so they apply to every drone at once. Drones fly around the
+    /// cannot cycle. v2.4.5: every object fetched from the field costs one unit of the charge the player's tools give
+    /// (<see cref="V2Game.DroneCharge"/>); without charge a drone brings home what it holds and waits. Upgrades are read from the shared stat block, so they apply to every drone at once. Drones fly around the
     /// ship's hull.
     /// </summary>
     public sealed class V2DroneFleet
@@ -321,7 +322,7 @@ namespace SpaceCleaner.Core.V2
                             break;
                         }
 
-                        int t = FindTarget(d.X, d.Y, d.Z, radius, minSize, maxSize);
+                        int t = !_game.DronesCharged ? -1 : FindTarget(d.X, d.Y, d.Z, radius, minSize, maxSize);
                         if (t < 0 || !l.TryReserve(t, d.Owner))
                         {
                             if (d.Load.Count > 0)
@@ -341,6 +342,7 @@ namespace SpaceCleaner.Core.V2
                             break;
                         }
 
+                        _game.UseDroneCharge();
                         d.Target = t;
                         d.State = V2DroneState.ToTarget;
                         break;

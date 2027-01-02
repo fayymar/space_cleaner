@@ -42,6 +42,7 @@ namespace SpaceCleaner.Tests.Core.V2
 
         private static void Fund(V2Game g, bool large = true)
         {
+            g.FreeDroneCharge = true; // these tests are about the fleet, not about its charge
             g.Wallet.TryAdd(5_000_000_000_00L);
             Buy(g, "collector_count", 2);
             Buy(g, "collector_power", large ? g.Catalog.Find("collector_power").MaxLevel : 1);
@@ -92,6 +93,133 @@ namespace SpaceCleaner.Tests.Core.V2
             Assert.That(earned, Is.EqualTo(expectedBase + expectedRare));
             Assert.That(g.AutomatedOriginalsBurned, Is.EqualTo(3000), "sequential attribution: every original was collected by automation");
             Assert.That(g.Tank.ContentMilli, Is.GreaterThan(fuelBefore), "the furnace filled the tank; drones spent nothing");
+        }
+
+        /// <summary>A charged fleet with a store it can empty quickly; the player's work is given through AddDroneCharge.</summary>
+        private static V2DroneFleet ChargedFleet(out V2Game g, out V2FieldLayout field)
+        {
+            g = new V2Game(SmallWorld(53UL));
+            field = V2FieldLayout.Build(g.World, g.Specs, SmallField());
+            field.BindLedger(g.Ledger);
+            g.Wallet.TryAdd(5_000_000_000_00L);
+            Assert.That(g.DroneChargeCapacity, Is.EqualTo(0));
+            g.AddDroneCharge(V2Tool.Net, 50);
+            Assert.That(g.DroneCharge, Is.EqualTo(0), "no drones, nothing to charge");
+            Buy(g, "collector_count");
+            return new V2DroneFleet(g, field);
+        }
+
+        private static void Run(V2Game g, V2DroneFleet fleet, double seconds)
+        {
+            for (double t = 0; t < seconds; t += 0.5)
+            {
+                fleet.Tick(0.5);
+                g.Advance(0.5);
+            }
+        }
+
+        [Test]
+        public void Charge_FirstDroneComesCharged_StopsWhenItIsUsedUp_AndToolsStartItAgain()
+        {
+            var fleet = ChargedFleet(out var g, out _);
+            double full = g.DroneChargeCapacity;
+            Assert.That(full, Is.GreaterThan(0));
+            Assert.That(g.DroneCharge, Is.EqualTo(full));
+            Run(g, fleet, 3600);
+            Assert.That(fleet.PiecesDelivered, Is.EqualTo((long)full), "one object per unit, all of them delivered");
+            Assert.That(g.DronesCharged, Is.False);
+            long searches = fleet.Searches;
+            Run(g, fleet, 3600);
+            Assert.That(fleet.PiecesDelivered, Is.EqualTo((long)full), "an hour without the player adds nothing");
+            Assert.That(fleet.Searches, Is.EqualTo(searches), "and costs no searches");
+            g.AddDroneCharge(V2Tool.Net, 4);
+            Run(g, fleet, 600);
+            Assert.That(fleet.PiecesDelivered, Is.EqualTo((long)full + 12), "four objects by the net: twelve by the drone");
+        }
+
+        [Test]
+        public void Charge_StrongerToolsGiveMore_AndTheStoreIsLimited()
+        {
+            for (int t = 1; t < V2ToolRules.ToolCount; t++)
+            {
+                Assert.That(V2CatalogData.DroneChargePerPiece[t], Is.GreaterThan(V2CatalogData.DroneChargePerPiece[t - 1]), ((V2Tool)t).ToString());
+            }
+
+            Assert.That(V2CatalogData.DroneChargePerPiece.Length, Is.EqualTo(V2ToolRules.ToolCount));
+            ChargedFleet(out var g, out _);
+            g.AddDroneCharge(V2Tool.Relay, 100_000);
+            Assert.That(g.DroneCharge, Is.EqualTo(g.DroneChargeCapacity));
+            double one = g.DroneChargeCapacity;
+            Buy(g, "collector_count");
+            Assert.That(g.DroneChargeCapacity, Is.GreaterThan(one), "a bigger fleet keeps more");
+            Assert.That(g.DroneCharge, Is.EqualTo(one), "the second drone brings no charge of its own");
+        }
+
+        [Test]
+        public void Charge_EmptyingThePlayersContainerIsFree()
+        {
+            ChargedFleet(out var g, out var field);
+            g.AddDroneCharge(V2Tool.Hands, 1);
+            Buy(g, "container_count");
+            var containers = new V2ContainerField(g);
+            var fleet = new V2DroneFleet(g, field, containers);
+            Run(g, fleet, 3600); // uses the charge up
+            long before = fleet.PiecesDelivered;
+            var c = containers.Find(1);
+            FillByPlayer(g, containers, c, 50);
+            containers.SetPosition(c, -38f, 0f, 0f);
+            containers.SetMode(c, V2ContainerMode.Anchored);
+            Run(g, fleet, 3600);
+            Assert.That(c.Count, Is.EqualTo(0));
+            Assert.That(fleet.PiecesDelivered, Is.EqualTo(before + 50));
+        }
+
+        [Test]
+        public void Charge_IsSaved_AnOlderSaveStartsFull_AndBadValuesAreRefused()
+        {
+            var g = new V2Game(V2WorldConfig.Default(77UL));
+            g.Wallet.TryAdd(5_000_000_000_00L);
+            Buy(g, "collector_count", 3);
+            double full = g.DroneChargeCapacity;
+            var d = g.CaptureSave();
+            d.DroneCharge = 17.5;
+            Assert.That(V2SaveCodec.TryDecode(V2SaveCodec.Encode(d), out var read, out var error), Is.True, error);
+            Assert.That(V2Game.TryRestore(read, out error).DroneCharge, Is.EqualTo(17.5), error);
+            foreach (double bad in new[] { double.NaN, -5, double.NegativeInfinity })
+            {
+                d.DroneCharge = bad;
+                Assert.That(V2Game.TryRestore(d, out error).DroneCharge, Is.EqualTo(0), error);
+            }
+
+            d.DroneCharge = 1e12;
+            Assert.That(V2Game.TryRestore(d, out error).DroneCharge, Is.EqualTo(full), error);
+
+            d.SchemaVersion = V2SaveData.Schema2005;
+            Assert.That(V2SaveCodec.TryDecode(V2SaveCodec.Encode(d), out read, out error), Is.True, error);
+            var old = V2Game.TryRestore(read, out error);
+            Assert.That(old, Is.Not.Null, error);
+            Assert.That(old.DroneCharge, Is.EqualTo(full), "a run from before the charge continues with a full store");
+            Assert.That(old.JustMigrated, Is.False);
+            Assert.That(old.Shop.LevelOf("collector_count"), Is.EqualTo(3));
+        }
+
+        [Test]
+        public void Charge_AnIdlePlayersDronesStop_AndSkippingNewToolsIsNotTheFastWay()
+        {
+            SpaceCleaner.Core.V2.Sim.V2SimResult Play(SpaceCleaner.Core.V2.Sim.V2SimAfterDrones after)
+            {
+                var cfg = SpaceCleaner.Core.V2.Sim.V2SimConfig.For(SpaceCleaner.Core.V2.Sim.V2SimStrategy.Normal);
+                cfg.AfterDrones = after;
+                return SpaceCleaner.Core.V2.Sim.V2EconomySim.Run(V2ShopCatalog.CreateDefault(), SpaceCleaner.Core.V2.Sim.V2SimStrategy.Normal, 1000UL, cfg);
+            }
+
+            var plays = Play(SpaceCleaner.Core.V2.Sim.V2SimAfterDrones.PlaysOn);
+            var noTools = Play(SpaceCleaner.Core.V2.Sim.V2SimAfterDrones.NoNewTools);
+            var idle = Play(SpaceCleaner.Core.V2.Sim.V2SimAfterDrones.Idle);
+            Assert.That(plays.Finished && noTools.Finished, Is.True);
+            Assert.That(noTools.FinishMinutes, Is.GreaterThan(plays.FinishMinutes * 1.25), "the tools pay off");
+            Assert.That(idle.Finished, Is.False, "the junkyard is not cleared without the player");
+            Assert.That(idle.DronesStoppedMinutes - idle.IdleSinceMinutes, Is.InRange(0.5, 10), "minutes the drones go on alone");
         }
 
         [Test]

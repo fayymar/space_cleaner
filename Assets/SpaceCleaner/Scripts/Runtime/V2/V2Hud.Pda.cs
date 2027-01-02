@@ -118,6 +118,11 @@ namespace SpaceCleaner.Gameplay.V2
             PdaLine(r, ref y, V2Text.BackpackLabel, V2Text.Pieces(_root.BackpackCount, _root.BackpackCapacity));
             PdaLine(r, ref y, V2Text.FuelLabel, V2Text.Fuel(g.Tank.ContentMilli) + " / " + V2Text.Fuel(g.Tank.CapacityMilli));
             PdaLine(r, ref y, V2Text.Drones, _root.Fleet.CollectorCount.ToString());
+            if (_root.Fleet.CollectorCount > 0)
+            {
+                PdaLine(r, ref y, V2Text.DroneChargeName, V2Text.N((long)g.DroneCharge) + " / " + V2Text.N((long)g.DroneChargeCapacity));
+            }
+
             y += 10;
             PdaHeading(r, ref y, V2Text.PdaToolsTitle);
             for (int i = 0; i < V2Root.ToolCount; i++)

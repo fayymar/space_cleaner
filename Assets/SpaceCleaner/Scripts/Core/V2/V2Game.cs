@@ -285,6 +285,41 @@ namespace SpaceCleaner.Core.V2
         /// <summary>V2.4: play time at which the quantum relay is charged again (saved, so a load never refills it).</summary>
         public double RelayReadyAt;
 
+        /// <summary>
+        /// V2.4.5: field objects the drones may still fetch. Only the player's tools fill it (<see cref="AddDroneCharge"/>), so the
+        /// fleet stops soon after the player does. Emptying the player's containers costs nothing: that work is already done.
+        /// </summary>
+        public double DroneCharge { get; private set; }
+
+        /// <summary>Room for charge; grows with the fleet and its holds. 0 without drones.</summary>
+        public double DroneChargeCapacity => Stats[V2Stat.CollectorCount] <= 0 ? 0
+            : V2CatalogData.DroneChargeBase + V2CatalogData.DroneChargeLoads * Stats[V2Stat.CollectorCount] * Stats[V2Stat.CollectorCapacity];
+
+        /// <summary>Tests, benchmarks and captures only: the drones work without charge. Never saved.</summary>
+        public bool FreeDroneCharge;
+
+        public bool DronesCharged => FreeDroneCharge || DroneCharge >= 1;
+
+        /// <summary>The player took <paramref name="pieces"/> objects with <paramref name="tool"/>; what does not fit is lost.</summary>
+        public void AddDroneCharge(V2Tool tool, int pieces)
+        {
+            if (pieces > 0)
+            {
+                DroneCharge = Math.Min(DroneChargeCapacity, DroneCharge + pieces * V2CatalogData.DroneChargePerPiece[(int)tool]);
+            }
+        }
+
+        public void FillDroneCharge() => DroneCharge = DroneChargeCapacity;
+
+        /// <summary>A drone sets off for one field object.</summary>
+        internal void UseDroneCharge()
+        {
+            if (!FreeDroneCharge)
+            {
+                DroneCharge = Math.Max(0, DroneCharge - 1);
+            }
+        }
+
         /// <summary>V2.4: credits (cents) returned for retired purchases when this run was converted from V2.2 / V2.3; 0 otherwise.</summary>
         public long LegacyRefundCents { get; private set; }
 
@@ -382,10 +417,15 @@ namespace SpaceCleaner.Core.V2
 
         public V2PurchaseResult TryBuy(string itemId)
         {
+            bool hadDrones = Stats[V2Stat.CollectorCount] > 0;
             var r = Catalog.TryPurchase(itemId, Shop, Wallet);
             if (r == V2PurchaseResult.Ok)
             {
                 RefreshStats();
+                if (!hadDrones)
+                {
+                    FillDroneCharge(); // the first drone arrives charged, so the player sees it work at once
+                }
             }
 
             return r;
@@ -443,6 +483,7 @@ namespace SpaceCleaner.Core.V2
                 WorldVersion = World.Version,
                 RelayReadyAt = RelayReadyAt,
                 LegacyRefundCents = LegacyRefundCents,
+                DroneCharge = DroneCharge,
             };
             Array.Copy(ManualByHour, d.ManualByHour, HourBuckets);
             Array.Copy(AutomatedByHour, d.AutomatedByHour, HourBuckets);
@@ -529,7 +570,7 @@ namespace SpaceCleaner.Core.V2
 
             try
             {
-                bool old = d.SchemaVersion < V2SaveData.CurrentSchema;
+                bool old = d.SchemaVersion < V2SaveData.Schema2005;
                 var world = V2WorldConfig.For(old ? V2WorldConfig.LegacyVersion : d.WorldVersion, d.Seed, d.RareCount);
                 if (world == null)
                 {
@@ -621,6 +662,9 @@ namespace SpaceCleaner.Core.V2
 
                 g.PlaySeconds = d.PlaySeconds;
                 g.RefreshStats();
+                // a run saved before the charge existed continues with a full store; NaN and negative values read as empty
+                g.DroneCharge = d.SchemaVersion < V2SaveData.CurrentSchema ? g.DroneChargeCapacity
+                    : d.DroneCharge > 0 ? Math.Min(d.DroneCharge, g.DroneChargeCapacity) : 0;
                 g.Endgame.Restore((V2EndState)d.EndState);
                 g.Endgame.Update(g);
                 return g;

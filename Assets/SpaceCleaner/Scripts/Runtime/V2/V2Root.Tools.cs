@@ -309,6 +309,7 @@ namespace SpaceCleaner.Gameplay.V2
             if (Stow(piece))
             {
                 ArtFx.Instance?.Collected(at, ToolTarget()); // V1 pickup motes, alongside the grab animation (never blocking)
+                Game.AddDroneCharge(V2Tool.Hands, 1);
                 OnPicked(1, 0.8f);
                 Tutorial.Mark(V2Tutorial.Step.FirstPickup);
                 return true;
@@ -702,6 +703,7 @@ namespace SpaceCleaner.Gameplay.V2
                     {
                         _graviton.Add(p.Piece);
                         PickedThisFrame++;
+                        Game.AddDroneCharge(p.Tool, 1);
                         OnPicked(1, 0.5f);
                     }
                     else
@@ -718,6 +720,7 @@ namespace SpaceCleaner.Gameplay.V2
                 }
                 else
                 {
+                    Game.AddDroneCharge(p.Tool, 1);
                     OnPicked(1, 0.5f);
                 }
             }

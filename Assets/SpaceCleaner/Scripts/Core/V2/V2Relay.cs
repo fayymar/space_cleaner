@@ -122,6 +122,7 @@ namespace SpaceCleaner.Core.V2
             }
 
             _game.Endgame.Update(_game);
+            _game.AddDroneCharge(V2Tool.Relay, sent.Count);
             _game.RelayReadyAt = _game.PlaySeconds + CooldownSec;
             return V2RelayResult.Sent;
         }

@@ -32,6 +32,11 @@ namespace SpaceCleaner.Gameplay.V2
         public static string IdsPerMinute => T("объектов/мин", "objects/min");
         public static string FurnaceYield => T("Переработчик: кредиты / топливо", "Recycler: credits / fuel");
         public static string Drones => T("Дроны", "Drones");
+        public static string DroneChargeName => T("Заряд дронов", "Drone charge");
+        public static string DroneChargeLine(double charge, double capacity) => charge < 1
+            ? T("Дроны ждут: собирайте мусор", "Drones are waiting: collect junk")
+            : DroneChargeName + " " + System.Math.Max(1, (long)(100 * charge / System.Math.Max(1, capacity))) + "%";
+        public static string DronesOutOfCharge => T("Дроны без заряда. Собирайте мусор инструментами, чтобы они работали", "The drones are out of charge. Collect junk with your tools to keep them working");
         public static string Automation => T("автоматизация", "automation");
         public static string ToShip => T("Корабль", "Ship");
         public static string ToFurnace => T("Переработчик", "Recycler");
@@ -217,7 +222,7 @@ namespace SpaceCleaner.Gameplay.V2
         public static string TutGraviton => T("Гравитон [4]: держите [ЛКМ] — широкое поле и большой контейнер, с улучшением берёт крупные объекты.", "Graviton [4]: hold [LMB] — a wide field and a large container; takes large objects once upgraded.");
         public static string TutPhase => T("Фазовая сеть [5]: [ЛКМ] — захватывает большую группу на дальней дистанции.", "Phase net [5]: [LMB] catches a large group at long range.");
         public static string TutRelay => T("Квантовый ретранслятор [6]: [ЛКМ] — группа в луче сразу уходит в переработчик, минуя рюкзак. Затем перезарядка.", "Quantum relay [6]: [LMB] sends the group in the beam straight to the recycler, past the backpack. Then it recharges.");
-        public static string TutCollector => T("Дрон-сборщик работает сам: собирает мелкий мусор вокруг корабля и везёт в переработчик.", "The collector drone works on its own: it gathers small junk around the ship and takes it to the recycler.");
+        public static string TutCollector => T("Дрон-сборщик возит мелкий мусор в переработчик, пока есть заряд. Заряд дают ваши инструменты: чем сильнее инструмент, тем больше.", "The collector drone takes small junk to the recycler while it has charge. Your tools give the charge: the stronger the tool, the more.");
         public static string TutContainer => T("Контейнер стоит у переработчика. [E] у контейнера — взять на буксир или выгрузить рюкзак.", "The container waits at the recycler. [E] at it — tow it or unload the backpack.");
 
         // ---- menus
@@ -307,7 +312,7 @@ namespace SpaceCleaner.Gameplay.V2
                 case "relay": return T("Группа сразу уходит в переработчик, минуя рюкзак", "The group goes straight into the recycler, past the backpack");
                 case "furnace_yield": return T("Каждый уровень даёт больше и кредитов, и топлива", "Every level gives more credits and more fuel");
                 case "container_count": return T("Берёт всё, что не влезло в рюкзак. Можно взять на буксир", "Takes what does not fit into the backpack. Can be towed");
-                case "collector_count": return T("Сами собирают мусор вокруг корабля и везут в переработчик", "They gather junk around the ship and take it to the recycler");
+                case "collector_count": return T("Возят мусор в переработчик, пока вы заряжаете их сбором", "They take junk to the recycler while your collecting charges them");
                 default: return T("Рюкзак, кислород и ранец всегда на тебе", "The backpack, the oxygen and the jetpack are always on you");
             }
         }

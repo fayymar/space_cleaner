@@ -309,6 +309,8 @@ namespace SpaceCleaner.Gameplay.V2
             Fleet = new V2DroneFleet(game, Field, Containers);
             Fleet.Restore(game.DronePositions);
             Relay = new V2Relay(game, Field);
+            _dronesCharged = game.DronesCharged;
+            _droneNoticeIn = 0f;
             System.Array.Clear(_cooldowns, 0, _cooldowns.Length);
             Remaining = new V2Remaining(this);
             Oxygen = new OxygenTank(game.Stats[V2Stat.OxygenSec], Balance.OxygenWarningFraction, Balance.OxygenCriticalFraction);
@@ -495,6 +497,7 @@ namespace SpaceCleaner.Gameplay.V2
             {
                 TickOxygen(dt);
                 Fleet.Tick(dt);
+                TickDroneCharge(dt);
                 SyncTowedContainer();
                 TickFeel(dt);
                 var before = Game.Endgame.State;
@@ -662,6 +665,23 @@ namespace SpaceCleaner.Gameplay.V2
             {
                 Containers.SetMode(tow, V2ContainerMode.Anchored);
             }
+        }
+
+        private bool _dronesCharged;
+        private float _droneNoticeIn;
+
+        /// <summary>One notice when the drones run out of charge, at most every two minutes; the HUD line shows it all the time.</summary>
+        private void TickDroneCharge(float dt)
+        {
+            _droneNoticeIn -= dt;
+            bool charged = Game.DronesCharged;
+            if (_dronesCharged && !charged && Fleet.CollectorCount > 0 && Remaining != null && !Remaining.Active && _droneNoticeIn <= 0f)
+            {
+                _messages.Post(V2Text.DronesOutOfCharge, true, 7f);
+                _droneNoticeIn = 120f;
+            }
+
+            _dronesCharged = charged;
         }
 
         private void ProcessReceipts()

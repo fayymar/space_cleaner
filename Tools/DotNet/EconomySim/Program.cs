@@ -16,6 +16,7 @@ namespace SpaceCleaner.EconomySim
     /// V2 Economy Lab runner (local only; no data leaves the machine). Every number comes from the game's Core:
     ///   export                 writes the catalog, start stats and world tables (docs/economy/v24_*.csv) from V2CatalogData
     ///   study [seeds] [out]    variants x strategies x seeds, all runs to CSV
+    ///   afk [seeds]            what skipping the tools or the whole game is worth once the first drone is bought
     ///   one variant strategy seed [hours]   a single run with its purchase log (calibration)
     /// </summary>
     public static class Program
@@ -35,6 +36,9 @@ namespace SpaceCleaner.EconomySim
                     return 0;
                 case "one":
                     return One(args);
+                case "afk":
+                    Afk(outDir, args.Length > 1 ? int.Parse(args[1], Inv) : 12);
+                    return 0;
                 case "studies":
                     Studies(outDir, args.Length > 1 ? int.Parse(args[1], Inv) : 24);
                     return 0;
@@ -48,9 +52,44 @@ namespace SpaceCleaner.EconomySim
                     RunStudy(seeds, dir);
                     return 0;
                 default:
-                    Console.Error.WriteLine("modes: export | study [seeds] [outDir] | one <variant> <strategy> <seed> [hours]");
+                    Console.Error.WriteLine("modes: export | afk [seeds] | study [seeds] [outDir] | one <variant> <strategy> <seed> [hours]");
                     return 2;
             }
+        }
+
+        private static void Afk(string dir, int seeds)
+        {
+            var cases = new (string name, V2SimAfterDrones after, double from)[]
+            {
+                ("plays_on", V2SimAfterDrones.PlaysOn, 0), ("no_new_tools", V2SimAfterDrones.NoNewTools, 0), ("idle_from_first_drone", V2SimAfterDrones.Idle, 0),
+                ("idle_from_120_min", V2SimAfterDrones.Idle, 120), ("idle_from_200_min", V2SimAfterDrones.Idle, 200), ("idle_from_280_min", V2SimAfterDrones.Idle, 280),
+            };
+            var all = new V2SimResult[cases.Length, seeds];
+            Parallel.For(0, cases.Length * seeds, i =>
+            {
+                var cfg = V2SimConfig.For(V2SimStrategy.Normal);
+                cfg.AfterDrones = cases[i / seeds].after;
+                cfg.IdleFromMinute = cases[i / seeds].from;
+                all[i / seeds, i % seeds] = V2EconomySim.Run(V2ShopCatalog.Create(VariantByName("v24")), V2SimStrategy.Normal, 1000UL + (ulong)(i % seeds), cfg);
+            });
+            var sb = new StringBuilder("balance_version,case,seed,finished,finish_min,first_drone_min,late_automation,idle_since_min,drones_stopped_after_min,stall\n");
+            for (int c = 0; c < cases.Length; c++)
+            {
+                var rs = Enumerable.Range(0, seeds).Select(k => all[c, k]).ToList();
+                foreach (var r in rs)
+                {
+                    double ran = r.DronesStoppedMinutes < 0 ? -1 : r.DronesStoppedMinutes - r.IdleSinceMinutes;
+                    sb.AppendLine(string.Join(",", V2CatalogData.Version, cases[c].name, r.Seed, r.Finished ? 1 : 0, F(r.FinishMinutes), F(r.CollectorMinutes),
+                        F(r.LateAutomationShare), F(r.IdleSinceMinutes), F(ran), Q(r.DeadEndReason)));
+                }
+
+                string Med(Func<V2SimResult, double> f) => F(rs.Select(f).OrderBy(x => x).ElementAt(rs.Count / 2));
+                Console.WriteLine(cases[c].name + ": finished " + rs.Count(r => r.Finished) + "/" + seeds + " finish " + Med(r => r.FinishMinutes) + " first drone "
+                    + Med(r => r.CollectorMinutes) + " late automation " + Med(r => r.LateAutomationShare) + " drones ran on for " + Med(r => r.DronesStoppedMinutes - r.IdleSinceMinutes)
+                    + " min");
+            }
+
+            File.WriteAllText(Path.Combine(dir, "v24_afk.csv"), sb.ToString(), new UTF8Encoding(false));
         }
 
         private static string FindRepoRoot()

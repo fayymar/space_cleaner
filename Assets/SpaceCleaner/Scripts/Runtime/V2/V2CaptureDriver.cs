@@ -91,6 +91,7 @@ namespace SpaceCleaner.Gameplay.V2
 
             // QA credits: every tool and the fleet for the visual checks
             root.Game.Wallet.TryAdd(5_000_000_000_00L);
+            root.Game.FreeDroneCharge = true;
             foreach (var it in root.Game.Catalog.Items)
             {
                 while (root.Game.Shop.LevelOf(it.Id) < Math.Min(it.MaxLevel, it.Id.EndsWith("_count", StringComparison.Ordinal) ? 3 : 1) && root.TryBuy(it.Id))
