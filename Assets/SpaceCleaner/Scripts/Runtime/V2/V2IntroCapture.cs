@@ -55,7 +55,7 @@ namespace SpaceCleaner.Gameplay.V2
             yield return new WaitForSecondsRealtime(3f);
             yield return Shot("00_title");
             root.CloseTitle();
-            float worst = 0f;
+            float worst = 0f, worstAt = 0f;
             for (int shot = 0; shot < V2IntroScript.ShotCount - 1; shot++)
             {
                 float start = V2IntroScript.ShotStarts[shot], length = V2IntroScript.ShotEnd(shot) - start;
@@ -65,7 +65,11 @@ namespace SpaceCleaner.Gameplay.V2
                     while (intro.Running && !intro.Waking && intro.SceneTime < at)
                     {
                         yield return null;
-                        worst = Mathf.Max(worst, Time.unscaledDeltaTime);
+                        if (Time.unscaledDeltaTime > worst)
+                        {
+                            worst = Time.unscaledDeltaTime;
+                            worstAt = intro.SceneTime;
+                        }
                     }
 
                     yield return Shot((shot + 1).ToString("00") + (part == 0 ? "a" : "b"));
@@ -87,7 +91,7 @@ namespace SpaceCleaner.Gameplay.V2
 
             yield return new WaitForSecondsRealtime(1f);
             yield return Shot("08_hall");
-            _log.AppendLine("longest frame " + (worst * 1000f).ToString("0") + " ms, player in the ship: " + root.PlayerInAir);
+            _log.AppendLine("longest frame " + (worst * 1000f).ToString("0") + " ms at " + worstAt.ToString("0.0") + " s of the scene, player in the ship: " + root.PlayerInAir);
             File.WriteAllText(Path.Combine(_dir, "log.txt"), _log.ToString());
             Application.Quit(0);
         }
