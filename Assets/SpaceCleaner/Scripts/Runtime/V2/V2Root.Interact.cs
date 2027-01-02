@@ -179,10 +179,10 @@ namespace SpaceCleaner.Gameplay.V2
 
                 if (sfx != null)
                 {
-                    // a bigger load sounds lower and fuller; it replaces the quiet burst sound of this delivery
+                    // a bigger load sounds a little lower and fuller; the quiet burst sounds wait until the final pop is over
                     float load = Mathf.Clamp01(Mathf.Log10(moved) / 2.5f);
-                    sfx.PlayExact(SfxKind.Deposit, Mathf.Lerp(0.8f, 1f, load), Mathf.Lerp(1.08f, 0.88f, load));
-                    _recycleSoundGate = 0.8f;
+                    sfx.PlayExact(SfxKind.Deposit, Mathf.Lerp(0.8f, 1f, load), Mathf.Lerp(1.04f, 0.96f, load));
+                    _recycleSoundGate = 2.1f;
                 }
 
                 Tutorial.Mark(V2Tutorial.Step.FirstUnload);
